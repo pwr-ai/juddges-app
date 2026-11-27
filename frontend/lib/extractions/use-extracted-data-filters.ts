@@ -175,7 +175,7 @@ export function buildFilterSearchParams(state: FilterUrlState): URLSearchParams 
   if (q !== "") params.set("q", q);
   if ((state.page ?? 1) > 1) params.set("page", String(state.page));
   const nl = (state.nlQuestion ?? "").trim();
-  if (nl !== "") params.set("nl", nl.slice(0, 255));
+  if (nl !== "") params.set("nl", capNl(nl));
   if (state.view === "stats") params.set("view", "stats");
   if (state.sampleSize !== undefined) params.set("n", String(state.sampleSize));
   if (state.seed !== undefined) params.set("seed", String(state.seed));
@@ -194,10 +194,17 @@ export function buildFilterHref(pathname: string, state: FilterUrlState, origin 
 // Hook
 // -----------------------------------------------------------------------------
 
+/** Caps at 255 UTF-16 units without leaving a lone high surrogate at the cut. */
+function capNl(nl: string): string {
+  const cut = nl.slice(0, 255);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+}
+
 /** Normalises a raw natural-language question: trimmed, capped at 255, blank -> undefined. */
 export function parseNlQuestion(raw: string | null | undefined): string | undefined {
   const nl = (raw ?? "").trim();
-  return nl === "" ? undefined : nl.slice(0, 255);
+  return nl === "" ? undefined : capNl(nl);
 }
 
 export function useExtractedDataFilters(): UseExtractedDataFiltersResult {

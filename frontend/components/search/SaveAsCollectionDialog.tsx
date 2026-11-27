@@ -136,7 +136,8 @@ export function SaveAsCollectionDialog({
             maxLength={255}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              // keyCode 229: WebKit reports the IME-confirm Enter with isComposing=false.
+              if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                 e.preventDefault();
                 void handleSave();
               }

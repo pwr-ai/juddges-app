@@ -16,6 +16,7 @@ import {
   countActive,
   decodeFilters,
   encodeFilters,
+  parseNlQuestion,
   pruneEmpty,
   useExtractedDataFilters,
 } from "@/lib/extractions/use-extracted-data-filters";
@@ -261,5 +262,21 @@ describe("useExtractedDataFilters — nlQuestion in the URL (?nl=)", () => {
     expect(result.current.view).toBe("stats");
     expect(result.current.sampleSize).toBe(100);
     expect(result.current.seed).toBe(3);
+  });
+});
+
+describe("nl truncation is surrogate-safe", () => {
+  const emoji = "\u{1F600}";
+  const raw = "a".repeat(254) + emoji;
+
+  it("parseNlQuestion drops a trailing lone high surrogate", () => {
+    const out = parseNlQuestion(raw) as string;
+    expect(out).toBe("a".repeat(254));
+    expect(out).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
+  it("buildFilterSearchParams writes the same safe value", () => {
+    const params = buildFilterSearchParams({ filters: {}, nlQuestion: raw });
+    expect(params.get("nl")).toBe("a".repeat(254));
   });
 });

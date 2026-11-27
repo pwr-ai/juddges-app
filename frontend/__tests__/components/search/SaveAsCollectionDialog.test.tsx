@@ -152,6 +152,14 @@ describe("SaveAsCollectionDialog", () => {
     expect(createCollectionFromFilter).not.toHaveBeenCalled();
   });
 
+  it("ignores WebKit IME-confirm Enter (keyCode 229, isComposing false)", () => {
+    render(<SaveAsCollectionDialog filters={filters} textQuery="" total={5} defaultName="q" />);
+    fireEvent.click(screen.getByRole("button", { name: /save as collection/i }));
+    const input = screen.getByLabelText(/collection name/i);
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229, isComposing: false });
+    expect(createCollectionFromFilter).not.toHaveBeenCalled();
+  });
+
   it("pluralizes the dialog title like the results bar", () => {
     const { rerender } = render(
       <SaveAsCollectionDialog filters={filters} textQuery="" total={1} defaultName="q" />,
