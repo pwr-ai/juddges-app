@@ -33,6 +33,7 @@ from app.extraction_domain.filter_ids import (
     resolve_filter_ids,
     strip_ignored,
 )
+from app.extraction_domain.nl_filter_generator import BaseSchemaFilter
 from app.models import (
     JURISDICTIONS,
     Jurisdiction,
@@ -156,15 +157,22 @@ async def check_collection_ids_ownership(
         return
     collection_ids = raw if isinstance(raw, list) else [raw]
 
+    canonical_ids: list[str] = []
     for collection_id in collection_ids:
         if not isinstance(collection_id, str):
             raise _invalid_collection_id()
         try:
-            uuid.UUID(collection_id)
+            # uuid.UUID also accepts URN / braced / dashless forms that
+            # PostgreSQL's uuid cast may reject (-> 503); send the canonical form.
+            canonical_ids.append(str(uuid.UUID(collection_id)))
         except ValueError:
             raise _invalid_collection_id() from None
+    # Rewrite in place so the RPC that runs next sees the same canonical ids.
+    filters["collection_ids"] = (
+        canonical_ids if isinstance(raw, list) else canonical_ids[0]
+    )
 
-    unique_ids = list(dict.fromkeys(collection_ids))
+    unique_ids = list(dict.fromkeys(canonical_ids))
     try:
         owned = await db.get_owned_collection_ids(user_id, unique_ids)
     except (PostgrestAPIError, StorageException, httpx.HTTPError):
@@ -172,6 +180,23 @@ async def check_collection_ids_ownership(
         raise _db_unavailable() from None
     if not set(unique_ids) <= owned:
         raise _collection_not_found()
+
+
+# Filter keys safe to record in the audit trail: the base-schema filter model
+# plus the RPC keys it does not declare. Anything else is caller-controlled text.
+_AUDIT_FILTER_KEYS: frozenset[str] = frozenset(BaseSchemaFilter.model_fields) | {
+    "collection_ids",
+    "court_level",
+}
+
+
+def audit_filter_keys(filters: dict[str, Any]) -> dict[str, Any]:
+    """Audit fragment: recognised filter key names plus a count of unknown ones."""
+    known = sorted(k for k in filters if k in _AUDIT_FILTER_KEYS)
+    return {
+        "filter_keys": known,
+        "unknown_filter_key_count": len(filters) - len(known),
+    }
 
 
 def _filter_empty(jurisdiction: str | None = None) -> HTTPException:
@@ -436,7 +461,7 @@ async def _create_pair(
         resource_type="collection_pair",
         resource_id=pair["id"],
         input_data={
-            "filter_keys": sorted(filters),
+            **audit_filter_keys(filters),
             "has_text_query": bool(request.text_query),
             "collections": {c.jurisdiction: c.collection.id for c in created},
         },
@@ -471,7 +496,7 @@ def _audit_created(
         input_data={
             "source": "base_schema_filter",
             "count": added,
-            "filter_keys": sorted(filters),
+            **audit_filter_keys(filters),
         },
         resource_type="collection",
         resource_id=collection_id,

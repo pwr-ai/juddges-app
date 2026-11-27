@@ -64,6 +64,19 @@ describe("encodeFilters / decodeFilters", () => {
     expect(decodeFilters("Zm9v")).toEqual({}); // 'foo' decoded — not JSON object
   });
 
+  it("drops malformed date bounds from a shared URL so nothing invisible is sent", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "garbage", to: "2024-12-31" },
+      date_of_appeal_court_judgment: { from: "nope", to: "also-bad" },
+      extracted_at: "not-a-date" as unknown as { from?: string },
+      case_name: "kept",
+    } as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({
+      decision_date: { to: "2024-12-31" },
+      case_name: "kept",
+    });
+  });
+
   it("uses URL-safe base64 (no '+' or '/')", () => {
     const filters: BaseSchemaFilters = {
       keywords: ["robbery", "knife", "domestic violence", "manslaughter"],

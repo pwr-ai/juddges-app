@@ -797,3 +797,46 @@ async def test_unsplit_request_ignores_no_keys_and_has_no_pair(
     assert resp.status_code == 201
     body = resp.json()
     assert body["ignored_filter_keys"] == [] and body["pair_id"] is None
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        f"urn:uuid:{_OWNED_COLLECTION_ID}",
+        "{" + _OWNED_COLLECTION_ID + "}",
+        _OWNED_COLLECTION_ID.replace("-", ""),
+        _OWNED_COLLECTION_ID.upper(),
+    ],
+)
+async def test_non_canonical_uuid_forms_are_canonicalized_never_503(
+    client, override_deps, stub_db, monkeypatch, form
+):
+    """Python's uuid.UUID accepts URN/braced/dashless/upper forms that PostgreSQL's
+    cast may reject; the id must be canonicalized before the DB and the RPC see it.
+    """
+    stub_db.owned_collection_ids = [_OWNED_COLLECTION_ID]
+    seen: dict[str, object] = {}
+
+    def _resolve(_client, filters, _text_query):
+        seen["filters"] = filters
+        return _result(2)
+
+    monkeypatch.setattr(cff, "resolve_filter_ids", _resolve)
+    resp = await client.post(
+        "/collections/from-filter",
+        json={"name": "x", "filters": {"collection_ids": [form]}},
+        headers=_HEADERS,
+    )
+    assert resp.status_code == 201, resp.text
+    assert stub_db.get_owned_collection_ids_calls[0][1] == [_OWNED_COLLECTION_ID]
+    assert seen["filters"] == {"collection_ids": [_OWNED_COLLECTION_ID]}
+
+
+def test_audit_filter_keys_keeps_only_recognised_keys():
+    audit = cff.audit_filter_keys(
+        {"case_name": "x", "collection_ids": [], "my secret note": 1, "zzz": 2}
+    )
+    assert audit == {
+        "filter_keys": ["case_name", "collection_ids"],
+        "unknown_filter_key_count": 2,
+    }
