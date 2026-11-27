@@ -21,6 +21,7 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 from juddges_search.db.collections_db import CollectionsDB
+from supabase import PostgrestAPIError
 
 # ---------------------------------------------------------------------------
 # Test double for the Supabase fluent client
@@ -369,3 +370,92 @@ class TestUpdateCollectionDescriptionSemantics:
         )
         payload = _update_payload(update_chain)
         assert payload == {"name": "renamed", "description": "new"}
+
+
+# ---------------------------------------------------------------------------
+# get_owned_collection_ids — targeted ownership query
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+class TestGetOwnedCollectionIds:
+    async def test_get_owned_collection_ids_filters_by_ids_and_user(
+        self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient
+    ):
+        """AC-2: one `id IN (...) AND user_id = ...` query, returns a set of ids."""
+        fake_client.set_responder(
+            lambda table, chain: SimpleNamespace(data=[{"id": "a"}], count=1)
+        )
+
+        owned = await collections_db.get_owned_collection_ids("user-a", ["a", "b"])
+
+        assert owned == {"a"}
+        table, chain = fake_client.operations[0]
+        assert table == "collections"
+        assert ("in_", ("id", ["a", "b"]), {}) in chain
+        assert ("user_id", "user-a") in _filters(chain)
+
+    async def test_get_owned_collection_ids_chunks_by_100(
+        self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient
+    ):
+        """AC-2: 250 ids -> 3 queries (100/100/50), keeps the URL short."""
+        ids = [f"id-{i}" for i in range(250)]
+        fake_client.set_responder(
+            lambda table, chain: SimpleNamespace(data=[], count=0)
+        )
+
+        await collections_db.get_owned_collection_ids("user-a", ids)
+
+        assert len(fake_client.operations) == 3
+        sizes = [
+            len(next(args[1] for op, args, _ in chain if op == "in_"))
+            for _, chain in fake_client.operations
+        ]
+        assert sizes == [100, 100, 50]
+
+    async def test_get_owned_collection_ids_dedupes_and_skips_empty(
+        self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient
+    ):
+        """AC-2: duplicates collapse; no ids -> zero DB operations."""
+        fake_client.set_responder(
+            lambda table, chain: SimpleNamespace(data=[{"id": "a"}], count=1)
+        )
+
+        assert await collections_db.get_owned_collection_ids("u", []) == set()
+        assert fake_client.operations == []
+
+        await collections_db.get_owned_collection_ids("u", ["a", "a"])
+        _, chain = fake_client.operations[0]
+        assert next(args[1] for op, args, _ in chain if op == "in_") == ["a"]
+
+    async def test_get_owned_collection_ids_db_error_propagates(
+        self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient
+    ):
+        """AC-2: a DB error is re-raised (not swallowed into 'not owned')."""
+
+        def boom(table: str, chain):
+            raise PostgrestAPIError({"message": "boom"})
+
+        fake_client.set_responder(boom)
+
+        with pytest.raises(PostgrestAPIError):
+            await collections_db.get_owned_collection_ids("user-a", ["a"])
+
+
+# ---------------------------------------------------------------------------
+# create_collection — empty insert response
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+class TestCreateCollectionEmptyResponse:
+    async def test_create_collection_empty_response_raises_500(
+        self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient
+    ):
+        """AC-4: an insert that returns no row is a clean 500, not `{}` -> KeyError."""
+        fake_client.set_responder(lambda table, chain: SimpleNamespace(data=[]))
+
+        with pytest.raises(HTTPException) as exc:
+            await collections_db.create_collection("user-a", "name")
+
+        assert exc.value.status_code == 500

@@ -101,6 +101,21 @@ describe("pruneEmpty", () => {
   it("drops empty range objects", () => {
     expect(pruneEmpty({ co_def_acc_num: {} })).toEqual({});
   });
+
+  // AC-11
+  it("prunes an object whose values are all undefined", () => {
+    expect(pruneEmpty({ co_def_acc_num: { min: undefined, max: undefined } })).toEqual({});
+    expect(
+      pruneEmpty({ date_of_appeal_court_judgment: { from: undefined, to: undefined } }),
+    ).toEqual({});
+  });
+
+  // AC-11
+  it("keeps a range with a single bound", () => {
+    expect(pruneEmpty({ co_def_acc_num: { min: 1, max: undefined } })).toEqual({
+      co_def_acc_num: { min: 1, max: undefined },
+    });
+  });
 });
 
 describe("countActive", () => {
