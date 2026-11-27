@@ -135,7 +135,9 @@ export function pruneEmpty(filters: BaseSchemaFilters): BaseSchemaFilters {
     if (
       typeof value === "object" &&
       !Array.isArray(value) &&
-      Object.keys(value as object).length === 0
+      Object.values(value as Record<string, unknown>).every(
+        (v) => v === undefined || v === null,
+      )
     ) {
       continue;
     }
