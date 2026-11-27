@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from app.core.auth_jwt import AuthenticatedUser, get_current_user
 from app.core.redis_policy import async_retry
+from app.services.search_analytics import migrate_guest_searches
 
 # Environment detection for secure cookies
 IS_PRODUCTION = os.getenv("PYTHON_ENV", "development") == "production"
@@ -108,7 +109,7 @@ class ConvertGuestResponse(BaseModel):
     )
     user_id: str = Field(description="Registered user ID")
     searches_migrated: int = Field(
-        description="Number of searches migrated from guest session"
+        description="Number of search-history rows re-keyed to the registered user"
     )
     message: str = Field(description="Status message")
 
@@ -348,46 +349,15 @@ async def convert_guest_to_user(
             detail="Guest conversion identity does not match the authenticated user",
         )
 
+    session_key = f"guest:session:{request.session_id}"
     try:
         client = get_redis_client()
-        session_key = f"guest:session:{request.session_id}"
+        session_exists = bool(await client.exists(session_key))
 
-        # Check if session exists
-        exists = await client.exists(session_key)
-        if not exists:
-            return ConvertGuestResponse(
-                status="session_not_found",
-                user_id=user.id,
-                searches_migrated=0,
-                message="Guest session not found or expired. No data to migrate.",
-            )
-
-        # Get session data
-        data = await client.hgetall(session_key)
-        searches_used = int(data.get("searches_used", 0))
-
-        # TODO: Migrate search history to user account in Supabase
-        # This would involve:
-        # 1. Query search_queries table for guest session
-        # 2. Update records with new user_id
-        # 3. Delete guest session
-
-        # For now, just log the migration
-        logger.info(
-            f"Converting guest session {request.session_id} to user {user.id}. "
-            f"Migrating {searches_used} searches."
-        )
-
-        # Delete guest session
-        await client.delete(session_key)
-
-        return ConvertGuestResponse(
-            status="success",
-            user_id=user.id,
-            searches_migrated=searches_used,
-            message=f"Successfully converted guest to user. Migrated {searches_used} searches.",
-        )
-
+        # Re-key first: the Redis session is the retry handle, so it must
+        # outlive a failed re-key. Rows outlive the 24h session, so re-key
+        # even when the session has already expired.
+        migrated = await migrate_guest_searches(request.session_id, user.id)
     except Exception as e:
         logger.error(f"Failed to convert guest to user: {e}")
         return ConvertGuestResponse(
@@ -396,6 +366,45 @@ async def convert_guest_to_user(
             searches_migrated=0,
             message="Failed to convert guest session. Please try again later.",
         )
+
+    logger.info(
+        "Converted guest session {} to user {}: {} search rows re-keyed",
+        request.session_id,
+        user.id,
+        migrated,
+    )
+
+    # The re-key is committed; a cleanup failure must not turn it into "failed".
+    if session_exists:
+        try:
+            await client.delete(session_key)
+        except Exception as e:
+            logger.warning(
+                "Guest session {} re-keyed but Redis cleanup failed: {}",
+                request.session_id,
+                e,
+            )
+
+    if not session_exists and migrated == 0:
+        return ConvertGuestResponse(
+            status="session_not_found",
+            user_id=user.id,
+            searches_migrated=0,
+            message="Guest session not found or expired. No data to migrate.",
+        )
+    if migrated == 0:
+        return ConvertGuestResponse(
+            status="success",
+            user_id=user.id,
+            searches_migrated=0,
+            message="Guest session converted. No search history to carry over.",
+        )
+    return ConvertGuestResponse(
+        status="success",
+        user_id=user.id,
+        searches_migrated=migrated,
+        message=f"Guest session converted. {migrated} searches added to your history.",
+    )
 
 
 @router.delete("/session")

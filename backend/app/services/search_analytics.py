@@ -44,6 +44,7 @@ def record_search_query(
     filters: str | None = None,
     topic_hits_count: int | None = None,
     user_id: str | None = None,
+    guest_session_id: str | None = None,
 ) -> None:
     """Fire-and-forget insert into search_analytics. Never raises."""
     if not supabase_client:
@@ -57,10 +58,38 @@ def record_search_query(
                 "filters": filters[:500] if filters else None,
                 "topic_hits_count": topic_hits_count,
                 "user_id": user_id,
+                "guest_session_id": guest_session_id,
             }
         ).execute()
     except Exception as exc:
         logger.debug(f"Failed to record search analytics: {exc}")
+
+
+async def migrate_guest_searches(session_id: str, user_id: str) -> int:
+    """Re-key a guest session's unowned search rows to ``user_id``.
+
+    Clears ``guest_session_id`` on the migrated rows so the cookie id is not
+    kept next to the account. Returns the number of rows updated. Raises on a
+    missing client or a database error: the caller must not drop the guest
+    session when the re-key did not happen.
+    """
+    if not supabase_client:
+        raise RuntimeError("Supabase client is not configured")
+
+    builder = (
+        supabase_client.table("search_analytics")
+        .update(
+            {"user_id": user_id, "guest_session_id": None},
+            count="exact",
+            returning="minimal",
+        )
+        .eq("guest_session_id", session_id)
+        .is_("user_id", "null")
+    )
+    result = await asyncio.to_thread(builder.execute)
+    if result.count is not None:
+        return result.count
+    return len(result.data or [])
 
 
 async def get_popular_queries(days: int = 7, limit: int = 20) -> list[dict[str, Any]]:
