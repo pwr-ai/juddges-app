@@ -30,6 +30,10 @@ TIER_MARKERS = {"unit", "integration", "e2e", "db"}
 os.environ.setdefault("CELERY_BROKER_URL", "memory://")
 os.environ.setdefault("CELERY_BACKEND_URL", "cache+memory://")
 
+# A developer's shell/.env may set ENABLE_LANGFUSE; the Langfuse switch is read
+# at import time (juddges_search.chains.callbacks), so pin it unset up front.
+os.environ.pop("ENABLE_LANGFUSE", None)
+
 # Add backend and packages to Python path for tests
 backend_dir = Path(__file__).parent.parent
 packages_dir = backend_dir / "packages"
