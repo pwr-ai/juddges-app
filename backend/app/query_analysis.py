@@ -9,7 +9,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
-AllowedJurisdiction = Literal["PL", "UK"]
+# Pydantic resolves field annotations at runtime, so this cannot sit under TYPE_CHECKING.
+from app.models import Jurisdiction  # noqa: TC001
 
 
 class QueryAnalysisResult(BaseModel):
@@ -21,7 +22,7 @@ class QueryAnalysisResult(BaseModel):
     keyword_query: str = Field(
         description="Query optimized for lexical/full-text retrieval."
     )
-    jurisdictions: list[AllowedJurisdiction] | None = Field(
+    jurisdictions: list[Jurisdiction] | None = Field(
         default=None,
         description="Inferred jurisdictions filter, only if explicitly implied by the user.",
     )
@@ -326,7 +327,7 @@ def _heuristic_query_analysis(query: str) -> QueryAnalysisResult:
     keyword_query = _normalize_query_for_keywords(query)
     semantic_query = _expand_semantic_query(query)
 
-    jurisdictions: list[AllowedJurisdiction] | None = None
+    jurisdictions: list[Jurisdiction] | None = None
     has_uk = bool(
         re.search(r"\buk\b", lower)
         or any(

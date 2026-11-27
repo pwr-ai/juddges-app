@@ -155,6 +155,20 @@ class CollectionsDB(SupabaseClientMixin):
             logger.exception(f"Error finding collection: {e}")
             return None
 
+    async def get_owned_collection_ids(self, user_id: str, collection_ids: list[str]) -> set[str]:
+        """Return the subset of `collection_ids` owned by `user_id`.
+
+        Errors propagate (PostgrestAPIError/StorageException/httpx.HTTPError):
+        the caller must tell "DB down" from "not owned".
+        """
+        unique_ids = list(dict.fromkeys(collection_ids))
+        owned: set[str] = set()
+        for start in range(0, len(unique_ids), 100):
+            chunk = unique_ids[start : start + 100]
+            response = self.client.table("collections").select("id").in_("id", chunk).eq("user_id", user_id).execute()
+            owned.update(row["id"] for row in response.data or [])
+        return owned
+
     async def create_collection(self, user_id: str, name: str, description: str | None = None) -> dict[str, Any]:
         try:
             data = {"user_id": user_id, "name": name}
@@ -163,7 +177,12 @@ class CollectionsDB(SupabaseClientMixin):
 
             response = self.client.table("collections").insert(data).execute()
 
-            return response.data[0] if response.data else {}
+            if not response.data:
+                logger.error("create_collection returned no row for user {}", user_id)
+                raise HTTPException(status_code=500, detail="Failed to create collection")
+            return response.data[0]
+        except HTTPException:
+            raise
         except (PostgrestAPIError, StorageException) as e:
             self._handle_error("create_collection", e)
             return {}

@@ -14,10 +14,12 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from juddges_search.db.supabase_db import get_collections_db
 from loguru import logger
 from pydantic import BaseModel, Field, model_validator
+from supabase import PostgrestAPIError, StorageException
 
 from app.collection_pairs import get_collection_pairs_db
 from app.collections import Collection
@@ -150,7 +152,7 @@ async def check_collection_ids_ownership(
     404/400 message.
     """
     raw = filters.get("collection_ids")
-    if not raw:
+    if raw is None or raw == []:
         return
     collection_ids = raw if isinstance(raw, list) else [raw]
 
@@ -162,9 +164,13 @@ async def check_collection_ids_ownership(
         except ValueError:
             raise _invalid_collection_id() from None
 
-    owned = await db.get_user_collections(user_id)
-    owned_ids = {row["id"] for row in owned}
-    if any(cid not in owned_ids for cid in collection_ids):
+    unique_ids = list(dict.fromkeys(collection_ids))
+    try:
+        owned = await db.get_owned_collection_ids(user_id, unique_ids)
+    except (PostgrestAPIError, StorageException, httpx.HTTPError):
+        logger.exception("Collection ownership check failed")
+        raise _db_unavailable() from None
+    if not set(unique_ids) <= owned:
         raise _collection_not_found()
 
 
@@ -430,8 +436,8 @@ async def _create_pair(
         resource_type="collection_pair",
         resource_id=pair["id"],
         input_data={
-            "filters": filters,
-            "text_query": request.text_query,
+            "filter_keys": sorted(filters),
+            "has_text_query": bool(request.text_query),
             "collections": {c.jurisdiction: c.collection.id for c in created},
         },
     )
@@ -462,7 +468,11 @@ def _audit_created(
         background_tasks,
         user_id=user_id,
         action_type="collection_document_added",
-        input_data={"source": "base_schema_filter", "count": added, "filters": filters},
+        input_data={
+            "source": "base_schema_filter",
+            "count": added,
+            "filter_keys": sorted(filters),
+        },
         resource_type="collection",
         resource_id=collection_id,
     )
