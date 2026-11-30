@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
+
 interface RouterLike {
   push: (href: string, options?: { scroll?: boolean }) => void;
   replace: (href: string, options?: { scroll?: boolean }) => void;
@@ -14,9 +16,11 @@ interface UseSchemaNavigationInterceptionParams {
 
 type NavigationOptions = { scroll?: boolean };
 
-type PendingNavigation =
-  | { kind: "push" | "replace"; href: string; options?: NavigationOptions }
-  | { kind: "back" };
+interface PendingNavigation {
+  /** Target of a link click, for display; null for callback-based navigation. */
+  href: string | null;
+  proceed: () => void;
+}
 
 interface UseSchemaNavigationInterceptionResult {
   showNavigationDialog: boolean;
@@ -33,9 +37,11 @@ interface UseSchemaNavigationInterceptionResult {
  * Guards navigation away from the schema editor while it has unsaved changes.
  *
  * The shared router is never mutated. Programmatic navigation must go through
- * the returned guardedPush/guardedReplace/guardedBack; `<a href>` clicks are
- * caught by a document-level capture listener, and browser-level unloads by
- * `beforeunload`.
+ * the returned guardedPush/guardedReplace/guardedBack; programmatic navigation
+ * from global chrome goes through the navigation guard store, in which this
+ * hook registers a guard while dirty; `<a href>` clicks are caught by a
+ * document-level capture listener. Browser-level unloads are handled by
+ * `useUnsavedChangesWarning`.
  */
 export function useSchemaNavigationInterception({
   isDirty,
@@ -45,8 +51,7 @@ export function useSchemaNavigationInterception({
   const [pending, setPending] = useState<PendingNavigation | null>(null);
 
   const showNavigationDialog = pending !== null;
-  const pendingNavigationUrl =
-    pending && pending.kind !== "back" ? pending.href : null;
+  const pendingNavigationUrl = pending?.href ?? null;
 
   const setShowNavigationDialog = useCallback((open: boolean): void => {
     if (!open) {
@@ -87,27 +92,36 @@ export function useSchemaNavigationInterception({
 
       e.preventDefault();
       e.stopPropagation();
-      setPending({ kind: "push", href });
-    };
-
-    const handleBeforeUnload = (e: BeforeUnloadEvent): void => {
-      e.preventDefault();
-      e.returnValue = "";
+      setPending({ href, proceed: () => router.push(href) });
     };
 
     document.addEventListener("click", handleLinkClick, true);
-    window.addEventListener("beforeunload", handleBeforeUnload);
 
     return () => {
       document.removeEventListener("click", handleLinkClick, true);
-      window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [isDirty, pathname]);
+  }, [isDirty, pathname, router]);
+
+  useEffect(() => {
+    if (!isDirty) {
+      return;
+    }
+
+    const guard = (proceed: () => void): void => {
+      setPending({ href: null, proceed });
+    };
+    const { register, unregister } = useNavigationGuardStore.getState();
+    register(guard);
+
+    return () => {
+      unregister(guard);
+    };
+  }, [isDirty]);
 
   const guardedPush = useCallback(
     (href: string, options?: NavigationOptions): void => {
       if (isDirty && href !== pathname) {
-        setPending({ kind: "push", href, options });
+        setPending({ href, proceed: () => router.push(href, options) });
         return;
       }
       router.push(href, options);
@@ -118,7 +132,7 @@ export function useSchemaNavigationInterception({
   const guardedReplace = useCallback(
     (href: string, options?: NavigationOptions): void => {
       if (isDirty && href !== pathname) {
-        setPending({ kind: "replace", href, options });
+        setPending({ href, proceed: () => router.replace(href, options) });
         return;
       }
       router.replace(href, options);
@@ -128,7 +142,7 @@ export function useSchemaNavigationInterception({
 
   const guardedBack = useCallback((): void => {
     if (isDirty) {
-      setPending({ kind: "back" });
+      setPending({ href: null, proceed: () => router.back() });
       return;
     }
     router.back();
@@ -138,17 +152,9 @@ export function useSchemaNavigationInterception({
     if (!pending) {
       return;
     }
-    if (pending.kind === "back") {
-      router.back();
-    } else if (pending.kind === "replace") {
-      router.replace(pending.href, pending.options);
-    } else if (pending.options) {
-      router.push(pending.href, pending.options);
-    } else {
-      router.push(pending.href);
-    }
+    pending.proceed();
     setPending(null);
-  }, [pending, router]);
+  }, [pending]);
 
   const cancelNavigation = useCallback((): void => {
     setPending(null);

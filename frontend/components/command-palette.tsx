@@ -17,6 +17,7 @@ import { useEffect, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useCommandPalette } from "@/contexts/CommandPaletteContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import {
   CommandDialog,
   CommandEmpty,
@@ -139,6 +140,7 @@ export function CommandPalette(): React.JSX.Element {
   const { isOpen, open, close, toggle } = useCommandPalette();
   const { user } = useAuth();
   const router = useRouter();
+  const requestNavigation = useNavigationGuardStore((state) => state.request);
   const pathname = usePathname();
   const isAdmin = user?.app_metadata?.is_admin === true;
 
@@ -168,10 +170,11 @@ export function CommandPalette(): React.JSX.Element {
       if (item.action) {
         item.action();
       } else if (item.href) {
-        router.push(item.href);
+        const { href } = item;
+        requestNavigation(() => router.push(href));
       }
     },
-    [router, close]
+    [router, close, requestNavigation]
   );
 
   return (

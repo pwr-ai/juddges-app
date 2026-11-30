@@ -22,6 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { UserAvatar } from "./user-avatar";
 import useCurrentUserName from "@/hooks/use-current-user-name";
 import { logger } from "@/lib/logger";
+import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 
 export interface UserCardProps {
   /** Optional className for additional styling */
@@ -54,16 +55,21 @@ export function UserCard({
 }: UserCardProps): React.JSX.Element {
   const { signOut } = useAuth();
   const router = useRouter();
+  const requestNavigation = useNavigationGuardStore((state) => state.request);
   const userName = useCurrentUserName();
 
-  const handleLogout = async (): Promise<void> => {
-    try {
-      await signOut();
-      router.push("/auth/login");
-      onClose?.();
-    } catch (error) {
-      logger.error("Error logging out: ", error);
-    }
+  const handleLogout = (): void => {
+    requestNavigation(() => {
+      void (async (): Promise<void> => {
+        try {
+          await signOut();
+          router.push("/auth/login");
+          onClose?.();
+        } catch (error) {
+          logger.error("Error logging out: ", error);
+        }
+      })();
+    });
   };
 
   const handleLinkClick = (): void => {

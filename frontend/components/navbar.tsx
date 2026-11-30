@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/lib/styles/components/tooltip";
 import { SaveToCollectionPopover } from "@/lib/styles/components/save-to-collection-popover";
 import { logger } from "@/lib/logger";
+import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import { useCollectionDetail } from "@/contexts/CollectionDetailContext";
 
 function NavbarHeading({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -31,6 +32,7 @@ export function Navbar(): React.ReactElement {
   const { user } = useAuth();
   const { t } = useTranslation();
   const router = useRouter();
+  const requestNavigation = useNavigationGuardStore((state) => state.request);
   const pathname = usePathname();
   const params = useParams();
   const searchParams = useSearchParams();
@@ -266,7 +268,7 @@ export function Navbar(): React.ReactElement {
 
           const handleBack = (): void => {
             if (backUrl) {
-              router.push(backUrl);
+              requestNavigation(() => router.push(backUrl));
             } else {
               const hasHistory = typeof window !== 'undefined' &&
                 (window.history.length > 1 ||
@@ -274,9 +276,9 @@ export function Navbar(): React.ReactElement {
                     document.referrer.startsWith(window.location.origin)));
 
               if (hasHistory) {
-                router.back();
+                requestNavigation(() => router.back());
               } else {
-                router.push("/");
+                requestNavigation(() => router.push("/"));
               }
             }
           };
@@ -583,7 +585,7 @@ export function Navbar(): React.ReactElement {
 
             <VariantButton intent="secondary"
               size="sm"
-              onClick={() => router.push("/auth/login")}
+              onClick={() => requestNavigation(() => router.push("/auth/login"))}
               className="h-9 px-4"
             >
               Login
@@ -591,7 +593,7 @@ export function Navbar(): React.ReactElement {
 
             <VariantButton intent="primary"
               size="sm"
-              onClick={() => router.push("/auth/sign-up")}
+              onClick={() => requestNavigation(() => router.push("/auth/sign-up"))}
               className="h-9 px-4"
             >
               Sign Up
