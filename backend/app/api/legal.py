@@ -16,7 +16,12 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from app.core.auth_jwt import AuthenticatedUser, get_current_user, get_optional_user
+from app.core.auth_jwt import (
+    AuthenticatedUser,
+    get_admin_supabase_client,
+    get_current_user,
+    get_optional_user,
+)
 from app.services.retention_service import RetentionConfig, RetentionService
 
 # Router configuration
@@ -53,6 +58,27 @@ class DataDeletionResponse(BaseModel):
     processing_time: str = Field(
         default="30 days", description="Time frame for processing (GDPR requirement)"
     )
+
+
+class OwnDeletionRequest(BaseModel):
+    """A deletion request as its own subject may see it.
+
+    Deliberately omits `user_id`, `processed_by` and `error_message`: the last
+    can carry connection strings and internal hostnames.
+    """
+
+    id: str
+    request_type: str
+    data_types: list[str] = Field(default_factory=list)
+    status: Literal["pending", "in_progress", "completed", "failed"]
+    created_at: str
+    completed_at: str | None = None
+
+
+class OwnDeletionRequestListResponse(BaseModel):
+    """The caller's deletion requests, newest first."""
+
+    requests: list[OwnDeletionRequest]
 
 
 class DataExportResponse(BaseModel):
@@ -274,6 +300,28 @@ async def request_data_export(
             message=f"Failed to export data: {e!s}",
             export_data=None,
         )
+
+
+@router.get("/data-deletion-requests", response_model=OwnDeletionRequestListResponse)
+async def list_own_data_deletion_requests(
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> OwnDeletionRequestListResponse:
+    """List the caller's own deletion requests with their status (#506).
+
+    The service-role client bypasses RLS, so the ownership filter is explicit.
+    """
+    client = get_admin_supabase_client()
+    result = (
+        client.table("data_deletion_requests")
+        .select("id, request_type, data_types, status, created_at, completed_at")
+        .eq("user_id", user.id)
+        .order("created_at", desc=True)
+        .limit(100)
+        .execute()
+    )
+    return OwnDeletionRequestListResponse(
+        requests=[OwnDeletionRequest(**row) for row in result.data or []]
+    )
 
 
 @router.post("/data-deletion", response_model=DataDeletionResponse)
