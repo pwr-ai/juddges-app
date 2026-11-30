@@ -14,9 +14,14 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from loguru import logger
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.core.auth_jwt import AuthenticatedUser, get_current_user, get_optional_user
+from app.core.auth_jwt import (
+    AuthenticatedUser,
+    get_admin_supabase_client,
+    get_current_user,
+    get_optional_user,
+)
 from app.services.retention_service import RetentionConfig, RetentionService
 
 # Router configuration
@@ -24,6 +29,12 @@ router = APIRouter(prefix="/api/legal", tags=["Legal & Compliance"])
 
 
 # ===== Models =====
+
+# Closed list: the processor maps exactly these to tables and silently skips
+# anything else, which would report an erasure that never happened.
+DELETION_DATA_TYPES = frozenset(
+    {"audit_logs", "analytics", "feedback", "search_queries", "user_consent"}
+)
 
 
 class DataDeletionRequest(BaseModel):
@@ -43,6 +54,25 @@ class DataDeletionRequest(BaseModel):
         None, max_length=500, description="Reason for deletion (optional)"
     )
 
+    @field_validator("data_types")
+    @classmethod
+    def _known_data_types(cls, value: list[str] | None) -> list[str] | None:
+        unknown = sorted(set(value or []) - DELETION_DATA_TYPES)
+        if unknown:
+            raise ValueError(
+                f"Unknown data types: {', '.join(unknown)}. "
+                f"Allowed: {', '.join(sorted(DELETION_DATA_TYPES))}"
+            )
+        return value
+
+    @model_validator(mode="after")
+    def _non_full_requires_data_types(self) -> "DataDeletionRequest":
+        # full_deletion defaults to every type; the others would otherwise be
+        # recorded, "processed" over an empty list and marked completed.
+        if self.request_type != "full_deletion" and not self.data_types:
+            raise ValueError(f"data_types is required for {self.request_type}")
+        return self
+
 
 class DataDeletionResponse(BaseModel):
     """Response for data deletion request."""
@@ -53,6 +83,27 @@ class DataDeletionResponse(BaseModel):
     processing_time: str = Field(
         default="30 days", description="Time frame for processing (GDPR requirement)"
     )
+
+
+class OwnDeletionRequest(BaseModel):
+    """A deletion request as its own subject may see it.
+
+    Deliberately omits `user_id`, `processed_by` and `error_message`: the last
+    can carry connection strings and internal hostnames.
+    """
+
+    id: str
+    request_type: str
+    data_types: list[str] = Field(default_factory=list)
+    status: Literal["pending", "in_progress", "completed", "failed"]
+    created_at: str
+    completed_at: str | None = None
+
+
+class OwnDeletionRequestListResponse(BaseModel):
+    """The caller's deletion requests, newest first."""
+
+    requests: list[OwnDeletionRequest]
 
 
 class DataExportResponse(BaseModel):
@@ -274,6 +325,28 @@ async def request_data_export(
             message=f"Failed to export data: {e!s}",
             export_data=None,
         )
+
+
+@router.get("/data-deletion-requests", response_model=OwnDeletionRequestListResponse)
+async def list_own_data_deletion_requests(
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> OwnDeletionRequestListResponse:
+    """List the caller's own deletion requests with their status (#506).
+
+    The service-role client bypasses RLS, so the ownership filter is explicit.
+    """
+    client = get_admin_supabase_client()
+    result = (
+        client.table("data_deletion_requests")
+        .select("id, request_type, data_types, status, created_at, completed_at")
+        .eq("user_id", user.id)
+        .order("created_at", desc=True)
+        .limit(100)
+        .execute()
+    )
+    return OwnDeletionRequestListResponse(
+        requests=[OwnDeletionRequest(**row) for row in result.data or []]
+    )
 
 
 @router.post("/data-deletion", response_model=DataDeletionResponse)

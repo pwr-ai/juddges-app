@@ -8705,6 +8705,76 @@
         "title": "OverallAnalysis",
         "type": "object"
       },
+      "OwnDeletionRequest": {
+        "description": "A deletion request as its own subject may see it.\n\nDeliberately omits `user_id`, `processed_by` and `error_message`: the last\ncan carry connection strings and internal hostnames.",
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "data_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Types",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "request_type",
+          "status",
+          "created_at"
+        ],
+        "title": "OwnDeletionRequest",
+        "type": "object"
+      },
+      "OwnDeletionRequestListResponse": {
+        "description": "The caller's deletion requests, newest first.",
+        "properties": {
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/OwnDeletionRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requests"
+        ],
+        "title": "OwnDeletionRequestListResponse",
+        "type": "object"
+      },
       "PaginationMetadata": {
         "description": "Pagination metadata for progressive loading search results.",
         "properties": {
@@ -17761,6 +17831,33 @@
           }
         ],
         "summary": "Request Data Deletion",
+        "tags": [
+          "Legal & Compliance"
+        ]
+      }
+    },
+    "/api/legal/data-deletion-requests": {
+      "get": {
+        "description": "List the caller's own deletion requests with their status (#506).\n\nThe service-role client bypasses RLS, so the ownership filter is explicit.",
+        "operationId": "list_own_data_deletion_requests_api_legal_data_deletion_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnDeletionRequestListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Own Data Deletion Requests",
         "tags": [
           "Legal & Compliance"
         ]
