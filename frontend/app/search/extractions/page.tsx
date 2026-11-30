@@ -377,7 +377,7 @@ function ExtractionSearchPage() {
                 textQuery={textQuery}
                 total={total}
                 defaultName={nlQuestion ?? ""}
-                disabled={isLoading || Boolean(error)}
+                disabled={isFetching || Boolean(error)}
               />
             )}
             {view === "list" && error && (

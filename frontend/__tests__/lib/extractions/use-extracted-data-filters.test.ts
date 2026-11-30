@@ -279,4 +279,12 @@ describe("nl truncation is surrogate-safe", () => {
     const params = buildFilterSearchParams({ filters: {}, nlQuestion: raw });
     expect(params.get("nl")).toBe("a".repeat(254));
   });
+
+  it("trims whitespace left at the cut so state and URL agree", () => {
+    const spaced = "a".repeat(250) + " ".repeat(10) + "b";
+    const parsed = parseNlQuestion(spaced) as string;
+    expect(parsed).toBe("a".repeat(250));
+    const params = buildFilterSearchParams({ filters: {}, nlQuestion: spaced });
+    expect(params.get("nl")).toBe(parsed);
+  });
 });

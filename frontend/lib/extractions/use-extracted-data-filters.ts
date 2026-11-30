@@ -198,7 +198,9 @@ export function buildFilterHref(pathname: string, state: FilterUrlState, origin 
 function capNl(nl: string): string {
   const cut = nl.slice(0, 255);
   const last = cut.charCodeAt(cut.length - 1);
-  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+  const safe = last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+  // The cut can land inside a run of spaces; trim so state and URL agree.
+  return safe.trimEnd();
 }
 
 /** Normalises a raw natural-language question: trimmed, capped at 255, blank -> undefined. */

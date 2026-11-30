@@ -19,7 +19,7 @@ collection.
    cells that satisfied your filter are highlighted, with a caption stating
    how many fields matched (also announced to screen readers).
 6. Click **Save as collection** in the results bar (disabled while results are
-   loading, when the search errored, or when there are zero results). The name defaults to your question; edit it if you
+   loading or updating, when the search errored, or when there are zero results). The name defaults to your question; edit it if you
    like, then press **Save**.
    - There is no client-side cap: if the matched set exceeds the backend's
      `SAVE_FROM_FILTER_MAX_DOCUMENTS` (env var, default 5000), the save
