@@ -187,6 +187,10 @@ _VARIANT_SUFFIXES = (
     "_raw",
 )
 _VARIANT_PREFIX = "applied_"
+# Target ceiling on schema size, stated in the prompt. Not enforced by truncation:
+# the data refiner appends fields the user asked for at the end of the list, so
+# cutting the tail drops exactly those (measured live). Overruns are only logged.
+MAX_SCHEMA_FIELDS = 25
 
 
 def _is_bookkeeping(name: str) -> bool:
@@ -212,8 +216,9 @@ def unify_schema_fields(schema: SchemaFields | None) -> SchemaFields | None:
 
     Fields sharing a base key (name minus one variant suffix / ``applied_`` prefix)
     form a group of which one survives: the field named exactly like the base, else
-    the first non-string one, else the first. Original order is preserved. Never
-    returns an empty schema: if nothing would remain, ``schema`` is returned as is.
+    the first non-string one, else the first. Original order is preserved. A schema
+    longer than ``MAX_SCHEMA_FIELDS`` is logged, never truncated. Never returns an
+    empty schema: if nothing would remain, ``schema`` is returned as is.
     """
     if schema is None:
         return None
@@ -239,6 +244,10 @@ def unify_schema_fields(schema: SchemaFields | None) -> SchemaFields | None:
     kept = [f for f in candidates if id(f) in keep]
     if not kept:
         return schema
+    if len(kept) > MAX_SCHEMA_FIELDS:
+        logger.warning(
+            f"Schema has {len(kept)} fields, above the target of {MAX_SCHEMA_FIELDS}"
+        )
     if dropped:
         logger.info(f"Schema unification dropped {len(dropped)} fields: {dropped}")
     if len(kept) == len(fields):
@@ -499,6 +508,9 @@ FIELD_DESIGN_RULES = (
     "Define one field per concept. Do not add bookkeeping fields (provenance, "
     "confidence, extraction notes, source/document metadata) or duplicate "
     "variants of the same field (raw/structured/text).\n"
+    f"Use at most {MAX_SCHEMA_FIELDS} fields, most important first. Merge closely "
+    "related details into one field (e.g. one sentence length in months, not "
+    "separate years/months/days fields).\n"
 )
 _SCHEMA_WRITING_PROMPTS = (
     "schema_generator_prompt",

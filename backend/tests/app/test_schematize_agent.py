@@ -26,6 +26,7 @@ from schematize.agents.data_agents import (
 from app.schemas_pkg import schematize_agent as sa
 from app.schemas_pkg.schematize_agent import (
     FIELD_DESIGN_RULES,
+    MAX_SCHEMA_FIELDS,
     JuddgesSchemaGenerator,
     SupabaseChunkRetriever,
     _build_prompts,
@@ -593,6 +594,15 @@ class TestUnifySchemaFields:
 
     def test_suffix_only_name_is_not_stripped_to_empty(self):
         assert _names(unify_schema_fields(_schema("text", "raw"))) == ["text", "raw"]
+
+    def test_never_truncates_above_field_target(self):
+        # User-requested fields are appended last by the data refiner; a tail cut
+        # would drop exactly those.
+        names = [f"field_{i}" for i in range(MAX_SCHEMA_FIELDS + 5)]
+        assert _names(unify_schema_fields(_schema(*names))) == names
+
+    def test_prompt_states_field_cap(self):
+        assert f"at most {MAX_SCHEMA_FIELDS} fields" in FIELD_DESIGN_RULES
 
     def test_empty_guard(self):
         schema = _schema("field_provenance", "extraction_notes")
