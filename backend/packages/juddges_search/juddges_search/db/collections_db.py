@@ -1,5 +1,6 @@
 """Database operations for collections management."""
 
+import asyncio
 from typing import Any
 
 from fastapi import HTTPException
@@ -160,13 +161,24 @@ class CollectionsDB(SupabaseClientMixin):
 
         Errors propagate (PostgrestAPIError/StorageException/httpx.HTTPError):
         the caller must tell "DB down" from "not owned".
+
+        Each 100-id chunk runs in a worker thread (the supabase client is
+        sync). Stops at the first chunk that misses an id: the returned set
+        is then partial, which is enough for the caller's subset check to fail.
         """
         unique_ids = list(dict.fromkeys(collection_ids))
         owned: set[str] = set()
         for start in range(0, len(unique_ids), 100):
             chunk = unique_ids[start : start + 100]
-            response = self.client.table("collections").select("id").in_("id", chunk).eq("user_id", user_id).execute()
-            owned.update(row["id"] for row in response.data or [])
+            response = await asyncio.to_thread(
+                lambda chunk=chunk: (
+                    self.client.table("collections").select("id").in_("id", chunk).eq("user_id", user_id).execute()
+                )
+            )
+            found = {row["id"] for row in response.data or []}
+            owned |= found
+            if not set(chunk) <= found:
+                break
         return owned
 
     async def create_collection(self, user_id: str, name: str, description: str | None = None) -> dict[str, Any]:

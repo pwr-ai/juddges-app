@@ -140,12 +140,18 @@ function dropMalformedDates(parsed: Record<string, unknown>): BaseSchemaFilters 
     if (typeof value === "string") {
       if (dateToEpochSeconds(value) !== undefined) out[field] = value;
     } else if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-      const kept = Object.fromEntries(
-        Object.entries(value).filter(
-          ([, bound]) => typeof bound === "string" && dateToEpochSeconds(bound) !== undefined,
-        ),
-      );
-      if (Object.keys(kept).length > 0) out[field] = kept;
+      // Mirror the RPC: `from` wins over `min`, `to` over `max`, per bound.
+      // Unknown keys are dropped; the result is always {from,to}.
+      const bag = value as Record<string, unknown>;
+      const pick = (primary: string, alias: string): string | undefined => {
+        const raw = primary in bag ? bag[primary] : bag[alias];
+        return typeof raw === "string" && dateToEpochSeconds(raw) !== undefined ? raw : undefined;
+      };
+      const from = pick("from", "min");
+      const to = pick("to", "max");
+      if (from !== undefined || to !== undefined) {
+        out[field] = { ...(from !== undefined && { from }), ...(to !== undefined && { to }) };
+      }
     }
   }
   return out as BaseSchemaFilters;

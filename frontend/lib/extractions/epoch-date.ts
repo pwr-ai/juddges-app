@@ -10,7 +10,12 @@
 export function dateToEpochSeconds(iso: string | undefined): number | undefined {
   if (!iso) return undefined;
   const t = Date.parse(`${iso}T00:00:00Z`);
-  return Number.isFinite(t) ? Math.floor(t / 1000) : undefined;
+  if (!Number.isFinite(t)) return undefined;
+  // Date rolls 2025-02-29 over to 03-01; only accept a real calendar date.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || new Date(t).toISOString().slice(0, 10) !== iso) {
+    return undefined;
+  }
+  return Math.floor(t / 1000);
 }
 
 export function epochSecondsToDate(s: number | undefined): string {

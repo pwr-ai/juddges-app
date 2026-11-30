@@ -400,9 +400,12 @@ class TestGetOwnedCollectionIds:
     ):
         """AC-2: 250 ids -> 3 queries (100/100/50), keeps the URL short."""
         ids = [f"id-{i}" for i in range(250)]
-        fake_client.set_responder(
-            lambda table, chain: SimpleNamespace(data=[], count=0)
-        )
+
+        def all_owned(table, chain):
+            chunk = next(args[1] for op, args, _ in chain if op == "in_")
+            return SimpleNamespace(data=[{"id": i} for i in chunk], count=len(chunk))
+
+        fake_client.set_responder(all_owned)
 
         await collections_db.get_owned_collection_ids("user-a", ids)
 
@@ -427,6 +430,37 @@ class TestGetOwnedCollectionIds:
         await collections_db.get_owned_collection_ids("u", ["a", "a"])
         _, chain = fake_client.operations[0]
         assert next(args[1] for op, args, _ in chain if op == "in_") == ["a"]
+
+    async def test_get_owned_collection_ids_stops_after_first_missing_chunk(
+        self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient
+    ):
+        """A chunk that misses an id proves the check fails: no further chunks queried."""
+        ids = [f"id-{i}" for i in range(250)]
+        fake_client.set_responder(
+            lambda table, chain: SimpleNamespace(data=[{"id": "id-0"}], count=1)
+        )
+
+        owned = await collections_db.get_owned_collection_ids("user-a", ids)
+
+        assert len(fake_client.operations) == 1
+        assert not set(ids) <= owned
+
+    async def test_get_owned_collection_ids_runs_queries_off_the_event_loop(
+        self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient
+    ):
+        """The sync supabase client must not execute on the loop thread."""
+        import threading
+
+        threads: list[int] = []
+
+        def responder(table, chain):
+            threads.append(threading.get_ident())
+            return SimpleNamespace(data=[], count=0)
+
+        fake_client.set_responder(responder)
+        await collections_db.get_owned_collection_ids("user-a", ["a"])
+
+        assert threads and threads[0] != threading.get_ident()
 
     async def test_get_owned_collection_ids_db_error_propagates(
         self, collections_db: CollectionsDB, fake_client: FakeSupabaseClient

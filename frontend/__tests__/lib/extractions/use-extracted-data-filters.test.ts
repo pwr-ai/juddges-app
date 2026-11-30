@@ -77,6 +77,36 @@ describe("encodeFilters / decodeFilters", () => {
     });
   });
 
+  it("drops calendar-invalid dates instead of letting Date roll them over", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "2025-02-29", to: "2024-02-29" },
+      date_of_appeal_court_judgment: "2025-02-30" as unknown as { from?: string },
+      extracted_at: "2025-13-01" as unknown as { from?: string },
+    } as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({ decision_date: { to: "2024-02-29" } });
+  });
+
+  it("keeps only the date-range keys the RPC reads, normalised to {from,to}", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "2024-01-01", max: "2024-12-31", bogus: "2024-06-01" },
+      date_of_appeal_court_judgment: { min: "2023-01-01", max: "2023-12-31" },
+    } as unknown as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({
+      decision_date: { from: "2024-01-01", to: "2024-12-31" },
+      date_of_appeal_court_judgment: { from: "2023-01-01", to: "2023-12-31" },
+    });
+  });
+
+  it("prefers from/to over min/max per bound and drops unknown-only ranges", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "2024-01-01", min: "2020-01-01", to: "2024-12-31", max: "2030-01-01" },
+      extracted_at: { bogus: "2024-06-01" },
+    } as unknown as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({
+      decision_date: { from: "2024-01-01", to: "2024-12-31" },
+    });
+  });
+
   it("uses URL-safe base64 (no '+' or '/')", () => {
     const filters: BaseSchemaFilters = {
       keywords: ["robbery", "knife", "domestic violence", "manslaughter"],
