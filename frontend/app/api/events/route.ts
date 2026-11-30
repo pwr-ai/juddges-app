@@ -8,6 +8,9 @@ import logger from "@/lib/logger";
 
 const routeLogger = logger.child("events-api");
 
+/** The one `auth_*` event that happens before there is an identity to forge. */
+const CLIENT_AUTH_EVENTS = new Set(["auth_signup_started"]);
+
 interface IncomingEvent {
   event_name?: unknown;
 }
@@ -15,7 +18,7 @@ interface IncomingEvent {
 /**
  * Proxy for product-analytics event batches (see lib/analytics/track.ts).
  *
- * Security gate: `auth_*` events are server-authoritative (DB triggers /
+ * Security gate: `auth_*` events (except `auth_signup_started`) are server-authoritative (DB triggers /
  * the signout route posting straight to the backend with the API key) and
  * are rejected here so a browser can never forge them — the backend is only
  * reachable with X-API-Key, which never leaves the server.
@@ -37,7 +40,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
     const forbidden = body.events.some(
       (e) =>
-        typeof e?.event_name !== "string" || e.event_name.startsWith("auth_")
+        typeof e?.event_name !== "string" ||
+        (e.event_name.startsWith("auth_") && !CLIENT_AUTH_EVENTS.has(e.event_name))
     );
     if (forbidden) {
       return NextResponse.json(

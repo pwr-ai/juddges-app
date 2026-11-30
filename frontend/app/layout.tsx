@@ -17,6 +17,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { getSiteStructuredData } from "@/lib/structured-data";
 import { CollectionDetailProvider } from "@/contexts/CollectionDetailContext";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
+import { SessionTracker } from "@/components/analytics/SessionTracker";
 import { getPublicRuntimeEnv, serializeForInlineScript } from "@/lib/env/server";
 
 const geistSans = localFont({
@@ -198,6 +199,7 @@ export default function RootLayout({
                   </CollectionDetailProvider>
                   <SonnerToaster />
                   <PageViewTracker />
+                  <SessionTracker />
                 </LanguageProvider>
               </BrandProvider>
             </AuthProvider>
