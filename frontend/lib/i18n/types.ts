@@ -398,34 +398,68 @@ export interface ExtractionTranslations {
  * Translation namespace for authentication
  */
 export interface AuthTranslations {
-  // Forms
   email: string;
+  emailAddress: string;
   password: string;
   confirmPassword: string;
+  newPassword: string;
+  inviteCode: string;
   forgotPassword: string;
   resetPassword: string;
   rememberMe: string;
+  enterPassword: string;
 
-  // Actions
   login: string;
-  logout: string;
   register: string;
-  createAccount: string;
+  signIn: string;
+  signingIn: string;
+  creatingAccount: string;
+  createNewAccount: string;
+  sendResetEmail: string;
+  sending: string;
+  saveNewPassword: string;
+  saving: string;
 
-  // Messages
   welcomeBack: string;
   signInToContinue: string;
   noAccount: string;
   haveAccount: string;
+  agreeToTerms: string;
+  and: string;
+  termsOfService: string;
+  privacyPolicy: string;
+  checkYourEmail: string;
+  passwordResetSent: string;
+  passwordResetNotice: string;
+  resetPrompt: string;
+  enterNewPassword: string;
+
+  emailRequired: string;
+  emailInvalid: string;
+  passwordRequired: string;
+  passwordMinLength: string;
+  repeatPasswordRequired: string;
   passwordsDoNotMatch: string;
   invalidCredentials: string;
-  accountCreated: string;
-  passwordResetSent: string;
+  tooManyAttempts: string;
+  registrationFailed: string;
+  genericError: string;
 
-  // Profile
-  profile: string;
-  myAccount: string;
-  accountSettings: string;
+  heroTitle: string;
+  heroDescription: string;
+  useCasesTitle: string;
+  useCasesOpen: string;
+  useCasesDescription: string;
+  featureSearchTitle: string;
+  featureSearchDescription: string;
+  featureAiTitle: string;
+  featureAiDescription: string;
+  featureSecureTitle: string;
+  featureSecureDescription: string;
+  featureFastTitle: string;
+  featureFastDescription: string;
+  gdprCompliant: string;
+  secureLogin: string;
 }
 
 /**
@@ -801,6 +835,60 @@ export interface CompareTranslations {
 }
 
 /**
+ * Translation namespace for the GDPR data-deletion surfaces (#506)
+ */
+export interface DataDeletionTranslations {
+  title: string;
+  description: string;
+  typeLegend: string;
+  typeFullLabel: string;
+  typeFullBody: string;
+  typeAnonymizeLabel: string;
+  typeAnonymizeBody: string;
+  typePartialLabel: string;
+  typePartialBody: string;
+  dataTypesLegend: string;
+  dataTypeAuditLogs: string;
+  dataTypeAnalytics: string;
+  dataTypeFeedback: string;
+  dataTypeSearchQueries: string;
+  dataTypeUserConsent: string;
+  reviewButton: string;
+  confirmTitle: string;
+  confirmBody: string;
+  confirmCheckbox: string;
+  submitButton: string;
+  submitFailed: string;
+  loadFailed: string;
+  yourRequests: string;
+  noRequests: string;
+  statusPending: string;
+  statusInProgress: string;
+  statusCompleted: string;
+  statusFailed: string;
+  requestedOn: string;
+  completedOn: string;
+  failedHint: string;
+  adminTitle: string;
+  adminDescription: string;
+  adminFilterLabel: string;
+  adminFilterAll: string;
+  adminEmpty: string;
+  adminEmptyFiltered: string;
+  adminLoadFailed: string;
+  adminColUser: string;
+  adminColType: string;
+  adminColData: string;
+  adminColRequested: string;
+  adminColStatus: string;
+  adminProcess: string;
+  adminConfirmTitle: string;
+  adminConfirmBody: string;
+  adminConfirmButton: string;
+  adminProcessFailed: string;
+}
+
+/**
  * Complete translations structure
  */
 export interface Translations {
@@ -818,6 +906,7 @@ export interface Translations {
   reasoningLines: ReasoningLinesTranslations;
   compare: CompareTranslations;
   precedents: PrecedentsTranslations;
+  dataDeletion: DataDeletionTranslations;
 }
 
 /**
@@ -838,7 +927,8 @@ export type TranslationKey =
   | `judgeFingerprint.${keyof JudgeFingerprintTranslations}`
   | `reasoningLines.${keyof ReasoningLinesTranslations}`
   | `compare.${keyof CompareTranslations}`
-  | `precedents.${keyof PrecedentsTranslations}`;
+  | `precedents.${keyof PrecedentsTranslations}`
+  | `dataDeletion.${keyof DataDeletionTranslations}`;
 
 /**
  * Interpolation values for dynamic translations

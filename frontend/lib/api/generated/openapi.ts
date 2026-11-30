@@ -823,6 +823,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/legal/data-deletion-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Own Data Deletion Requests
+         * @description List the caller's own deletion requests with their status (#506).
+         *
+         *     The service-role client bypasses RLS, so the ownership filter is explicit.
+         */
+        get: operations["list_own_data_deletion_requests_api_legal_data_deletion_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/legal/data-export": {
         parameters: {
             query?: never;
@@ -9568,6 +9590,38 @@ export interface components {
             strongest_argument_index: number;
         };
         /**
+         * OwnDeletionRequest
+         * @description A deletion request as its own subject may see it.
+         *
+         *     Deliberately omits `user_id`, `processed_by` and `error_message`: the last
+         *     can carry connection strings and internal hostnames.
+         */
+        OwnDeletionRequest: {
+            /** Completed At */
+            completed_at?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Data Types */
+            data_types?: string[];
+            /** Id */
+            id: string;
+            /** Request Type */
+            request_type: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "in_progress" | "completed" | "failed";
+        };
+        /**
+         * OwnDeletionRequestListResponse
+         * @description The caller's deletion requests, newest first.
+         */
+        OwnDeletionRequestListResponse: {
+            /** Requests */
+            requests: components["schemas"]["OwnDeletionRequest"][];
+        };
+        /**
          * PaginationMetadata
          * @description Pagination metadata for progressive loading search results.
          */
@@ -13821,6 +13875,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_data_deletion_requests_api_legal_data_deletion_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnDeletionRequestListResponse"];
                 };
             };
         };

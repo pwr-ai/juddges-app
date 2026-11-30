@@ -14,8 +14,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useOptionalTranslation } from '@/contexts/LanguageContext'
 
 export function UpdatePasswordForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
+  const { t } = useOptionalTranslation()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
@@ -24,11 +26,11 @@ export function UpdatePasswordForm({ className, ...props }: React.ComponentProps
 
   const validatePassword = (value: string): boolean => {
     if (!value) {
-      setPasswordError('Password is required')
+      setPasswordError(t('auth.passwordRequired'))
       return false
     }
     if (value.length < 6) {
-      setPasswordError('Password must be at least 6 characters')
+      setPasswordError(t('auth.passwordMinLength', { min: 6 }))
       return false
     }
     setPasswordError(null)
@@ -54,7 +56,7 @@ export function UpdatePasswordForm({ className, ...props }: React.ComponentProps
       // Redirect to the main dashboard after password update
       router.push('/')
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'An error occurred')
+      setError(error instanceof Error ? error.message : t('auth.genericError'))
     } finally {
       setIsLoading(false)
     }
@@ -64,20 +66,20 @@ export function UpdatePasswordForm({ className, ...props }: React.ComponentProps
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-          <CardDescription>Please enter your new password below.</CardDescription>
+          <CardTitle className="text-2xl">{t('auth.resetPassword')}</CardTitle>
+          <CardDescription>{t('auth.enterNewPassword')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleForgotPassword}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">
-                <Label htmlFor="password">New password</Label>
+                <Label htmlFor="password">{t('auth.newPassword')}</Label>
                 <Input
                   id="password"
                   name="new-password"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="New password"
+                  placeholder={t('auth.newPassword')}
                   required
                   value={password}
                   onChange={(e) => {
@@ -105,7 +107,7 @@ export function UpdatePasswordForm({ className, ...props }: React.ComponentProps
                 </p>
               )}
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Saving...' : 'Save new password'}
+                {isLoading ? t('auth.saving') : t('auth.saveNewPassword')}
               </Button>
             </div>
           </form>

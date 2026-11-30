@@ -10,6 +10,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/analytics/track';
+import { startDwell } from '@/lib/analytics/dwell';
 
 import type { DocumentMetadata, SimilarDocument } from './types';
 
@@ -93,6 +94,7 @@ export function useDocument(
     if (documentId) {
       track('judgment_viewed', { document_id: documentId });
       void fetchDocumentData(false);
+      return startDwell(documentId);
     }
   }, [documentId, fetchDocumentData]);
 
