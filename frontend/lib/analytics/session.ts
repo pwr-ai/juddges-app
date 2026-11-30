@@ -7,6 +7,7 @@
  */
 import { flush, track } from "@/lib/analytics/track";
 
+/** Epoch ms of the tab session start; doubles as the once-per-tab flag. */
 const STARTED_KEY = "juddges-session-started";
 const LAST_DAY_KEY = "juddges-last-session-day";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,10 +34,11 @@ function set(storage: Storage, key: string, value: string): void {
 
 /** Fire the session events and arm `session_ended`. Returns a cleanup. */
 export function startSessionTracking(): () => void {
-  const startedAt = Date.now();
+  let sessionStart = Number(get(window.sessionStorage, STARTED_KEY));
 
-  if (!get(window.sessionStorage, STARTED_KEY)) {
-    set(window.sessionStorage, STARTED_KEY, "1");
+  if (!sessionStart) {
+    sessionStart = Date.now();
+    set(window.sessionStorage, STARTED_KEY, String(sessionStart));
     track("session_started");
     const day = today();
     const last = get(window.localStorage, LAST_DAY_KEY);
@@ -48,7 +50,7 @@ export function startSessionTracking(): () => void {
   }
 
   const onPageHide = (): void => {
-    track("session_ended", { duration_ms: Date.now() - startedAt });
+    track("session_ended", { duration_ms: Date.now() - sessionStart });
     // track()'s own pagehide flush already ran before this listener.
     flush();
   };

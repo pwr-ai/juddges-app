@@ -66,7 +66,7 @@ API-key callers — those two can only originate from the DB triggers.
 | `chat_abandoned_midstream` | `useChatAbandonTracking` (same hook): leave or page hide while a response streams. Completion or an explicit stop does not count | `elapsed_ms` |
 | `session_started` | `frontend/components/analytics/SessionTracker.tsx` (root layout), once per tab session | — |
 | `return_session_started` | Same, when the device's previous session was on an earlier day | `days_since_last` |
-| `session_ended` | Same, on `pagehide` | `duration_ms` |
+| `session_ended` | Same, on `pagehide` | `duration_ms`, measured from the tab-session start. May fire on every `pagehide` (hard navigation, reload), each time with the cumulative duration, so take the last/max per `session_id` |
 
 `auth_signup_started` is the one `auth_*` event a browser may send: it happens
 before any identity exists, so there is nothing to forge. The proxy allows
