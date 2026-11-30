@@ -36,6 +36,15 @@ function renderPl(ui: React.ReactElement) {
   return render(<LanguageProvider initialLocale="pl">{ui}</LanguageProvider>);
 }
 
+// Radix Checkbox (login form) measures itself with ResizeObserver.
+beforeAll(() => {
+  global.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
 describe('auth forms under the pl locale', () => {
   afterEach(() => jest.resetAllMocks());
 

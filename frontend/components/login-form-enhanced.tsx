@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import logger from '@/lib/logger'
 import { sanitizeNextPath } from '@/lib/auth/next-path'
+import { useOptionalTranslation } from '@/contexts/LanguageContext'
 import {
   Mail,
   Lock,
@@ -31,6 +32,7 @@ export function LoginFormEnhanced({
   ...props
 }: React.ComponentPropsWithoutRef<'div'>): React.ReactElement {
   const pageLogger = logger.child('LoginFormEnhanced')
+  const { t } = useOptionalTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
@@ -47,11 +49,11 @@ export function LoginFormEnhanced({
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!email) {
-      setEmailError('Email is required')
+      setEmailError(t('auth.emailRequired'))
       return false
     }
     if (!emailRegex.test(email)) {
-      setEmailError('Please enter a valid email address')
+      setEmailError(t('auth.emailInvalid'))
       return false
     }
     setEmailError(null)
@@ -60,7 +62,7 @@ export function LoginFormEnhanced({
 
   const validatePassword = (password: string): boolean => {
     if (!password) {
-      setPasswordError('Password is required')
+      setPasswordError(t('auth.passwordRequired'))
       return false
     }
     setPasswordError(null)
@@ -125,8 +127,14 @@ export function LoginFormEnhanced({
       router.refresh()
       router.push(nextPath)
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'An error occurred'
+      const isInvalidCredentials =
+        (error as { code?: string } | null)?.code === 'invalid_credentials' ||
+        (error instanceof Error && error.message === 'Invalid login credentials')
+      const errorMessage = isInvalidCredentials
+        ? t('auth.invalidCredentials')
+        : error instanceof Error
+          ? error.message
+          : t('auth.genericError')
       pageLogger.error('Login failed', error, {
         email,
         errorMessage,
@@ -142,23 +150,23 @@ export function LoginFormEnhanced({
   const features = [
     {
       icon: FileSearch,
-      title: 'Advanced Legal Search',
-      description: 'Quickly find relevant cases and documents across vast legal databases',
+      title: t('auth.featureSearchTitle'),
+      description: t('auth.featureSearchDescription'),
     },
     {
       icon: Brain,
-      title: 'AI Analysis',
-      description: 'Structured insights and summaries of complex legal documents',
+      title: t('auth.featureAiTitle'),
+      description: t('auth.featureAiDescription'),
     },
     {
       icon: Shield,
-      title: 'Secure & Compliant',
-      description: 'Enterprise-grade security with full GDPR compliance',
+      title: t('auth.featureSecureTitle'),
+      description: t('auth.featureSecureDescription'),
     },
     {
       icon: Clock,
-      title: 'Fast Retrieval',
-      description: 'Process documents in seconds with semantic indexing',
+      title: t('auth.featureFastTitle'),
+      description: t('auth.featureFastDescription'),
     },
   ]
 
@@ -172,11 +180,10 @@ export function LoginFormEnhanced({
             <Logo size="xl" />
             <div className="space-y-3">
               <h1 className="font-serif text-4xl font-bold tracking-tight text-ink">
-                Judicial Decision Research
+                {t('auth.heroTitle')}
               </h1>
               <p className="text-base text-ink-soft leading-relaxed">
-                Work with legal documents using semantic search and structured extraction.
-                Access instant insights, automated analysis, and case law intelligence.
+                {t('auth.heroDescription')}
               </p>
             </div>
           </div>
@@ -193,14 +200,14 @@ export function LoginFormEnhanced({
                   <div className="flex-1 space-y-1">
                     <div className="flex items-center gap-2">
                       <h2 className="font-serif font-bold text-sm text-ink group-hover:text-oxblood transition-colors">
-                        Explore Use Cases
+                        {t('auth.useCasesTitle')}
                       </h2>
                       <span className="font-mono text-xs text-oxblood font-medium">
-                        Open →
+                        {t('auth.useCasesOpen')}
                       </span>
                     </div>
                     <p className="text-xs text-ink-soft leading-relaxed">
-                      Discover examples and tutorials to see how our platform works
+                      {t('auth.useCasesDescription')}
                     </p>
                   </div>
                 </div>
@@ -230,7 +237,7 @@ export function LoginFormEnhanced({
             <div className="flex items-center gap-4 pt-4 border-t border-rule font-mono text-xs text-ink-soft">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="size-4 text-ink-soft" />
-                <span>GDPR Compliant</span>
+                <span>{t('auth.gdprCompliant')}</span>
               </div>
             </div>
           </div>
@@ -247,9 +254,9 @@ export function LoginFormEnhanced({
 
           {/* Form Header */}
           <div className="text-center space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight">Welcome back</h2>
+            <h2 className="text-3xl font-bold tracking-tight">{t('auth.welcomeBack')}</h2>
             <p className="text-muted-foreground">
-              Sign in to access JuDDGES
+              {t('auth.signInToContinue')}
             </p>
           </div>
 
@@ -258,7 +265,7 @@ export function LoginFormEnhanced({
             {/* Email Field */}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-medium">
-                Email address
+                {t('auth.emailAddress')}
               </Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
@@ -297,7 +304,7 @@ export function LoginFormEnhanced({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password" className="text-sm font-medium">
-                  Password
+                  {t('auth.password')}
                 </Label>
                 {/* Was tabIndex={-1}, which made password recovery unreachable
                     by keyboard. Kept in the tab order with a 24px hit area. */}
@@ -305,7 +312,7 @@ export function LoginFormEnhanced({
                   href="/auth/forgot-password"
                   className="inline-flex min-h-6 items-center text-sm text-primary hover:text-primary/80 font-medium transition-colors"
                 >
-                  Forgot password?
+                  {t('auth.forgotPassword')}
                 </Link>
               </div>
               <div className="relative">
@@ -315,7 +322,7 @@ export function LoginFormEnhanced({
                   name="password"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="Enter your password"
+                  placeholder={t('auth.enterPassword')}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value)
@@ -351,7 +358,7 @@ export function LoginFormEnhanced({
                 disabled={isLoading}
                 // Radix renders the checkbox as a <button>, so keep an explicit
                 // name that matches the visible label text verbatim (SC 2.5.3).
-                aria-label="Remember me for 30 days"
+                aria-label={t('auth.rememberMe')}
                 // The glyph stays 16px; the ::after pseudo-element extends the
                 // pointer target to 28px so it clears the 24px WCAG 2.5.8 floor.
                 className="relative after:absolute after:-inset-1.5 after:content-['']"
@@ -360,7 +367,7 @@ export function LoginFormEnhanced({
                 htmlFor="remember"
                 className="flex min-h-6 items-center text-sm text-muted-foreground cursor-pointer select-none"
               >
-                Remember me for 30 days
+                {t('auth.rememberMe')}
               </Label>
             </div>
 
@@ -384,28 +391,28 @@ export function LoginFormEnhanced({
               disabled={isLoading}
               icon={isLoading ? undefined : ArrowRight}
               size="md"
-              aria-label={isLoading ? 'Signing in...' : 'Sign in'}
+              aria-label={isLoading ? t('auth.signingIn') : t('auth.signIn')}
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
                   <Loader2 className="size-4 animate-spin" />
-                  <span>Signing in...</span>
+                  <span>{t('auth.signingIn')}</span>
                 </span>
               ) : (
-                <span>Sign in</span>
+                <span>{t('auth.signIn')}</span>
               )}
             </VariantButton>
 
             {/* Sign Up Link */}
             <div className="text-center text-sm">
               <span className="text-muted-foreground">
-                Don&apos;t have an account?{' '}
+                {t('auth.noAccount')}{' '}
               </span>
               <Link
                 href="/auth/sign-up"
                 className="inline-flex min-h-6 items-center text-primary hover:text-primary/80 font-semibold transition-colors"
               >
-                Sign up
+                {t('auth.register')}
               </Link>
             </div>
           </form>
@@ -417,19 +424,19 @@ export function LoginFormEnhanced({
                 href="/privacy"
                 className="inline-flex min-h-6 items-center hover:text-foreground transition-colors underline-offset-4 hover:underline"
               >
-                Privacy Policy
+                {t('auth.privacyPolicy')}
               </Link>
               <span className="text-border">•</span>
               <Link
                 href="/terms"
                 className="inline-flex min-h-6 items-center hover:text-foreground transition-colors underline-offset-4 hover:underline"
               >
-                Terms of Service
+                {t('auth.termsOfService')}
               </Link>
               <span className="text-border">•</span>
               <div className="flex items-center gap-1.5">
                 <Shield className="size-3 text-success" />
-                <span>Secure Login</span>
+                <span>{t('auth.secureLogin')}</span>
               </div>
             </div>
           </div>
