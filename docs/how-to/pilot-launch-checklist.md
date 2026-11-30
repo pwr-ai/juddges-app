@@ -102,14 +102,12 @@ in `.env`.
       then confirm a "JUDDGES SENTRY SMOKE TEST" event lands in the Sentry
       project within a minute. For the frontend, trigger a client error in
       the browser after rebuilding and confirm it appears too.
-- [ ] Langfuse tracing — set `LANGFUSE_PUBLIC_KEY` and
-      `LANGFUSE_SECRET_KEY`. **`ENABLE_LANGFUSE` in `.env.example` is not
-      read by any code path** — tracing turns on automatically the moment
-      both keys above are non-empty (see
-      `backend/packages/juddges_search/juddges_search/chains/callbacks.py`
-      and `backend/app/search_telemetry.py`). Verify by running one real
-      chat query, then confirming a trace with a cost figure appears in the
-      Langfuse project — no trace means the keys did not take.
+- [ ] Langfuse tracing — set real `LANGFUSE_PUBLIC_KEY` and
+      `LANGFUSE_SECRET_KEY`, and make sure `ENABLE_LANGFUSE` is not `false`
+      (unset or `true`). Placeholder keys from `.env.example` are ignored.
+      Verify by running one real chat query, then confirming a trace with a
+      cost figure appears in the Langfuse project — no trace means the keys
+      did not take. Full steps: [Self-hosted Langfuse](self-hosted-langfuse.md).
 
 ## After deploying
 

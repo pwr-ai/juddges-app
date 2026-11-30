@@ -2,11 +2,11 @@ import os
 
 from loguru import logger
 
+from juddges_search.langfuse_config import langfuse_enabled
+
 callbacks = []
 
-# Langfuse environment variables
-LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", None)
-LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", None)
+# Used for the log line only; the SDK reads credentials from the environment.
 LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", None)
 
 langfuse_handler = None
@@ -14,8 +14,8 @@ langfuse_handler = None
 
 # Try to import and setup Langfuse
 try:
-    if not LANGFUSE_PUBLIC_KEY or not LANGFUSE_SECRET_KEY:
-        logger.warning("Langfuse credentials not found. Skipping Langfuse setup.")
+    if not langfuse_enabled():
+        pass  # langfuse_enabled() already logged the reason
     else:
         # Initialize Langfuse client with credentials
         from langfuse.langchain import CallbackHandler

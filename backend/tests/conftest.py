@@ -31,8 +31,10 @@ os.environ.setdefault("CELERY_BROKER_URL", "memory://")
 os.environ.setdefault("CELERY_BACKEND_URL", "cache+memory://")
 
 # A developer's shell/.env may set ENABLE_LANGFUSE; the Langfuse switch is read
-# at import time (juddges_search.chains.callbacks), so pin it unset up front.
-os.environ.pop("ENABLE_LANGFUSE", None)
+# at import time (juddges_search.chains.callbacks), so pin it up front. Empty
+# (= unset semantics), not popped: load_dotenv() in app/workers.py re-adds a
+# missing variable from `.env` but never overrides an existing one.
+os.environ["ENABLE_LANGFUSE"] = ""
 
 # Add backend and packages to Python path for tests
 backend_dir = Path(__file__).parent.parent
