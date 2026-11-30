@@ -13,6 +13,8 @@ from loguru import logger
 
 @pytest.fixture
 def langfuse_env(monkeypatch):
+    # The suite is opted out by default (conftest); opt in with fake keys only.
+    monkeypatch.setenv("ENABLE_LANGFUSE", "true")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-lf-dummy")
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-lf-dummy")
     monkeypatch.setenv("LANGFUSE_HOST", "http://127.0.0.1:9")

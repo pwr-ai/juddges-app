@@ -16,8 +16,13 @@ logs one line naming the flag. `ENABLE_LANGFUSE=true` without real keys does not
 enable anything. The `langfuse` entry in `/api/health/status` reports
 "not configured" in all skipped cases.
 
-`LANGFUSE_HOST` is the supported host setting. The Langfuse SDK also reads
-`LANGFUSE_BASE_URL` and prefers it over `LANGFUSE_HOST` when both are set.
+Host precedence is `LANGFUSE_BASE_URL`, then `LANGFUSE_HOST`, the same as the
+Langfuse SDK (helper `langfuse_host()` in `langfuse_config.py`). The health probe
+and the startup log line use it too, so they check the host the SDK really sends
+to. `LANGFUSE_HOST` is the documented setting; avoid setting both.
+
+`.env` is loaded before any chain import in both the API and the Celery workers
+(`app/workers.py`), so `ENABLE_LANGFUSE` from `.env` applies to extraction too.
 
 ## Operator checklist
 
@@ -39,8 +44,8 @@ enable anything. The `langfuse` entry in `/api/health/status` reports
 
 `backend-worker`, `backend-worker-maintenance` and `backend-beat` are only on
 `app-network` in `docker-compose.yml`, so they cannot resolve `langfuse-web`.
-Chat traces (backend) will work; extraction traces (workers) will not until the
-workers also join `data_stack_network` or Langfuse is reached another way. This
+Chat traces (backend) will work; **extraction tracing will not work until the
+workers can resolve `langfuse-web`** (they must also join `data_stack_network`, or Langfuse must be reached another way). This
 is an infrastructure decision for the operator; the repo does not change it.
 
 ## Troubleshooting

@@ -25,6 +25,11 @@ def _skip(reason: str, message: str, level: str = "WARNING") -> bool:
     return False
 
 
+def langfuse_host() -> str | None:
+    """Langfuse host with the SDK's precedence: LANGFUSE_BASE_URL, then LANGFUSE_HOST."""
+    return os.getenv("LANGFUSE_BASE_URL", "").strip() or os.getenv("LANGFUSE_HOST", "").strip() or None
+
+
 def langfuse_flag_disabled() -> bool:
     """True when ENABLE_LANGFUSE is explicitly set to a false value."""
     return os.getenv("ENABLE_LANGFUSE", "").strip().lower() in _FALSE

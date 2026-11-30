@@ -1,13 +1,11 @@
-import os
-
 from loguru import logger
 
-from juddges_search.langfuse_config import langfuse_enabled
+from juddges_search.langfuse_config import langfuse_enabled, langfuse_host
 
 callbacks = []
 
 # Used for the log line only; the SDK reads credentials from the environment.
-LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", None)
+LANGFUSE_HOST = langfuse_host()
 
 langfuse_handler = None
 

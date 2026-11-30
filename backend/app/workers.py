@@ -6,32 +6,37 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import openai
-from celery import Celery, Task
-from celery.exceptions import Retry
-from celery.schedules import crontab
 from dotenv import load_dotenv
-from juddges_search.info_extraction.extractor import InformationExtractor
-from juddges_search.info_extraction.oai_schema_validation import (
+
+# Must run before any juddges_search import: chains/callbacks.py reads
+# ENABLE_LANGFUSE / LANGFUSE_* from the environment at import time, so loading
+# .env afterwards would ignore the switch for extraction chains.
+load_dotenv()
+
+import openai  # noqa: E402
+from celery import Celery, Task  # noqa: E402
+from celery.exceptions import Retry  # noqa: E402
+from celery.schedules import crontab  # noqa: E402
+from juddges_search.info_extraction.extractor import InformationExtractor  # noqa: E402
+from juddges_search.info_extraction.oai_schema_validation import (  # noqa: E402
     OaiSchemaValidationError,
 )
-from juddges_search.info_extraction.schema_utils import (
+from juddges_search.info_extraction.schema_utils import (  # noqa: E402
     SchemaProcessingError,
     prepare_schema_from_db,
 )
-from juddges_search.llms import get_llm
-from loguru import logger
+from juddges_search.llms import get_llm  # noqa: E402
+from loguru import logger  # noqa: E402
 
-from app.core.supabase import supabase_client
-from app.models import (
+from app.core.supabase import supabase_client  # noqa: E402
+from app.models import (  # noqa: E402
     DocumentExtractionRequest,
     DocumentExtractionResponse,
     DocumentProcessingStatus,
 )
-from app.schemas_pkg import _fetch_schema_from_db
-from app.utils.judgment_fetcher import get_documents_by_id
+from app.schemas_pkg import _fetch_schema_from_db  # noqa: E402
+from app.utils.judgment_fetcher import get_documents_by_id  # noqa: E402
 
-load_dotenv()
 # Safe defaults so `import app.workers` succeeds in environments without Celery
 # config (CI test collection, schema/type tooling). Real workers/beat set these
 # explicitly; production compose files pass them through.

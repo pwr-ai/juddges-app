@@ -9,7 +9,11 @@ from urllib.parse import urlsplit
 import httpx
 import redis.asyncio as aioredis
 from celery import Celery
-from juddges_search.langfuse_config import langfuse_enabled, langfuse_flag_disabled
+from juddges_search.langfuse_config import (
+    langfuse_enabled,
+    langfuse_flag_disabled,
+    langfuse_host,
+)
 from loguru import logger
 from psycopg_pool import AsyncConnectionPool
 
@@ -341,7 +345,7 @@ async def check_langfuse(timeout: float = 5.0) -> ServiceHealth:
     service_name = "langfuse"
 
     try:
-        langfuse_host = os.getenv("LANGFUSE_HOST")
+        langfuse_url = langfuse_host()
 
         if langfuse_flag_disabled():
             return ServiceHealth(
@@ -351,7 +355,7 @@ async def check_langfuse(timeout: float = 5.0) -> ServiceHealth:
                 last_checked=datetime.now(UTC),
             )
 
-        if not langfuse_host or not langfuse_enabled():
+        if not langfuse_url or not langfuse_enabled():
             return ServiceHealth(
                 name=service_name,
                 status=ServiceStatus.UNKNOWN,
@@ -361,7 +365,7 @@ async def check_langfuse(timeout: float = 5.0) -> ServiceHealth:
 
         # Check Langfuse health endpoint
         async with httpx.AsyncClient(timeout=timeout) as client:
-            health_url = f"{langfuse_host}/api/public/health"
+            health_url = f"{langfuse_url}/api/public/health"
             response = await client.get(health_url)
 
             response_time = (time.time() - start_time) * 1000

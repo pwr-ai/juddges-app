@@ -20,6 +20,7 @@ def clean_langfuse_state(monkeypatch):
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_HOST", raising=False)
+    monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
     try:
         from juddges_search import langfuse_config
 
@@ -202,6 +203,28 @@ def test_callbacks_built_with_real_keys_flag_unset(monkeypatch):
     importlib.reload(callbacks)
     assert callbacks.langfuse_handler is not None
     assert callbacks.callbacks == [callbacks.langfuse_handler]
+
+
+@pytest.mark.unit
+def test_host_prefers_base_url_over_host(monkeypatch):
+    from juddges_search.langfuse_config import langfuse_host
+
+    assert langfuse_host() is None
+    monkeypatch.setenv("LANGFUSE_HOST", "http://host.local")
+    assert langfuse_host() == "http://host.local"
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "http://base.local")
+    assert langfuse_host() == "http://base.local"
+
+
+@pytest.mark.unit
+def test_workers_loads_dotenv_before_juddges_search_imports():
+    # Celery started directly imports app.workers first; chains/callbacks.py
+    # reads ENABLE_LANGFUSE at import time, so .env must be loaded before.
+    from pathlib import Path
+
+    src = (Path(__file__).parents[2] / "app" / "workers.py").read_text()
+    load_at = src.index("\nload_dotenv()")
+    assert load_at < src.index("from juddges_search")
 
 
 # --- search telemetry --------------------------------------------------------
