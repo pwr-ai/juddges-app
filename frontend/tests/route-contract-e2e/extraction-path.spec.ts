@@ -149,15 +149,14 @@ test.describe.serial('extraction path contract', () => {
 
     // 6. The job was watched *progressing*, not handed a finished result on the
     //    first read. This is asserted from the stub's own record of what it
-    //    answered rather than from the browser: loading this page was observed
-    //    to issue two polls milliseconds apart, one of whose responses reaches
-    //    Chromium with no readable body. The DOM cannot carry the progression
+    //    answered rather than from the browser: until #600 this page issued two
+    //    polls milliseconds apart (an auth-resolve remount aborted the first),
+    //    and a regression could bring that back. The DOM cannot carry the progression
     //    either — a status assertion placed after a poll can resolve before
     //    React applied it or after the next response replaced it, the race
     //    documented at route-status.spec.ts:384 (#524).
     //
-    //    The exact sequence is still deterministic, whatever the browser does
-    //    with those extra polls. A poll chain that is torn down clears its
+    //    The exact sequence stays deterministic even if extra polls return. A poll chain that is torn down clears its
     //    timer and sets its `active` flag false (ExtractionJobClient.tsx:193),
     //    so it can never issue a second poll; the surviving chain stops on the
     //    terminal status; and the stub advances exactly one step per arriving
