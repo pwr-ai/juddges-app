@@ -366,7 +366,7 @@ export const pl: Translations = {
     privacyPolicy: 'Polityka prywatności',
     checkYourEmail: 'Sprawdź swoją skrzynkę',
     passwordResetSent: 'Wysłano instrukcje resetowania hasła',
-    passwordResetNotice: 'Jeśli zarejestrowałeś się przy użyciu adresu email i hasła, otrzymasz wiadomość z linkiem do zresetowania hasła.',
+    passwordResetNotice: 'Jeśli konto zostało założone przy użyciu adresu email i hasła, otrzymasz wiadomość z linkiem do zresetowania hasła.',
     resetPrompt: 'Podaj swój adres email, a wyślemy Ci link do zresetowania hasła',
     enterNewPassword: 'Wpisz poniżej nowe hasło.',
 
