@@ -41,7 +41,7 @@ Each row carries the identity envelope of the batch it arrived in:
 Source of truth: `EVENT_ALLOWLIST` in `backend/app/services/app_events.py`,
 mirrored by `ClientEventName` in `frontend/lib/analytics/track.ts`.
 
-### Auth (server-authoritative — never client-emittable)
+### Auth (server-authoritative — never client-emittable, except `auth_signup_started`, see Activation funnel)
 
 | Event | Emitted by | Properties |
 |---|---|---|
@@ -51,9 +51,50 @@ mirrored by `ClientEventName` in `frontend/lib/analytics/track.ts`.
 
 **Trust model.** The FastAPI `/api/events` endpoint requires `X-API-Key`, a
 server-only secret. Browsers can only reach it through the Next.js
-`/api/events` proxy, which rejects every `auth_*` event before forwarding.
+`/api/events` proxy, which rejects every `auth_*` event (except `auth_signup_started`) before forwarding.
 `auth_signed_up` / `auth_signed_in` are additionally rejected even from
 API-key callers — those two can only originate from the DB triggers.
+
+### Activation funnel (#518)
+
+| Event | Emitted from | Properties |
+|---|---|---|
+| `auth_signup_started` | `frontend/components/sign-up-form.tsx`, once when the sign-up form mounts | — |
+| `search_refined` | *Derived, never fired*: a `search_submitted` following another in the same `session_id` | — |
+| `judgment_dwell_ended` | `frontend/lib/analytics/dwell.ts` via `useDocument.ts`, on route change/unmount or page hide | `document_id`, `dwell_ms` (wall-clock) |
+| `chat_started` | `frontend/hooks/useChatAnalytics.ts` `trackChatMessageSent`, first message of a conversation (called from `useChatLogic.ts`) | — |
+| `chat_abandoned_midstream` | `useChatAbandonTracking` (same hook): leave or page hide while a response streams. Completion or an explicit stop does not count | `elapsed_ms` |
+| `session_started` | `frontend/components/analytics/SessionTracker.tsx` (root layout), once per tab session | — |
+| `return_session_started` | Same, when the device's previous session was on an earlier day | `days_since_last` |
+| `session_ended` | Same, on `pagehide` | `duration_ms` |
+
+`auth_signup_started` is the one `auth_*` event a browser may send: it happens
+before any identity exists, so there is nothing to forge. The proxy allows
+exactly that name; `auth_signed_*` stay rejected. A device's previous session
+day is the only thing kept in localStorage (`juddges-last-session-day`, a
+`YYYY-MM-DD` date). No property in this group carries PII. No migration: these
+are new `event_name` values on the existing table.
+
+Funnel (distinct devices per step, `guest_session_id` is stable across sign-in):
+
+```sql
+SELECT event_name, count(DISTINCT coalesce(user_id::text, guest_session_id)) AS actors
+FROM app_events
+WHERE event_name IN ('auth_signup_started', 'auth_signed_up', 'search_submitted',
+                     'search_result_clicked', 'return_session_started')
+GROUP BY 1;
+```
+
+Zero-result rate and top 20 empty queries (from `search_analytics`, no events needed):
+
+```sql
+SELECT round(100.0 * count(*) FILTER (WHERE hit_count = 0) / count(*), 1) AS zero_pct
+FROM search_analytics WHERE created_at > now() - interval '30 days';
+
+SELECT query, count(*) AS n FROM search_analytics
+WHERE hit_count = 0 AND created_at > now() - interval '30 days'
+GROUP BY query ORDER BY n DESC LIMIT 20;
+```
 
 ### Search (interactions only — raw query text lives in `search_analytics`)
 

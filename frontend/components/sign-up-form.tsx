@@ -8,7 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/ui/logo'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { track } from '@/lib/analytics/track'
 import { Loader2, UserPlus } from 'lucide-react'
 
 export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>): React.ReactElement {
@@ -22,6 +23,10 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
   const [repeatPasswordError, setRepeatPasswordError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    track('auth_signup_started')
+  }, [])
 
   const validateEmail = (value: string): boolean => {
     if (!value) {

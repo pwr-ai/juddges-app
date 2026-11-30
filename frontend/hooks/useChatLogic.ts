@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { createClient } from "@/lib/supabase/client";
 import logger from "@/lib/logger";
 import { track } from "@/lib/analytics/track";
+import { trackChatMessageSent, useChatAbandonTracking } from "@/hooks/useChatAnalytics";
 
 function findPrevUserIndex(messages: Message[], fromIndex: number): number {
   for (let i = fromIndex - 1; i >= 0; i--) {
@@ -48,6 +49,7 @@ export function useChatLogic(options = { maxDocuments: 20, responseFormat: "adap
   const hookLogger = logger.child('useChatLogic');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  useChatAbandonTracking(isLoading);
   const [fragments, setFragments] = useState<Source[]>([]);
   const [abortController, setAbortController] =
     useState<AbortController | null>(null);
@@ -847,7 +849,7 @@ export function useChatLogic(options = { maxDocuments: 20, responseFormat: "adap
       return;
     }
 
-    track('chat_message_sent', { message_length: input.length });
+    trackChatMessageSent(messages.length === 0, input.length);
 
     let currentChatId = chatId;
 
