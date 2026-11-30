@@ -289,3 +289,74 @@ class TestListOwnDeletionRequests:
         async with _client(app) as c:
             response = await c.get("/api/legal/data-deletion-requests")
         assert "public" not in response.headers.get("cache-control", "")
+
+
+class TestSubmitValidation:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("request_type", ["anonymization", "partial_deletion"])
+    @pytest.mark.parametrize("payload", [{}, {"data_types": []}, {"data_types": None}])
+    async def test_rejects_non_full_request_without_data_types(
+        self, app_with, fake, request_type, payload
+    ):
+        app, _ = app_with
+        async with _client(app) as c:
+            response = await c.post(
+                "/api/legal/data-deletion",
+                json={"request_type": request_type, **payload},
+            )
+
+        assert response.status_code == 422
+        assert fake.tables.get("data_deletion_requests", []) == []
+
+    @pytest.mark.asyncio
+    async def test_rejects_unknown_data_types(self, app_with, fake):
+        app, _ = app_with
+        async with _client(app) as c:
+            response = await c.post(
+                "/api/legal/data-deletion",
+                json={
+                    "request_type": "partial_deletion",
+                    "data_types": ["feedback", "bogus"],
+                },
+            )
+
+        assert response.status_code == 422
+        assert fake.tables.get("data_deletion_requests", []) == []
+
+    @pytest.mark.asyncio
+    async def test_full_deletion_without_data_types_still_defaults_to_all(
+        self, app_with, fake
+    ):
+        app, _ = app_with
+        async with _client(app) as c:
+            response = await c.post(
+                "/api/legal/data-deletion", json={"request_type": "full_deletion"}
+            )
+
+        assert response.status_code == 200
+
+
+class TestProcessorRefusesEmptyRequests:
+    @pytest.mark.asyncio
+    async def test_empty_data_types_is_failed_not_completed(self, app_with, fake):
+        """A legacy or hand-inserted row must not be reported as erased."""
+        app, _ = app_with
+        fake.tables["data_deletion_requests"] = [
+            {
+                "id": "legacy-1",
+                "user_id": SUBJECT,
+                "request_type": "anonymization",
+                "data_types": [],
+                "status": "pending",
+            }
+        ]
+        async with _client(app) as c:
+            response = await c.post(
+                "/api/admin/data-deletion-requests/legacy-1/process"
+            )
+
+        assert response.status_code == 500
+        row = fake.tables["data_deletion_requests"][0]
+        assert row["status"] == "failed"
+        assert "data_types" in row["error_message"]
+        assert len(_ids(fake, "audit_logs", SUBJECT)) == 2
