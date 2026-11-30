@@ -398,34 +398,68 @@ export interface ExtractionTranslations {
  * Translation namespace for authentication
  */
 export interface AuthTranslations {
-  // Forms
   email: string;
+  emailAddress: string;
   password: string;
   confirmPassword: string;
+  newPassword: string;
+  inviteCode: string;
   forgotPassword: string;
   resetPassword: string;
   rememberMe: string;
+  enterPassword: string;
 
-  // Actions
   login: string;
-  logout: string;
   register: string;
-  createAccount: string;
+  signIn: string;
+  signingIn: string;
+  creatingAccount: string;
+  createNewAccount: string;
+  sendResetEmail: string;
+  sending: string;
+  saveNewPassword: string;
+  saving: string;
 
-  // Messages
   welcomeBack: string;
   signInToContinue: string;
   noAccount: string;
   haveAccount: string;
+  agreeToTerms: string;
+  and: string;
+  termsOfService: string;
+  privacyPolicy: string;
+  checkYourEmail: string;
+  passwordResetSent: string;
+  passwordResetNotice: string;
+  resetPrompt: string;
+  enterNewPassword: string;
+
+  emailRequired: string;
+  emailInvalid: string;
+  passwordRequired: string;
+  passwordMinLength: string;
+  repeatPasswordRequired: string;
   passwordsDoNotMatch: string;
   invalidCredentials: string;
-  accountCreated: string;
-  passwordResetSent: string;
+  tooManyAttempts: string;
+  registrationFailed: string;
+  genericError: string;
 
-  // Profile
-  profile: string;
-  myAccount: string;
-  accountSettings: string;
+  heroTitle: string;
+  heroDescription: string;
+  useCasesTitle: string;
+  useCasesOpen: string;
+  useCasesDescription: string;
+  featureSearchTitle: string;
+  featureSearchDescription: string;
+  featureAiTitle: string;
+  featureAiDescription: string;
+  featureSecureTitle: string;
+  featureSecureDescription: string;
+  featureFastTitle: string;
+  featureFastDescription: string;
+  gdprCompliant: string;
+  secureLogin: string;
 }
 
 /**
