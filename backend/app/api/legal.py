@@ -14,7 +14,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from loguru import logger
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.auth_jwt import (
     AuthenticatedUser,
@@ -29,6 +29,12 @@ router = APIRouter(prefix="/api/legal", tags=["Legal & Compliance"])
 
 
 # ===== Models =====
+
+# Closed list: the processor maps exactly these to tables and silently skips
+# anything else, which would report an erasure that never happened.
+DELETION_DATA_TYPES = frozenset(
+    {"audit_logs", "analytics", "feedback", "search_queries", "user_consent"}
+)
 
 
 class DataDeletionRequest(BaseModel):
@@ -47,6 +53,25 @@ class DataDeletionRequest(BaseModel):
     reason: str | None = Field(
         None, max_length=500, description="Reason for deletion (optional)"
     )
+
+    @field_validator("data_types")
+    @classmethod
+    def _known_data_types(cls, value: list[str] | None) -> list[str] | None:
+        unknown = sorted(set(value or []) - DELETION_DATA_TYPES)
+        if unknown:
+            raise ValueError(
+                f"Unknown data types: {', '.join(unknown)}. "
+                f"Allowed: {', '.join(sorted(DELETION_DATA_TYPES))}"
+            )
+        return value
+
+    @model_validator(mode="after")
+    def _non_full_requires_data_types(self) -> "DataDeletionRequest":
+        # full_deletion defaults to every type; the others would otherwise be
+        # recorded, "processed" over an empty list and marked completed.
+        if self.request_type != "full_deletion" and not self.data_types:
+            raise ValueError(f"data_types is required for {self.request_type}")
+        return self
 
 
 class DataDeletionResponse(BaseModel):
