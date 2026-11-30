@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { Navbar } from '@/components/navbar';
+import { useNavigationGuardStore } from '@/lib/store/navigationGuardStore';
 
 // --- Mocks ---
 
@@ -142,6 +143,7 @@ jest.mock('lucide-react', () => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockPathname = '/';
+  useNavigationGuardStore.setState({ guard: null });
   mockParams = {};
   mockSearchParamsMap = new URLSearchParams();
   currentUser = null;
@@ -188,6 +190,18 @@ describe('Navbar', () => {
       render(<Navbar />);
 
       await user.click(screen.getByText('Login'));
+      expect(mockPush).toHaveBeenCalledWith('/auth/login');
+    });
+
+    it('defers Login navigation to a registered guard', async () => {
+      const guard = jest.fn();
+      useNavigationGuardStore.getState().register(guard);
+      const user = userEvent.setup();
+      render(<Navbar />);
+
+      await user.click(screen.getByText('Login'));
+      expect(mockPush).not.toHaveBeenCalled();
+      guard.mock.calls[0][0]();
       expect(mockPush).toHaveBeenCalledWith('/auth/login');
     });
 
@@ -341,5 +355,33 @@ describe('Navbar', () => {
       expect(header?.className).toContain('sticky');
       expect(header?.className).toContain('top-0');
     });
+  });
+});
+
+describe('Navbar back button navigation guard', () => {
+  beforeEach(() => {
+    currentUser = mockUser;
+    mockPathname = '/documents/doc-1';
+    mockParams = { id: 'doc-1' };
+    mockSearchParamsMap = new URLSearchParams('from=search');
+  });
+
+  it('navigates immediately when no guard is registered', async () => {
+    const user = userEvent.setup();
+    render(<Navbar />);
+    await user.click(screen.getByRole('button', { name: 'Back to Search' }));
+    expect(mockPush).toHaveBeenCalledWith('/search');
+  });
+
+  it('does not navigate while a guard is registered, and proceeds on confirm', async () => {
+    const guard = jest.fn();
+    useNavigationGuardStore.getState().register(guard);
+    const user = userEvent.setup();
+    render(<Navbar />);
+    await user.click(screen.getByRole('button', { name: 'Back to Search' }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(guard).toHaveBeenCalledTimes(1);
+    guard.mock.calls[0][0]();
+    expect(mockPush).toHaveBeenCalledWith('/search');
   });
 });

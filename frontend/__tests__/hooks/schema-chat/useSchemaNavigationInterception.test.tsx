@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 
+import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import { useSchemaNavigationInterception } from "@/hooks/schema-chat/useSchemaNavigationInterception";
 
 function makeRouter() {
@@ -32,6 +33,10 @@ function addLink(href: string): HTMLAnchorElement {
 }
 
 describe("useSchemaNavigationInterception", () => {
+  beforeEach(() => {
+    useNavigationGuardStore.setState({ guard: null });
+  });
+
   afterEach(() => {
     document.body.innerHTML = "";
   });
@@ -133,14 +138,41 @@ describe("useSchemaNavigationInterception", () => {
     expect(result.current.pendingNavigationUrl).toBeNull();
   });
 
-  it("registers beforeunload only while dirty", () => {
-    const { rerender } = mount(true);
-    const dirtyEvent = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(dirtyEvent);
-    expect(dirtyEvent.defaultPrevented).toBe(true);
+  it("registers a guard in the store only while dirty", () => {
+    const { rerender, unmount } = mount(true);
+    expect(useNavigationGuardStore.getState().guard).not.toBeNull();
     rerender({ isDirty: false });
-    const cleanEvent = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(cleanEvent);
-    expect(cleanEvent.defaultPrevented).toBe(false);
+    expect(useNavigationGuardStore.getState().guard).toBeNull();
+    rerender({ isDirty: true });
+    expect(useNavigationGuardStore.getState().guard).not.toBeNull();
+    unmount();
+    expect(useNavigationGuardStore.getState().guard).toBeNull();
+  });
+
+  it("opens the dialog for a store request and confirm runs its callback", () => {
+    const { result } = mount(true);
+    const proceed = jest.fn();
+    act(() => useNavigationGuardStore.getState().request(proceed));
+    expect(proceed).not.toHaveBeenCalled();
+    expect(result.current.showNavigationDialog).toBe(true);
+    act(() => result.current.confirmNavigation());
+    expect(proceed).toHaveBeenCalledTimes(1);
+    expect(result.current.showNavigationDialog).toBe(false);
+  });
+
+  it("cancel drops a store request without running it", () => {
+    const { result } = mount(true);
+    const proceed = jest.fn();
+    act(() => useNavigationGuardStore.getState().request(proceed));
+    act(() => result.current.cancelNavigation());
+    expect(proceed).not.toHaveBeenCalled();
+    expect(result.current.showNavigationDialog).toBe(false);
+  });
+
+  it("does not register a beforeunload handler (page owns it)", () => {
+    mount(true);
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 });
