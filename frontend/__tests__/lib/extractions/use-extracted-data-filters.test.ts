@@ -86,6 +86,14 @@ describe("encodeFilters / decodeFilters", () => {
     expect(decodeFilters(blob)).toEqual({ decision_date: { to: "2024-02-29" } });
   });
 
+  it("drops year 0000 (PostgreSQL DATE rejects it) from scalar and range bounds", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "0000-01-01", to: "0001-01-01" },
+      extracted_at: "0000-12-31" as unknown as { from?: string },
+    } as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({ decision_date: { to: "0001-01-01" } });
+  });
+
   it("keeps only the date-range keys the RPC reads, normalised to {from,to}", () => {
     const blob = encodeFilters({
       decision_date: { from: "2024-01-01", max: "2024-12-31", bogus: "2024-06-01" },

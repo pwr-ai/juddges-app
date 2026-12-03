@@ -15,6 +15,8 @@ export function dateToEpochSeconds(iso: string | undefined): number | undefined 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || new Date(t).toISOString().slice(0, 10) !== iso) {
     return undefined;
   }
+  // PostgreSQL DATE has no year 0 (JS round-trips it); the 4-digit regex caps at 9999.
+  if (iso.startsWith("0000")) return undefined;
   return Math.floor(t / 1000);
 }
 
