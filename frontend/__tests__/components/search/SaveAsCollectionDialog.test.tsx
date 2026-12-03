@@ -26,6 +26,27 @@ describe("SaveAsCollectionDialog", () => {
     expect(btn).toHaveAttribute("title", expect.stringMatching(/no results/i));
   });
 
+  it("blocks click and Enter when props become blocked while the dialog is open", () => {
+    const { rerender } = render(
+      <SaveAsCollectionDialog filters={filters} textQuery="" total={5} defaultName="q" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /save as collection/i }));
+    for (const blocked of [{ disabled: true, total: 5 }, { disabled: false, total: 0 }]) {
+      rerender(
+        <SaveAsCollectionDialog
+          filters={filters}
+          textQuery=""
+          defaultName="q"
+          {...blocked}
+        />,
+      );
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
+      fireEvent.keyDown(screen.getByLabelText(/collection name/i), { key: "Enter" });
+      expect(createCollectionFromFilter).not.toHaveBeenCalled();
+    }
+  });
+
   it("prefills the name with the question, lets the user edit it, saves and redirects", async () => {
     createCollectionFromFilter.mockResolvedValue({
       collections: [{ jurisdiction: "PL", collection: { id: "c9" }, added_count: 42 }],

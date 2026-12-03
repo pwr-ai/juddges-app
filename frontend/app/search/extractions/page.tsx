@@ -232,10 +232,8 @@ function ExtractionSearchPage() {
 
   // The list query only runs behind the list view; the statistics view owns
   // its own aggregate query (#708).
-  const { data, isLoading, isFetching, error, refetch } = useExtractionResults(
-    request,
-    view === "list",
-  );
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
+    useExtractionResults(request, view === "list");
 
   // Never render the raw exception: it leaks internals and gives the reader
   // nothing to act on. Keep it in the console instead.
@@ -377,7 +375,7 @@ function ExtractionSearchPage() {
                 textQuery={textQuery}
                 total={total}
                 defaultName={nlQuestion ?? ""}
-                disabled={isFetching || Boolean(error)}
+                disabled={isFetching || isPlaceholderData || Boolean(error)}
               />
             )}
             {view === "list" && error && (

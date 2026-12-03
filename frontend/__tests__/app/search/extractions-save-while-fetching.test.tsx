@@ -9,6 +9,8 @@ import React from "react";
 
 const mockView = "list";
 let mockFetching = false;
+let mockPlaceholder = false;
+let mockFetchStatus = "idle";
 jest.mock("@/lib/extractions/use-extracted-data-filters", () => ({
   useExtractedDataFilters: () => ({
     filters: {}, textQuery: "", page: 1, pageSize: 25, nlQuestion: undefined,
@@ -21,7 +23,8 @@ jest.mock("@/lib/extractions/use-extracted-data-filters", () => ({
 jest.mock("@/lib/extractions/base-schema-filter-api", () => ({
   useExtractionResults: () => ({
     data: { results: [], total_count: 3 },
-    isLoading: false, isFetching: mockFetching, error: null, refetch: jest.fn(),
+    isLoading: false, isFetching: mockFetching, isPlaceholderData: mockPlaceholder,
+    fetchStatus: mockFetchStatus, error: null, refetch: jest.fn(),
   }),
   useExtractionFacet: () => ({ data: undefined }),
   singleJurisdiction: () => null,
@@ -45,6 +48,19 @@ jest.mock("@/components/search/ScopeFilters", () => ({ ScopeFilters: () => null 
 const Page = require("@/app/search/extractions/page").default;
 
 describe("/search/extractions Save as collection while refetching", () => {
+  beforeEach(() => {
+    mockFetching = false;
+    mockPlaceholder = false;
+    mockFetchStatus = "idle";
+  });
+
+  it("is disabled on placeholder data even when not fetching (paused/offline)", () => {
+    mockPlaceholder = true;
+    mockFetchStatus = "paused";
+    render(<Page />);
+    expect(screen.getByTestId("save-dialog")).toHaveAttribute("data-disabled", "true");
+  });
+
   it("is enabled once results are settled", () => {
     mockFetching = false;
     render(<Page />);

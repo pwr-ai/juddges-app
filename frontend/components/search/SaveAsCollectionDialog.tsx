@@ -58,6 +58,9 @@ export function SaveAsCollectionDialog({
   const [error, setError] = useState<string | null>(null);
 
   const blockedReason = total === 0 ? "No results to save." : undefined;
+  // One check for trigger, Save button and handleSave: props can turn blocked
+  // (refetch, error, 0 results) while the dialog is already open.
+  const unavailable = Boolean(disabled) || Boolean(blockedReason);
 
   const handleOpenChange = (next: boolean) => {
     if (saving) return;
@@ -71,7 +74,7 @@ export function SaveAsCollectionDialog({
 
   const handleSave = async () => {
     const trimmedName = name.trim();
-    if (saving || succeeded || trimmedName === "") return;
+    if (unavailable || saving || succeeded || trimmedName === "") return;
     setSaving(true);
     setError(null);
     try {
@@ -111,7 +114,7 @@ export function SaveAsCollectionDialog({
           type="button"
           variant="outline"
           size="sm"
-          disabled={disabled || Boolean(blockedReason)}
+          disabled={unavailable}
           title={blockedReason}
         >
           Save as collection
@@ -164,7 +167,7 @@ export function SaveAsCollectionDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSave} disabled={saving || succeeded || name.trim() === ""}>
+          <Button type="button" onClick={handleSave} disabled={unavailable || saving || succeeded || name.trim() === ""}>
             {saving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
