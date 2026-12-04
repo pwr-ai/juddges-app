@@ -60,7 +60,8 @@ noted — do not mark any of these done just because the variable is present
 in `.env`.
 
 - [ ] `LLM_RATE_LIMIT` (default `20/hour`) — budget on `/qa`, `/chat`,
-      `/enhance_query`, the only OpenAI-billed endpoints. Verify it fires:
+      `/enhance_query` and `/schema-generator/test`, the OpenAI-billed
+      endpoints. Verify it fires:
       ```bash
       for i in $(seq 1 21); do
         curl -s -o /dev/null -w "%{http_code} " \
@@ -136,8 +137,8 @@ Named so nobody mistakes this checklist for full coverage:
 - The global rate-limit middleware does not cover routes mounted via
   `include_router` — tracked as #574 (see the comment above
   `app.include_router(...)` in `backend/app/server.py`). The LangServe LLM
-  routes are covered separately by `LLM_RATE_LIMIT`
-  (`backend/app/llm_rate_limit.py`), but other `include_router` routes are
+  routes and `POST /schema-generator/test` are covered separately by
+  `LLM_RATE_LIMIT` (`backend/app/llm_rate_limit.py`), but other `include_router` routes are
   not.
 - There is no per-user ceiling on extraction spend — the most expensive
   path in the app. `EXTRACTION_SUBMIT_RATE_LIMIT` and
