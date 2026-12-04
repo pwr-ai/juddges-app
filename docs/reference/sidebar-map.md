@@ -17,7 +17,7 @@ current page belongs to. This page mirrors that config; a Jest test
 |---|---|---|
 | 1. Search Judgments | `/search` | Keyword (Meilisearch) and semantic (pgvector) search over the corpus; anonymous. |
 | 2. Chat | `/chat` | RAG chat over retrieved judgments, with citations. |
-| 3. Search History | `/history` | Your past queries. |
+| 3. Search History | `/history` | Your last 50 executed curated searches (keystroke autocomplete rows hidden; full-corpus searches are not recorded). Open one in search with its jurisdiction and extracted-field filters restored, pin it to Saved Searches (admins), or clear the history. |
 
 ## Explore — cohorts and statistics
 
