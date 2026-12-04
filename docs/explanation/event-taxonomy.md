@@ -130,7 +130,7 @@ stable when the feature lands.
 |---|---|---|
 | `chat_message_sent` | `frontend/hooks/useChatLogic.ts` `handleSendMessage` | `message_length` |
 | `chat_response_received` | Same, in the stream `onComplete` | `duration_ms`, `sources_count` |
-| `chat_feedback_thumbs_up` / `chat_feedback_thumbs_down` | *Taxonomy-only* — chat-message thumbs UI not wired yet (search-result thumbs use `search_feedback`) | — |
+| `chat_feedback_thumbs_up` / `chat_feedback_thumbs_down` | *Taxonomy-only* — the chat-message thumbs UI is wired (`ItemFeedback`, persists to `message_feedback`) but does not emit this event yet; judgment-view thumbs persist to `document_feedback`; search-result thumbs use `search_feedback` | — |
 
 ### Collections
 
