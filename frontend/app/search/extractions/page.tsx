@@ -25,8 +25,7 @@ import {
 import { useExtractedDataFilters } from "@/lib/extractions/use-extracted-data-filters";
 import type { FilterUrlState } from "@/lib/extractions/use-extracted-data-filters";
 import { buildDocumentHref } from "@/lib/extractions/document-href";
-import { applyDrawerChange, toDrawerFilters } from "@/lib/extractions/drawer-adapter";
-import { isCoreFilterField } from "@/lib/extractions/base-schema-filter-config";
+import { applyDrawerChange, resetDrawerFilters as resetDrawerFields, toDrawerFilters } from "@/lib/extractions/drawer-adapter";
 import type {
   BaseSchemaFilterRequest,
   BaseSchemaFilterResultRow,
@@ -284,18 +283,9 @@ function ExtractionSearchPage() {
   };
 
   const resetDrawerFilters = () => {
-    // Reset only non-substring, non-core fields — a drawer reset must not
-    // clear jurisdiction/decision_date, which live outside the drawer.
-    const next = { ...filters };
-    Object.keys(filters).forEach(field => {
-      if (field !== "case_name" &&
-          field !== "appeal_court_judges_names" &&
-          field !== "offender_representative_name" &&
-          !isCoreFilterField(field)) {
-        delete (next as Record<string, unknown>)[field];
-      }
-    });
-    setFilters(next);
+    // A drawer reset must not clear substring or core fields (jurisdiction /
+    // decision_date), which live outside the drawer.
+    setFilters(resetDrawerFields(filters));
   };
 
   return (

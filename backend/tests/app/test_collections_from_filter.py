@@ -6,6 +6,7 @@ monkeypatched so no RPC is touched.
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
@@ -40,11 +41,19 @@ class _StubDb:
         self.fail_on_create: int | None = None
         self.delete_should_fail: bool = False
         self.owned_collection_ids: list[str] = []
+        self.raise_on_owned: Exception | None = None
         self.get_user_collections_calls: list[str] = []
+        self.get_owned_collection_ids_calls: list[tuple[str, list[str]]] = []
 
     async def get_user_collections(self, user_id):
         self.get_user_collections_calls.append(user_id)
         return [{"id": cid} for cid in self.owned_collection_ids]
+
+    async def get_owned_collection_ids(self, user_id, collection_ids):
+        self.get_owned_collection_ids_calls.append((user_id, list(collection_ids)))
+        if self.raise_on_owned is not None:
+            raise self.raise_on_owned
+        return set(collection_ids) & set(self.owned_collection_ids)
 
     async def create_collection(self, user_id, name, description=None):
         index = len(self.created)
@@ -345,6 +354,70 @@ async def test_collection_ids_filter_with_owned_ids_passes_through_unchanged(
     assert seen["filters"] == filters
 
 
+@pytest.mark.parametrize("value", [False, 0, "", {}])
+async def test_collection_ids_falsy_scalar_is_400(
+    client, override_deps, stub_db, monkeypatch, value
+):
+    """AC-1: falsy non-list scalars must not slip past the ownership guard."""
+    resolve_calls: list[object] = []
+    monkeypatch.setattr(
+        cff,
+        "resolve_filter_ids",
+        lambda *a, **k: resolve_calls.append((a, k)) or _result(5),
+    )
+    resp = await client.post(
+        "/collections/from-filter",
+        json={"name": "x", "filters": {"collection_ids": value}},
+        headers=_HEADERS,
+    )
+    assert resp.status_code == 400, resp.text
+    assert resp.json()["detail"]["code"] == "INVALID_COLLECTION_ID"
+    assert resolve_calls == []
+    assert stub_db.created == []
+
+
+async def test_ownership_db_error_is_503(client, override_deps, stub_db, monkeypatch):
+    """AC-2: a DB failure during the ownership check is 503, not a false 404."""
+    stub_db.owned_collection_ids = [_OWNED_COLLECTION_ID]
+    stub_db.raise_on_owned = httpx.ConnectError("db down")
+    resolve_calls: list[object] = []
+    monkeypatch.setattr(
+        cff,
+        "resolve_filter_ids",
+        lambda *a, **k: resolve_calls.append((a, k)) or _result(5),
+    )
+    resp = await client.post(
+        "/collections/from-filter",
+        json={"name": "x", "filters": {"collection_ids": [_OWNED_COLLECTION_ID]}},
+        headers=_HEADERS,
+    )
+    assert resp.status_code == 503, resp.text
+    assert resp.json()["detail"]["code"] == "DATABASE_UNAVAILABLE"
+    assert resolve_calls == []
+    assert stub_db.created == []
+
+
+async def test_ownership_check_uses_targeted_query_with_deduped_ids(
+    client, override_deps, stub_db, monkeypatch
+):
+    """AC-2: ownership goes through get_owned_collection_ids (deduped), not the full list."""
+    stub_db.owned_collection_ids = [_OWNED_COLLECTION_ID]
+    monkeypatch.setattr(cff, "resolve_filter_ids", lambda *_a, **_k: _result(2))
+    resp = await client.post(
+        "/collections/from-filter",
+        json={
+            "name": "x",
+            "filters": {"collection_ids": [_OWNED_COLLECTION_ID, _OWNED_COLLECTION_ID]},
+        },
+        headers=_HEADERS,
+    )
+    assert resp.status_code == 201, resp.text
+    assert stub_db.get_owned_collection_ids_calls == [
+        ("00000000-0000-4000-a000-000000000abc", [_OWNED_COLLECTION_ID])
+    ]
+    assert stub_db.get_user_collections_calls == []
+
+
 async def test_collection_ids_empty_list_skips_ownership_check(
     client, override_deps, stub_db, monkeypatch
 ):
@@ -356,7 +429,7 @@ async def test_collection_ids_empty_list_skips_ownership_check(
         headers=_HEADERS,
     )
     assert resp.status_code == 201, resp.text
-    assert stub_db.get_user_collections_calls == []
+    assert stub_db.get_owned_collection_ids_calls == []
 
 
 async def test_create_collection_from_ids_is_reusable_without_http(stub_db):
@@ -516,7 +589,7 @@ async def test_split_name_is_bounded_to_the_pair_limit_before_any_db_call(
     assert resp.status_code == 422, resp.text
     assert "200" in resp.text
     assert resolve_calls == []
-    assert stub_db.created == [] and stub_db.get_user_collections_calls == []
+    assert stub_db.created == [] and stub_db.get_owned_collection_ids_calls == []
     assert stub_pairs_db.rows == []
 
 
@@ -579,7 +652,7 @@ async def test_split_padded_name_over_the_bound_is_422_before_any_db_call(
         headers=_HEADERS,
     )
     assert resp.status_code == 422, resp.text
-    assert resolve_calls == [] and stub_db.get_user_collections_calls == []
+    assert resolve_calls == [] and stub_db.get_owned_collection_ids_calls == []
     assert stub_db.created == [] and stub_pairs_db.rows == []
 
 
@@ -724,3 +797,46 @@ async def test_unsplit_request_ignores_no_keys_and_has_no_pair(
     assert resp.status_code == 201
     body = resp.json()
     assert body["ignored_filter_keys"] == [] and body["pair_id"] is None
+
+
+@pytest.mark.parametrize(
+    "form",
+    [
+        f"urn:uuid:{_OWNED_COLLECTION_ID}",
+        "{" + _OWNED_COLLECTION_ID + "}",
+        _OWNED_COLLECTION_ID.replace("-", ""),
+        _OWNED_COLLECTION_ID.upper(),
+    ],
+)
+async def test_non_canonical_uuid_forms_are_canonicalized_never_503(
+    client, override_deps, stub_db, monkeypatch, form
+):
+    """Python's uuid.UUID accepts URN/braced/dashless/upper forms that PostgreSQL's
+    cast may reject; the id must be canonicalized before the DB and the RPC see it.
+    """
+    stub_db.owned_collection_ids = [_OWNED_COLLECTION_ID]
+    seen: dict[str, object] = {}
+
+    def _resolve(_client, filters, _text_query):
+        seen["filters"] = filters
+        return _result(2)
+
+    monkeypatch.setattr(cff, "resolve_filter_ids", _resolve)
+    resp = await client.post(
+        "/collections/from-filter",
+        json={"name": "x", "filters": {"collection_ids": [form]}},
+        headers=_HEADERS,
+    )
+    assert resp.status_code == 201, resp.text
+    assert stub_db.get_owned_collection_ids_calls[0][1] == [_OWNED_COLLECTION_ID]
+    assert seen["filters"] == {"collection_ids": [_OWNED_COLLECTION_ID]}
+
+
+def test_audit_filter_keys_keeps_only_recognised_keys():
+    audit = cff.audit_filter_keys(
+        {"case_name": "x", "collection_ids": [], "my secret note": 1, "zzz": 2}
+    )
+    assert audit == {
+        "filter_keys": ["case_name", "collection_ids"],
+        "unknown_filter_key_count": 2,
+    }

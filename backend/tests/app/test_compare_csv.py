@@ -127,6 +127,9 @@ class _StubDb:
     async def get_user_collections(self, user_id):
         return [{"id": cid} for cid in self.owned_collection_ids]
 
+    async def get_owned_collection_ids(self, user_id, collection_ids):
+        return set(collection_ids) & set(self.owned_collection_ids)
+
 
 @pytest.fixture
 def stub_db():
