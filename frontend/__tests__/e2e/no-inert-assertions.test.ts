@@ -101,6 +101,43 @@ export function countGuardedExpects(src: string): number {
   return positions.size;
 }
 
+/**
+ * AC-5: `expect()` over a boolean probe. A variable initialised from
+ * `...catch(() => false)` (a 1-3s `isVisible` timeout, a swallowed error) is a
+ * flaky text probe, and `expect(a || b)` over it tolerates both outcomes.
+ * Counts `expect(` calls whose argument mentions such a variable.
+ */
+export function countProbeExpects(src: string): number {
+  const s = stripComments(src);
+  const probes = new Set<string>();
+  const decl = /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;]*?\.catch\(\s*\(\)\s*=>\s*false\s*\))\s*;/g;
+  let d: RegExpExecArray | null;
+  while ((d = decl.exec(s))) probes.add(d[1]);
+  if (probes.size === 0) return 0;
+  let count = 0;
+  const re = /\bexpect\s*\(/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    const end = matchParen(s, m.index + m[0].length - 1);
+    const arg = s.slice(m.index + m[0].length, end - 1);
+    if ([...probes].some((p) => new RegExp(`(?<![\\w$.])${p.replace(/\$/g, '\\$')}(?![\\w$])`).test(arg))) count++;
+  }
+  return count;
+}
+
+/**
+ * Probe expects per file. Files fixed for #575 are absent (must be 0); the
+ * rest may only shrink.
+ */
+const PROBE_EXPECT_BASELINE: Record<string, number> = {
+  'e2e/auth/authentication-flow.spec.ts': 2,
+  'e2e/chat/chat.spec.ts': 8,
+  'e2e/chat/complete-chat-flow.spec.ts': 4,
+  'e2e/documents/documents.spec.ts': 11,
+  'e2e/search/complete-search-flow.spec.ts': 4,
+  'e2e/search/search.spec.ts': 5,
+};
+
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
@@ -203,5 +240,58 @@ describe('e2e suites contain no inert assertions (#575)', () => {
   it('AC-2: the inert schema-extraction-flow spec and its page object are removed', () => {
     expect(existsSync(join(ROOT, 'tests/e2e/schemas/schema-extraction-flow.spec.ts'))).toBe(false);
     expect(existsSync(join(ROOT, 'tests/e2e/page-objects/SchemaPage.ts'))).toBe(false);
+  });
+});
+
+describe('probe expect detector (fixtures)', () => {
+  it('AC-5: counts expect over a catch(() => false) variable', () => {
+    const src = `const ok = await a.isVisible({ timeout: 1000 }).catch(() => false);
+    expect(ok).toBeTruthy();`;
+    expect(countProbeExpects(src)).toBe(1);
+  });
+  it('AC-5: counts expect(a || b) when one operand is a probe', () => {
+    const src = `const ok = await a.isVisible().catch(() => false);
+    const redirected = page.url().includes('/x');
+    expect(ok || redirected).toBeTruthy();`;
+    expect(countProbeExpects(src)).toBe(1);
+  });
+  it('AC-5: ignores web-first expects and unrelated variables', () => {
+    const src = `const ok = await a.isVisible().catch(() => false);
+    const n = await b.count();
+    await expect(b).toBeVisible();
+    expect(n).toBeGreaterThan(0);`;
+    expect(countProbeExpects(src)).toBe(0);
+  });
+});
+
+describe('no expect over flaky boolean probes (#575 review)', () => {
+  const FIXED = [
+    'e2e/auth/advanced-auth-scenarios.spec.ts',
+    'e2e/chat/advanced-chat-scenarios.spec.ts',
+    'e2e/documents/document-management-flow.spec.ts',
+    'e2e/documents/document-view-flow.spec.ts',
+    'e2e/edge-cases/error-handling.spec.ts',
+    'e2e/search/advanced-search-scenarios.spec.ts',
+  ];
+
+  it('AC-5: the 6 files that had `|| true` have no expect over a catch(() => false) probe', () => {
+    const offenders = FIXED.map((r) => [r, countProbeExpects(readFileSync(join(ROOT, 'tests', r), 'utf8'))] as const)
+      .filter(([, n]) => n > 0)
+      .map(([r, n]) => `${r} x${n}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it('AC-5: probe expects elsewhere equal the ratchet baseline (lower it when cleaned)', () => {
+    const actual: Record<string, number> = {};
+    for (const f of FILES) {
+      const n = countProbeExpects(readFileSync(f, 'utf8'));
+      if (n > 0) actual[rel(f)] = n;
+    }
+    expect(actual).toEqual(PROBE_EXPECT_BASELINE);
+  });
+
+  it('AC-6: advanced-chat history check is deterministic (no urlChanged || hasHistory)', () => {
+    const src = stripComments(readFileSync(join(ROOT, 'tests/e2e/chat/advanced-chat-scenarios.spec.ts'), 'utf8'));
+    expect(src).not.toMatch(/urlChanged\s*\|\|\s*hasHistory/);
   });
 });
