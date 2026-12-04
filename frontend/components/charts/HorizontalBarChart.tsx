@@ -42,6 +42,8 @@ export interface HorizontalBarChartProps {
   onBarClick?: (name: string) => void;
   /** Per-item colour override; falls back to `color`. Same order as `items`. */
   colors?: string[];
+  /** Appended to hover and outside-text values, e.g. `"%"` in percent mode. */
+  valueSuffix?: string;
 }
 
 /**
@@ -59,6 +61,7 @@ export function HorizontalBarChart({
   countColor,
   onBarClick,
   colors,
+  valueSuffix = '',
 }: HorizontalBarChartProps) {
   const reversed = [...items].reverse();
 
@@ -68,11 +71,11 @@ export function HorizontalBarChart({
     type: 'bar',
     orientation: 'h',
     marker: { color: colors ? [...colors].reverse() : color },
-    hovertemplate: '%{y}: %{x:,}<extra></extra>',
+    hovertemplate: `%{y}: %{x:,}${valueSuffix}<extra></extra>`,
   };
 
   if (showCounts) {
-    trace.text = reversed.map(item => item.count.toLocaleString());
+    trace.text = reversed.map(item => `${item.count.toLocaleString()}${valueSuffix}`);
     trace.textposition = 'outside';
     trace.textfont = {
       family: 'Geist Mono, ui-monospace, monospace',
