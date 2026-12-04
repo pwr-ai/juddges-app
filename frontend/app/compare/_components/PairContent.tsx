@@ -13,17 +13,19 @@ import type { ReactNode } from "react";
 // whichever collection(s) still need it.
 //
 // The pair endpoint (`GET /compare/pairs/{id}`) is read-only and takes no
-// filter input, so CSV export and the permalink both operate on the pair's
-// own membership: `request = { filters: data.filters, text_query: data.text_query }`
+// filter input, so the permalink operates on the pair's own membership, and
+// CSV export goes through `GET /compare/pairs/{id}/export` (base + extension
+// rows). `request` below is kept for the shared view: `request = { filters: data.filters, text_query: data.text_query }`
 // (`data.filters` is the server-built `{"collection_ids": [pl, uk]}`).
 // =============================================================================
 
 import { EditorialButton, EditorialCardSkeleton, Eyebrow, Headline, PaperBackground, Rule } from "@/components/editorial";
 import { useTranslation } from "@/contexts/LanguageContext";
 import type { TranslationKey } from "@/lib/i18n/types";
-import { useComparePair } from "@/lib/compare/api";
+import { downloadPairCsv, useComparePair } from "@/lib/compare/api";
 import { buildPairPermalink } from "@/lib/compare/permalink";
-import type { CompareField, CompareRequest, ExtensionReason, PairCompareResponse, Tier } from "@/lib/compare/types";
+import { fieldsByTier } from "@/lib/compare/tiers";
+import type { CompareRequest, ExtensionReason, PairCompareResponse } from "@/lib/compare/types";
 import { ErrorCard } from "@/lib/styles/components";
 
 import { CompareView, TierSection } from "./CompareContent";
@@ -76,12 +78,9 @@ function ExtensionSchemaSection({ data }: { data: PairCompareResponse }) {
   // The extension tally's own fields (source: 'schema:<id>'), never the base
   // fields already shown above through CompareView.
   const rawFields = data.extension?.fields ?? [];
-  const byTier = (tier: Tier): CompareField[] => rawFields.filter((f) => f.tier === tier);
   // Same three tiers CompareView renders — 'empty' (no data on either side)
   // is never drawn, chart or sentence, exactly as it is for the base fields.
-  const primary = byTier("primary");
-  const partial = byTier("partial");
-  const unavailable = byTier("unavailable");
+  const { primary, partial, unavailable } = fieldsByTier(rawFields);
   let figure = 0;
 
   let body: ReactNode;
@@ -207,6 +206,7 @@ export function PairContent({ pairId }: { pairId: string }) {
                 { filters: query.data.filters, text_query: query.data.text_query } satisfies CompareRequest
               }
               permalink={buildPairPermalink(pairId)}
+              onExport={() => downloadPairCsv(pairId)}
             />
 
             <Rule spaced />

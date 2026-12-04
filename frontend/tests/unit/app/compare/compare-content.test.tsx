@@ -221,3 +221,71 @@ describe('CompareView', () => {
     expect(screen.queryByText('compare.filterKeysIgnored')).not.toBeInTheDocument();
   });
 });
+
+describe('CompareView with one empty side (AC-10, #730)', () => {
+  const unavailableUk = (name: string) => ({
+    ...data.fields[2],
+    field: name,
+    label: name,
+    coverage: {
+      PL: { covered: 4, total: 5, ratio: 0.8 },
+      UK: { covered: 0, total: 0, ratio: null },
+    },
+    tier: 'unavailable' as const,
+    missing_in: ['UK'],
+  });
+  const seventeen = Array.from({ length: 17 }, (_, i) => unavailableUk(`field_${i}`));
+  const oneSided: CompareResponse = { ...data, totals: { PL: 5, UK: 0 }, fields: seventeen };
+
+  it('AC-10: shows a single no-matches notice instead of one sentence per field', () => {
+    render(<CompareView data={oneSided} request={request} onSavePair={jest.fn()} />);
+    const notice = screen.getByText(/compare\.noSideMatches/);
+    expect(notice).toHaveAttribute('role', 'status');
+    expect(notice).toHaveTextContent('jurisdiction=UK');
+    expect(screen.queryAllByText(/compare\.unavailableOne/)).toHaveLength(0);
+  });
+
+  it('AC-10: hides Save pair, which the backend would answer with 400', () => {
+    render(<CompareView data={oneSided} request={request} onSavePair={jest.fn()} />);
+    expect(screen.queryByRole('button', { name: 'compare.savePair' })).not.toBeInTheDocument();
+  });
+
+  it('AC-10: still lists a field that is missing on the non-empty side', () => {
+    const plGap = {
+      ...unavailableUk('plea_point'),
+      coverage: {
+        PL: { covered: 0, total: 5, ratio: 0 },
+        UK: { covered: 0, total: 0, ratio: null },
+      },
+      missing_in: ['PL', 'UK'],
+    };
+    render(
+      <CompareView data={{ ...oneSided, fields: [...seventeen, plGap] }} request={request} />,
+    );
+    expect(screen.getByText(/compare\.noSideMatches/)).toBeInTheDocument();
+    expect(screen.getByText('compare.unavailableBoth field=plea_point')).toBeInTheDocument();
+    expect(screen.queryAllByText(/compare\.unavailableOne/)).toHaveLength(0);
+  });
+
+  it('AC-10: no notice when both sides have matches', () => {
+    render(<CompareView data={data} request={request} />);
+    expect(screen.queryByText(/compare\.noSideMatches/)).not.toBeInTheDocument();
+  });
+
+  it('AC-10: both sides empty keeps the existing no-matches state, without the side notice', () => {
+    render(<CompareView data={{ ...data, totals: { PL: 0, UK: 0 }, fields: [] }} request={request} />);
+    expect(screen.getByText('compare.noMatchesTitle')).toBeInTheDocument();
+    expect(screen.queryByText(/compare\.noSideMatches/)).not.toBeInTheDocument();
+  });
+
+  it('AC-10: the new string exists in both locales with the same placeholders', async () => {
+    const { en } = await import('@/lib/i18n/translations/en');
+    const { pl } = await import('@/lib/i18n/translations/pl');
+    const holes = (s: string) => (s.match(/\{\{\w+\}\}/g) ?? []).sort();
+    const enStr = (en.compare as unknown as Record<string, string>).noSideMatches;
+    const plStr = (pl.compare as unknown as Record<string, string>).noSideMatches;
+    expect(typeof enStr).toBe('string');
+    expect(typeof plStr).toBe('string');
+    expect(holes(plStr)).toEqual(holes(enStr));
+  });
+});

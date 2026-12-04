@@ -799,6 +799,7 @@ export interface CompareTranslations {
   unavailableBoth: string;
   noMatchesTitle: string;
   noMatchesBody: string;
+  noSideMatches: string;
   jurisdictionIgnored: string;
   filterKeysIgnored: string;
   savePair: string;
