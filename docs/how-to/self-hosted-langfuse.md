@@ -28,8 +28,11 @@ to. `LANGFUSE_HOST` is the documented setting; avoid setting both.
 
 1. In the Langfuse UI create a project named `juddges` and generate a key pair.
 2. In the prod `.env` set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and
-   `LANGFUSE_HOST=http://langfuse-web:3000` (service `langfuse-web` on
-   `data_stack_network`).
+   `LANGFUSE_HOST=http://langfuse-lab:3000` (alias of the `langfuse-web`
+   container on `data_stack_network`). Do not use `http://langfuse-web:3000`:
+   another stack's Langfuse (`ai-tax-langfuse-web`) also carries the
+   `langfuse-web` alias on that network, so the name round-robins between two
+   servers.
 3. Set `ENABLE_LANGFUSE=true`, or delete the `ENABLE_LANGFUSE=false` line.
 4. Recreate every service that reads the env:
    `docker compose up -d --force-recreate backend backend-worker backend-worker-maintenance backend-beat`
@@ -40,13 +43,13 @@ to. `LANGFUSE_HOST` is the documented setting; avoid setting both.
    - no `401` from Langfuse in the logs of `backend` **and** the workers
      (`docker compose logs backend backend-worker backend-worker-maintenance backend-beat`).
 
-### Blocker: worker network
+### Worker network
 
-`backend-worker`, `backend-worker-maintenance` and `backend-beat` are only on
-`app-network` in `docker-compose.yml`, so they cannot resolve `langfuse-web`.
-Chat traces (backend) will work; **extraction tracing will not work until the
-workers can resolve `langfuse-web`** (they must also join `data_stack_network`, or Langfuse must be reached another way). This
-is an infrastructure decision for the operator; the repo does not change it.
+`backend` and both Celery workers (`backend-worker`,
+`backend-worker-maintenance`) join `data_stack_network` in
+`docker-compose.yml`, so chat and extraction traces both reach `langfuse-lab`.
+`backend-beat` only schedules tasks and runs no chains, so it stays on
+`app-network`.
 
 ## Troubleshooting
 
@@ -54,4 +57,5 @@ is an infrastructure decision for the operator; the repo does not change it.
   placeholders. Re-check step 1-2 and recreate the services.
 - **No traces, warning "placeholder values"**: replace the `.env.example` keys.
 - **No traces, log "disabled by ENABLE_LANGFUSE=false"**: apply step 3.
-- **Connection errors from workers only**: see the worker network blocker.
+- **Connection errors from workers only**: the workers were started from an
+  older `docker-compose.yml` without `data_stack_network`; recreate them (step 4).
