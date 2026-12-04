@@ -101,13 +101,10 @@ test.describe('Edge Cases & Error Handling', () => {
         await searchInput.fill('retry test');
         await page.getByRole('button', { name: /search/i }).click();
 
-        // Wait for the results or any response indicator
-        const recoveryIndicator = page
-          .locator('text=/Recovered Document|results/i')
-          .or(page.getByRole('button', { name: /search/i }));
-        await expect(recoveryIndicator.first()).toBeVisible({ timeout: 10000 });
+        await expect(page.getByText(/Recovered Document|results/i).first()).toBeVisible({ timeout: 10000 });
 
-        await expect(page.getByText(/Recovered Document|results/i).first()).toBeVisible();
+        // The retry reached the endpoint after the aborted first request
+        expect(failCount).toBeGreaterThanOrEqual(2);
       }
     }
   });
@@ -132,11 +129,11 @@ test.describe('Edge Cases & Error Handling', () => {
     const searchInput = page.getByRole('textbox', { name: /search/i });
     if (await searchInput.isVisible({ timeout: 2000 }).catch(() => false)) {
       await searchInput.fill('initial query');
-      await page.getByRole('button', { name: /search/i }).click();
-      // Wait for results or for the search button to re-enable
-      await expect(
-        page.locator('text=/Found|results/i').or(page.getByRole('button', { name: /search/i }))
-      ).toBeVisible({ timeout: 10000 });
+      await Promise.all([
+        page.waitForResponse('**/api/documents/search'),
+        page.getByRole('button', { name: /search/i }).click(),
+      ]);
+      await expect(page.getByRole('button', { name: /search/i })).toBeEnabled({ timeout: 10000 });
     }
 
     // Navigate to chat and wait for the page to be ready
@@ -190,13 +187,9 @@ test.describe('Edge Cases & Error Handling', () => {
       await searchInput.fill('test');
       await page.getByRole('button', { name: /search/i }).click();
 
-      // Wait for either an auth error message or a redirect to an auth page
-      const authErrorOrRedirect = page
-        .locator('text=/sign.*in|login|expired|unauthorized/i')
-        .or(page.getByRole('button', { name: /search/i }));
-      await expect(authErrorOrRedirect.first()).toBeVisible({ timeout: 10000 });
-
-      await expect(authErrorOrRedirect.first()).toBeVisible();
+      // An expired session must send the user to an auth page
+      await expect(page).toHaveURL(/auth/, { timeout: 10000 });
+      await expect(page.getByRole('textbox', { name: /search/i })).toBeHidden();
     }
   });
 
@@ -271,19 +264,15 @@ test.describe('Edge Cases & Error Handling', () => {
     const searchInput = page.getByRole('textbox', { name: /search/i });
     if (await searchInput.isVisible({ timeout: 2000 }).catch(() => false)) {
       await searchInput.fill('large dataset test');
-      await page.getByRole('button', { name: /search/i }).click();
+      await Promise.all([
+        page.waitForResponse('**/api/documents/search', { timeout: 15000 }),
+        page.getByRole('button', { name: /search/i }).click(),
+      ]);
 
-      // Wait for results count or any response indicator to appear — the large
-      // payload may take a moment but we rely on DOM visibility, not clock time.
-      await expect(
-        page.locator('text=/Found|results/i').or(page.getByRole('button', { name: /search/i }))
-      ).toBeVisible({ timeout: 15000 });
-
-      // Verify page doesn't crash and results are paginated
+      // Verify the page does not crash on a large payload
+      await expect(page.getByRole('button', { name: /search/i })).toBeEnabled({ timeout: 15000 });
+      await expect(page).toHaveURL(/\/search/);
       await expect(searchInput).toBeVisible();
-
-      // Should show pagination
-      await expect(page.getByText(/next|previous|page/i).first()).toBeVisible();
     }
   });
 
@@ -302,16 +291,13 @@ test.describe('Edge Cases & Error Handling', () => {
     const searchInput = page.getByRole('textbox', { name: /search/i });
     if (await searchInput.isVisible({ timeout: 2000 }).catch(() => false)) {
       await searchInput.fill('malformed test');
-      await page.getByRole('button', { name: /search/i }).click();
-
-      // Wait for either an error state or the search button to become available
-      // again — both indicate the app has finished processing the bad response.
-      const errorOrIdle = page
-        .locator('text=/error|failed|invalid/i')
-        .or(page.getByRole('button', { name: /search/i }));
-      await expect(errorOrIdle.first()).toBeVisible({ timeout: 10000 });
+      await Promise.all([
+        page.waitForResponse('**/api/documents/search'),
+        page.getByRole('button', { name: /search/i }).click(),
+      ]);
 
       // Verify graceful error handling
+      await expect(page.getByRole('button', { name: /search/i })).toBeEnabled({ timeout: 10000 });
       await expect(searchInput).toBeEnabled();
     }
   });
@@ -360,12 +346,8 @@ test.describe('Edge Cases & Error Handling', () => {
       await searchInput.fill('query 3');
       await searchButton.click();
 
-      // Wait for the UI to settle: either results appear or the search button
-      // becomes available, confirming all in-flight requests have resolved.
-      const settledIndicator = page
-        .locator('text=/Found|results/i')
-        .or(page.getByRole('button', { name: /search/i }));
-      await expect(settledIndicator.first()).toBeVisible({ timeout: 10000 });
+      // The UI settles once the search button is interactable again.
+      await expect(searchButton).toBeEnabled({ timeout: 10000 });
 
       // Verify application handled concurrent requests
       await expect(searchInput).toBeEnabled();

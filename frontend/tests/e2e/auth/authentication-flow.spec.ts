@@ -77,12 +77,8 @@ test.describe('Authentication Flow', () => {
     await page.waitForLoadState('domcontentloaded');
 
     // Should redirect to login or show login prompt
-    const currentUrl = page.url();
-    const onLoginPage = currentUrl.includes('/auth/login') || currentUrl.includes('/login');
-    const hasLoginForm = await authPage.emailInput.isVisible({ timeout: 3000 }).catch(() => false);
-
-    // Either redirected to login or login form is visible
-    expect(onLoginPage || hasLoginForm).toBeTruthy();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(authPage.emailInput).toBeVisible();
   });
 
   test('user can sign up with a valid invite code', async ({ page }) => {
@@ -162,12 +158,6 @@ test.describe('Authentication Flow', () => {
       .locator('text=/invalid.*credentials|wrong.*password|error|failed/i')
       .or(page.locator('[role="alert"], .error, [class*="error"]'));
     await expect(errorIndicator.first()).toBeVisible({ timeout: 10000 });
-
-    // Should show error message
-    const hasError = await page.locator('text=/invalid.*credentials|wrong.*password|error|failed/i').isVisible({ timeout: 3000 }).catch(() => false);
-    const hasErrorStyle = await page.locator('[role="alert"], .error, [class*="error"]').isVisible({ timeout: 3000 }).catch(() => false);
-
-    expect(hasError || hasErrorStyle).toBeTruthy();
   });
 
   test('user can navigate between sign in and sign up', async ({ page }) => {
