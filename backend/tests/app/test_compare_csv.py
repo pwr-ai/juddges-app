@@ -80,6 +80,7 @@ def test_long_format_has_one_row_per_field_value_jurisdiction():
         "coverage": 1.0,
         "covered": 4,
         "total": 4,
+        "source": "base",  # AC-4 (#730)
     }
     assert rows[1]["jurisdiction"] == "UK"
     assert rows[1]["count"] == 0
