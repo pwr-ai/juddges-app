@@ -16,6 +16,7 @@ import {
   countActive,
   decodeFilters,
   encodeFilters,
+  parseNlQuestion,
   pruneEmpty,
   useExtractedDataFilters,
 } from "@/lib/extractions/use-extracted-data-filters";
@@ -167,6 +168,43 @@ describe("useExtractedDataFilters — nlQuestion in the URL (?nl=)", () => {
     expect(result.current.nlQuestion).toBeUndefined();
   });
 
+  // AC-5
+  it("reads a bare ?nl= as undefined, not an empty string", () => {
+    mockSearchParams = new URLSearchParams("nl=");
+    const { result } = renderHook(() => useExtractedDataFilters());
+    expect(result.current.nlQuestion).toBeUndefined();
+  });
+
+  // AC-5
+  it("reads a whitespace-only ?nl= as undefined", () => {
+    mockSearchParams = new URLSearchParams("nl=+++");
+    const { result } = renderHook(() => useExtractedDataFilters());
+    expect(result.current.nlQuestion).toBeUndefined();
+  });
+
+  // AC-5
+  it("truncates an over-long ?nl= to 255 characters on read", () => {
+    mockSearchParams = new URLSearchParams("nl=" + "a".repeat(300));
+    const { result } = renderHook(() => useExtractedDataFilters());
+    expect(result.current.nlQuestion).toHaveLength(255);
+  });
+
+  // AC-7
+  it("applyNlResult with an empty question removes nl from the URL and state, keeping q", () => {
+    mockSearchParams = new URLSearchParams("nl=fraud");
+    const { result } = renderHook(() => useExtractedDataFilters());
+    expect(result.current.nlQuestion).toBe("fraud");
+
+    act(() => {
+      result.current.applyNlResult({}, "tax", "");
+    });
+
+    expect(result.current.nlQuestion).toBeUndefined();
+    const lastUrl = mockReplace.mock.calls.at(-1)?.[0] as string;
+    expect(lastUrl).not.toContain("nl=");
+    expect(lastUrl).toContain("q=tax");
+  });
+
   it("applyNlResult round-trips the natural-language question into the URL", () => {
     const { result } = renderHook(() => useExtractedDataFilters());
 
@@ -224,5 +262,29 @@ describe("useExtractedDataFilters — nlQuestion in the URL (?nl=)", () => {
     expect(result.current.view).toBe("stats");
     expect(result.current.sampleSize).toBe(100);
     expect(result.current.seed).toBe(3);
+  });
+});
+
+describe("nl truncation is surrogate-safe", () => {
+  const emoji = "\u{1F600}";
+  const raw = "a".repeat(254) + emoji;
+
+  it("parseNlQuestion drops a trailing lone high surrogate", () => {
+    const out = parseNlQuestion(raw) as string;
+    expect(out).toBe("a".repeat(254));
+    expect(out).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
+  it("buildFilterSearchParams writes the same safe value", () => {
+    const params = buildFilterSearchParams({ filters: {}, nlQuestion: raw });
+    expect(params.get("nl")).toBe("a".repeat(254));
+  });
+
+  it("trims whitespace left at the cut so state and URL agree", () => {
+    const spaced = "a".repeat(250) + " ".repeat(10) + "b";
+    const parsed = parseNlQuestion(spaced) as string;
+    expect(parsed).toBe("a".repeat(250));
+    const params = buildFilterSearchParams({ filters: {}, nlQuestion: spaced });
+    expect(params.get("nl")).toBe(parsed);
   });
 });
