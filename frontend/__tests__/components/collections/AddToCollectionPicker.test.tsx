@@ -122,4 +122,38 @@ describe("AddToCollectionPicker (#728)", () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith("c1", 1));
   });
+  it("AC-1: after create succeeds but add fails, a retry reuses the created collection", async () => {
+    mockGetCollections.mockResolvedValue([]);
+    mockCreateCollection.mockResolvedValue({ id: "new-1", name: "Fresh" });
+    mockAddDocuments.mockRejectedValueOnce(new Error("500")).mockResolvedValueOnce(result(IDS));
+    const onDone = jest.fn();
+    render(<AddToCollectionPicker documentIds={IDS} onDone={onDone} />);
+
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Fresh" } });
+    fireEvent.click(screen.getByRole("button", { name: addLabel }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: addLabel }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith("new-1", 2));
+    expect(mockCreateCollection).toHaveBeenCalledTimes(1);
+    expect(mockAddDocuments).toHaveBeenCalledTimes(2);
+    expect(mockAddDocuments).toHaveBeenLastCalledWith("new-1", IDS);
+  });
+
+  it("AC-1: success toast carries a View collection action and the failed count", async () => {
+    mockGetCollections.mockResolvedValue([collection("c1", "Tax set")]);
+    mockAddDocuments.mockResolvedValue(result(["doc-a"], [{ document_id: "doc-b", error: "x" }]));
+    render(<AddToCollectionPicker documentIds={IDS} />);
+
+    fireEvent.click(await screen.findByText("Tax set"));
+    fireEvent.click(screen.getByRole("button", { name: addLabel }));
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
+    const [message, opts] = mockToastSuccess.mock.calls[0];
+    expect(message).toBe("continueActions.pickerAdded:count=1,name=Tax set");
+    expect(opts.description).toBe("continueActions.pickerFailedSome:count=1");
+    expect(opts.action.label).toBe("continueActions.pickerViewCollection");
+  });
 });
