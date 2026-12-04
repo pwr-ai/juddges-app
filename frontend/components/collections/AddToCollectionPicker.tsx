@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { toast } from 'sonner';
 import {
   addDocumentsToCollection,
@@ -28,6 +29,8 @@ export function AddToCollectionPicker({
   onClose,
 }: AddToCollectionPickerProps) {
   const { t } = useTranslation();
+  // Null outside the App Router tree (e.g. isolated renders): the action is then a no-op.
+  const router = useContext(AppRouterContext);
   const [collections, setCollections] = useState<PickerCollection[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -67,6 +70,10 @@ export function AddToCollectionPicker({
         const created = await createCollection({ name: trimmedName });
         targetId = created.id;
         targetName = created.name ?? trimmedName;
+        // Keep the created collection so a retry after a failed add re-posts only the batch.
+        setCollections((prev) => [...(prev ?? []), { id: created.id, name: targetName }]);
+        setSelectedId(created.id);
+        setNewName('');
       }
       if (!targetId) return;
       const result = await addDocumentsToCollection(targetId, documentIds);
@@ -78,9 +85,7 @@ export function AddToCollectionPicker({
         description,
         action: {
           label: t('continueActions.pickerViewCollection'),
-          // Toast actions live outside the React tree; a full navigation is fine here.
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          onClick: () => window.location.assign(href),
+          onClick: () => router?.push(href),
         },
       });
       onDone?.(targetId, addedCount);
