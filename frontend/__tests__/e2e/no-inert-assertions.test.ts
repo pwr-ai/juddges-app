@@ -130,7 +130,6 @@ export function countProbeExpects(src: string): number {
  * rest may only shrink.
  */
 const PROBE_EXPECT_BASELINE: Record<string, number> = {
-  'e2e/auth/authentication-flow.spec.ts': 2,
   'e2e/chat/chat.spec.ts': 8,
   'e2e/chat/complete-chat-flow.spec.ts': 4,
   'e2e/documents/documents.spec.ts': 11,
@@ -293,5 +292,91 @@ describe('no expect over flaky boolean probes (#575 review)', () => {
   it('AC-6: advanced-chat history check is deterministic (no urlChanged || hasHistory)', () => {
     const src = stripComments(readFileSync(join(ROOT, 'tests/e2e/chat/advanced-chat-scenarios.spec.ts'), 'utf8'));
     expect(src).not.toMatch(/urlChanged\s*\|\|\s*hasHistory/);
+  });
+});
+
+/**
+ * AC-7: `.or(<the button the test just clicked>)` makes a visibility
+ * assertion tautological: the button is visible whatever the app did. Counts
+ * `.or(page.getByRole('button', { name: /search/i }))` (and `/^search$/i`).
+ */
+export function countAlwaysVisibleOrFallbacks(src: string): number {
+  const s = stripComments(src);
+  const re = /\.or\(\s*page\.getByRole\(\s*'button'\s*,\s*\{\s*name:\s*\/\^?search\$?\/i\s*\}\s*\)\s*\)/g;
+  return (s.match(re) ?? []).length;
+}
+
+/** Consecutive `await expect(...)` statements identical apart from `{ timeout }`. */
+export function countDuplicateConsecutiveExpects(src: string): number {
+  const lines = stripComments(src)
+    .split('\n')
+    .map((l) => l.trim().replace(/\{\s*timeout:\s*\d+\s*\}/g, ''))
+    .filter((l) => l.startsWith('await expect('));
+  return lines.filter((l, i) => i > 0 && l === lines[i - 1]).length;
+}
+
+describe('always-visible .or() tautology detector (fixtures)', () => {
+  it('AC-7: counts .or(search button) in both name forms', () => {
+    expect(countAlwaysVisibleOrFallbacks("x.or(page.getByRole('button', { name: /search/i }))")).toBe(1);
+    expect(countAlwaysVisibleOrFallbacks("x.or(page.getByRole('button', { name: /^search$/i }))")).toBe(1);
+  });
+  it('AC-7: ignores other fallbacks and comments', () => {
+    expect(countAlwaysVisibleOrFallbacks("x.or(searchInput)")).toBe(0);
+    expect(countAlwaysVisibleOrFallbacks("// x.or(page.getByRole('button', { name: /search/i }))")).toBe(0);
+  });
+  it('AC-7: counts duplicate consecutive expects ignoring timeout', () => {
+    const src = `await expect(a.first()).toBeVisible({ timeout: 10000 });
+    await expect(a.first()).toBeVisible();`;
+    expect(countDuplicateConsecutiveExpects(src)).toBe(1);
+    expect(countDuplicateConsecutiveExpects('await expect(a).toBeVisible();\nawait expect(b).toBeVisible();')).toBe(0);
+  });
+});
+
+describe('review findings on #575 specs', () => {
+  const read = (r: string) => readFileSync(join(ROOT, 'tests', r), 'utf8');
+
+  it('AC-7: error-handling.spec.ts has no .or(search button) tautology', () => {
+    expect(countAlwaysVisibleOrFallbacks(read('e2e/edge-cases/error-handling.spec.ts'))).toBe(0);
+  });
+
+  it('AC-7: other e2e files do not add more .or(search button) fallbacks (ratchet)', () => {
+    const actual: Record<string, number> = {};
+    for (const f of FILES) {
+      const n = countAlwaysVisibleOrFallbacks(readFileSync(f, 'utf8'));
+      if (n > 0) actual[rel(f)] = n;
+    }
+    expect(actual).toEqual({
+      'e2e/flows/primary-user-journey.spec.ts': 1,
+      'e2e/search/search-flow.spec.ts': 2,
+    });
+  });
+
+  it('AC-7: session-expiry test asserts a real outcome and has no duplicate expect', () => {
+    const src = read('e2e/edge-cases/error-handling.spec.ts');
+    expect(countDuplicateConsecutiveExpects(src)).toBe(0);
+    const start = src.indexOf('application handles session expiration');
+    const block = src.slice(start, src.indexOf("application handles rate limiting"));
+    expect(block).toMatch(/toHaveURL\(\s*\/[^)]*auth/);
+  });
+
+  it('AC-8: authentication-flow.spec.ts has no expect over a probe (fully clean)', () => {
+    expect(countProbeExpects(read('e2e/auth/authentication-flow.spec.ts'))).toBe(0);
+    expect(PROBE_EXPECT_BASELINE).not.toHaveProperty(['e2e/auth/authentication-flow.spec.ts']);
+  });
+
+  it('AC-8: authentication-flow.spec.ts keeps no 3s isVisible probes', () => {
+    expect(stripComments(read('e2e/auth/authentication-flow.spec.ts'))).not.toMatch(/hasError\s*\|\|\s*hasErrorStyle|onLoginPage\s*\|\|\s*hasLoginForm/);
+  });
+
+  it('AC-9: error-handling has no vague /next|previous|page/i pagination assertion', () => {
+    expect(stripComments(read('e2e/edge-cases/error-handling.spec.ts'))).not.toMatch(/next\|previous\|page/);
+  });
+
+  it('AC-9: advanced-chat has no unverified retry / pinned / document-context text assertions', () => {
+    const src = stripComments(read('e2e/chat/advanced-chat-scenarios.spec.ts'));
+    const expects = src.split('\n').filter((l) => /expect\(/.test(l)).join('\n');
+    expect(expects).not.toMatch(/Success after retry/i);
+    expect(expects).not.toMatch(/pinned/i);
+    expect(expects).not.toMatch(/Based on the document you provided/i);
   });
 });
