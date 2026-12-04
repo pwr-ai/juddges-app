@@ -1,6 +1,5 @@
 "use client";
 
-import { buildSearchHref } from "@/lib/searchHref";
 import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,13 +13,27 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
+  Pin,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getUserSearchHistory,
   clearUserSearchHistory,
+  HISTORY_DISPLAY_LIMIT,
   UserSearchHistoryItem,
 } from "@/lib/api/search-history";
+import { useSavedSearchStore } from "@/lib/store/savedSearchStore";
+import {
+  buildHistoryRerunHref,
+  describeHistoryFilters,
+  dedupeHistory,
+  formatHistoryHitCount,
+  historyLanguages,
+  isAutocompleteRow,
+  isNlFilterRow,
+  parseHistoryFilters,
+  savedSearchKey,
+} from "@/lib/search-history/restore";
 
 export default function SearchHistoryPage(): React.JSX.Element {
   const { user, loading: authLoading } = useAuth();
@@ -32,13 +45,20 @@ export default function SearchHistoryPage(): React.JSX.Element {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [justPinned, setJustPinned] = useState<Set<string>>(new Set());
+  const [pinningKey, setPinningKey] = useState<string | null>(null);
+  const savedSearches = useSavedSearchStore((s) => s.searches);
+  // Saved Searches nav is admin-only; the pin action mirrors that gate.
+  const canPin =
+    (user as { app_metadata?: { is_admin?: boolean } } | null)?.app_metadata?.is_admin === true;
 
   const fetchHistory = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await getUserSearchHistory(30, 100);
-      setHistory(data);
+      // 500 is the backend max: autocomplete rows can fill most of the window.
+      const data = await getUserSearchHistory(30, 500);
+      setHistory(dedupeHistory(data.filter((i) => !isAutocompleteRow(i)), HISTORY_DISPLAY_LIMIT));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load search history.");
     } finally {
@@ -52,9 +72,42 @@ export default function SearchHistoryPage(): React.JSX.Element {
         router.push("/auth/login?redirect=/history");
       } else {
         fetchHistory();
+        if (canPin) void useSavedSearchStore.getState().fetchSearches();
       }
     }
-  }, [user, authLoading, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, authLoading, router, canPin]);
+
+  const pinnedKeys = new Set<string>(justPinned);
+  for (const saved of savedSearches) {
+    if (saved.user_id !== user?.id) continue; // GET also returns others' shared rows
+    pinnedKeys.add(
+      savedSearchKey(saved.query, saved.languages ?? [], saved.search_config?.baseFilters)
+    );
+  }
+
+  const handlePin = async (item: UserSearchHistoryItem) => {
+    const parsed = parseHistoryFilters(item.filters);
+    const languages = historyLanguages(parsed);
+    const key = savedSearchKey(item.query, languages, parsed.baseFilters);
+    setPinningKey(key);
+    try {
+      const created = await useSavedSearchStore.getState().createSearch({
+        name: item.query.trim().slice(0, 200),
+        query: item.query,
+        languages,
+        search_config: { baseFilters: parsed.baseFilters },
+        search_mode: "thinking",
+      });
+      if (created) {
+        setJustPinned((prev) => new Set(prev).add(key));
+      } else {
+        setError("Failed to pin search to Saved Searches.");
+      }
+    } finally {
+      setPinningKey(null);
+    }
+  };
 
   const handleClearHistory = async () => {
     setIsClearing(true);
@@ -114,7 +167,7 @@ export default function SearchHistoryPage(): React.JSX.Element {
             </h1>
           </div>
           <p className="text-sm text-muted-foreground mt-1 ml-11">
-            Review and re-run your recent legal research queries across sessions.
+            Your last {HISTORY_DISPLAY_LIMIT} executed searches. Open one to restore its filters, or pin it to Saved Searches.
           </p>
         </div>
 
@@ -224,26 +277,54 @@ export default function SearchHistoryPage(): React.JSX.Element {
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredHistory.map((item, idx) => (
+          {filteredHistory.map((item, idx) => {
+            const parsed = parseHistoryFilters(item.filters);
+            const nl = isNlFilterRow(item);
+            const rerunHref = nl ? null : buildHistoryRerunHref(item);
+            const chips = nl ? [] : describeHistoryFilters(parsed);
+            const hitLabel = nl ? null : formatHistoryHitCount(item.hit_count);
+            const key = savedSearchKey(item.query, historyLanguages(parsed), parsed.baseFilters);
+            const pinned = pinnedKeys.has(key);
+            return (
             <div
               key={`${item.created_at}-${idx}`}
               className="group p-4 bg-card border border-rule hover:border-oxblood/40 rounded-none transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1.5 flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Link
-                    href={buildSearchHref({ q: item.query })}
-                    className="font-medium text-base text-foreground group-hover:text-oxblood transition-colors hover:underline truncate max-w-xl"
-                  >
-                    {item.query}
-                  </Link>
-
-                  {item.filters && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-muted text-muted-foreground rounded-full">
-                      <Filter className="h-3 w-3" />
-                      {item.filters}
+                  {rerunHref ? (
+                    <Link
+                      href={rerunHref}
+                      className="font-medium text-base text-foreground group-hover:text-oxblood transition-colors hover:underline truncate max-w-xl"
+                    >
+                      {item.query}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-base text-foreground truncate max-w-xl">
+                      {item.query}
                     </span>
                   )}
+
+                  {nl && (
+                    <span
+                      title={item.filters ?? undefined}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-muted text-muted-foreground rounded-full"
+                    >
+                      <Filter className="h-3 w-3" />
+                      Natural-language filter
+                    </span>
+                  )}
+
+                  {chips.map((chip) => (
+                    <span
+                      key={chip}
+                      title={item.filters ?? undefined}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-muted text-muted-foreground rounded-full"
+                    >
+                      <Filter className="h-3 w-3" />
+                      {chip}
+                    </span>
+                  ))}
                 </div>
 
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -252,9 +333,7 @@ export default function SearchHistoryPage(): React.JSX.Element {
                     {formatDate(item.created_at)}
                   </span>
 
-                  {item.hit_count !== null && item.hit_count !== undefined && (
-                    <span>{item.hit_count} {item.hit_count === 1 ? "result" : "results"}</span>
-                  )}
+                  {hitLabel && <span>{hitLabel}</span>}
 
                   {item.processing_ms !== null && item.processing_ms !== undefined && (
                     <span>{item.processing_ms} ms</span>
@@ -262,15 +341,38 @@ export default function SearchHistoryPage(): React.JSX.Element {
                 </div>
               </div>
 
-              <Link
-                href={buildSearchHref({ q: item.query })}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-muted hover:bg-primary hover:text-primary-foreground rounded-md transition-colors self-start sm:self-center shrink-0"
-              >
-                <span>Re-run</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                {canPin && !nl &&
+                  (pinned ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                      <Pin className="h-3.5 w-3.5" />
+                      Pinned
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={`Pin "${item.query}" to Saved Searches`}
+                      onClick={() => handlePin(item)}
+                      disabled={pinningKey === key}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-rule hover:border-oxblood hover:text-oxblood rounded-md transition-colors disabled:opacity-50"
+                    >
+                      <Pin className="h-3.5 w-3.5" />
+                      <span>Pin</span>
+                    </button>
+                  ))}
+                {rerunHref && (
+                  <Link
+                    href={rerunHref}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-muted hover:bg-primary hover:text-primary-foreground rounded-md transition-colors"
+                  >
+                    <span>Open in search</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
