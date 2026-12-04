@@ -1408,16 +1408,12 @@ dependencies = [
     { name = "pydantic" },
     { name = "redis" },
     { name = "schematize" },
+    { name = "sentry-sdk", extra = ["fastapi"] },
     { name = "slowapi" },
     { name = "supabase" },
     { name = "uvicorn" },
     { name = "weaviate-client" },
     { name = "werkzeug" },
-]
-
-[package.optional-dependencies]
-observability = [
-    { name = "sentry-sdk", extra = ["fastapi"] },
 ]
 
 [package.dev-dependencies]
@@ -1457,14 +1453,13 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.11.7,<3.0.0" },
     { name = "redis", specifier = ">=5.2,<9.0" },
     { name = "schematize", specifier = "==0.2.2" },
-    { name = "sentry-sdk", extras = ["fastapi"], marker = "extra == 'observability'", specifier = ">=2.0.0,<3" },
+    { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.0.0,<3" },
     { name = "slowapi", specifier = ">=0.1.9,<0.2" },
     { name = "supabase", specifier = ">=2.20.0,<3" },
     { name = "uvicorn", specifier = ">=0.23.2,<0.55.0" },
     { name = "weaviate-client", specifier = ">=4.16,<5" },
     { name = "werkzeug", specifier = ">=3.1.3,<4" },
 ]
-provides-extras = ["observability"]
 
 [package.metadata.requires-dev]
 dev = [
