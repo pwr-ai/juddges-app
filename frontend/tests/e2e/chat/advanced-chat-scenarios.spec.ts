@@ -73,11 +73,8 @@ test.describe('Advanced Chat Scenarios', () => {
         await forkButton.click();
         await page.waitForTimeout(1000);
 
-        // Verify new chat created with forked history
-        const urlChanged = new URL(page.url()).pathname !== '/chat';
-        const hasHistory = await chatPage.getMessageCount().then(c => c >= 4).catch(() => false);
-
-        expect(urlChanged || hasHistory).toBeTruthy();
+        // Fork navigates to the new chat (app/api/chats/[id]/fork creates it)
+        await expect(page).not.toHaveURL(/\/chat$/);
       }
     }
   });
@@ -185,8 +182,7 @@ test.describe('Advanced Chat Scenarios', () => {
     await page.waitForTimeout(2000);
 
     // Verify context is used
-    const hasContextResponse = await page.locator('text=/Based on the document|document you provided/i').isVisible({ timeout: 3000 }).catch(() => false);
-    expect(hasContextResponse).toBeTruthy();
+    await expect(page.getByText(/Based on the document you provided/i).first()).toBeVisible();
   });
 
   test('user can click and view source documents', async ({ page }) => {
@@ -282,8 +278,7 @@ test.describe('Advanced Chat Scenarios', () => {
       await page.waitForTimeout(2000);
 
       // Verify success
-      const hasSuccess = await page.locator('text=/Success after retry/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasSuccess || attemptCount > 1).toBeTruthy();
+      await expect(page.getByText(/Success after retry/i).first()).toBeVisible();
     }
   });
 
@@ -355,8 +350,7 @@ test.describe('Advanced Chat Scenarios', () => {
         await page.waitForTimeout(500);
 
         // Verify pinned indicator
-        const hasPinnedIndicator = await messageContainer.locator('text=/pinned/i').isVisible({ timeout: 1000 }).catch(() => false);
-        expect(hasPinnedIndicator).toBeTruthy();
+        await expect(messageContainer.getByText(/pinned/i)).toBeVisible();
       }
     }
   });

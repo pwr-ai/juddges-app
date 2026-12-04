@@ -66,8 +66,7 @@ test.describe('Document Management Flow', () => {
     await page.waitForTimeout(1500);
 
     // Verify document loaded
-    const hasTitle = await page.getByRole('heading', { level: 1 }).isVisible({ timeout: 3000 }).catch(() => false);
-    expect(hasTitle).toBeTruthy();
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 
     // Try to view metadata
     const metadataButton = page.getByRole('button', { name: /metadata|details|info/i });
@@ -76,8 +75,7 @@ test.describe('Document Management Flow', () => {
       await page.waitForTimeout(500);
 
       // Verify metadata displayed
-      const hasMetadata = await page.locator('text=/court|case.*number|judge/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasMetadata).toBeTruthy();
+      await expect(page.getByText(/court|case.*number|judge/i).first()).toBeVisible();
     }
   });
 
@@ -128,8 +126,7 @@ test.describe('Document Management Flow', () => {
       await page.waitForTimeout(1000);
 
       // Verify similar documents loaded
-      const hasSimilar = await page.locator('text=/Similar Case|similarity/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasSimilar).toBeTruthy();
+      await expect(page.getByText(/Similar Case|similarity/i).first()).toBeVisible();
     }
   });
 
@@ -182,8 +179,7 @@ test.describe('Document Management Flow', () => {
         await page.waitForTimeout(500);
 
         // Verify success
-        const hasSuccess = await page.locator('text=/added|success/i').isVisible({ timeout: 2000 }).catch(() => false);
-        expect(hasSuccess).toBeTruthy();
+        await expect(page.getByText(/added|success/i).first()).toBeVisible();
       }
     }
   });
@@ -279,8 +275,7 @@ test.describe('Document Management Flow', () => {
       await page.waitForTimeout(1000);
 
       // Verify share dialog
-      const hasShareUI = await page.locator('text=/share|link|copy/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasShareUI).toBeTruthy();
+      await expect(page.getByText(/share|link|copy/i).first()).toBeVisible();
     }
   });
 
@@ -360,8 +355,7 @@ test.describe('Document Management Flow', () => {
       await page.waitForTimeout(1000);
 
       // Verify annotations displayed
-      const hasAnnotations = await page.locator('text=/annotation|note|highlight/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasAnnotations).toBeTruthy();
+      await expect(page.getByText(/annotation|note|highlight/i).first()).toBeVisible();
     }
   });
 
@@ -406,8 +400,7 @@ test.describe('Document Management Flow', () => {
       await page.waitForTimeout(1000);
 
       // Verify citations displayed
-      const hasCitations = await page.locator('text=/citation|cited|reference/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasCitations).toBeTruthy();
+      await expect(page.getByText(/citation|cited|reference/i).first()).toBeVisible();
     }
   });
 });

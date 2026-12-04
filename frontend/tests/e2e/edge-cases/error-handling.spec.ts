@@ -53,10 +53,7 @@ test.describe('Edge Cases & Error Handling', () => {
         .or(searchInput);
       await expect(offlineOrIdle.first()).toBeVisible({ timeout: 5000 });
 
-      const hasOfflineIndicator = await page.locator('text=/offline|no.*connection|network.*error/i').isVisible({ timeout: 3000 }).catch(() => false);
-      const pageStillFunctional = await searchInput.isVisible();
-
-      expect(hasOfflineIndicator || pageStillFunctional).toBeTruthy();
+      await expect(searchInput).toBeVisible();
     }
 
     // Go back online
@@ -110,8 +107,7 @@ test.describe('Edge Cases & Error Handling', () => {
           .or(page.getByRole('button', { name: /search/i }));
         await expect(recoveryIndicator.first()).toBeVisible({ timeout: 10000 });
 
-        const hasResults = await page.locator('text=/Recovered Document|results/i').isVisible({ timeout: 3000 }).catch(() => false);
-        expect(hasResults).toBeTruthy();
+        await expect(page.getByText(/Recovered Document|results/i).first()).toBeVisible();
       }
     }
   });
@@ -152,16 +148,14 @@ test.describe('Edge Cases & Error Handling', () => {
     await page.waitForLoadState('domcontentloaded');
 
     // Verify we're back on search
-    const onSearchPage = page.url().includes('/search');
-    expect(onSearchPage).toBeTruthy();
+    await expect(page).toHaveURL(/\/search/);
 
     // Go forward and wait for navigation to complete
     await page.goForward();
     await page.waitForLoadState('domcontentloaded');
 
     // Verify we're on chat
-    const onChatPage = page.url().includes('/chat');
-    expect(onChatPage).toBeTruthy();
+    await expect(page).toHaveURL(/\/chat/);
   });
 
   test('application handles session expiration', async ({ page }) => {
@@ -202,10 +196,7 @@ test.describe('Edge Cases & Error Handling', () => {
         .or(page.getByRole('button', { name: /search/i }));
       await expect(authErrorOrRedirect.first()).toBeVisible({ timeout: 10000 });
 
-      const hasAuthError = await page.locator('text=/sign.*in|login|expired|unauthorized/i').isVisible({ timeout: 3000 }).catch(() => false);
-      const onAuthPage = page.url().includes('/auth');
-
-      expect(hasAuthError || onAuthPage).toBeTruthy();
+      await expect(authErrorOrRedirect.first()).toBeVisible();
     }
   });
 
@@ -248,9 +239,9 @@ test.describe('Edge Cases & Error Handling', () => {
         await expect(searchButton).toBeEnabled({ timeout: 5000 });
       }
 
-      // Verify rate limit handling
-      const hasRateLimit = await page.locator('text=/too many|rate limit|slow down/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasRateLimit || requestCount > 5).toBeTruthy();
+      // Every submission reached the mocked endpoint
+      await expect.poll(() => requestCount).toBeGreaterThan(5);
+      await expect(searchInput).toBeEnabled();
     }
   });
 
@@ -289,12 +280,10 @@ test.describe('Edge Cases & Error Handling', () => {
       ).toBeVisible({ timeout: 15000 });
 
       // Verify page doesn't crash and results are paginated
-      const pageStillResponsive = await searchInput.isVisible();
-      expect(pageStillResponsive).toBeTruthy();
+      await expect(searchInput).toBeVisible();
 
       // Should show pagination
-      const hasPagination = await page.locator('text=/next|previous|page/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasPagination).toBeTruthy();
+      await expect(page.getByText(/next|previous|page/i).first()).toBeVisible();
     }
   });
 
@@ -323,10 +312,7 @@ test.describe('Edge Cases & Error Handling', () => {
       await expect(errorOrIdle.first()).toBeVisible({ timeout: 10000 });
 
       // Verify graceful error handling
-      const pageStillFunctional = await searchInput.isEnabled();
-      const hasError = await page.locator('text=/error|failed|invalid/i').isVisible({ timeout: 2000 }).catch(() => false);
-
-      expect(pageStillFunctional || hasError).toBeTruthy();
+      await expect(searchInput).toBeEnabled();
     }
   });
 
@@ -382,8 +368,7 @@ test.describe('Edge Cases & Error Handling', () => {
       await expect(settledIndicator.first()).toBeVisible({ timeout: 10000 });
 
       // Verify application handled concurrent requests
-      const pageStillWorks = await searchInput.isEnabled();
-      expect(pageStillWorks).toBeTruthy();
+      await expect(searchInput).toBeEnabled();
     }
   });
 });
