@@ -92,4 +92,24 @@ describe('reasoning-lines API client', () => {
       'Nie udalo sie pobrac orzeczen w linii orzeczniczej.'
     );
   });
+
+  // AC-2 (#728): listReasoningLines can restrict to lines containing given judgments.
+  it('sends judgment_ids as one comma-joined query param', async () => {
+    await listReasoningLines('active', 50, 0, ['a', 'b']);
+
+    expect((global.fetch as jest.Mock).mock.calls[0][0]).toBe(
+      '/api/reasoning-lines/?status=active&limit=50&offset=0&judgment_ids=a%2Cb'
+    );
+  });
+
+  it('adds no judgment_ids param for an empty array or when omitted', async () => {
+    await listReasoningLines('active', 50, 0, []);
+    await listReasoningLines('active', 50, 0);
+
+    const urls = (global.fetch as jest.Mock).mock.calls.map(([url]) => url);
+    expect(urls).toEqual([
+      '/api/reasoning-lines/?status=active&limit=50&offset=0',
+      '/api/reasoning-lines/?status=active&limit=50&offset=0',
+    ]);
+  });
 });
