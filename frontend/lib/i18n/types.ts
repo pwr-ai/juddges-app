@@ -891,6 +891,32 @@ export interface DataDeletionTranslations {
 /**
  * Complete translations structure
  */
+/** Precedents "Continue" actions (#728) */
+export interface ContinueActionsTranslations {
+  selectPrecedent: string;
+  selectedCount: string;
+  selectAllVisible: string;
+  clearSelection: string;
+  addToCollection: string;
+  openReasoningLines: string;
+  selectHint: string;
+  pickerTitle: string;
+  pickerLoading: string;
+  pickerLoadError: string;
+  pickerEmpty: string;
+  pickerNewLabel: string;
+  pickerNewPlaceholder: string;
+  pickerAdd: string;
+  pickerAdding: string;
+  pickerError: string;
+  pickerAdded: string;
+  pickerFailedSome: string;
+  pickerViewCollection: string;
+  reasoningFilterBanner: string;
+  reasoningFilterClear: string;
+  reasoningFilterEmpty: string;
+}
+
 export interface Translations {
   common: CommonTranslations;
   navigation: NavigationTranslations;
@@ -907,6 +933,7 @@ export interface Translations {
   compare: CompareTranslations;
   precedents: PrecedentsTranslations;
   dataDeletion: DataDeletionTranslations;
+  continueActions: ContinueActionsTranslations;
 }
 
 /**
@@ -928,7 +955,8 @@ export type TranslationKey =
   | `reasoningLines.${keyof ReasoningLinesTranslations}`
   | `compare.${keyof CompareTranslations}`
   | `precedents.${keyof PrecedentsTranslations}`
-  | `dataDeletion.${keyof DataDeletionTranslations}`;
+  | `dataDeletion.${keyof DataDeletionTranslations}`
+  | `continueActions.${keyof ContinueActionsTranslations}`;
 
 /**
  * Interpolation values for dynamic translations

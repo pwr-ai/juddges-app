@@ -26770,7 +26770,7 @@
     },
     "/reasoning-lines/": {
       "get": {
-        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status.",
+        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status and by member judgments.",
         "operationId": "list_reasoning_lines_reasoning_lines__get",
         "parameters": [
           {
@@ -26816,6 +26816,24 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+            "in": "query",
+            "name": "judgment_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+              "title": "Judgment Ids"
             }
           }
         ],
