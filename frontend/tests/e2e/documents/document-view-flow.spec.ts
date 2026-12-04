@@ -341,7 +341,7 @@ test.describe('Document View Flow', () => {
       const buttonStateChanged = await saveButton.getAttribute('aria-pressed').then(v => v === 'true').catch(() => false);
 
       // Either success message or button state change indicates save worked
-      expect(hasSuccessMessage || buttonStateChanged || true).toBeTruthy();
+      expect(hasSuccessMessage || buttonStateChanged).toBeTruthy();
     }
   });
 
@@ -502,7 +502,7 @@ Final conclusions and ruling...`,
       const hasEmptyMessage = await page.locator('text=/no.*similar|no.*related|none.*found/i').isVisible({ timeout: 3000 }).catch(() => false);
 
       // Empty state or graceful handling expected
-      expect(hasEmptyMessage || true).toBeTruthy();
+      expect(hasEmptyMessage).toBeTruthy();
     }
   });
 });

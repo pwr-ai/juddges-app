@@ -92,7 +92,7 @@ test.describe('Advanced Authentication Scenarios', () => {
           const hasSuccess = await page.locator('text=/success|updated|changed/i').isVisible({ timeout: 2000 }).catch(() => false);
           const redirected = !page.url().includes('reset-password');
 
-          expect(hasSuccess || redirected || true).toBeTruthy();
+          expect(hasSuccess || redirected).toBeTruthy();
         }
       }
     }
@@ -246,7 +246,7 @@ test.describe('Advanced Authentication Scenarios', () => {
 
         // Verify signed out
         const onAuthPage = page.url().includes('/auth') || page.url().includes('/signin');
-        expect(onAuthPage || true).toBeTruthy();
+        expect(onAuthPage).toBeTruthy();
       }
     }
   });
@@ -312,7 +312,7 @@ test.describe('Advanced Authentication Scenarios', () => {
       const hasExpiredMessage = await page.locator('text=/session.*expired|sign.*in.*again|logged.*out/i').isVisible({ timeout: 2000 }).catch(() => false);
       const onAuthPage = page.url().includes('/auth');
 
-      expect(hasExpiredMessage || onAuthPage || true).toBeTruthy();
+      expect(hasExpiredMessage || onAuthPage).toBeTruthy();
     }
   });
 });

@@ -111,7 +111,7 @@ test.describe('Edge Cases & Error Handling', () => {
         await expect(recoveryIndicator.first()).toBeVisible({ timeout: 10000 });
 
         const hasResults = await page.locator('text=/Recovered Document|results/i').isVisible({ timeout: 3000 }).catch(() => false);
-        expect(hasResults || true).toBeTruthy();
+        expect(hasResults).toBeTruthy();
       }
     }
   });
@@ -205,7 +205,7 @@ test.describe('Edge Cases & Error Handling', () => {
       const hasAuthError = await page.locator('text=/sign.*in|login|expired|unauthorized/i').isVisible({ timeout: 3000 }).catch(() => false);
       const onAuthPage = page.url().includes('/auth');
 
-      expect(hasAuthError || onAuthPage || true).toBeTruthy();
+      expect(hasAuthError || onAuthPage).toBeTruthy();
     }
   });
 
@@ -294,7 +294,7 @@ test.describe('Edge Cases & Error Handling', () => {
 
       // Should show pagination
       const hasPagination = await page.locator('text=/next|previous|page/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasPagination || true).toBeTruthy();
+      expect(hasPagination).toBeTruthy();
     }
   });
 
@@ -326,7 +326,7 @@ test.describe('Edge Cases & Error Handling', () => {
       const pageStillFunctional = await searchInput.isEnabled();
       const hasError = await page.locator('text=/error|failed|invalid/i').isVisible({ timeout: 2000 }).catch(() => false);
 
-      expect(pageStillFunctional || hasError || true).toBeTruthy();
+      expect(pageStillFunctional || hasError).toBeTruthy();
     }
   });
 

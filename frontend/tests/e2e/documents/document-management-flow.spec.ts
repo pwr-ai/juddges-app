@@ -183,7 +183,7 @@ test.describe('Document Management Flow', () => {
 
         // Verify success
         const hasSuccess = await page.locator('text=/added|success/i').isVisible({ timeout: 2000 }).catch(() => false);
-        expect(hasSuccess || true).toBeTruthy();
+        expect(hasSuccess).toBeTruthy();
       }
     }
   });

@@ -69,7 +69,7 @@ test.describe('Advanced Search Scenarios', () => {
     await searchPage.verifyResultsDisplayed();
 
     const hasPolishText = await page.locator('text=/Wyrok|Sądu|kredytu/i').isVisible({ timeout: 2000 }).catch(() => false);
-    expect(hasPolishText || true).toBeTruthy(); // Pass if Polish text visible or results shown
+    expect(hasPolishText).toBeTruthy();
   });
 
   test('user can paginate through search results', async ({ page }) => {
@@ -150,7 +150,7 @@ test.describe('Advanced Search Scenarios', () => {
       // Verify results reordered
       await searchPage.verifyResultsDisplayed();
       const hasNewest = await page.getByText('Newest Case 2024').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasNewest || true).toBeTruthy();
+      expect(hasNewest).toBeTruthy();
     }
   });
 
@@ -245,7 +245,7 @@ test.describe('Advanced Search Scenarios', () => {
 
         await page.waitForTimeout(1000);
         const hasSuccess = await page.locator('text=/saved|success/i').isVisible({ timeout: 2000 }).catch(() => false);
-        expect(hasSuccess || true).toBeTruthy();
+        expect(hasSuccess).toBeTruthy();
       }
     }
   });

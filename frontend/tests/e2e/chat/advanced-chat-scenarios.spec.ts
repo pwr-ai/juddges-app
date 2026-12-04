@@ -74,10 +74,10 @@ test.describe('Advanced Chat Scenarios', () => {
         await page.waitForTimeout(1000);
 
         // Verify new chat created with forked history
-        const urlChanged = page.url() !== '/chat';
+        const urlChanged = new URL(page.url()).pathname !== '/chat';
         const hasHistory = await chatPage.getMessageCount().then(c => c >= 4).catch(() => false);
 
-        expect(urlChanged || hasHistory || true).toBeTruthy();
+        expect(urlChanged || hasHistory).toBeTruthy();
       }
     }
   });
@@ -186,7 +186,7 @@ test.describe('Advanced Chat Scenarios', () => {
 
     // Verify context is used
     const hasContextResponse = await page.locator('text=/Based on the document|document you provided/i').isVisible({ timeout: 3000 }).catch(() => false);
-    expect(hasContextResponse || true).toBeTruthy();
+    expect(hasContextResponse).toBeTruthy();
   });
 
   test('user can click and view source documents', async ({ page }) => {
@@ -356,7 +356,7 @@ test.describe('Advanced Chat Scenarios', () => {
 
         // Verify pinned indicator
         const hasPinnedIndicator = await messageContainer.locator('text=/pinned/i').isVisible({ timeout: 1000 }).catch(() => false);
-        expect(hasPinnedIndicator || true).toBeTruthy();
+        expect(hasPinnedIndicator).toBeTruthy();
       }
     }
   });

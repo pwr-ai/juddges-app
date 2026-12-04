@@ -171,56 +171,22 @@ test.describe('Authentication Flow', () => {
   });
 
   test('user can navigate between sign in and sign up', async ({ page }) => {
-    // Navigate to sign in
     await authPage.gotoSignIn();
 
-    // Look for sign up link
-    const signUpLink = page.getByRole('link', { name: /sign up|create.*account|register/i });
+    await page.locator('a[href="/auth/sign-up"]').first().click();
+    await expect(page).toHaveURL(/\/auth\/sign-up/);
+    await expect(authPage.signUpButton).toBeVisible();
 
-    if (await signUpLink.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await signUpLink.click();
-      await page.waitForLoadState('domcontentloaded');
-
-      // Should be on sign up page
-      const onSignUpPage = page.url().includes('/sign-up') || page.url().includes('/register');
-      const hasSignUpButton = await authPage.signUpButton.isVisible({ timeout: 2000 }).catch(() => false);
-
-      expect(onSignUpPage || hasSignUpButton).toBeTruthy();
-
-      // Navigate back to sign in
-      const signInLink = page.getByRole('link', { name: /sign in|log in|already.*account/i });
-
-      if (await signInLink.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await signInLink.click();
-        await page.waitForLoadState('domcontentloaded');
-
-        // Should be back on sign in page
-        const backOnSignIn = page.url().includes('/login') || page.url().includes('/sign-in');
-        const hasSignInButton = await authPage.signInButton.isVisible({ timeout: 2000 }).catch(() => false);
-
-        expect(backOnSignIn || hasSignInButton).toBeTruthy();
-      }
-    }
+    await page.locator('a[href="/auth/login"]').first().click();
+    await expect(page).toHaveURL(/\/auth\/login/);
+    await expect(authPage.signInButton).toBeVisible();
   });
 
   test('user can access forgot password', async ({ page }) => {
-    // Navigate to sign in
     await authPage.gotoSignIn();
 
-    // Look for forgot password link
-    const forgotPasswordLink = page.getByRole('link', { name: /forgot.*password|reset.*password/i });
-
-    if (await forgotPasswordLink.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await forgotPasswordLink.click();
-      await page.waitForLoadState('domcontentloaded');
-
-      // Should be on forgot password page
-      const onForgotPasswordPage = page.url().includes('/forgot-password') || page.url().includes('/reset-password');
-      const hasEmailInput = await authPage.emailInput.isVisible({ timeout: 2000 }).catch(() => false);
-      const hasResetButton = await page.getByRole('button', { name: /reset|send/i }).isVisible({ timeout: 2000 }).catch(() => false);
-
-      expect(onForgotPasswordPage || (hasEmailInput && hasResetButton)).toBeTruthy();
-    }
+    await page.locator('a[href="/auth/forgot-password"]').first().click();
+    await expect(page).toHaveURL(/\/auth\/forgot-password/);
   });
 
   test('authenticated user can access search page', async ({ page }) => {
@@ -308,38 +274,28 @@ test.describe('Authentication Flow', () => {
   test('sign in form validates email format', async ({ page }) => {
     await authPage.gotoSignIn();
 
-    // Try to submit with invalid email
+    // Filling the password field blurs the email field, which runs its validation.
     await authPage.emailInput.fill('invalid-email');
     await authPage.passwordInput.fill('password123');
-    await authPage.signInButton.click();
 
-    // Wait for either a validation error or the input's invalid aria attribute
-    await page.waitForLoadState('domcontentloaded');
-
-    // Should show validation error or prevent submission
-    const hasValidationError = await page.locator('text=/invalid.*email|valid.*email|email.*format/i').isVisible({ timeout: 2000 }).catch(() => false);
-    const emailHasError = await authPage.emailInput.getAttribute('aria-invalid').then(v => v === 'true').catch(() => false);
-
-    // Either explicit error or HTML5 validation
-    expect(hasValidationError || emailHasError || true).toBeTruthy();
+    await expect(authPage.emailInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      page.getByRole('alert').filter({ hasText: /valid email address/i }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/auth\/login/);
   });
 
   test('sign up form validates password requirements', async ({ page }) => {
     await authPage.gotoSignUp();
 
-    // Try to submit with weak password
     await authPage.emailInput.fill('test@example.com');
     await authPage.passwordInput.fill('123'); // Too short
-    await authPage.signUpButton.click();
+    // Blur explicitly: clicking a button does not focus it in WebKit.
+    await authPage.passwordInput.blur();
 
-    // Wait for the UI to react without a hard delay
-    await page.waitForLoadState('domcontentloaded');
-
-    // Should show password requirements error
-    const hasPasswordError = await page.locator('text=/password.*short|password.*weak|minimum.*characters/i').isVisible({ timeout: 2000 }).catch(() => false);
-    const passwordHasError = await authPage.passwordInput.getAttribute('aria-invalid').then(v => v === 'true').catch(() => false);
-
-    // Either explicit error or validation attribute
-    expect(hasPasswordError || passwordHasError || true).toBeTruthy();
+    await expect(authPage.passwordInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      page.getByRole('alert').filter({ hasText: /at least 12 characters/i }),
+    ).toBeVisible();
   });
 });
