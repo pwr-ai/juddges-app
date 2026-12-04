@@ -1,10 +1,21 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 const mockUseAuth = jest.fn();
 jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => mockUseAuth(),
 }));
+
+// Real strings per language so assertions read what a user sees.
+let mockLang: 'en' | 'pl' = 'en';
+jest.mock('@/contexts/LanguageContext', () => {
+  const { en } = jest.requireActual('@/lib/i18n/translations/en');
+  const { pl } = jest.requireActual('@/lib/i18n/translations/pl');
+  const resolve = (dict: unknown, key: string) =>
+    key.split('.').reduce<unknown>((n, part) => (n as Record<string, unknown>)?.[part], dict);
+  const t = (key: string) => resolve(mockLang === 'pl' ? pl : en, key) ?? key;
+  return { useTranslation: () => ({ t }) };
+});
 
 import { CompactFooter } from '@/components/footer/CompactFooter';
 
@@ -47,5 +58,35 @@ describe('CompactFooter', () => {
 
     expect(link.parentElement?.className).toContain('flex-wrap');
     expect(link.className).toContain('min-h-6');
+  });
+
+  // AC-4: footer links /blog and /onboarding, for everyone
+  it('AC-4 links Blog and Getting started for guests', () => {
+    mockLang = 'en';
+    mockUseAuth.mockReturnValue({ user: null, loading: false });
+    const { container } = render(<CompactFooter />);
+
+    expect(container.querySelector('a[href="/blog"]')).toHaveTextContent('Blog');
+    expect(container.querySelector('a[href="/onboarding"]')).toHaveTextContent('Getting started');
+  });
+
+  it('AC-4 links Blog and Getting started for signed-in users', () => {
+    mockLang = 'en';
+    mockUseAuth.mockReturnValue({ user: { id: 'u1' }, loading: false });
+    const { container } = render(<CompactFooter />);
+
+    expect(container.querySelector('a[href="/blog"]')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/onboarding"]')).toBeInTheDocument();
+  });
+
+  it('AC-4 localizes footer labels (no mixed EN/PL)', () => {
+    mockLang = 'pl';
+    mockUseAuth.mockReturnValue({ user: { id: 'u1' }, loading: false });
+    render(<CompactFooter />);
+
+    expect(screen.getByRole('link', { name: 'Pierwsze kroki' })).toHaveAttribute('href', '/onboarding');
+    expect(screen.getByRole('link', { name: 'Pomoc' })).toHaveAttribute('href', '/help');
+    expect(screen.getByRole('link', { name: 'Zespół' })).toHaveAttribute('href', '/team');
+    mockLang = 'en';
   });
 });
