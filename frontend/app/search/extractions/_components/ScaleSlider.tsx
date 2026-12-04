@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "@/contexts/LanguageContext";
+import { formatNumber } from "@/lib/i18n/utils";
 import { SCALE_STOPS } from "@/lib/extractions/aggregate-fields";
 
 export interface ScaleSliderProps {
@@ -17,10 +18,10 @@ export interface ScaleSliderProps {
  * `sampleSize` above the cohort (URL from a wider cohort) displays as "all".
  */
 export function ScaleSlider({ cohortTotal, sampleSize, seed, onChange, onReshuffle }: ScaleSliderProps) {
-  const { t } = useTranslation();
+  const { t, locale = "en" } = useTranslation();
   const effective = sampleSize !== undefined && sampleSize > cohortTotal ? undefined : sampleSize;
   const stops: { value: number | undefined; label: string }[] = [
-    ...SCALE_STOPS.map((n) => ({ value: n, label: n.toLocaleString("en-US") })),
+    ...SCALE_STOPS.map((n) => ({ value: n, label: formatNumber(n, locale) })),
     { value: undefined, label: t("extraction.statsAll") },
   ];
   return (
@@ -51,7 +52,7 @@ export function ScaleSlider({ cohortTotal, sampleSize, seed, onChange, onReshuff
       </div>
       {effective !== undefined && (
         <>
-          <span>seed {seed}</span>
+          <span>{t("extraction.statsSeed", { seed: String(seed) })}</span>
           <button type="button" onClick={onReshuffle} className="underline hover:text-[color:var(--ink)]">
             {t("extraction.statsReshuffle")}
           </button>
