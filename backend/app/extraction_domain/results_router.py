@@ -305,7 +305,7 @@ async def export_extraction_results(
             status_code=500,
             detail={
                 "error": "Export Failed",
-                "message": f"Failed to export results: {e!s}",
+                "message": "Failed to export results.",
                 "code": "EXPORT_FAILED",
             },
         )
@@ -552,7 +552,7 @@ async def filter_by_extracted_data(
             status_code=500,
             detail={
                 "error": "Filter Failed",
-                "message": str(e),
+                "message": "Failed to filter documents.",
                 "code": "FILTER_FAILED",
             },
         )
@@ -793,7 +793,7 @@ async def get_facet_counts(
             status_code=500,
             detail={
                 "error": "Facet Query Failed",
-                "message": str(e),
+                "message": "Failed to get facet counts.",
                 "code": "FACET_QUERY_FAILED",
             },
         )
@@ -857,7 +857,7 @@ async def get_numeric_histogram(
             status_code=500,
             detail={
                 "error": "Histogram Query Failed",
-                "message": str(e),
+                "message": "Failed to get histogram.",
                 "code": "HISTOGRAM_QUERY_FAILED",
             },
         )

@@ -173,8 +173,8 @@ async def test_export_endpoint_streams_csv(authenticated_client, stub_db):
     assert response.content.startswith(b"\xef\xbb\xbf")
     body = response.content.decode("utf-8-sig").splitlines()
     assert body[0] == ",".join(CSV_COLUMNS)
-    assert body[1] == "appellant,a,PL,1,1.0,1.0,1,1"
-    assert body[2] == "appellant,a,UK,0,,,0,0"
+    assert body[1] == "appellant,a,PL,1,1.0,1.0,1,1,base"
+    assert body[2] == "appellant,a,UK,0,,,0,0,base"
     assert len(body) == 3
 
 

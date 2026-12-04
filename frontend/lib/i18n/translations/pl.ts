@@ -685,6 +685,7 @@ export const pl: Translations = {
     unavailableBoth: 'Pole {{field}} nie jest wypełnione dla żadnego pasującego dokumentu.',
     noMatchesTitle: 'Nic nie pasuje',
     noMatchesBody: 'Żadne ukończone orzeczenie nie pasuje do tego filtra w żadnej jurysdykcji. Złagodź warunek filtra.',
+    noSideMatches: 'Żadne orzeczenie {{jurisdiction}} nie pasuje do tego filtra, więc nie ma z czym porównać {{other}}. Złagodź warunek filtra.',
     jurisdictionIgnored: 'Warunek jurysdykcji został zignorowany — ta strona zawsze pokazuje PL i UK.',
     filterKeysIgnored: 'Niektóre klucze filtra zostały zignorowane:',
     savePair: 'Zapisz jako parę kolekcji',

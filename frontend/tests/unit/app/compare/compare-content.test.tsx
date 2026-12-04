@@ -282,8 +282,8 @@ describe('CompareView with one empty side (AC-10, #730)', () => {
     const { en } = await import('@/lib/i18n/translations/en');
     const { pl } = await import('@/lib/i18n/translations/pl');
     const holes = (s: string) => (s.match(/\{\{\w+\}\}/g) ?? []).sort();
-    const enStr = (en.compare as Record<string, string>).noSideMatches;
-    const plStr = (pl.compare as Record<string, string>).noSideMatches;
+    const enStr = (en.compare as unknown as Record<string, string>).noSideMatches;
+    const plStr = (pl.compare as unknown as Record<string, string>).noSideMatches;
     expect(typeof enStr).toBe('string');
     expect(typeof plStr).toBe('string');
     expect(holes(plStr)).toEqual(holes(enStr));
