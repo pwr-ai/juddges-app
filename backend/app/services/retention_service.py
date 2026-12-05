@@ -14,7 +14,6 @@ Author: Juddges Backend Team
 Date: 2025-10-12
 """
 
-import contextlib
 import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -476,6 +475,13 @@ class RetentionService:
                 raise RuntimeError(
                     f"{request_type} request has no data_types; nothing to process"
                 )
+            elif user_id is None:
+                # The FK nulls user_id once the account is erased; .eq on None
+                # would match nothing and the request would read as processed.
+                raise RuntimeError(
+                    f"Deletion request {request_id}: subject account no longer "
+                    f"exists, cannot run {request_type}"
+                )
 
             # Update request status
             in_progress: dict[str, Any] = {
@@ -490,10 +496,14 @@ class RetentionService:
             ).execute()
 
             deletion_summary: dict[str, Any] = {}
+            sibling_ids: list[str] = []
+            erased = False
 
             # Process deletion based on type
             if request_type == "full_deletion":
-                await RetentionService._supersede_open_requests(
+                # Collected while user_id still links; closed only after the
+                # erasure succeeded.
+                sibling_ids = await RetentionService._open_sibling_ids(
                     client, subject, request_id
                 )
                 deletion_summary.update(
@@ -502,6 +512,7 @@ class RetentionService:
                 deletion_summary["auth_user"] = RetentionService._delete_auth_user(
                     client, subject
                 )
+                erased = True
                 user_id = subject
 
             elif request_type == "anonymization":
@@ -522,13 +533,28 @@ class RetentionService:
 
             # Update request as completed. The summary replaces the in-progress
             # one, so no subject_user_id outlives the erasure.
-            client.table("data_deletion_requests").update(
-                {
-                    "status": "completed",
-                    "completed_at": datetime.now(UTC).isoformat(),
-                    "deletion_summary": deletion_summary,
-                }
-            ).eq("id", request_id).execute()
+            try:
+                client.table("data_deletion_requests").update(
+                    {
+                        "status": "completed",
+                        "completed_at": datetime.now(UTC).isoformat(),
+                        "deletion_summary": deletion_summary,
+                    }
+                ).eq("id", request_id).execute()
+            except Exception:
+                if erased:
+                    logger.error(
+                        f"Deletion request {request_id}: erasure itself finished "
+                        "(owned rows and Auth account are gone) but writing the "
+                        "completed status failed; the request stays retryable "
+                        "via its stored subject_user_id"
+                    )
+                raise
+
+            if sibling_ids:
+                await RetentionService._supersede_requests(
+                    client, sibling_ids, request_id
+                )
 
             logger.info(
                 f"Processed deletion request {request_id} "
@@ -554,22 +580,26 @@ class RetentionService:
             logger.error(f"Failed to process deletion request {request_id}: {e}")
 
             # Update request as failed
-            with contextlib.suppress(Exception):
+            try:
                 client.table("data_deletion_requests").update(
                     {"status": "failed", "error_message": str(e)}
                 ).eq("id", request_id).execute()
+            except Exception:
+                logger.exception(
+                    f"Could not record 'failed' status for deletion request "
+                    f"{request_id}"
+                )
 
             raise
 
     @staticmethod
-    async def _supersede_open_requests(
+    async def _open_sibling_ids(
         client: Client, subject: str, request_id: str
-    ) -> None:
-        """Close the subject's other open requests; the erasure covers them.
+    ) -> list[str]:
+        """Ids of the subject's other pending/failed requests.
 
         Must run while data_deletion_requests.user_id still links to the
-        subject: once the Auth user is deleted the FK nulls it and the
-        duplicates would dangle forever.
+        subject: once the Auth user is deleted the FK nulls it.
         """
         others = (
             client.table("data_deletion_requests")
@@ -579,16 +609,30 @@ class RetentionService:
             .in_("status", ["pending", "failed"])
             .execute()
         )
-        ids = [row["id"] for row in others.data or []]
-        if not ids:
-            return
-        client.table("data_deletion_requests").update(
-            {
-                "status": "completed",
-                "completed_at": datetime.now(UTC).isoformat(),
-                "deletion_summary": {"superseded_by": request_id},
-            }
-        ).in_("id", ids).execute()
+        return [row["id"] for row in others.data or []]
+
+    @staticmethod
+    async def _supersede_requests(
+        client: Client, ids: list[str], request_id: str
+    ) -> None:
+        """Close sibling requests by id; the finished erasure covers them.
+
+        Best effort: the erasure is already done, so a failure here is logged
+        and does not fail the primary request.
+        """
+        try:
+            client.table("data_deletion_requests").update(
+                {
+                    "status": "completed",
+                    "completed_at": datetime.now(UTC).isoformat(),
+                    "deletion_summary": {"superseded_by": request_id},
+                }
+            ).in_("id", ids).execute()
+        except Exception:
+            logger.exception(
+                f"Deletion request {request_id} completed but superseding "
+                f"siblings {ids} failed"
+            )
 
     @staticmethod
     async def _erase_owned_rows(client: Client, user_id: str) -> dict[str, str]:

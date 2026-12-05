@@ -741,6 +741,54 @@ class TestFullDeletionFailureAndRetry:
             assert len(_held(inv_fake, table, OTHER)) == 2, table
 
 
+class TestSiblingsAndOrphanedSubjects:
+    @pytest.mark.asyncio
+    async def test_siblings_stay_open_when_the_auth_delete_fails(
+        self, inv_app, inv_fake
+    ):
+        _add_request(inv_fake, "main-1")
+        _add_request(inv_fake, "dup-pending", status="pending")
+        inv_fake.auth_error = RuntimeError("gotrue unreachable")
+
+        with pytest.raises(RuntimeError):
+            await _process("main-1")
+        sibling = _request(inv_fake, "dup-pending")
+        assert sibling["status"] == "pending"
+        assert sibling["deletion_summary"] == {}
+
+    @pytest.mark.asyncio
+    async def test_siblings_stay_open_when_the_completion_write_is_lost(
+        self, inv_app, inv_fake
+    ):
+        _add_request(inv_fake, "main-1")
+        _add_request(inv_fake, "dup-failed", status="failed")
+        inv_fake.fail_completion_once = True
+
+        with pytest.raises(RuntimeError):
+            await _process("main-1")
+        assert _request(inv_fake, "dup-failed")["status"] == "failed"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("request_type", ["partial_deletion", "anonymization"])
+    async def test_non_full_request_with_a_nulled_user_fails_fast(
+        self, inv_app, inv_fake, request_type
+    ):
+        _add_request(
+            inv_fake,
+            "gone-1",
+            user_id=None,
+            request_type=request_type,
+            data_types=["chats"],
+        )
+
+        with pytest.raises(RuntimeError, match="subject account no longer exists"):
+            await _process("gone-1")
+        assert _request(inv_fake, "gone-1")["status"] == "failed"
+        assert inv_fake.log == []
+        for table in OWNED:
+            assert len(_held(inv_fake, table, OTHER)) == 2, table
+
+
 class TestFullDeletionGuards:
     @pytest.mark.asyncio
     async def test_unknown_request_raises_not_found(self, inv_app, inv_fake):
