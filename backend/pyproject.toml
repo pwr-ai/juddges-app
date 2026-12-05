@@ -37,7 +37,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-observability = ["sentry-sdk[fastapi]>=2.0.0,<3"]
+observability = ["sentry-sdk[fastapi]>=2.0.0,<4"]
 
 [dependency-groups]
 dev = [
