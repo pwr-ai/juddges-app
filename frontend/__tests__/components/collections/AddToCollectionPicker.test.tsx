@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
 const mockGetCollections = jest.fn();
 const mockCreateCollection = jest.fn();
@@ -155,5 +156,42 @@ describe("AddToCollectionPicker (#728)", () => {
     expect(message).toBe("continueActions.pickerAdded:count=1,name=Tax set");
     expect(opts.description).toBe("continueActions.pickerFailedSome:count=1");
     expect(opts.action.label).toBe("continueActions.pickerViewCollection");
+  });
+  it("AC-1: invoking the View collection action navigates to /collections/<id>", async () => {
+    mockGetCollections.mockResolvedValue([collection("c1", "Tax set")]);
+    mockAddDocuments.mockResolvedValue(result(IDS));
+    const push = jest.fn();
+    render(
+      <AppRouterContext.Provider value={{ push } as never}>
+        <AddToCollectionPicker documentIds={IDS} />
+      </AppRouterContext.Provider>,
+    );
+
+    fireEvent.click(await screen.findByText("Tax set"));
+    fireEvent.click(screen.getByRole("button", { name: addLabel }));
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
+    mockToastSuccess.mock.calls[0][1].action.onClick();
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/collections/c1");
+  });
+
+  it("AC-1: View collection targets the newly created collection id", async () => {
+    mockGetCollections.mockResolvedValue([]);
+    mockCreateCollection.mockResolvedValue({ id: "new-1", name: "Fresh" });
+    mockAddDocuments.mockResolvedValue(result(IDS));
+    const push = jest.fn();
+    render(
+      <AppRouterContext.Provider value={{ push } as never}>
+        <AddToCollectionPicker documentIds={IDS} />
+      </AppRouterContext.Provider>,
+    );
+
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Fresh" } });
+    fireEvent.click(screen.getByRole("button", { name: addLabel }));
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
+    mockToastSuccess.mock.calls[0][1].action.onClick();
+    expect(push).toHaveBeenCalledWith("/collections/new-1");
   });
 });
