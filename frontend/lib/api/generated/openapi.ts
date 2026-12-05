@@ -6684,7 +6684,7 @@ export interface components {
             message: string;
             /**
              * Searches Migrated
-             * @description Number of searches migrated from guest session
+             * @description Number of search-history rows re-keyed to the registered user
              */
             searches_migrated: number;
             /**

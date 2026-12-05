@@ -475,8 +475,8 @@ class RetentionService:
 
         # PII fields to scrub per table (beyond user_id replacement).
         # Keyed by physical table name. `search_analytics` has no
-        # `ip_address` / `user_agent` columns, so only the query text is
-        # redacted there.
+        # `ip_address` / `user_agent` columns, so only the query text and the
+        # guest cookie id are scrubbed there.
         pii_scrub_fields: dict[str, dict[str, Any]] = {
             "audit_logs": {
                 "ip_address": None,
@@ -484,6 +484,7 @@ class RetentionService:
             },
             "search_analytics": {
                 "query": "[REDACTED]",
+                "guest_session_id": None,
             },
         }
 
