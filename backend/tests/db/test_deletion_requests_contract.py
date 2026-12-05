@@ -76,16 +76,20 @@ def test_the_insert_the_service_performs_succeeds(conn, user) -> None:
 
 
 def test_the_projection_the_service_reads_selects_every_column(conn, user) -> None:
-    """`process_deletion_request` selects exactly these five; a missing one is a
-    PostgREST 400 rather than a clear error."""
+    """`process_deletion_request` selects exactly these six; a missing one is a
+    PostgREST 400 rather than a clear error.
+
+    AC-7: `deletion_summary` is in the projection - a retry after a half-done
+    full_deletion reads the stored `subject_user_id` from it (#963)."""
     request_id = _create_request(conn, user)
     row = _exec(
         conn,
-        "SELECT id, user_id, request_type, data_types, status "
+        "SELECT id, user_id, request_type, data_types, status, deletion_summary "
         "FROM public.data_deletion_requests WHERE id = %s",
         (request_id,),
     )
     assert row, "the projection retention_service uses does not resolve"
+    assert row[0][5] == {}, "deletion_summary must be selectable and default to {}"
 
 
 def test_the_three_status_transitions_the_service_writes(conn, user) -> None:
