@@ -12,7 +12,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-from app.services.retention_service import RetentionConfig, RetentionService
+from app.services.retention_service import (
+    DeletionRequestNotFoundError,
+    RetentionConfig,
+    RetentionService,
+)
 
 # =============================================================================
 # RetentionConfig
@@ -296,7 +300,7 @@ class TestProcessDeletionRequest:
                 "app.services.retention_service.get_admin_supabase_client",
                 return_value=mock_client,
             ),
-            pytest.raises(ValueError, match="not found"),
+            pytest.raises(DeletionRequestNotFoundError, match="not found"),
         ):
             await RetentionService.process_deletion_request(
                 request_id="missing",
