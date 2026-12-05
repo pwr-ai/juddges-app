@@ -560,7 +560,9 @@ def seed_user(conn, user: str) -> dict[str, list[tuple[str, Any]]]:
     add("notifications", user_id=user)
     add("mcp_api_keys", user_id=user)
 
-    post = add("blog_posts", author_id=None)
+    # The liked/bookmarked post is shared content with no author: it is the
+    # parent of the subject's rows, not one of them, so it is not registered.
+    post = _insert(conn, "blog_posts", author_id=None)
     add("blog_likes", user_id=user, post_id=post)
     add("blog_bookmarks", user_id=user, post_id=post)
     return seeded

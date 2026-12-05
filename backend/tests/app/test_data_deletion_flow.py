@@ -317,9 +317,32 @@ class TestListOwnDeletionRequests:
             assert body[0]["status"] == "pending"
 
             await c.post(f"/api/admin/data-deletion-requests/{mine}/process")
+            # A processed full_deletion removes the Auth account, and the FK
+            # (ON DELETE SET NULL) detaches the request row from the subject:
+            # there is no longer anyone to list it for.
             after = (await c.get("/api/legal/data-deletion-requests")).json()[
                 "requests"
             ]
+            assert after == []
+
+    @pytest.mark.asyncio
+    async def test_lists_a_processed_partial_request_as_completed(self, app_with, fake):
+        app, _ = app_with
+        async with _client(app) as c:
+            rid = (
+                await c.post(
+                    "/api/legal/data-deletion",
+                    json={
+                        "request_type": "partial_deletion",
+                        "data_types": ["feedback"],
+                    },
+                )
+            ).json()["request_id"]
+            await c.post(f"/api/admin/data-deletion-requests/{rid}/process")
+            after = (await c.get("/api/legal/data-deletion-requests")).json()[
+                "requests"
+            ]
+            assert after[0]["id"] == rid
             assert after[0]["status"] == "completed"
             assert after[0]["completed_at"]
 
