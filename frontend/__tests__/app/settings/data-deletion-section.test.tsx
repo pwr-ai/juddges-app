@@ -94,7 +94,7 @@ describe("DataDeletionSection", () => {
     render(<DataDeletionSection />);
     await screen.findByText(/no requests/i);
 
-    expect(screen.getByText(/does not delete your account/i)).toBeInTheDocument();
+    expect(screen.getByText(/permanently deletes your account/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: /anonymi[sz]ation/i }));
     expect(screen.getByText(/records are kept/i)).toBeInTheDocument();
