@@ -14,7 +14,6 @@ Author: Juddges Backend Team
 Date: 2025-10-12
 """
 
-import contextlib
 import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -22,8 +21,108 @@ from typing import Any
 from fastapi import HTTPException
 from loguru import logger
 from supabase import Client
+from supabase_auth.errors import AuthApiError
 
 from app.core.auth_jwt import get_admin_supabase_client
+
+
+class DeletionRequestNotFoundError(LookupError):
+    """No data_deletion_requests row has the given id."""
+
+
+class DeletionRequestAlreadyCompletedError(RuntimeError):
+    """The request is completed; re-running it would delete against a stale id."""
+
+
+class SelfDeletionNotAllowedError(RuntimeError):
+    """An admin may not erase their own account through the queue."""
+
+
+# Every column that links a row to a user: each FK to auth.users, plus every
+# public base-table column named `user_id`. Key = (table, column), value =
+# (action, reason). "delete" rows are erased explicitly, in dict order, before
+# the Auth user is deleted (children before parents; research_sessions has a
+# NO ACTION FK to auth.users and would block the Auth delete). "keep" rows
+# survive: the FK to auth.users is ON DELETE SET NULL, which detaches them.
+# backend/tests/db/test_full_deletion_inventory_contract.py compares this to
+# the migrated schema, so a new user-owned table fails CI until it is listed.
+FULL_DELETION_INVENTORY: dict[tuple[str, str], tuple[str, str]] = {
+    ("audit_logs", "user_id"): ("delete", "personal activity trail"),
+    ("app_events", "user_id"): ("delete", "personal analytics events"),
+    ("search_feedback", "user_id"): ("delete", "personal feedback"),
+    ("feature_requests", "user_id"): ("delete", "personal feedback"),
+    ("search_analytics", "user_id"): ("delete", "personal search queries"),
+    ("search_topic_clicks", "user_id"): ("delete", "personal click history"),
+    ("user_consent", "user_id"): ("delete", "personal consent record"),
+    ("research_sessions", "user_id"): (
+        "delete",
+        "NO ACTION FK to auth.users: must go before the Auth user",
+    ),
+    ("messages", "user_id"): ("delete", "personal chat content"),
+    ("chats", "user_id"): ("delete", "personal chat content"),
+    ("collection_pairs", "user_id"): ("delete", "personal collections"),
+    ("extraction_jobs", "user_id"): ("delete", "personal extraction jobs"),
+    ("collections", "user_id"): ("delete", "personal collections"),
+    ("saved_searches", "user_id"): ("delete", "personal saved searches"),
+    ("schema_fields", "user_id"): ("delete", "fields of the user's own schemas"),
+    ("extraction_schemas", "user_id"): ("delete", "the user's own schemas"),
+    ("email_alert_subscriptions", "user_id"): ("delete", "personal subscriptions"),
+    ("notifications", "user_id"): ("delete", "personal notifications"),
+    ("blog_likes", "user_id"): ("delete", "personal reactions"),
+    ("blog_bookmarks", "user_id"): ("delete", "personal bookmarks"),
+    ("mcp_api_keys", "user_id"): ("delete", "personal credentials"),
+    ("profiles", "id"): ("delete", "the account profile"),
+    ("blog_posts", "author_id"): (
+        "keep",
+        "published editorial content; authorship is detached (SET NULL)",
+    ),
+    ("publications", "user_id"): (
+        "keep",
+        "public research listing; the creator stamp is detached (SET NULL)",
+    ),
+    ("schema_versions", "user_id"): (
+        "keep",
+        "history of schemas that may belong to others; detached (SET NULL). "
+        "Versions of the subject's own schemas cascade with extraction_schemas",
+    ),
+    ("data_deletion_requests", "user_id"): (
+        "keep",
+        "the erasure record itself, kept as evidence of compliance "
+        "(GDPR Art. 5(2)); user_id is nulled by the FK",
+    ),
+}
+
+# Columns that look like a user reference (user|owner|author|created_by|
+# processed_by|email|shared_with) but are not inventory keys, each reviewed.
+REVIEWED_ATTRIBUTION_COLUMNS: dict[tuple[str, str], str] = {
+    ("audit_logs", "user_agent"): "browser string on a row that is deleted anyway",
+    ("contact_submissions", "user_agent"): (
+        "browser string; contact submissions have no account link"
+    ),
+    ("contact_submissions", "email"): (
+        "no account link; handled by the contact flow, not account erasure"
+    ),
+    ("data_deletion_requests", "processed_by"): (
+        "the admin who processed the request, not the subject"
+    ),
+    ("document_versions", "created_by"): (
+        "free-text attribution on public judgment versions; no account link"
+    ),
+    ("schema_fields", "created_by"): (
+        "free-text attribution; the subject's own rows are deleted via user_id"
+    ),
+    ("feature_requests", "user_email"): "column of a row that is deleted anyway",
+    ("search_feedback", "user_email"): "column of a row that is deleted anyway",
+    ("profiles", "email"): "column of a row that is deleted anyway",
+    ("publications", "authors"): (
+        "public author names of a publication, not an account reference"
+    ),
+    ("saved_searches", "shared_with"): (
+        "recipients on the owner's saved search, which is deleted with the owner"
+    ),
+}
+
+AUTH_USER_NOT_FOUND_CODE = "user_not_found"
 
 
 class RetentionConfig:
@@ -313,7 +412,9 @@ class RetentionService:
         """
         Process a data deletion request (admin only).
 
-        This actually deletes or anonymizes the user data based on the request type.
+        `full_deletion` erases every row in FULL_DELETION_INVENTORY and then
+        the Supabase Auth account; `partial_deletion` and `anonymization` act
+        on the stored `data_types` and never touch Auth.
 
         Args:
             request_id: Deletion request ID
@@ -321,46 +422,100 @@ class RetentionService:
 
         Returns:
             Dictionary with processing results
-        """
-        try:
-            client = get_admin_supabase_client()
 
+        Raises:
+            DeletionRequestNotFoundError: no such request.
+            DeletionRequestAlreadyCompletedError: request already completed.
+            SelfDeletionNotAllowedError: admin is the subject of the request.
+        """
+        client = get_admin_supabase_client()
+        try:
             # Get the deletion request
             request_result = (
                 client.table("data_deletion_requests")
-                .select("id, user_id, request_type, data_types, status")
+                .select(
+                    "id, user_id, request_type, data_types, status, deletion_summary"
+                )
                 .eq("id", request_id)
                 .execute()
             )
 
             if not request_result.data:
-                raise ValueError(f"Deletion request {request_id} not found")
+                raise DeletionRequestNotFoundError(
+                    f"Deletion request {request_id} not found"
+                )
 
             request = request_result.data[0]
             user_id = request["user_id"]
             request_type = request["request_type"]
             data_types = request["data_types"]
 
-            # An empty list would "complete" without touching anything. Fail
-            # loudly instead; the except below records it as failed.
-            if request_type != "full_deletion" and not data_types:
+            if request.get("status") == "completed":
+                raise DeletionRequestAlreadyCompletedError(
+                    f"Deletion request {request_id} is already completed"
+                )
+
+            if request_type == "full_deletion":
+                # user_id is nulled by the FK once the Auth user is gone, so a
+                # retry reads the subject stored before the erasure started.
+                stored = (request.get("deletion_summary") or {}).get("subject_user_id")
+                subject = user_id or stored
+                if not subject:
+                    raise RuntimeError(
+                        f"Deletion request {request_id}: unresolved subject "
+                        "(no user_id and no stored subject_user_id)"
+                    )
+                if subject == processed_by:
+                    raise SelfDeletionNotAllowedError(
+                        "An admin cannot erase their own account"
+                    )
+            elif not data_types:
+                # An empty list would "complete" without touching anything.
+                # Fail loudly instead; the except below records it as failed.
                 raise RuntimeError(
                     f"{request_type} request has no data_types; nothing to process"
                 )
+            elif user_id is None:
+                # The FK nulls user_id once the account is erased; .eq on None
+                # would match nothing and the request would read as processed.
+                raise RuntimeError(
+                    f"Deletion request {request_id}: subject account no longer "
+                    f"exists, cannot run {request_type}"
+                )
 
             # Update request status
-            client.table("data_deletion_requests").update(
-                {
-                    "status": "in_progress",
-                    "started_at": datetime.now(UTC).isoformat(),
-                    "processed_by": processed_by,
-                }
-            ).eq("id", request_id).execute()
+            in_progress: dict[str, Any] = {
+                "status": "in_progress",
+                "started_at": datetime.now(UTC).isoformat(),
+                "processed_by": processed_by,
+            }
+            if request_type == "full_deletion":
+                in_progress["deletion_summary"] = {"subject_user_id": subject}
+            client.table("data_deletion_requests").update(in_progress).eq(
+                "id", request_id
+            ).execute()
 
-            deletion_summary = {}
+            deletion_summary: dict[str, Any] = {}
+            sibling_ids: list[str] = []
+            erased = False
 
             # Process deletion based on type
-            if request_type == "anonymization":
+            if request_type == "full_deletion":
+                # Collected while user_id still links; closed only after the
+                # erasure succeeded.
+                sibling_ids = await RetentionService._open_sibling_ids(
+                    client, subject, request_id
+                )
+                deletion_summary.update(
+                    await RetentionService._erase_owned_rows(client, subject)
+                )
+                deletion_summary["auth_user"] = RetentionService._delete_auth_user(
+                    client, subject
+                )
+                erased = True
+                user_id = subject
+
+            elif request_type == "anonymization":
                 # Anonymize user data instead of deleting
                 for data_type in data_types:
                     count = await RetentionService._anonymize_data(
@@ -369,24 +524,40 @@ class RetentionService:
                     deletion_summary[data_type] = f"anonymized {count} records"
 
             else:
-                # Delete data (full or partial)
+                # Delete data (partial)
                 for data_type in data_types:
                     count = await RetentionService._delete_data(
                         client, user_id, data_type
                     )
                     deletion_summary[data_type] = f"deleted {count} records"
 
-            # Update request as completed
-            client.table("data_deletion_requests").update(
-                {
-                    "status": "completed",
-                    "completed_at": datetime.now(UTC).isoformat(),
-                    "deletion_summary": deletion_summary,
-                }
-            ).eq("id", request_id).execute()
+            # Update request as completed. The summary replaces the in-progress
+            # one, so no subject_user_id outlives the erasure.
+            try:
+                client.table("data_deletion_requests").update(
+                    {
+                        "status": "completed",
+                        "completed_at": datetime.now(UTC).isoformat(),
+                        "deletion_summary": deletion_summary,
+                    }
+                ).eq("id", request_id).execute()
+            except Exception:
+                if erased:
+                    logger.error(
+                        f"Deletion request {request_id}: erasure itself finished "
+                        "(owned rows and Auth account are gone) but writing the "
+                        "completed status failed; the request stays retryable "
+                        "via its stored subject_user_id"
+                    )
+                raise
+
+            if sibling_ids:
+                await RetentionService._supersede_requests(
+                    client, sibling_ids, request_id
+                )
 
             logger.info(
-                f"Processed deletion request {request_id} for user {user_id} "
+                f"Processed deletion request {request_id} "
                 f"(type: {request_type}, processed by: {processed_by})"
             )
 
@@ -397,16 +568,102 @@ class RetentionService:
                 "timestamp": datetime.now(UTC).isoformat(),
             }
 
+        except (
+            DeletionRequestNotFoundError,
+            DeletionRequestAlreadyCompletedError,
+            SelfDeletionNotAllowedError,
+        ):
+            # Refused before anything ran: the request keeps its state.
+            raise
+
         except Exception as e:
             logger.error(f"Failed to process deletion request {request_id}: {e}")
 
             # Update request as failed
-            with contextlib.suppress(Exception):
+            try:
                 client.table("data_deletion_requests").update(
                     {"status": "failed", "error_message": str(e)}
                 ).eq("id", request_id).execute()
+            except Exception:
+                logger.exception(
+                    f"Could not record 'failed' status for deletion request "
+                    f"{request_id}"
+                )
 
             raise
+
+    @staticmethod
+    async def _open_sibling_ids(
+        client: Client, subject: str, request_id: str
+    ) -> list[str]:
+        """Ids of the subject's other pending/failed requests.
+
+        Must run while data_deletion_requests.user_id still links to the
+        subject: once the Auth user is deleted the FK nulls it.
+        """
+        others = (
+            client.table("data_deletion_requests")
+            .select("id")
+            .eq("user_id", subject)
+            .neq("id", request_id)
+            .in_("status", ["pending", "failed"])
+            .execute()
+        )
+        return [row["id"] for row in others.data or []]
+
+    @staticmethod
+    async def _supersede_requests(
+        client: Client, ids: list[str], request_id: str
+    ) -> None:
+        """Close sibling requests by id; the finished erasure covers them.
+
+        Best effort: the erasure is already done, so a failure here is logged
+        and does not fail the primary request.
+        """
+        try:
+            client.table("data_deletion_requests").update(
+                {
+                    "status": "completed",
+                    "completed_at": datetime.now(UTC).isoformat(),
+                    "deletion_summary": {"superseded_by": request_id},
+                }
+            ).in_("id", ids).execute()
+        except Exception:
+            logger.exception(
+                f"Deletion request {request_id} completed but superseding "
+                f"siblings {ids} failed"
+            )
+
+    @staticmethod
+    async def _erase_owned_rows(client: Client, user_id: str) -> dict[str, str]:
+        """Delete the subject's rows from every "delete" inventory table.
+
+        Any failure propagates, so the Auth user is never deleted while owned
+        data remains.
+        """
+        summary: dict[str, str] = {}
+        for (table, column), (action, _reason) in FULL_DELETION_INVENTORY.items():
+            if action != "delete":
+                continue
+            result = client.table(table).delete().eq(column, user_id).execute()
+            count = len(result.data) if result.data else 0
+            summary[table] = f"deleted {count} records"
+            logger.info(f"Deleted {count} records from {table} for user {user_id}")
+        return summary
+
+    @staticmethod
+    def _delete_auth_user(client: Client, user_id: str) -> str:
+        """Hard-delete the Auth account; "user not found" means already gone."""
+        try:
+            client.auth.admin.delete_user(user_id, should_soft_delete=False)
+        except AuthApiError as e:
+            if e.code == AUTH_USER_NOT_FOUND_CODE or e.status == 404:
+                logger.info(f"Auth user {user_id} already deleted")
+                return "already deleted"
+            raise RuntimeError(f"Auth user deletion failed: {e}") from e
+        except Exception as e:
+            raise RuntimeError(f"Auth user deletion failed: {e}") from e
+        return "deleted"
 
     @staticmethod
     async def _delete_data(client: Client, user_id: str, data_type: str) -> int:

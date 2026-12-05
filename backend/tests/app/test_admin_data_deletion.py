@@ -164,7 +164,12 @@ class TestProcessDeletionRequest:
 
     @patch("app.api.admin.RetentionService.process_deletion_request")
     async def test_unknown_request_is_404(self, mock_process, admin_app):
-        mock_process.side_effect = ValueError("Deletion request req-x not found")
+        """AC-9: the dedicated not-found error maps to 404."""
+        from app.services.retention_service import DeletionRequestNotFoundError
+
+        mock_process.side_effect = DeletionRequestNotFoundError(
+            "Deletion request req-x not found"
+        )
 
         async with await _client(admin_app) as client:
             resp = await client.post("/api/admin/data-deletion-requests/req-x/process")
@@ -207,3 +212,48 @@ class TestProcessDeletionRequest:
             request_id="550e8400-e29b-41d4-a716-446655440000",
             processed_by="admin-1",
         )
+
+    @patch("app.api.admin.RetentionService.process_deletion_request")
+    async def test_a_stray_value_error_is_500_not_404(self, mock_process, admin_app):
+        """AC-9: a ValueError from deep inside processing (e.g. the Auth client)
+        must not read as "request not found" - for an erasure queue that looks
+        like "already handled"."""
+        mock_process.side_effect = ValueError("bad uuid from the auth client")
+
+        async with await _client(admin_app) as client:
+            resp = await client.post("/api/admin/data-deletion-requests/req-1/process")
+
+        assert resp.status_code == 500
+        assert "bad uuid" not in resp.text
+
+    @patch("app.api.admin.RetentionService.process_deletion_request")
+    async def test_already_completed_request_is_409(self, mock_process, admin_app):
+        """AC-9."""
+        from app.services.retention_service import (
+            DeletionRequestAlreadyCompletedError,
+        )
+
+        mock_process.side_effect = DeletionRequestAlreadyCompletedError(
+            "Deletion request req-1 is already completed"
+        )
+
+        async with await _client(admin_app) as client:
+            resp = await client.post("/api/admin/data-deletion-requests/req-1/process")
+
+        assert resp.status_code == 409
+
+    @patch("app.api.admin.RetentionService.process_deletion_request")
+    async def test_admin_processing_their_own_erasure_is_400(
+        self, mock_process, admin_app
+    ):
+        """AC-9."""
+        from app.services.retention_service import SelfDeletionNotAllowedError
+
+        mock_process.side_effect = SelfDeletionNotAllowedError(
+            "an administrator cannot process their own erasure request"
+        )
+
+        async with await _client(admin_app) as client:
+            resp = await client.post("/api/admin/data-deletion-requests/req-1/process")
+
+        assert resp.status_code == 400
