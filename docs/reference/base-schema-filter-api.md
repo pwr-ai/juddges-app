@@ -825,3 +825,5 @@ Supabase project:
 - `interface AdapterRequest { method, path, query, unexpected? }` — the shape of one recorded request the stub adapter observed.
 - `setSyntheticSession(context: BrowserContext): Promise<void>` — clears cookies and injects a synthetic `sb-127-auth-token` cookie encoding a valid-looking Supabase session.
 - `expectNoUnexpectedStubRequests(request: APIRequestContext): Promise<void>` — asserts the stub recorded no request flagged `unexpected: true`, i.e. the spec didn't hit an unrouted backend path.
+
+The stub's `POST /extractions/base-schema/filter` derives `total_count` from the request body: 320 baseline, -40 for a non-empty `text_query`, -30 for `filters.offender_gender`, -10 for `filters.co_def_acc_num`; `GET /extractions/base-schema/histogram/{field}` returns empty buckets. `extraction-search-filters.spec.ts` is the PR-gated `/search/extractions` list-view coverage built on these numbers.
