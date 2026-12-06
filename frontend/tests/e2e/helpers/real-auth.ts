@@ -70,7 +70,6 @@ export async function loginViaUI(page: Page, opts?: LoginViaUIOptions): Promise<
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }, value);
 
-  await page.locator('#email').fill(email);
   await setPassword(password);
 
   try {
