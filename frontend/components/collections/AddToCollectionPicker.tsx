@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useContext, useEffect, useState } from 'react';
-import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   addDocumentsToCollection,
@@ -29,8 +29,7 @@ export function AddToCollectionPicker({
   onClose,
 }: AddToCollectionPickerProps) {
   const { t } = useTranslation();
-  // Null outside the App Router tree (e.g. isolated renders): the action is then a no-op.
-  const router = useContext(AppRouterContext);
+  const router = useRouter();
   const [collections, setCollections] = useState<PickerCollection[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -85,7 +84,7 @@ export function AddToCollectionPicker({
         description,
         action: {
           label: t('continueActions.pickerViewCollection'),
-          onClick: () => router?.push(href),
+          onClick: () => router.push(href),
         },
       });
       onDone?.(targetId, addedCount);
