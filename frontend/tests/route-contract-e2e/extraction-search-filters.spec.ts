@@ -61,7 +61,7 @@ test.describe('extraction search list view contract', () => {
     await expandDrawer(page);
     await genderFemaleCheckbox(page).check();
     await expect(page.getByText(/250 judgments/)).toBeVisible();
-    await expect(page.locator('text=/Gender:\\s*1/')).toBeVisible();
+    await expect(page.locator('text=/Gender:\\s*Gender female/')).toBeVisible();
 
     await page.getByLabel('Co-defendants count minimum').fill('2');
     await expect(page.getByText(/240 judgments/)).toBeVisible();
@@ -90,7 +90,7 @@ test.describe('extraction search list view contract', () => {
     await page.goto(capturedUrl);
 
     await expect(page.getByLabel('Full-text search')).toHaveValue('robbery');
-    await expect(page.locator('text=/Gender:\\s*1/')).toBeVisible();
+    await expect(page.locator('text=/Gender:\\s*Gender female/')).toBeVisible();
     await expect(page.getByText('Co-defendants count:', { exact: false })).toBeVisible();
 
     await expandDrawer(page);
