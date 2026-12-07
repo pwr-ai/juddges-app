@@ -250,6 +250,7 @@ export interface ChatTranslations {
  */
 export interface SearchTranslations {
   // Search UI
+  limitedResultsNotice: string;
   searchPlaceholder: string;
   searchDocuments: string;
   searchResults: string;

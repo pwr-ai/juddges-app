@@ -195,6 +195,7 @@ export const en: Translations = {
 
   search: {
     // Search UI
+    limitedResultsNotice: 'Limited results: the search index is temporarily unavailable, so filter counts are not shown.',
     searchPlaceholder: 'Search documents...',
     searchDocuments: 'Search documents',
     searchResults: 'Search results',

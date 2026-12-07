@@ -154,10 +154,29 @@ export async function streamChatQuestion(
           if (buffer.trim()) {
             const lines = buffer.split("\n");
             for (const line of lines) {
+              if (line.startsWith("event:")) {
+                currentSseEvent = line.slice(6).trim();
+                continue;
+              }
               if (line.trim() === "" || !line.startsWith("data: ")) continue;
 
               const jsonStr = line.slice(5).trim();
               if (jsonStr === "[DONE]") continue;
+
+              if (currentSseEvent === "error") {
+                let payload: { status_code?: number; message?: string } = {};
+                try {
+                  payload = JSON.parse(jsonStr);
+                } catch {
+                  // Keep the defaults when the error frame is not JSON.
+                }
+                const streamError = new Error(
+                  payload.message || "The chat stream failed"
+                ) as Error & { status?: number; code?: string };
+                streamError.status = payload.status_code;
+                streamError.code = "STREAM_ERROR";
+                throw streamError;
+              }
 
               try {
                 const data = JSON.parse(jsonStr);

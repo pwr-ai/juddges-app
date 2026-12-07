@@ -240,6 +240,7 @@ function SearchPageContent(): React.JSX.Element | null {
  cachedEstimatedTotal,
  convertMetadataToSearchDocument,
  fullDocumentsMapRef,
+ isLimitedResults,
  } = useSearchResults();
 
  // URL params hook
@@ -653,6 +654,12 @@ function SearchPageContent(): React.JSX.Element | null {
  )}
 
  <GuestLimitBanner allowance={guestAllowance} />
+
+ {isLimitedResults && !error && (
+ <p role="status" className="mb-4 border-l-2 border-gold pl-3 text-sm text-ink-soft">
+ {t('search.limitedResultsNotice')}
+ </p>
+ )}
 
  {error && error !== 'guest_limit_reached' && !isSearching && hasPerformedSearch ? (
  <SearchEmptyState

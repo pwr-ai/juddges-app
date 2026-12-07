@@ -195,6 +195,7 @@ export const pl: Translations = {
 
   search: {
     // Search UI
+    limitedResultsNotice: 'Ograniczone wyniki: indeks wyszukiwania jest chwilowo niedostępny, więc liczby przy filtrach nie są wyświetlane.',
     searchPlaceholder: 'Szukaj dokumentów...',
     searchDocuments: 'Szukaj dokumentów',
     searchResults: 'Wyniki wyszukiwania',
