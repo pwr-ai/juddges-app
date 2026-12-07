@@ -657,6 +657,7 @@ function SearchPageContent(): React.JSX.Element | null {
  {error && error !== 'guest_limit_reached' && !isSearching && hasPerformedSearch ? (
  <SearchEmptyState
  error={true}
+ errorKind={error}
  query={query}
  lastSearchMode={lastSearchMode}
  onBack={handleBack}

@@ -7,6 +7,7 @@ import re
 import secrets
 from typing import Any
 
+import httpx
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -22,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import verify_api_key
 from app.core.auth_jwt import AuthenticatedUser, get_current_user, get_optional_user
+from app.errors import SearchUnavailableError
 from app.guest_sessions import (
     GUEST_SEARCH_LIMIT,
     SESSION_EXPIRY_HOURS,
@@ -51,6 +53,10 @@ from app.services.search_analytics import (
     get_zero_result_queries,
     record_search_query,
     record_topic_click,
+)
+from app.services.search_db_fallback import (
+    db_documents_search,
+    parse_meili_filter_for_db,
 )
 from app.services.suggestions_config import SUGGESTION_CATEGORIES
 
@@ -120,6 +126,8 @@ class DocumentSearchResponse(BaseModel):
     - ``"keyword_fallback"`` — hybrid was requested but Meilisearch returned
       4xx (e.g. the ``bge-m3`` embedder is not registered); the response
       contains keyword results only.  Ops should treat this as an ops alert.
+    - ``"db_fallback"`` — Meilisearch was unavailable; results come from
+      Postgres (no facet counts, keyword-only for guests).  Ops alert.
     """
 
     documents: list[dict[str, Any]] = Field(default_factory=list)
@@ -353,6 +361,50 @@ def _validate_facets(facets: list[str] | None, facet_query: str | None) -> list[
     return names
 
 
+def _meili_client_error(exc: BaseException) -> bool:
+    """True when ``exc`` (or its cause) is an upstream 4xx, i.e. not an outage."""
+    for err in (exc, exc.__cause__):
+        if isinstance(err, httpx.HTTPStatusError) and err.response.status_code < 500:
+            return True
+    return False
+
+
+async def _search_via_postgres(
+    *,
+    failure: Exception,
+    limit: int,
+    query: str,
+    offset: int,
+    filters: str | None,
+    allow_semantic: bool,
+    semantic_ratio: float,
+) -> dict[str, Any]:
+    """Answer from Postgres while Meilisearch is down, or raise a typed 503."""
+    if limit == 0:
+        raise SearchUnavailableError(reason="facets_unavailable").to_http_exception()
+    parsed_filters = parse_meili_filter_for_db(filters)
+    if parsed_filters is None:
+        raise SearchUnavailableError(reason="untranslatable_filter").to_http_exception()
+    logger.warning(
+        "Meilisearch unavailable ({}); serving document search from Postgres",
+        type(failure).__name__,
+    )
+    try:
+        return await db_documents_search(
+            query,
+            limit,
+            offset,
+            parsed_filters,
+            allow_semantic=allow_semantic,
+            semantic_ratio=semantic_ratio,
+        )
+    except Exception as exc:
+        logger.exception("Postgres search fallback failed")
+        raise SearchUnavailableError(
+            reason="backend_unavailable"
+        ).to_http_exception() from exc
+
+
 @router.get("/documents", response_model=DocumentSearchResponse)
 @limiter.limit(SEARCH_DOCUMENTS_RATE_LIMIT)
 async def documents_search(
@@ -432,9 +484,6 @@ async def documents_search(
     # ``@limiter.limit`` above still applies to it.
     facet_only = bool(facet_names) and limit == 0 and not query
 
-    if not search_service.configured:
-        raise HTTPException(status_code=503, detail="Meilisearch is not configured")
-
     # Guest allowance is checked before the search runs, but only charged after
     # one returns, so an upstream failure never costs part of the allowance.
     quota = None
@@ -473,11 +522,16 @@ async def documents_search(
 
     facet_distribution: dict[str, dict[str, int]] | None = None
     facet_stats: dict[str, dict[str, float]] | None = None
-    try:
-        if limit == 0:
-            # Facet-only: no hits are needed, so skip the document search.
-            result = {"hits": [], "query": effective_query, "search_mode": "keyword"}
-        else:
+    result: dict[str, Any] | None = None
+    meili_failure: Exception | None = None
+
+    if not search_service.configured:
+        meili_failure = RuntimeError("Meilisearch is not configured")
+    elif limit == 0:
+        # Facet-only: no hits are needed, so skip the document search.
+        result = {"hits": [], "query": effective_query, "search_mode": "keyword"}
+    else:
+        try:
             result = await search_service.documents_search(
                 query=effective_query,
                 limit=limit,
@@ -485,31 +539,59 @@ async def documents_search(
                 filters=effective_filters,
                 semantic_ratio=effective_semantic_ratio,
             )
+        except Exception as exc:
+            meili_failure = exc
+
+    if meili_failure is not None:
+        if _meili_client_error(meili_failure):
+            # A 4xx (e.g. malformed filter) is not an outage: no fallback.
+            logger.error(
+                "Meilisearch rejected the document search request: {}",
+                type(meili_failure).__name__,
+            )
+            raise HTTPException(status_code=502, detail="Document search failed")
+        result = await _search_via_postgres(
+            failure=meili_failure,
+            limit=limit,
+            query=effective_query,
+            offset=offset,
+            filters=effective_filters,
+            allow_semantic=user is not None,
+            semantic_ratio=effective_semantic_ratio,
+        )
+    elif facet_names:
         # NOTE: facet counts are always computed in keyword mode, even when the
         # hits above used hybrid ranking (semantic_ratio > 0).
-        if facet_names and facet_query:
-            facet_distribution = await search_service.facet_distribution_for_query(
-                facet_names,
-                facet_query,
-                query=effective_query,
-                filters=effective_filters,
-            )
-        elif facet_names:
-            facet_result = await search_service.search(
-                query=effective_query,
-                limit=0,
-                filters=effective_filters,
-                facets=facet_names,
-            )
-            facet_distribution = facet_result.get("facetDistribution") or {}
-            facet_stats = facet_result.get("facetStats") or None
+        try:
+            if facet_query:
+                facet_distribution = await search_service.facet_distribution_for_query(
+                    facet_names,
+                    facet_query,
+                    query=effective_query,
+                    filters=effective_filters,
+                )
+            else:
+                facet_result = await search_service.search(
+                    query=effective_query,
+                    limit=0,
+                    filters=effective_filters,
+                    facets=facet_names,
+                )
+                facet_distribution = facet_result.get("facetDistribution") or {}
+                facet_stats = facet_result.get("facetStats") or None
+                if limit == 0:
+                    result["estimatedTotalHits"] = facet_result.get(
+                        "estimatedTotalHits"
+                    )
+                    result["processingTimeMs"] = facet_result.get("processingTimeMs")
+        except Exception as exc:
+            logger.warning("Meilisearch facet pass failed: {}", type(exc).__name__)
             if limit == 0:
-                result["estimatedTotalHits"] = facet_result.get("estimatedTotalHits")
-                result["processingTimeMs"] = facet_result.get("processingTimeMs")
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Document search error: {exc}"
-        ) from exc
+                raise SearchUnavailableError(
+                    reason="facets_unavailable"
+                ).to_http_exception() from exc
+            facet_distribution = None
+            facet_stats = None
 
     hits = result.get("hits", [])
     estimated_total = result.get("estimatedTotalHits")

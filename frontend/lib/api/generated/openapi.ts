@@ -7787,6 +7787,8 @@ export interface components {
          *     - ``"keyword_fallback"`` — hybrid was requested but Meilisearch returned
          *       4xx (e.g. the ``bge-m3`` embedder is not registered); the response
          *       contains keyword results only.  Ops should treat this as an ops alert.
+         *     - ``"db_fallback"`` — Meilisearch was unavailable; results come from
+         *       Postgres (no facet counts, keyword-only for guests).  Ops alert.
          */
         DocumentSearchResponse: {
             /** Documents */
@@ -7819,7 +7821,7 @@ export interface components {
              * @default keyword
              * @enum {string}
              */
-            search_mode: "hybrid" | "keyword" | "keyword_fallback";
+            search_mode: "hybrid" | "keyword" | "keyword_fallback" | "db_fallback";
             /** Total Count */
             total_count?: number | null;
         };

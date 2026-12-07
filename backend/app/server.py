@@ -58,6 +58,7 @@ from app.judgments_pkg import router as documents_router
 
 # Import LangChain cache setup
 from app.langchain_cache import setup_langchain_cache
+from app.llm_errors import register_llm_error_handlers
 from app.llm_rate_limit import enforce_llm_rate_limit
 from app.mcp_keys import router as mcp_keys_router
 from app.precedents import router as precedents_router
@@ -480,6 +481,7 @@ app.openapi = custom_openapi
 logger.info("Configuring rate limiting...")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+register_llm_error_handlers(app)
 logger.info(
     f"Rate limiting enabled: {', '.join(DEFAULT_RATE_LIMITS)} (storage: {RATE_LIMIT_STORAGE_URI})"
 )

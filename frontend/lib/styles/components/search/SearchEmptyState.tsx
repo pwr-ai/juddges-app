@@ -11,6 +11,25 @@ interface SearchEmptyStateProps {
  onBack: () => void;
  onRetry?: () => void;
  onSwitchToThinking?: () => void;
+ /** Store error key; `search_unavailable[:reason]` selects degraded-search copy. */
+ errorKind?: string | null;
+}
+
+function describeError(errorKind?: string | null): { title: string; description: string } {
+ if (errorKind?.startsWith('search_unavailable')) {
+ const untranslatable = errorKind.endsWith(':untranslatable_filter');
+ return {
+ title: 'Search is temporarily degraded',
+ description: untranslatable
+ ? 'Search is running in a limited mode and cannot apply some of your filters. Try removing filters, or retry in a minute.'
+ : 'Search is temporarily degraded. Try removing filters or retry in a minute.',
+ };
+ }
+ return {
+ title: 'Search Error',
+ description:
+ 'We encountered an issue while searching. Please try again. If this problem persists, please contact support.',
+ };
 }
 
 export function SearchEmptyState({
@@ -20,15 +39,17 @@ export function SearchEmptyState({
  onBack,
  onRetry,
  onSwitchToThinking,
+ errorKind,
 }: SearchEmptyStateProps): React.JSX.Element {
  const router = useRouter();
 
  if (error) {
+ const copy = describeError(errorKind);
  return (
  <EmptyState
  icon={SearchX}
- title="Search Error"
- description="We encountered an issue while searching. Please try again. If this problem persists, please contact support."
+ title={copy.title}
+ description={copy.description}
  query={query}
  variant="search"
  secondaryAction={{

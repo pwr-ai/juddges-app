@@ -5,6 +5,7 @@ import {
   HYBRID_SEMANTIC_RATIO,
   fetchDocumentsByIds,
   GuestSearchLimitError,
+  SearchUnavailableError,
   PaginationMetadata,
   MeilisearchDocumentHit,
 } from '@/lib/api';
@@ -478,7 +479,12 @@ export function useSearchResults() {
           }
           searchLogger.error('Meilisearch search failed', err, { query: searchQuery });
           setSearchMetadata([], 0, false);
-          setError('search_error');
+          // Typed outage (issue #539): degraded-search copy instead of the generic one.
+          setError(
+            err instanceof SearchUnavailableError
+              ? `search_unavailable${err.reason ? `:${err.reason}` : ''}`
+              : 'search_error'
+          );
           setIsSearching(false);
           return;
         } finally {
