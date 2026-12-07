@@ -20,9 +20,9 @@ does not infer per-user ownership that the schema cannot enforce.
 | `DELETE /reasoning-lines/{id}` | Admin | Changes global status |
 | `POST /reasoning-lines/detect-events` | Admin | Persists global events |
 | `POST /reasoning-lines/{id}/drift-analysis` | Admin | Persists drift events |
+| `POST /reasoning-lines/{id}/analyze-outcomes` | Admin | Updates shared members |
 
 `GET /reasoning-lines/` also accepts an optional `judgment_ids` query parameter: comma-separated judgment UUIDs (at most 100 distinct; a non-UUID or a longer list is a 400). It returns only lines that have at least one of those judgments as a member. Access is unchanged: any authenticated user, shared read.
-| `POST /reasoning-lines/{id}/analyze-outcomes` | Admin | Updates shared members |
 
 The Next.js BFF accepts only the method/path combinations above and only UUID
 values in dynamic line-ID positions. It validates the Supabase user, forwards
