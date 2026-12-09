@@ -111,6 +111,21 @@ def _seed_owned_row(conn, table: str, owner: str) -> str:
             "VALUES (%s, %s, 'pair', '{}'::jsonb, %s, %s)",
             (row_id, owner, pl_id, uk_id),
         )
+    elif table == "message_feedback":
+        message_id = _seed_owned_row(conn, "messages", owner)
+        _exec(
+            conn,
+            "INSERT INTO public.message_feedback (id, message_id, user_id, feedback_type) "
+            "VALUES (%s, %s, %s, 'liked')",
+            (row_id, message_id, owner),
+        )
+    elif table == "document_feedback":
+        _exec(
+            conn,
+            "INSERT INTO public.document_feedback (id, document_id, user_id, feedback_type) "
+            "VALUES (%s, %s, %s, 'liked')",
+            (row_id, f"/doc/{row_id[:8]}", owner),
+        )
     else:  # pragma: no cover - a new table must be added deliberately
         raise AssertionError(f"no seed defined for {table}")
     return row_id
@@ -125,6 +140,8 @@ OWNER_SCOPED_TABLES = [
     "blog_likes",
     "blog_bookmarks",
     "collection_pairs",
+    "message_feedback",  # AC-3 (#541)
+    "document_feedback",  # AC-3 (#541)
 ]
 
 

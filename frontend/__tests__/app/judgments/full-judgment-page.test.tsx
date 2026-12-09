@@ -116,6 +116,16 @@ describe('FullJudgmentView', () => {
     renderView();
     expect(await screen.findByRole('alert')).toHaveTextContent('Sesja wygasła');
   });
+
+  // AC-3
+  it('renders thumbs for the judgment', async () => {
+    mockFetch(200, JUDGMENT);
+    renderView();
+    await screen.findByRole('heading', { level: 1, name: 'II FSK 1234/19' });
+    expect(screen.getByText('Was this judgment useful?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'This was helpful' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "This wasn't helpful" })).toBeInTheDocument();
+  });
 });
 
 describe('FullJudgmentPage', () => {

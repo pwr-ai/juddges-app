@@ -45,6 +45,7 @@ import type { EmailAlertSubscription, CreateEmailAlertInput, UpdateEmailAlertInp
 import { EmbeddingModelsSection } from "./_components/embedding-models-section";
 import { McpKeysSection } from "./_components/mcp-keys-section";
 import { DataDeletionSection } from "./_components/data-deletion-section";
+import { OnboardingSection } from "./_components/onboarding-section";
 
 /** Channel display config for badges and icons */
 const CHANNEL_CONFIG: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
@@ -574,6 +575,8 @@ export default function SettingsPage() {
  </div>
  </CardContent>
  </Card>
+
+ <OnboardingSection />
 
  <Card>
  <CardContent className="pt-6">

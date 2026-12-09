@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink, Calendar, Building2 } from 'lucide-react';
 
 import { QueryHighlight } from '@/lib/styles/components/query-highlight';
+import { JudgmentFeedback } from '@/components/feedback/judgment-feedback';
 import type { DocumentMetadata } from './types';
 
 interface DocumentHeaderProps {
@@ -13,6 +14,8 @@ interface DocumentHeaderProps {
   headerCourtName: string | null;
   jurisdictionLabel: string | null;
   headerDocType: string | null;
+  documentId?: string;
+  signedIn?: boolean;
 }
 
 export function DocumentHeader({
@@ -24,6 +27,8 @@ export function DocumentHeader({
   headerCourtName,
   jurisdictionLabel,
   headerDocType,
+  documentId,
+  signedIn = false,
 }: DocumentHeaderProps): React.JSX.Element {
   return (
     <div className="sticky top-0 z-10 -mx-4 px-4 pb-4 pt-2 bg-parchment border-b border-rule mb-6">
@@ -64,6 +69,12 @@ export function DocumentHeader({
           </span>
         )}
       </div>
+
+      {documentId && (
+        <div className="mt-3">
+          <JudgmentFeedback judgmentId={documentId} signedIn={signedIn} />
+        </div>
+      )}
 
       {/* Source info bar */}
       {(metadata.source_url || headerCourtName || headerDate) && (
