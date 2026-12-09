@@ -16,12 +16,16 @@ import {
   HelpCircle,
   Mail,
   FileCheck,
+  Compass,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { UserAvatar } from "./user-avatar";
 import useCurrentUserName from "@/hooks/use-current-user-name";
 import { logger } from "@/lib/logger";
+import { QUICKSTART_GUIDE_URL } from "@/lib/onboarding/links";
+import { useTourStore } from "@/lib/store/tourStore";
 import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 
 export interface UserCardProps {
@@ -57,6 +61,7 @@ export function UserCard({
   const router = useRouter();
   const requestNavigation = useNavigationGuardStore((state) => state.request);
   const userName = useCurrentUserName();
+  const openTour = useTourStore((state) => state.openTour);
 
   const handleLogout = (): void => {
     requestNavigation(() => {
@@ -141,6 +146,33 @@ export function UserCard({
           <span>Help Center</span>
         </div>
       </Link>
+
+      <button
+        type="button"
+        onClick={() => {
+          openTour();
+          handleLinkClick();
+        }}
+        className={cn(menuItemClasses, "w-full")}
+      >
+        <div className="relative z-10 flex items-center gap-2.5">
+          <Compass className="h-4 w-4 text-ink-soft group-hover:text-ink transition-colors" />
+          <span>Show tour</span>
+        </div>
+      </button>
+
+      <a
+        href={QUICKSTART_GUIDE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleLinkClick}
+        className={menuItemClasses}
+      >
+        <div className="relative z-10 flex items-center gap-2.5">
+          <BookOpen className="h-4 w-4 text-ink-soft group-hover:text-ink transition-colors" />
+          <span>Quickstart guide</span>
+        </div>
+      </a>
 
       <Link
         href="/contact"

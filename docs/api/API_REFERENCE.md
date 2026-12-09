@@ -759,6 +759,7 @@ collections are kept. Full model in
 POST /compare/facets
 POST /compare/export
 GET /compare/pairs/{pair_id}
+GET /compare/pairs/{pair_id}/export
 ```
 
 Side-by-side PL/UK value distributions for base-schema fields. Requires
@@ -824,7 +825,7 @@ COLLECTION_NOT_FOUND` (`filters.collection_ids` malformed or not owned),
 a long-format CSV (`Content-Type: text/csv; charset=utf-8`, UTF-8 BOM,
 `Content-Disposition: attachment`, `X-Rows-Count` header). One row per
 (field, value, jurisdiction): `field, value, jurisdiction, count, share,
-coverage, covered, total`.
+coverage, covered, total, source` (`source` is `base` here).
 
 **`GET /compare/pairs/{pair_id}`** — no request body; the comparison runs
 over the pair's own two collections. Response is `POST /compare/facets`'s
@@ -834,9 +835,16 @@ schema, `extension` (`{schema_id, schema_name, source, jobs, totals,
 fields}`); otherwise `extension_reason` explains why (`no_jobs`,
 `no_job_pl`, `no_job_uk`, `schema_mismatch`, `schema_not_found`,
 `extension_failed`). `filters` in the response is
-`{"collection_ids": [pl_id, uk_id]}`, which `POST /compare/export` accepts
-to get a CSV of the same numbers. **Errors:** `404` (pair not found/not the
+`{"collection_ids": [pl_id, uk_id]}`. Judgments are bucketed into PL/UK by
+their own `jurisdiction`, not by the collection they sit in. **Errors:** `404` (pair not found/not the
 caller's), `500 COMPARE_FAILED`, `503 DATABASE_UNAVAILABLE`.
+
+**`GET /compare/pairs/{pair_id}/export`** — CSV of a saved pair, same format and
+headers as `POST /compare/export` (`Content-Disposition` filename
+`compare_pair_<date>.csv`), with the base rows first and then the extension
+schema's rows (`source = schema:<id>`). Same `404` / `500` / `503` as the pair
+view. The 500 bodies of the compare and results endpoints carry a fixed
+message; the underlying error is logged only.
 
 #### Natural-Language Filter
 

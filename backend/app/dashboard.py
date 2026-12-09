@@ -1,5 +1,6 @@
 """Dashboard endpoints for home page statistics and data-availability health."""
 
+import asyncio
 import json
 import os
 from datetime import UTC, datetime
@@ -220,18 +221,20 @@ async def _compute_fallback_stats() -> DashboardStats:
     """Compute basic stats directly from judgments table as fallback."""
     try:
         # Simple count query
-        total = supabase.table("judgments").select("id", count="exact").execute()
-        pl = (
+        total = await asyncio.to_thread(
+            supabase.table("judgments").select("id", count="exact").execute
+        )
+        pl = await asyncio.to_thread(
             supabase.table("judgments")
             .select("id", count="exact")
             .eq("jurisdiction", "PL")
-            .execute()
+            .execute
         )
-        uk = (
+        uk = await asyncio.to_thread(
             supabase.table("judgments")
             .select("id", count="exact")
             .eq("jurisdiction", "UK")
-            .execute()
+            .execute
         )
 
         return DashboardStats(
@@ -267,10 +270,10 @@ async def get_dashboard_stats(
         return cached_stats
 
     try:
-        stats_response = (
+        stats_response = await asyncio.to_thread(
             supabase.table("dashboard_precomputed_stats")
             .select("stat_key, stat_value, computed_at")
-            .execute()
+            .execute
         )
 
         if not stats_response.data:
@@ -354,13 +357,15 @@ async def dashboard_health(
 ):
     """Check dashboard data availability."""
     try:
-        stats = (
+        stats = await asyncio.to_thread(
             supabase.table("dashboard_precomputed_stats")
             .select("stat_key, computed_at")
             .limit(1)
-            .execute()
+            .execute
         )
-        judgments = supabase.table("judgments").select("id", count="exact").execute()
+        judgments = await asyncio.to_thread(
+            supabase.table("judgments").select("id", count="exact").execute
+        )
 
         has_precomputed = len(stats.data) > 0
         computed_at = stats.data[0]["computed_at"] if has_precomputed else None

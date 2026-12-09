@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Any
 
 from juddges_search.info_extraction import BaseSchemaExtractor
 
-FieldKind = Literal["enum", "enum_array", "boolean"]
+from app.compare.models import FieldKind  # noqa: TC001 (re-exported)
 
 DEFAULT_FIRST: tuple[str, ...] = (
     "appeal_outcome",
