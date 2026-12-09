@@ -160,3 +160,25 @@ class TestFrameVarStripping:
     )
     def test_unexpected_shapes_do_not_raise(self, event):
         assert _scrub_event(event, {})["tags"]["service"] == "backend"
+
+
+class TestBodyAndBreadcrumbScrubbing:
+    def test_request_body_filtered(self):
+        """AC-3: bodies carry search queries/emails."""
+        event = {"request": {"data": {"query": "jan@x.pl", "q": "sprawa"}}}
+        assert _scrub_event(event, {})["request"]["data"] == "[Filtered]"
+
+    def test_breadcrumb_email_redacted(self):
+        """AC-3"""
+        event = {
+            "breadcrumbs": {
+                "values": [
+                    {"message": "login by jan.kowalski@example.com ok"},
+                    {"message": "plain breadcrumb"},
+                ]
+            }
+        }
+        values = _scrub_event(event, {})["breadcrumbs"]["values"]
+        assert "jan.kowalski@example.com" not in values[0]["message"]
+        assert "[Filtered]" in values[0]["message"]
+        assert values[1]["message"] == "plain breadcrumb"

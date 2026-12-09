@@ -29,7 +29,9 @@ export class AuthPage {
     this.emailInput = page.getByRole('textbox', { name: /email/i }).or(
       page.getByLabel(/email/i)
     );
-    this.passwordInput = page.getByLabel(/password/i);
+    // Exact match: sign-up also has a "Repeat Password" field, so /password/i would be
+    // ambiguous (strict-mode violation). Assumes the en locale.
+    this.passwordInput = page.getByLabel('Password', { exact: true });
     this.signInButton = page.getByRole('button', { name: /sign in|log in/i });
     this.signUpButton = page.getByRole('button', { name: /sign up|create account/i });
 

@@ -5,6 +5,7 @@ import {
   buildRuntimeEnvScript,
   getPublicRuntimeEnv,
   getSupabasePublicConfig,
+  missingPublicRuntimeEnv,
   readPublicEnv,
   serializeForInlineScript,
   SupabaseConfigError,
@@ -17,6 +18,12 @@ const KEYS = [
   "SUPABASE_URL",
   "SUPABASE_ANON_KEY",
   "BACKEND_URL",
+  "NEXT_PUBLIC_SENTRY_DSN",
+  "NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE",
+  "NEXT_PUBLIC_SENTRY_RELEASE",
+  "SENTRY_RELEASE",
+  "APP_VERSION",
+  "GIT_SHA",
 ];
 
 describe("lib/env/server", () => {
@@ -51,6 +58,10 @@ describe("lib/env/server", () => {
       NEXT_PUBLIC_API_BASE_URL: "https://api.example.test",
       NEXT_PUBLIC_SUPABASE_URL: "https://alias.supabase.co",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "alias-key",
+      // AC-2b: optional Sentry keys are always part of the output (empty when unset)
+      NEXT_PUBLIC_SENTRY_DSN: "",
+      NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: "",
+      NEXT_PUBLIC_SENTRY_RELEASE: "",
     });
   });
 
@@ -92,5 +103,23 @@ describe("lib/env/server", () => {
       NEXT_PUBLIC_SUPABASE_URL: "https://rt.supabase.co",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "rt-key",
     });
+  });
+
+  it("AC-2b serves Sentry keys in runtime-env.js when set, omits when empty", () => {
+    expect(buildRuntimeEnvScript()).not.toContain("SENTRY");
+    process.env.NEXT_PUBLIC_SENTRY_DSN = "https://p@example.invalid/1";
+    expect(buildRuntimeEnvScript()).toContain("NEXT_PUBLIC_SENTRY_DSN");
+  });
+
+  it("AC-2b unset Sentry keys never count as missing", () => {
+    expect(missingPublicRuntimeEnv()).not.toContain("NEXT_PUBLIC_SENTRY_DSN");
+    expect(missingPublicRuntimeEnv()).not.toContain("NEXT_PUBLIC_SENTRY_RELEASE");
+  });
+
+  it("AC-4 NEXT_PUBLIC_SENTRY_RELEASE falls back to prod-v<APP_VERSION> / SENTRY_RELEASE", () => {
+    process.env.APP_VERSION = "1.2.3";
+    expect(getPublicRuntimeEnv().NEXT_PUBLIC_SENTRY_RELEASE).toBe("prod-v1.2.3");
+    process.env.SENTRY_RELEASE = "override";
+    expect(getPublicRuntimeEnv().NEXT_PUBLIC_SENTRY_RELEASE).toBe("override");
   });
 });
