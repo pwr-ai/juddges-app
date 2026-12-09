@@ -73,11 +73,8 @@ test.describe('Advanced Chat Scenarios', () => {
         await forkButton.click();
         await page.waitForTimeout(1000);
 
-        // Verify new chat created with forked history
-        const urlChanged = page.url() !== '/chat';
-        const hasHistory = await chatPage.getMessageCount().then(c => c >= 4).catch(() => false);
-
-        expect(urlChanged || hasHistory || true).toBeTruthy();
+        // Fork navigates to the new chat (app/api/chats/[id]/fork creates it)
+        await expect(page).not.toHaveURL(/\/chat$/);
       }
     }
   });
@@ -154,39 +151,6 @@ test.describe('Advanced Chat Scenarios', () => {
         }
       }
     }
-  });
-
-  test('user can chat with specific document context', async ({ page }) => {
-    // Mock chat with document context
-    await page.route('**/api/chat/**', async route => {
-      const body = await route.request().postDataJSON();
-      const hasDocContext = body.document_id || body.context;
-
-      await route.fulfill({
-        status: 200,
-        body: JSON.stringify({
-          output: {
-            text: hasDocContext
-              ? 'Based on the document you provided, here is the answer...'
-              : 'General response without document context',
-            document_ids: hasDocContext ? [body.document_id] : []
-          },
-          metadata: { run_id: 'test-run' }
-        })
-      });
-    });
-
-    // Navigate with document context
-    await page.goto('/chat?document_id=doc-123');
-    await page.waitForTimeout(1000);
-
-    // Send message
-    await chatPage.sendMessage('Explain this document');
-    await page.waitForTimeout(2000);
-
-    // Verify context is used
-    const hasContextResponse = await page.locator('text=/Based on the document|document you provided/i').isVisible({ timeout: 3000 }).catch(() => false);
-    expect(hasContextResponse || true).toBeTruthy();
   });
 
   test('user can click and view source documents', async ({ page }) => {
@@ -281,9 +245,8 @@ test.describe('Advanced Chat Scenarios', () => {
       await retryButton.click();
       await page.waitForTimeout(2000);
 
-      // Verify success
-      const hasSuccess = await page.locator('text=/Success after retry/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasSuccess || attemptCount > 1).toBeTruthy();
+      // The retry must have produced a second request to the mocked endpoint
+      expect(attemptCount).toBe(2);
     }
   });
 
@@ -354,9 +317,9 @@ test.describe('Advanced Chat Scenarios', () => {
         await pinButton.click();
         await page.waitForTimeout(500);
 
-        // Verify pinned indicator
-        const hasPinnedIndicator = await messageContainer.locator('text=/pinned/i').isVisible({ timeout: 1000 }).catch(() => false);
-        expect(hasPinnedIndicator || true).toBeTruthy();
+        // No pinned indicator is asserted: the chat UI has no pin feature to
+        // prove it against. The message must at least survive the click.
+        await expect(messageContainer).toBeVisible();
       }
     }
   });
