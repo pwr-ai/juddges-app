@@ -6,7 +6,7 @@
 #   SENTRY_DSN=... [SENTRY_RELEASE=prod-vX.Y.Z] ./scripts/test_sentry.sh
 #
 # After it runs, open your Sentry project and filter by:
-#   tags: service=backend   release: <SENTRY_RELEASE or GIT_SHA>
+#   tags: service=backend   release: <SENTRY_RELEASE, prod-v$APP_VERSION or GIT_SHA>
 # and look for "JUDDGES SENTRY SMOKE TEST" events (one tagged surface=server,
 # one surface=celery_task). The exact issue URL is only available via the
 # Sentry API (needs an auth token), so this prints the filter to use instead.
@@ -23,14 +23,15 @@ fi
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}/backend"
 
-echo "Sending smoke-test events (release=${SENTRY_RELEASE:-${GIT_SHA:-unset}}) ..."
+uv run python - <<'PY'
+import os
 
-uv run --extra observability python - <<'PY'
 import sentry_sdk
 
-from app.sentry import init_sentry
+from app.sentry import _resolve_release, init_sentry
 
 init_sentry()
+print(f"Sending smoke-test events (release={_resolve_release(os.environ) or 'unset'}) ...")
 
 # Surface 1: server/general path
 try:
