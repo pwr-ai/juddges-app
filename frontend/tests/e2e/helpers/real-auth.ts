@@ -58,14 +58,32 @@ export async function loginViaUI(page: Page, opts?: LoginViaUIOptions): Promise<
   await page.locator('#email').waitFor({ state: 'visible' });
 
   await page.locator('#email').fill(email);
-  await page.locator('#password').fill(password);
+  // Playwright titles `fill()` report steps with the value (`Fill "<value>"`),
+  // and the nightly HTML report is a public artifact. Set the password through
+  // `evaluate` (step title carries no args) and dispatch an `input` event so
+  // React's controlled onChange fires.
+  const setPassword = (value: string) =>
+    page.locator('#password').evaluate((el, v) => {
+      const input = el as HTMLInputElement;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(input, v);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
 
-  await Promise.all([
-    // Supabase signInWithPassword + RSC re-render can take ~5s on cold start;
-    // 30s leaves headroom for CI.
-    page.waitForURL(expectRedirectTo, { timeout: 30_000 }),
-    page.getByRole('button', { name: /^sign in$/i }).click(),
-  ]);
+  await setPassword(password);
+
+  try {
+    await Promise.all([
+      // Supabase signInWithPassword + RSC re-render can take ~5s on cold start;
+      // 30s leaves headroom for CI.
+      page.waitForURL(expectRedirectTo, { timeout: 30_000 }),
+      page.getByRole('button', { name: /^sign in$/i }).click(),
+    ]);
+  } catch (error) {
+    // Keep the password out of the failure screenshot / page snapshot.
+    await setPassword('').catch(() => undefined);
+    throw error;
+  }
 }
 
 /**
