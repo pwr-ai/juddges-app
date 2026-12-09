@@ -346,6 +346,7 @@ export const pl: Translations = {
     statsCohortLineNoCorpus: '{{matched}} orzeczeń pasuje',
     statsYAxis: 'Oś Y',
     statsUpdating: '(aktualizacja…)',
+    statsSeed: 'seed {{seed}}',
   },
 
   auth: {

@@ -208,8 +208,10 @@ Request body:
   (`offender_gender`, `convict_offences`, `sentences_received`,
   `appeal_outcome`, `did_offender_confess`, `court_name`, `decision_date`).
   Validated by `validate_fields()` (`app/extraction_domain/aggregate_fields.py`)
-  against the same allowlist as the SQL side; an unknown field is `422`
-  naming it (`code: FIELD_NOT_AGGREGABLE`).
+  against the same allowlist as the SQL side; unknown fields give `422`
+  (`code: FIELD_NOT_AGGREGABLE`). The detail lists every bad field once, in
+  input order, as `invalid_fields`, plus the full allowlist as
+  `aggregable_fields` (sorted); `message` names both.
 - `sample_size` — optional, `1..20000`; requires `seed`, enforced by a
   `model_validator` (`422` naming `seed` when it's missing).
 - `seed` — optional, bounded to Postgres `int4` (`-2^31..2^31-1`) so it fits
@@ -230,7 +232,8 @@ collection ownership, since the cohort itself stays corpus-wide.
 Errors: `422 FIELD_NOT_AGGREGABLE` (bad `fields` entry, or `seed` missing
 with `sample_size` set), `400 COLLECTION_IDS_NOT_ALLOWED`,
 `503 DATABASE_UNAVAILABLE`, `500 AGGREGATE_FAILED` (RPC call raised, or
-returned something that isn't the expected dict).
+returned something that isn't the expected dict, or a dict that does not
+match the response shape).
 
 ## `POST /collections/from-filter`
 

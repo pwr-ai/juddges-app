@@ -346,6 +346,7 @@ export const en: Translations = {
     statsCohortLineNoCorpus: '{{matched}} judgments match',
     statsYAxis: 'Y axis',
     statsUpdating: '(updating…)',
+    statsSeed: 'seed {{seed}}',
   },
 
   auth: {

@@ -407,6 +407,7 @@ export interface ExtractionTranslations {
   statsCohortLineNoCorpus: string;
   statsYAxis: string;
   statsUpdating: string;
+  statsSeed: string;
 }
 
 /**
