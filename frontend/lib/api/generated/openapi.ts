@@ -4263,7 +4263,7 @@ export interface paths {
         /**
          * List saved reasoning lines
          * @description Return a paginated list of saved reasoning lines, ordered by creation date
-         *     (newest first). Optionally filter by status.
+         *     (newest first). Optionally filter by status and by member judgments.
          */
         get: operations["list_reasoning_lines_reasoning_lines__get"];
         put?: never;
@@ -19220,6 +19220,8 @@ export interface operations {
                 limit?: number;
                 /** @description Offset for pagination */
                 offset?: number;
+                /** @description Comma-separated judgment UUIDs; only lines with at least one of them as a member */
+                judgment_ids?: string | null;
             };
             header?: never;
             path?: never;

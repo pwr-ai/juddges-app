@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import {
   GitBranch,
   Search,
@@ -56,6 +56,8 @@ import type {
   SearchResult,
 } from '@/types/reasoning-lines';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { parseJudgmentsParam } from '@/lib/precedents/continue-actions';
 import { ReasoningDAG } from '@/components/reasoning-lines/ReasoningDAG';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
@@ -98,10 +100,23 @@ function formatDate(dateStr: string): string {
 }
 
 export default function ReasoningLinesPage() {
+  // useSearchParams needs a Suspense boundary in a prerendered client page.
+  return (
+    <Suspense fallback={null}>
+      <ReasoningLinesPageContent />
+    </Suspense>
+  );
+}
+
+function ReasoningLinesPageContent() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const isAdmin = user?.app_metadata?.is_admin === true;
-  const [activeTab, setActiveTab] = useState<TabId>('discover');
+  const searchParams = useSearchParams();
+  const judgmentsParam = searchParams.get('judgments');
+  const filterIds = React.useMemo(() => parseJudgmentsParam(judgmentsParam), [judgmentsParam]);
+  const hasJudgmentFilter = filterIds.length > 0;
+  const [activeTab, setActiveTab] = useState<TabId>(hasJudgmentFilter ? 'saved' : 'discover');
 
   // Discovery form state
   const [sampleSize, setSampleSize] = useState<number>(200);
@@ -152,8 +167,13 @@ export default function ReasoningLinesPage() {
 
   // Fetch saved reasoning lines (only when "saved" tab is active)
   const savedLinesQuery = useQuery({
-    queryKey: ['reasoning-lines', 'active'],
-    queryFn: () => listReasoningLines('active'),
+    queryKey: hasJudgmentFilter
+      ? ['reasoning-lines', 'active', filterIds]
+      : ['reasoning-lines', 'active'],
+    queryFn: () =>
+      hasJudgmentFilter
+        ? listReasoningLines('active', 50, 0, filterIds)
+        : listReasoningLines('active'),
     enabled: activeTab === 'saved',
   });
 
@@ -498,6 +518,7 @@ export default function ReasoningLinesPage() {
       {activeTab === 'saved' && (
         <SavedLinesTab
           query={savedLinesQuery}
+          filteredCount={hasJudgmentFilter ? filterIds.length : null}
         />
       )}
 
@@ -767,8 +788,10 @@ function StatusBadge({ status }: { status: string }) {
 /** Saved Lines tab content — includes semantic search bar (M6) */
 function SavedLinesTab({
   query,
+  filteredCount,
 }: {
   query: ReturnType<typeof useQuery<ReasoningLineSummary[]>>;
+  filteredCount: number | null;
 }) {
   const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
@@ -813,6 +836,18 @@ function SavedLinesTab({
 
   return (
     <div className="space-y-4">
+      {filteredCount !== null && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border border-rule bg-parchment-deep px-3 py-2 font-mono text-xs text-ink-soft"
+          role="status"
+        >
+          <span>{t('continueActions.reasoningFilterBanner', { count: filteredCount })}</span>
+          <Link href="/reasoning-lines" className="text-oxblood hover:underline">
+            {t('continueActions.reasoningFilterClear')}
+          </Link>
+        </div>
+      )}
+
       {/* Search bar */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -884,11 +919,18 @@ function SavedLinesTab({
           )}
 
           {!query.isLoading && !query.isError && (query.data ?? []).length === 0 && (
-            <EmptyState
-              title={t('reasoningLines.savedEmptyTitle')}
-              description={t('reasoningLines.savedEmptyDescription')}
-              icon={BookMarked}
-            />
+            filteredCount !== null ? (
+              <EmptyState
+                title={t('continueActions.reasoningFilterEmpty')}
+                icon={BookMarked}
+              />
+            ) : (
+              <EmptyState
+                title={t('reasoningLines.savedEmptyTitle')}
+                description={t('reasoningLines.savedEmptyDescription')}
+                icon={BookMarked}
+              />
+            )
           )}
 
           {!query.isLoading && !query.isError && (query.data ?? []).length > 0 && (
