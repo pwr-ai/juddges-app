@@ -1,4 +1,4 @@
-import { getUserSearchHistory, clearUserSearchHistory } from '@/lib/api/search-history';
+import { getUserSearchHistory, clearUserSearchHistory, HISTORY_DISPLAY_LIMIT } from '@/lib/api/search-history';
 
 describe('search-history API client', () => {
   const originalFetch = global.fetch;
@@ -71,6 +71,17 @@ describe('search-history API client', () => {
       });
     });
 
+    // AC-4
+    it('AC-4: rejects when body says success:false', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: false }),
+      } as Response);
+
+      await expect(clearUserSearchHistory()).rejects.toThrow();
+    });
+
     it('throws error on failure response', async () => {
       global.fetch = jest.fn().mockResolvedValue({
         ok: false,
@@ -80,5 +91,10 @@ describe('search-history API client', () => {
 
       await expect(clearUserSearchHistory()).rejects.toThrow('Failed to clear search history');
     });
+  });
+
+  // AC-1
+  it('AC-1: exports HISTORY_DISPLAY_LIMIT = 50', () => {
+    expect(HISTORY_DISPLAY_LIMIT).toBe(50);
   });
 });

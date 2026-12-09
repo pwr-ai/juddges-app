@@ -2141,9 +2141,29 @@ export interface paths {
          *     `pl_collection_id`/`uk_collection_id`, and the pair must belong to the
          *     caller (`find_pair` scopes by user; anything else is a 404). `filters` in
          *     the response is the server-built `{"collection_ids": [pl, uk]}`, which
-         *     `POST /compare/export` accepts for the CSV of the same numbers.
+         *     `GET /compare/pairs/{pair_id}/export` serves as CSV.
          */
         get: operations["compare_pair_compare_pairs__pair_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare/pairs/{pair_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Long-format CSV of a saved pair (base + extension schema fields)
+         * @description Same CSV contract as `POST /compare/export`, plus the extension rows.
+         */
+        get: operations["compare_pair_export_compare_pairs__pair_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4243,7 +4263,7 @@ export interface paths {
         /**
          * List saved reasoning lines
          * @description Return a paginated list of saved reasoning lines, ordered by creation date
-         *     (newest first). Optionally filter by status.
+         *     (newest first). Optionally filter by status and by member judgments.
          */
         get: operations["list_reasoning_lines_reasoning_lines__get"];
         put?: never;
@@ -15929,6 +15949,37 @@ export interface operations {
             };
         };
     };
+    compare_pair_export_compare_pairs__pair_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pair_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dashboard_health_dashboard_health_get: {
         parameters: {
             query?: never;
@@ -19171,6 +19222,8 @@ export interface operations {
                 limit?: number;
                 /** @description Offset for pagination */
                 offset?: number;
+                /** @description Comma-separated judgment UUIDs; only lines with at least one of them as a member */
+                judgment_ids?: string | null;
             };
             header?: never;
             path?: never;

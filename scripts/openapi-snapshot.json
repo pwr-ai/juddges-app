@@ -21386,7 +21386,7 @@
     },
     "/compare/pairs/{pair_id}": {
       "get": {
-        "description": "Base fields over the pair's two collections, plus the extension tally.\n\nNo request filters are accepted: the membership is the pair's own\n`pl_collection_id`/`uk_collection_id`, and the pair must belong to the\ncaller (`find_pair` scopes by user; anything else is a 404). `filters` in\nthe response is the server-built `{\"collection_ids\": [pl, uk]}`, which\n`POST /compare/export` accepts for the CSV of the same numbers.",
+        "description": "Base fields over the pair's two collections, plus the extension tally.\n\nNo request filters are accepted: the membership is the pair's own\n`pl_collection_id`/`uk_collection_id`, and the pair must belong to the\ncaller (`find_pair` scopes by user; anything else is a 404). `filters` in\nthe response is the server-built `{\"collection_ids\": [pl, uk]}`, which\n`GET /compare/pairs/{pair_id}/export` serves as CSV.",
         "operationId": "compare_pair_compare_pairs__pair_id__get",
         "parameters": [
           {
@@ -21430,6 +21430,55 @@
           }
         ],
         "summary": "Comparison of a saved PL/UK collection pair (base + extension schema fields)",
+        "tags": [
+          "compare"
+        ]
+      }
+    },
+    "/compare/pairs/{pair_id}/export": {
+      "get": {
+        "description": "Same CSV contract as `POST /compare/export`, plus the extension rows.",
+        "operationId": "compare_pair_export_compare_pairs__pair_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pair_id",
+            "required": true,
+            "schema": {
+              "title": "Pair Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Long-format CSV of a saved pair (base + extension schema fields)",
         "tags": [
           "compare"
         ]
@@ -26771,7 +26820,7 @@
     },
     "/reasoning-lines/": {
       "get": {
-        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status.",
+        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status and by member judgments.",
         "operationId": "list_reasoning_lines_reasoning_lines__get",
         "parameters": [
           {
@@ -26817,6 +26866,24 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+            "in": "query",
+            "name": "judgment_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+              "title": "Judgment Ids"
             }
           }
         ],

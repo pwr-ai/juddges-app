@@ -12,7 +12,11 @@ from loguru import logger
 from pydantic import ValidationError
 
 from app.core.auth_jwt import AuthenticatedUser, get_current_user
-from app.extraction_domain.aggregate_fields import validate_fields
+from app.extraction_domain.aggregate_fields import (
+    AGGREGABLE_FIELDS,
+    FieldNotAggregableError,
+    validate_fields,
+)
 from app.extraction_domain.base_schema_promote import promote_to_typed_columns
 from app.extraction_domain.job_results_store import RESULTS_TABLE, iter_job_results
 from app.extraction_domain.nl_filter_generator import generate_base_schema_filter
@@ -305,7 +309,7 @@ async def export_extraction_results(
             status_code=500,
             detail={
                 "error": "Export Failed",
-                "message": f"Failed to export results: {e!s}",
+                "message": "Failed to export results.",
                 "code": "EXPORT_FAILED",
             },
         )
@@ -552,7 +556,7 @@ async def filter_by_extracted_data(
             status_code=500,
             detail={
                 "error": "Filter Failed",
-                "message": str(e),
+                "message": "Failed to filter documents.",
                 "code": "FILTER_FAILED",
             },
         )
@@ -591,6 +595,17 @@ async def aggregate_extracted_data(
         )
     try:
         fields = validate_fields(request.fields)
+    except FieldNotAggregableError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "Invalid Fields",
+                "message": str(exc),
+                "code": "FIELD_NOT_AGGREGABLE",
+                "invalid_fields": exc.invalid,
+                "aggregable_fields": sorted(AGGREGABLE_FIELDS),
+            },
+        ) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=422,
@@ -645,7 +660,18 @@ async def aggregate_extracted_data(
                 "code": "AGGREGATE_FAILED",
             },
         )
-    return AggregateResponse(**payload)
+    try:
+        return AggregateResponse.model_validate(payload)
+    except ValidationError as exc:
+        logger.exception("aggregate_extracted_data returned an unexpected shape")
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "Aggregation Failed",
+                "message": "Unexpected response from the database.",
+                "code": "AGGREGATE_FAILED",
+            },
+        ) from exc
 
 
 @router.post(
@@ -793,7 +819,7 @@ async def get_facet_counts(
             status_code=500,
             detail={
                 "error": "Facet Query Failed",
-                "message": str(e),
+                "message": "Failed to get facet counts.",
                 "code": "FACET_QUERY_FAILED",
             },
         )
@@ -857,7 +883,7 @@ async def get_numeric_histogram(
             status_code=500,
             detail={
                 "error": "Histogram Query Failed",
-                "message": str(e),
+                "message": "Failed to get histogram.",
                 "code": "HISTOGRAM_QUERY_FAILED",
             },
         )

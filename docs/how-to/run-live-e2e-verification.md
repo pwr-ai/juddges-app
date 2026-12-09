@@ -106,8 +106,58 @@ RUN_E2E_LIVE=1 BACKEND_API_KEY=... \
   uv run pytest -v -m e2e tests/e2e_live/test_e2e_live.py
 ```
 
+## Browser suite (nightly, Playwright)
+
+The `.github/workflows/e2e-live.yml` workflow ("E2E Live (Nightly)") runs the
+Playwright `chromium` project (`frontend/tests/e2e/`, no `webServer`) against an
+already-deployed app. It is **not** a required check and is never added to
+branch protection.
+
+**Triggers.** Manual `workflow_dispatch` (optional `base_url`, `backend_url`,
+`grep` inputs) and a 03:00 UTC cron. Scheduled runs stay inert until the repo
+variable `E2E_LIVE_NIGHTLY` is `true`: dispatch manually and triage first.
+
+**Configuration (repo admin).**
+
+- Variables: `E2E_BASE_URL`, `E2E_BACKEND_BASE_URL`, `E2E_LIVE_NIGHTLY`.
+- Secrets: `TEST_USER_EMAIL`, `TEST_USER_PASSWORD`; optional `BACKEND_API_KEY`
+  (the `api/` specs fail without it).
+
+A preflight job skips the run with a warning when anything is missing.
+
+**Constraints.**
+
+- Both URLs must be reachable from GitHub runners.
+- The frontend must use the Supabase project where the test user exists.
+- Use a dedicated non-admin test user: the suite writes collections.
+- `api/` specs call `/chat/invoke` and spend LLM tokens.
+
+**Dispatch.**
+
+```bash
+gh workflow run e2e-live.yml -f base_url=https://app.example -f backend_url=https://api.example
+```
+
+**Output.** The HTML report is uploaded on every run as artifact
+`e2e-live-playwright-report` (14 days). The repo is public, so traces are off
+and nothing else is uploaded; `loginViaUI` sets the password via `evaluate` so
+it does not appear in report step titles.
+
+**First-run triage.** For each failing spec decide test, app or environment
+cause. Mark environment-caused failures `test.fixme` with an issue link, then
+set `E2E_LIVE_NIGHTLY=true`.
+
+**Local equivalent.**
+
+```bash
+cd frontend && CI=1 E2E_BASE_URL=... E2E_BACKEND_BASE_URL=... \
+  TEST_USER_EMAIL=... TEST_USER_PASSWORD=... \
+  npx playwright test --project=chromium --trace=off
+```
+
 ## Related
 
 - `docs/how-to/benchmark-search-performance.md` — latency/recall benchmarking
+- `.github/workflows/search-integration.yml` — nightly search integration workflow
 - `backend/tests/integration/` — narrower live integration tests (search
   quality, pgvector contract, RLS policies)

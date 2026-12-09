@@ -25,7 +25,7 @@ import { track } from '@/lib/analytics/track';
 const searchLogger = logger.child('useSearchResults');
 
 // Pagination configuration for infinite scroll
-const PAGE_SIZE = 10; // Documents per load (user preference)
+export const PAGE_SIZE = 10; // Documents per load (user preference)
 const DEFAULT_LIMIT_CHUNKS = 150; // Chunks to fetch per request
 
 // Product-analytics: interactions only, no raw query text (queries live in
