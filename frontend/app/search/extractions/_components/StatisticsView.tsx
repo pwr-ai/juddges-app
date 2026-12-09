@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { EditorialButton } from "@/components/editorial";
 import { useTranslation } from "@/contexts/LanguageContext";
+import { formatNumber } from "@/lib/i18n/utils";
 import { useDashboardStats } from "@/lib/api/dashboard";
 import { AGGREGABLE_FIELDS, aggregateFieldLabel } from "@/lib/extractions/aggregate-fields";
 import { useExtractionAggregate } from "@/lib/extractions/base-schema-filter-api";
@@ -77,7 +78,7 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 /** Statistics body of /search/extractions (#708, spec §5.2). */
 export function StatisticsView(props: StatisticsViewProps) {
   const { filters, textQuery, sampleSize, seed, fields, onSampling, onReshuffle, onFields, onDrillBack } = props;
-  const { t } = useTranslation();
+  const { t, locale = "en" } = useTranslation();
   const [yAxis, setYAxis] = useState<"count" | "percent">("count");
   const { data: stats } = useDashboardStats();
   const corpusTotal = typeof stats?.total_judgments === "number" ? stats.total_judgments : null;
@@ -146,9 +147,9 @@ export function StatisticsView(props: StatisticsViewProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--rule)] py-2 text-sm">
         <p className="text-[color:var(--ink-soft)]">
           {corpusTotal === null
-            ? t("extraction.statsCohortLineNoCorpus", { matched: data.total.toLocaleString("en-US") })
-            : t("extraction.statsCohortLine", { matched: data.total.toLocaleString("en-US"), corpus: corpusTotal.toLocaleString("en-US") })}
-          {sampled && ` · ${t("extraction.statsSampleLine", { n: data.sample_n.toLocaleString("en-US"), seed: String(data.seed ?? "") })}`}
+            ? t("extraction.statsCohortLineNoCorpus", { matched: formatNumber(data.total, locale) })
+            : t("extraction.statsCohortLine", { matched: formatNumber(data.total, locale), corpus: formatNumber(corpusTotal, locale) })}
+          {sampled && ` · ${t("extraction.statsSampleLine", { n: formatNumber(data.sample_n, locale), seed: String(data.seed ?? "") })}`}
           {isFetching && ` ${t("extraction.statsUpdating")}`}
         </p>
         <button type="button" onClick={() => onDrillBack(undefined)} className="font-mono text-xs underline hover:text-[color:var(--ink)]">

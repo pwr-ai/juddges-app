@@ -27,8 +27,8 @@ import {
  * ("Frontend Route Contract (Chromium)") is already required by branch
  * protection.
  *
- * Nothing here is copied from `tests/e2e/schemas/schema-extraction-flow.spec.ts`
- * (issue #575): no `.catch(() => false)`, no assertion that cannot fail, and
+ * It replaces the removed `tests/e2e/schemas/schema-extraction-flow.spec.ts`
+ * (issue #575), whose mocks never matched a route the app calls: no `.catch(() => false)`, no assertion that cannot fail, and
  * the closing assertion is extracted data rendered on the page.
  */
 

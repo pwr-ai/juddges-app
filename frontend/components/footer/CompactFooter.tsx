@@ -4,11 +4,13 @@ import { GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTranslation } from "@/contexts/LanguageContext";
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
 
 export function CompactFooter({ className }: { className?: string }) {
   const { user, loading } = useAuth();
+  const { t } = useTranslation();
   // /help, /changelog and /dataset-comparison are auth-gated (public-route-policy.ts): a
   // guest clicking them is bounced to /auth/login, so hide them for guests.
   // While auth is still loading they stay visible: the common case is a
@@ -46,41 +48,47 @@ export function CompactFooter({ className }: { className?: string }) {
           {/* Right: Navigation Links */}
           <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em]">
             <Link href="/about" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-              About
+              {t('navigation.about')}
             </Link>
             <Link href="/team" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-              Team
+              {t('navigation.team')}
             </Link>
             <Link href="/publications" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-              Publications
+              {t('navigation.publications')}
+            </Link>
+            <Link href="/blog" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
+              {t('navigation.blog')}
+            </Link>
+            <Link href="/onboarding" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
+              {t('navigation.gettingStarted')}
             </Link>
             {showGatedLinks && (
               <Link href="/dataset-comparison" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-                Datasets
+                {t('navigation.datasets')}
               </Link>
             )}
             {showGatedLinks && (
               <Link href="/help" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-                Help
+                {t('navigation.help')}
               </Link>
             )}
             {showGatedLinks && (
               <Link href="/changelog" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-                Changelog
+                {t('navigation.changelog')}
               </Link>
             )}
             <Link href="/contact" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-              Contact
+              {t('navigation.contact')}
             </Link>
             <Link href="/status" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-              Status
+              {t('navigation.status')}
             </Link>
             <span className="text-rule-strong">|</span>
             <Link href="/privacy" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-              Privacy
+              {t('navigation.privacy')}
             </Link>
             <Link href="/terms" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-              Terms
+              {t('navigation.terms')}
             </Link>
           </div>
         </div>

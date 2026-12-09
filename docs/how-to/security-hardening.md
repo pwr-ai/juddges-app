@@ -99,7 +99,9 @@ server-only `BACKEND_API_KEY`, trusted-proxy setting and authentication redirect
 hosts. Optional contact-mail configuration includes `RESEND_API_KEY` because
 that mail is sent by a Next.js server route. Runtime Sentry configuration, log
 level, timeouts and changelog location are explicitly listed as well.
-`SENTRY_AUTH_TOKEN` belongs to a build process only, not the runtime container.
+`SENTRY_AUTH_TOKEN` belongs to a build process only, not the runtime container
+(it is passed to `docker build` as a BuildKit secret; see
+[configure Sentry](configure-sentry.md)).
 
 The Supabase URL/anon key accept the existing non-prefixed aliases but are
 passed to the container under their canonical `NEXT_PUBLIC_*` names. The

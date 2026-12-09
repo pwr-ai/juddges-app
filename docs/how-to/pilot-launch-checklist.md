@@ -91,17 +91,17 @@ in `.env`.
       `LLM_NAME` (`backend/packages/juddges_search/juddges_search/llms.py`)
       is the live variable. Do not edit `OPENAI_MODEL` expecting an effect.
 - [ ] `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` — Sentry is fully wired
-      (`backend/app/sentry.py`, `frontend/sentry.*.config.ts`, including the
+      (`backend/app/sentry.py`, `frontend/instrumentation*.ts`, including the
       Celery integration and a PII scrubber) but is a silent no-op without
-      a DSN. **`NEXT_PUBLIC_SENTRY_DSN` is baked into the JS bundle at
-      build time** — setting it on a running container does nothing; the
-      frontend image must be rebuilt. Verify the backend side:
+      a DSN. `NEXT_PUBLIC_SENTRY_DSN` is read at runtime via
+      `/runtime-env.js` — set it and restart the frontend container; no
+      rebuild. See [configure Sentry](configure-sentry.md). Verify the backend side:
       ```bash
       SENTRY_DSN=... ./scripts/test_sentry.sh
       ```
       then confirm a "JUDDGES SENTRY SMOKE TEST" event lands in the Sentry
       project within a minute. For the frontend, trigger a client error in
-      the browser after rebuilding and confirm it appears too.
+      the browser and confirm it appears too.
 - [ ] Langfuse tracing — set `LANGFUSE_PUBLIC_KEY` and
       `LANGFUSE_SECRET_KEY`. **`ENABLE_LANGFUSE` in `.env.example` is not
       read by any code path** — tracing turns on automatically the moment

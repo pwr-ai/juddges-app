@@ -191,6 +191,14 @@ export interface NavigationTranslations {
   /** aria-label of the sidebar <nav> landmark */
   mainLabel: string;
   publicLabel: string;
+  blog: string;
+  gettingStarted: string;
+  team: string;
+  datasets: string;
+  help: string;
+  changelog: string;
+  status: string;
+  terms: string;
   /** aria-label of the stepper <nav> */
   flowLabel: string;
   searchHistory: string;
@@ -350,6 +358,13 @@ export interface ExtractionTranslations {
   schema: string;
   schemas: string;
   createSchema: string;
+  schemaChooserTitle: string;
+  schemaChooserDescription: string;
+  schemaChooserVisual: string;
+  schemaChooserVisualDescription: string;
+  schemaChooserAssistant: string;
+  schemaChooserAssistantDescription: string;
+  schemaChooserBase: string;
   editSchema: string;
   deleteSchema: string;
   schemaName: string;
@@ -392,6 +407,7 @@ export interface ExtractionTranslations {
   statsCohortLineNoCorpus: string;
   statsYAxis: string;
   statsUpdating: string;
+  statsSeed: string;
 }
 
 /**

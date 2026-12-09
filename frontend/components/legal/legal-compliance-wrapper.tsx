@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProfessionalAcknowledgment } from "./professional-acknowledgment";
 import { WelcomeModal } from "@/components/onboarding/welcome-modal";
 import { useTourStore } from "@/lib/store/tourStore";
 import { createClient } from "@/lib/supabase/client";
+import { ONBOARDING_PAGE_PATH } from "@/lib/onboarding/links";
 import logger from "@/lib/logger";
 
 export function LegalComplianceWrapper({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,8 @@ export function LegalComplianceWrapper({ children }: { children: React.ReactNode
   // first-visit Supabase metadata gate below.
   const tourOpen = useTourStore((s) => s.isOpen);
   const closeTour = useTourStore((s) => s.closeTour);
+  // Skip fires onComplete then onOpenChange(false); latch so we persist once.
+  const onboardingPersistedRef = useRef(false);
   const complianceLogger = logger.child("LegalComplianceWrapper");
 
   useEffect(() => {
@@ -65,6 +68,8 @@ export function LegalComplianceWrapper({ children }: { children: React.ReactNode
   };
 
   const handleWelcomeComplete = async () => {
+    if (onboardingPersistedRef.current) return;
+    onboardingPersistedRef.current = true;
     setShowWelcome(false);
 
     // Mark onboarding as completed
@@ -105,12 +110,18 @@ export function LegalComplianceWrapper({ children }: { children: React.ReactNode
           <WelcomeModal
             open={showWelcome || tourOpen}
             onOpenChange={(open) => {
+              // Closing the first-run tour any way (X, Esc, overlay) counts as
+              // completed, same as Skip. Replays (tour store) never persist.
+              if (!open && showWelcome) {
+                void handleWelcomeComplete();
+              }
               setShowWelcome(open);
               if (!open) {
                 closeTour();
               }
             }}
-            onComplete={handleWelcomeComplete}
+            onComplete={showWelcome ? handleWelcomeComplete : undefined}
+            finishHref={showWelcome ? ONBOARDING_PAGE_PATH : undefined}
           />
         </>
       ) : null}

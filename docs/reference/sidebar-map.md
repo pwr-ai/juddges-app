@@ -17,7 +17,7 @@ current page belongs to. This page mirrors that config; a Jest test
 |---|---|---|
 | 1. Search Judgments | `/search` | Keyword (Meilisearch) and semantic (pgvector) search over the corpus; anonymous. |
 | 2. Chat | `/chat` | RAG chat over retrieved judgments, with citations. |
-| 3. Search History | `/history` | Your past queries. |
+| 3. Search History | `/history` | Your last 50 executed curated searches (keystroke autocomplete rows hidden; full-corpus searches are not recorded). Open one in search with its jurisdiction and extracted-field filters restored, pin it to Saved Searches (admins), or clear the history. |
 
 ## Explore — cohorts and statistics
 
@@ -59,3 +59,9 @@ current page belongs to. This page mirrors that config; a Jest test
 Reachable by URL or in-page link only: `/documents/[id]` (the reader — every
 result row links here), the static PL/UK comparison, `/schema-chat`,
 `/settings`, `/statistics`, `/help`, `/about`, `/changelog`.
+
+## Header and footer links
+
+- Guest header (`navbar.tsx`, from the `md` breakpoint up): About, Publications, Blog, Getting started. Every link is on the public route policy.
+- Signed-in header: no link row (avatar only, to keep the title bar clear). Signed-in users reach these pages through the footer.
+- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Datasets, Help and Changelog are auth-gated, so guests do not see them.
