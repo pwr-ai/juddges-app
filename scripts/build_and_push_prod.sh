@@ -355,6 +355,17 @@ build_and_push() {
         done
         # /changelog reads release-notes/, outside the frontend build context (#879)
         build_args+=(--build-context "release-notes=${REPO_ROOT}/release-notes")
+        # Sentry release + source-map upload (#194). The token goes in as a
+        # BuildKit secret (never a build arg). Upload needs org + project too.
+        build_args+=(--build-arg "SENTRY_RELEASE=prod-v${version}")
+        build_args+=(--build-arg "SENTRY_ORG=${SENTRY_ORG:-}")
+        build_args+=(--build-arg "SENTRY_PROJECT=${SENTRY_PROJECT:-}")
+        if [[ -n "${SENTRY_AUTH_TOKEN:-}" ]]; then
+            build_args+=(--secret "id=sentry_auth_token,env=SENTRY_AUTH_TOKEN")
+            info "Sentry source maps: upload (release prod-v${version})"
+        else
+            info "Sentry source maps: skipped (SENTRY_AUTH_TOKEN not set)"
+        fi
     else
         build_args=(--build-arg "APP_VERSION=${version}")
     fi
