@@ -1,5 +1,6 @@
 import path from 'path';
 import { readFileSync } from 'node:fs';
+import { sentryBuildOptions } from './lib/sentry/build-options';
 
 const pkg = JSON.parse(
   readFileSync(path.join(__dirname, 'package.json'), 'utf8')
@@ -118,22 +119,21 @@ const baseConfig = {
   },
 };
 
-// Wrap with Sentry only when the package is installed and DSN is configured.
-// This keeps the build working in environments without @sentry/nextjs.
+// Wrap with Sentry (source-map upload) only for a production build with
+// SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT all set. Runtime init lives
+// in instrumentation*.ts and works without the wrapper, so dev, CI and
+// token-less builds keep the plain config.
 let nextConfig = baseConfig;
 
-if (process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN) {
+const sentryOptions = sentryBuildOptions(process.env);
+if (sentryOptions) {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { withSentryConfig } = require('@sentry/nextjs');
     nextConfig = withSentryConfig(baseConfig, {
-      // Suppresses Sentry CLI telemetry during build.
-      silent: true,
+      ...sentryOptions,
       // Automatically tree-shake Sentry logger statements to reduce bundle size.
       disableLogger: true,
-      // Upload source maps to Sentry for readable stack traces in production.
-      // Requires SENTRY_AUTH_TOKEN env var (optional — skips upload if unset).
-      authToken: process.env.SENTRY_AUTH_TOKEN,
     });
   } catch {
     // @sentry/nextjs not installed — skip wrapping, Sentry stays disabled.

@@ -558,12 +558,15 @@ export function Navbar(): React.ReactElement {
         ) : (
           // Unauthenticated user controls
           <>
-            <nav aria-label={t('navigation.publicLabel')} className="hidden sm:flex items-center gap-6 mr-2">
+            <nav aria-label={t('navigation.publicLabel')} className="hidden md:flex items-center gap-6 mr-2">
               {/* Guests only: every link here must be on the public route
-                  policy. /changelog is auth-gated, so it is not offered. */}
+                  policy (all four are); /changelog is auth-gated, so it is not
+                  offered. Signed-in users reach these through the footer. */}
               {[
                 { href: "/about", label: t('navigation.about') },
                 { href: "/publications", label: t('navigation.publications') },
+                { href: "/blog", label: t('navigation.blog') },
+                { href: "/onboarding", label: t('navigation.gettingStarted') },
               ].map((item) => (
                 <Link
                   key={item.href}
