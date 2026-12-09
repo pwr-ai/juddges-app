@@ -701,6 +701,7 @@ export const en: Translations = {
     unavailableBoth: '{{field}} is not filled for any matching document.',
     noMatchesTitle: 'Nothing matched',
     noMatchesBody: 'No completed judgment matches this filter in either jurisdiction. Loosen a condition.',
+    noSideMatches: 'No {{jurisdiction}} judgment matches this filter, so there is nothing to compare against {{other}}. Loosen a condition.',
     jurisdictionIgnored: 'The jurisdiction condition was ignored — this page always shows PL and UK.',
     filterKeysIgnored: 'Some filter keys were ignored:',
     savePair: 'Save as collection pair',
