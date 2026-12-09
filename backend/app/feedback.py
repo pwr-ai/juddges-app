@@ -8,6 +8,7 @@ Author: Juddges Backend Team
 Date: 2025-10-09
 """
 
+import asyncio
 import re
 from datetime import UTC, datetime
 from typing import Literal
@@ -346,7 +347,7 @@ async def submit_search_feedback(
 
         # Get appropriate Supabase client
         if user:
-            client = get_user_db_client(user)
+            client = await asyncio.to_thread(get_user_db_client, user)
         else:
             from app.core.auth_jwt import get_admin_supabase_client
 
@@ -365,7 +366,9 @@ async def submit_search_feedback(
             "created_at": datetime.now(UTC).isoformat(),
         }
 
-        result = client.table("search_feedback").insert(feedback_data).execute()
+        result = await asyncio.to_thread(
+            client.table("search_feedback").insert(feedback_data).execute
+        )
         feedback_id = result.data[0]["id"] if result.data else None
 
         logger.info(
@@ -451,7 +454,7 @@ async def submit_feature_feedback(
 
         # Get appropriate Supabase client
         if user:
-            client = get_user_db_client(user)
+            client = await asyncio.to_thread(get_user_db_client, user)
         else:
             from app.core.auth_jwt import get_admin_supabase_client
 
@@ -473,7 +476,9 @@ async def submit_feature_feedback(
             "updated_at": datetime.now(UTC).isoformat(),
         }
 
-        result = client.table("feature_requests").insert(feedback_data).execute()
+        result = await asyncio.to_thread(
+            client.table("feature_requests").insert(feedback_data).execute
+        )
         feedback_id = result.data[0]["id"] if result.data else None
 
         logger.info(
@@ -540,7 +545,7 @@ async def get_search_feedback_summary(
     try:
         # Get appropriate Supabase client
         if user:
-            client = get_user_db_client(user)
+            client = await asyncio.to_thread(get_user_db_client, user)
         else:
             from app.core.auth_jwt import get_admin_supabase_client
 
@@ -557,7 +562,9 @@ async def get_search_feedback_summary(
             query = query.eq("search_query", search_query)
 
         # Execute query
-        result = query.order("created_at", desc=True).limit(100).execute()
+        result = await asyncio.to_thread(
+            query.order("created_at", desc=True).limit(100).execute
+        )
 
         if not result.data:
             return FeedbackSummary(
@@ -630,7 +637,7 @@ async def get_recent_feature_feedback(
     try:
         # Get appropriate Supabase client
         if user:
-            client = get_user_db_client(user)
+            client = await asyncio.to_thread(get_user_db_client, user)
         else:
             from app.core.auth_jwt import get_admin_supabase_client
 
@@ -648,7 +655,9 @@ async def get_recent_feature_feedback(
             query = query.eq("feature_name", feature_name)
 
         # Execute query
-        result = query.order("created_at", desc=True).limit(limit).execute()
+        result = await asyncio.to_thread(
+            query.order("created_at", desc=True).limit(limit).execute
+        )
 
         # Sanitize data (remove emails and user_ids for privacy)
         sanitized = [
@@ -709,11 +718,11 @@ async def upvote_feature_request(
         user_id = user.id if user else None
 
         # Get current upvotes
-        result = (
+        result = await asyncio.to_thread(
             client.table("feature_requests")
             .select("upvotes")
             .eq("id", feedback_id)
-            .execute()
+            .execute
         )
 
         if not result.data:
@@ -722,11 +731,11 @@ async def upvote_feature_request(
         current_upvotes = result.data[0].get("upvotes", 0)
 
         # Increment upvotes
-        update_result = (
+        update_result = await asyncio.to_thread(
             client.table("feature_requests")
             .update({"upvotes": current_upvotes + 1})
             .eq("id", feedback_id)
-            .execute()
+            .execute
         )
 
         new_upvotes = (

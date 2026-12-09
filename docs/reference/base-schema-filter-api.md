@@ -208,8 +208,10 @@ Request body:
   (`offender_gender`, `convict_offences`, `sentences_received`,
   `appeal_outcome`, `did_offender_confess`, `court_name`, `decision_date`).
   Validated by `validate_fields()` (`app/extraction_domain/aggregate_fields.py`)
-  against the same allowlist as the SQL side; an unknown field is `422`
-  naming it (`code: FIELD_NOT_AGGREGABLE`).
+  against the same allowlist as the SQL side; unknown fields give `422`
+  (`code: FIELD_NOT_AGGREGABLE`). The detail lists every bad field once, in
+  input order, as `invalid_fields`, plus the full allowlist as
+  `aggregable_fields` (sorted); `message` names both.
 - `sample_size` — optional, `1..20000`; requires `seed`, enforced by a
   `model_validator` (`422` naming `seed` when it's missing).
 - `seed` — optional, bounded to Postgres `int4` (`-2^31..2^31-1`) so it fits
@@ -230,7 +232,8 @@ collection ownership, since the cohort itself stays corpus-wide.
 Errors: `422 FIELD_NOT_AGGREGABLE` (bad `fields` entry, or `seed` missing
 with `sample_size` set), `400 COLLECTION_IDS_NOT_ALLOWED`,
 `503 DATABASE_UNAVAILABLE`, `500 AGGREGATE_FAILED` (RPC call raised, or
-returned something that isn't the expected dict).
+returned something that isn't the expected dict, or a dict that does not
+match the response shape).
 
 ## `POST /collections/from-filter`
 
@@ -825,3 +828,5 @@ Supabase project:
 - `interface AdapterRequest { method, path, query, unexpected? }` — the shape of one recorded request the stub adapter observed.
 - `setSyntheticSession(context: BrowserContext): Promise<void>` — clears cookies and injects a synthetic `sb-127-auth-token` cookie encoding a valid-looking Supabase session.
 - `expectNoUnexpectedStubRequests(request: APIRequestContext): Promise<void>` — asserts the stub recorded no request flagged `unexpected: true`, i.e. the spec didn't hit an unrouted backend path.
+
+The stub's `POST /extractions/base-schema/filter` derives `total_count` from the request body: 320 baseline, -40 for a non-empty `text_query`, -30 for `filters.offender_gender`, -10 for `filters.co_def_acc_num`; `GET /extractions/base-schema/histogram/{field}` returns empty buckets. `extraction-search-filters.spec.ts` is the PR-gated `/search/extractions` list-view coverage built on these numbers.
