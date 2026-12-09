@@ -1,10 +1,11 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import {
   searchChunks,
   searchDocumentsMeili,
   HYBRID_SEMANTIC_RATIO,
   fetchDocumentsByIds,
   GuestSearchLimitError,
+  SearchUnavailableError,
   PaginationMetadata,
   MeilisearchDocumentHit,
 } from '@/lib/api';
@@ -191,6 +192,8 @@ const CARD_RETURN_PROPERTIES = [
  */
 export function useSearchResults() {
   const fullDocumentsMapRef = useRef<Map<string, SearchDocument>>(new Map());
+  // True when the last search ran on the DB fallback (Meilisearch down).
+  const [isLimitedResults, setIsLimitedResults] = useState(false);
   const searchInProgressRef = useRef(false);
   const searchIdRef = useRef(0); // Track current search to prevent race conditions
   const lastSearchParamsRef = useRef<string>(''); // Track search parameters to detect new searches
@@ -425,6 +428,7 @@ export function useSearchResults() {
       // STEP 1: ALWAYS clear state when starting search (even for React Strict Mode duplicates)
       // This prevents cache corruption from parallel search calls
       setError(null);
+      setIsLimitedResults(false);
       clearChunksCache(); // Clear previous chunks cache
       fullDocumentsMapRef.current.clear(); // Clear previous documents
       setSearchMetadata([], 0, false); // Clear previous search metadata
@@ -457,6 +461,7 @@ export function useSearchResults() {
           });
 
           setError(null);
+          setIsLimitedResults(result.search_mode === 'db_fallback');
           setGuestAllowance(result.guestAllowance ?? null);
           setSearchMetadata(metadata, metadata.length, false);
           setPaginationMetadata(result.pagination);
@@ -478,7 +483,12 @@ export function useSearchResults() {
           }
           searchLogger.error('Meilisearch search failed', err, { query: searchQuery });
           setSearchMetadata([], 0, false);
-          setError('search_error');
+          // Typed outage (issue #539): degraded-search copy instead of the generic one.
+          setError(
+            err instanceof SearchUnavailableError
+              ? `search_unavailable${err.reason ? `:${err.reason}` : ''}`
+              : 'search_error'
+          );
           setIsSearching(false);
           return;
         } finally {
@@ -816,5 +826,6 @@ export function useSearchResults() {
     cachedEstimatedTotal,
     convertMetadataToSearchDocument,
     fullDocumentsMapRef,
+    isLimitedResults,
   };
 }

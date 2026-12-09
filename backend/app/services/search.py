@@ -24,7 +24,7 @@ from app.services.meilisearch_embeddings import EMBEDDER_NAME
 # and strip this key so it never leaks into the HTTP response body.
 _FALLBACK_SENTINEL = "_hybrid_fallback"
 
-SearchMode = Literal["hybrid", "keyword", "keyword_fallback"]
+SearchMode = Literal["hybrid", "keyword", "keyword_fallback", "db_fallback"]
 
 # ── Hybrid fusion (issue #798) ───────────────────────────────────────────────
 #

@@ -15,10 +15,13 @@ def _clear_overrides():
     app.dependency_overrides.clear()
 
 
-async def test_documents_search_returns_503_when_meilisearch_not_configured(
+async def test_documents_search_falls_back_when_meilisearch_not_configured(
     authenticated_client,
     monkeypatch,
 ):
+    """AC-1: an unconfigured Meilisearch degrades to Postgres, not a 503."""
+    import app.api.search as search_mod
+
     for env in (
         "MEILISEARCH_URL",
         "MEILISEARCH_INTERNAL_URL",
@@ -29,12 +32,24 @@ async def test_documents_search_returns_503_when_meilisearch_not_configured(
     ):
         monkeypatch.delenv(env, raising=False)
 
+    async def fake_db(*_a: Any, **_k: Any) -> dict[str, Any]:
+        return {
+            "hits": [{"id": "db-1"}],
+            "query": "vat",
+            "processingTimeMs": 1,
+            "estimatedTotalHits": 1,
+            "search_mode": "db_fallback",
+        }
+
+    # raising=False: the import is added by the fallback implementation.
+    monkeypatch.setattr(search_mod, "db_documents_search", fake_db, raising=False)
+
     response = await authenticated_client.get(
         "/api/search/documents", params={"q": "vat"}
     )
 
-    assert response.status_code == 503
-    assert "not configured" in response.json()["detail"].lower()
+    assert response.status_code == 200
+    assert response.json()["search_mode"] == "db_fallback"
 
 
 async def test_documents_search_returns_pagination_metadata(authenticated_client):
@@ -124,7 +139,14 @@ async def test_documents_search_signals_no_more_pages(authenticated_client):
     assert pagination["next_offset"] is None
 
 
-async def test_documents_search_returns_502_on_backend_failure(authenticated_client):
+async def test_documents_search_backend_failure_is_typed_503_without_leak(
+    authenticated_client, monkeypatch
+):
+    """AC-1: Meilisearch failure with Postgres also down is a typed 503.
+
+    The exception text used to be echoed in a 502; it must not reach the client.
+    """
+    import app.api.search as search_mod
     from app.api.search import get_search_service
 
     class FakeSearchService:
@@ -140,14 +162,19 @@ async def test_documents_search_returns_502_on_backend_failure(authenticated_cli
         ) -> dict[str, Any]:
             raise RuntimeError("upstream timeout")
 
+    async def db_down(*_a: Any, **_k: Any) -> dict[str, Any]:
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(search_mod, "db_documents_search", db_down, raising=False)
     app.dependency_overrides[get_search_service] = lambda: FakeSearchService()
 
     response = await authenticated_client.get(
         "/api/search/documents", params={"q": "appeal"}
     )
 
-    assert response.status_code == 502
-    assert "upstream timeout" in response.json()["detail"]
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "SEARCH_UNAVAILABLE"
+    assert "upstream timeout" not in response.text
 
 
 async def test_documents_search_accepts_empty_query(authenticated_client):

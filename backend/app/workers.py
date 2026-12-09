@@ -637,6 +637,8 @@ def extract_information_from_documents_task(
     # the loop in a finally block.
     loop = asyncio.new_event_loop()
     try:
+        from celery.exceptions import SoftTimeLimitExceeded
+
         # Track job start time
         job_start_time = time.time()
         started_at = datetime.now(UTC)
@@ -797,6 +799,9 @@ def extract_information_from_documents_task(
                             extracted_data=extracted_data,
                         ).model_dump(mode="json")
                     )
+                except SoftTimeLimitExceeded:
+                    # A timeout aborts the whole task; it is not a per-document failure.
+                    raise
                 except Exception as doc_error:
                     # Individual document failed - mark it as failed but continue with other documents
                     logger.exception(
@@ -908,6 +913,27 @@ def extract_information_from_documents_task(
         logger.warning(
             f"Retryable transient error (attempt {self.request.retries + 1}/{self.max_retries + 1}): {type(e).__name__}: {e}"
         )
+        if self.request.retries >= self.max_retries:
+            # Autoretry is exhausted: record FAILURE with retry guidance so the
+            # row does not sit in STARTED until the reaper finds it.
+            try:
+                from app.extraction_domain.failure_guidance import (
+                    classify_extraction_failure,
+                    format_failure_message,
+                )
+
+                saved = _fetch_job_results_from_supabase(self.request.id) or []
+                _update_job_results_in_supabase(
+                    job_id=self.request.id,
+                    results=saved,
+                    completed_documents=len(saved),
+                    status="FAILURE",
+                    error_message=format_failure_message(
+                        classify_extraction_failure(e)
+                    ),
+                )
+            except Exception:
+                logger.exception("Failed to record exhausted-retry failure")
         raise  # Let Celery's autoretry_for handle it
     except Exception as e:
         # For non-retryable errors, fail all documents
@@ -919,6 +945,16 @@ def extract_information_from_documents_task(
         )
 
         logger.exception(f"Error in extraction task: {full_error_msg}")
+
+        guidance: str | None = None
+        if isinstance(e, SoftTimeLimitExceeded):
+            from app.extraction_domain.failure_guidance import (
+                classify_extraction_failure,
+                format_failure_message,
+            )
+
+            guidance = format_failure_message(classify_extraction_failure(e))
+            full_error_msg = guidance
 
         # Read completed results back from Supabase rather than relying on
         # this invocation's local `results`: under task_acks_late, a failure
@@ -943,6 +979,7 @@ def extract_information_from_documents_task(
             results=failed_results,
             completed_documents=len(failed_results),
             status="FAILURE",
+            error_message=guidance,
         )
 
         return failed_results

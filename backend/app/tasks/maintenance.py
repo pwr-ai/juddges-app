@@ -83,7 +83,10 @@ def reap_stale_extraction_jobs(self: Task) -> dict[str, Any]:
                         f"Worker stopped reporting after {completed} of {total} "
                         f"documents (no heartbeat for over "
                         f"{STALE_JOB_THRESHOLD_SECONDS // 60} minutes, "
-                        f"attempt {row.get('attempts') or 1})"
+                        f"attempt {row.get('attempts') or 1}). "
+                        "The extraction worker lost its connection. Documents "
+                        "already completed were saved; retry the job to "
+                        "process the rest."
                     ),
                 }
             ).eq("job_id", job_id).eq("status", "STARTED").execute()

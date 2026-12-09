@@ -140,6 +140,8 @@ export interface SearchDocumentsResponse {
   query_time_ms: number | null;
   pagination: PaginationMetadata;
   total_count: number | null;
+  /** Ranking path; `db_fallback` means Meilisearch was down (limited results). */
+  search_mode?: "hybrid" | "keyword" | "keyword_fallback" | "db_fallback";
   /** Free-search allowance for a signed-out visitor; null when signed in. */
   guestAllowance?: GuestAllowance | null;
 }
@@ -159,6 +161,20 @@ export class GuestSearchLimitError extends Error {
     this.name = 'GuestSearchLimitError';
     this.upgradeUrl = upgradeUrl;
     this.limit = limit;
+  }
+}
+
+/**
+ * Raised when document search is down and no fallback could answer (#539).
+ * `reason` is a short backend token, e.g. `untranslatable_filter`.
+ */
+export class SearchUnavailableError extends Error {
+  readonly reason: string | null;
+
+  constructor(message: string, reason: string | null) {
+    super(message);
+    this.name = 'SearchUnavailableError';
+    this.reason = reason;
   }
 }
 
@@ -207,6 +223,17 @@ export async function searchDocumentsMeili(
           ? errorData.upgrade_url
           : "/auth/sign-up",
         Number.isInteger(errorData.limit) ? errorData.limit : 0
+      );
+    }
+    if (
+      response.status === 503 &&
+      (errorData?.error === "SEARCH_UNAVAILABLE" || errorData?.code === "SEARCH_UNAVAILABLE")
+    ) {
+      throw new SearchUnavailableError(
+        typeof errorData.message === "string"
+          ? errorData.message
+          : "Search is temporarily unavailable.",
+        typeof errorData.details?.reason === "string" ? errorData.details.reason : null
       );
     }
     throw new Error("Document search failed. Please try again.");

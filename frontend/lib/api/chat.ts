@@ -108,9 +108,23 @@ export async function streamChatQuestion(
         }
       }
 
-      const error = new Error(errorMessage);
-      (error as Error & { status?: number; details?: unknown }).status = response.status;
-      (error as Error & { status?: number; details?: unknown }).details = errorDetails;
+      const error = new Error(errorMessage) as Error & {
+        status?: number;
+        details?: unknown;
+        code?: string;
+      };
+      error.status = response.status;
+      error.details = errorDetails;
+      const errorBody = errorDetails as {
+        code?: unknown;
+        detail?: { code?: unknown } | string;
+      } | null;
+      const backendCode =
+        errorBody?.code ??
+        (typeof errorBody?.detail === "object" ? errorBody.detail?.code : undefined);
+      if (typeof backendCode === "string") {
+        error.code = backendCode;
+      }
       throw error;
     }
 
@@ -125,6 +139,9 @@ export async function streamChatQuestion(
     let fullText = "";
     let documentIds: string[] | undefined;
     let latestChunkSequence = 0;
+    // SSE `event:` name of the frame being read; LangServe reports a failed
+    // stream as `event: error` on an HTTP 200 response.
+    let currentSseEvent = "";
     // Track pending animation timeout IDs so we can cancel them on new chunks
     let pendingAnimationTimeouts: ReturnType<typeof setTimeout>[] = [];
 
@@ -137,10 +154,29 @@ export async function streamChatQuestion(
           if (buffer.trim()) {
             const lines = buffer.split("\n");
             for (const line of lines) {
+              if (line.startsWith("event:")) {
+                currentSseEvent = line.slice(6).trim();
+                continue;
+              }
               if (line.trim() === "" || !line.startsWith("data: ")) continue;
 
               const jsonStr = line.slice(5).trim();
               if (jsonStr === "[DONE]") continue;
+
+              if (currentSseEvent === "error") {
+                let payload: { status_code?: number; message?: string } = {};
+                try {
+                  payload = JSON.parse(jsonStr);
+                } catch {
+                  // Keep the defaults when the error frame is not JSON.
+                }
+                const streamError = new Error(
+                  payload.message || "The chat stream failed"
+                ) as Error & { status?: number; code?: string };
+                streamError.status = payload.status_code;
+                streamError.code = "STREAM_ERROR";
+                throw streamError;
+              }
 
               try {
                 const data = JSON.parse(jsonStr);
@@ -173,13 +209,36 @@ export async function streamChatQuestion(
         buffer = lines.pop() || ""; // Keep the last incomplete line in the buffer
 
         for (const line of lines) {
-          if (line.trim() === "") continue;
+          if (line.trim() === "") {
+            currentSseEvent = "";
+            continue;
+          }
+
+          if (line.startsWith("event:")) {
+            currentSseEvent = line.slice(6).trim();
+            continue;
+          }
 
           if (line.startsWith("data: ")) {
             const jsonStr = line.slice(5).trim();
 
             // Skip the [DONE] message
             if (jsonStr === "[DONE]") continue;
+
+            if (currentSseEvent === "error") {
+              let payload: { status_code?: number; message?: string } = {};
+              try {
+                payload = JSON.parse(jsonStr);
+              } catch {
+                // Keep the defaults when the error frame is not JSON.
+              }
+              const streamError = new Error(
+                payload.message || "The chat stream failed"
+              ) as Error & { status?: number; code?: string };
+              streamError.status = payload.status_code;
+              streamError.code = "STREAM_ERROR";
+              throw streamError;
+            }
 
             try {
               const data = JSON.parse(jsonStr);

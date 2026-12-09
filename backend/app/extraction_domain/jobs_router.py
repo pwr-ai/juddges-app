@@ -24,6 +24,10 @@ from pydantic import ValidationError
 from supabase import PostgrestAPIError, StorageException
 
 from app.core.auth_jwt import AuthenticatedUser, get_current_user
+from app.extraction_domain.failure_guidance import (
+    classify_extraction_failure,
+    format_failure_message,
+)
 from app.extraction_domain.shared import (
     _check_supabase_available,
     _convert_simplified_schema,
@@ -583,13 +587,14 @@ def _handle_failed_task(
 
         error_info = task_result.info
         error_type = type(error_info).__name__ if error_info else "TaskError"
-        error_message = str(error_info) if error_info else "Task failed"
+        raw_message = str(error_info) if error_info else "Task failed"
         logger.error(
             "Extraction job {} failed: {}: {}",
             job_id,
             error_type,
-            error_message,
+            raw_message,
         )
+        error_message = format_failure_message(classify_extraction_failure(error_info))
         simplified_status = simplify_job_status(task_state)
         update_job_status_in_supabase(
             job_id, simplified_status, error_message=error_message

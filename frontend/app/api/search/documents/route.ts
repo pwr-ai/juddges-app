@@ -156,6 +156,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           response
         );
       }
+      // Typed outage (issue #539): keep the code and reason for the UI.
+      if (
+        response.status === 503 &&
+        data?.detail &&
+        typeof data.detail === "object" &&
+        data.detail.code === "SEARCH_UNAVAILABLE"
+      ) {
+        return NextResponse.json(
+          { ...data.detail, error: "SEARCH_UNAVAILABLE" },
+          { status: 503 }
+        );
+      }
       return NextResponse.json(
         { error: data?.detail || data?.error || "Failed to fetch search results" },
         { status: response.status }
