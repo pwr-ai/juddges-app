@@ -369,7 +369,7 @@ git checkout -b fix/bug-description
 **Backend:**
 - Modify files in `backend/app/`
 - Add new routers in `backend/app/your_feature.py`
-- Update models in `backend/app/models.py`
+- Update models in `backend/app/models/` (domain module)
 - Add tests in `backend/tests/`
 
 **Frontend:**
@@ -471,7 +471,7 @@ async def perform_action(request: MyRequest):
     return MyResponse(...)
 ```
 
-2. **Define Pydantic schemas** in `backend/app/models.py`
+2. **Define Pydantic schemas** in `backend/app/models/` (pick the domain module)
 
 ```python
 from pydantic import BaseModel
