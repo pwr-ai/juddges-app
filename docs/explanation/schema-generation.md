@@ -61,3 +61,12 @@ Every "Add Schema" entry point on `/schemas` opens a chooser dialog instead of n
 - **Or start from the base schema** links to `/schemas/base`.
 
 `/schemas/[id]` is a read-only detail page, so the visual editor lives in Schema Studio, not under `/schemas/`.
+
+## Testing a schema against judgments
+
+`POST /api/schema-generator/test` runs the real `InformationExtractor` (same
+`info_extraction` prompt and default model as extraction jobs) on the given
+judgments and returns the extracted data per document. It is synchronous and
+capped at 5 judgments per request; each request is charged one unit of the
+shared `LLM_RATE_LIMIT` budget (the same bucket as `/qa` and `/chat`). The
+frontend route is a plain proxy to the backend and never fabricates results.
