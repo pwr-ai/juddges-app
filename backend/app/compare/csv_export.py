@@ -19,9 +19,9 @@ from typing import TYPE_CHECKING, Any
 from app.compare.layout import JURISDICTIONS
 
 if TYPE_CHECKING:
-    from app.compare.models import CompareResponse
+    from app.compare.models import CompareField, CompareResponse, PairCompareResponse
 
-__all__ = ["CSV_COLUMNS", "csv_bytes", "to_csv_rows"]
+__all__ = ["CSV_COLUMNS", "csv_bytes", "to_csv_rows", "to_pair_csv_rows"]
 
 CSV_COLUMNS: tuple[str, ...] = (
     "field",
@@ -32,15 +32,15 @@ CSV_COLUMNS: tuple[str, ...] = (
     "coverage",
     "covered",
     "total",
+    "source",
 )
 
 _UTF8_BOM = b"\xef\xbb\xbf"
 
 
-def to_csv_rows(response: CompareResponse) -> list[dict[str, Any]]:
-    """Flatten to long format, keeping the response's field and value order."""
+def _field_rows(fields: list[CompareField]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for field in response.fields:
+    for field in fields:
         for value in field.values:
             for j in JURISDICTIONS:
                 cov = field.coverage[j]
@@ -54,9 +54,23 @@ def to_csv_rows(response: CompareResponse) -> list[dict[str, Any]]:
                         "coverage": cov.ratio,
                         "covered": cov.covered,
                         "total": cov.total,
+                        "source": field.source,
                     }
                 )
     return rows
+
+
+def to_csv_rows(response: CompareResponse) -> list[dict[str, Any]]:
+    """Flatten to long format, keeping the response's field and value order."""
+    return _field_rows(response.fields)
+
+
+def to_pair_csv_rows(response: PairCompareResponse) -> list[dict[str, Any]]:
+    """Base rows first, then the extension schema's rows (`source=schema:<id>`)."""
+    fields = list(response.fields)
+    if response.extension is not None:
+        fields.extend(response.extension.fields)
+    return _field_rows(fields)
 
 
 def csv_bytes(rows: list[dict[str, Any]]) -> bytes:

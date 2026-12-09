@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 
-jest.mock("@/contexts/LanguageContext", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+let mockLocale = "en";
+jest.mock("@/contexts/LanguageContext", () => ({ useTranslation: () => ({ t: (k: string) => k, locale: mockLocale }) }));
 const chartProps: unknown[] = [];
 jest.mock("@/components/charts", () => ({
   HorizontalBarChart: (props: { items: { name: string; count: number }[]; onBarClick?: (name: string) => void }) => {
@@ -21,7 +22,7 @@ const { FieldCard } = require("@/app/search/extractions/_components/FieldCard");
 const categorical = { kind: "categorical" as const, multi: true, values: [{ value: "dismissed", count: 30 }, { value: "allowed", count: 15 }], other: 2, null: 3, covered: 47 };
 
 describe("FieldCard", () => {
-  beforeEach(() => { chartProps.length = 0; });
+  beforeEach(() => { chartProps.length = 0; mockLocale = "en"; });
 
   it("renders values then other and missing, as counts", () => {
     render(<FieldCard field="appeal_outcome" aggregate={categorical} sampleN={50} yAxis="count" />);
@@ -103,5 +104,23 @@ describe("FieldCard", () => {
     rerender(<FieldCard field="appeal_outcome" aggregate={categorical} sampleN={50} yAxis="count" headingLevel="h2" />);
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+  });
+
+  // AC-1
+  it("passes a % valueSuffix to the chart in percent mode and none in count mode", () => {
+    const { rerender } = render(<FieldCard field="appeal_outcome" aggregate={categorical} sampleN={50} yAxis="percent" />);
+    expect((chartProps[chartProps.length - 1] as { valueSuffix?: string }).valueSuffix).toBe("%");
+    rerender(<FieldCard field="appeal_outcome" aggregate={categorical} sampleN={50} yAxis="count" />);
+    expect((chartProps[chartProps.length - 1] as { valueSuffix?: string }).valueSuffix).toBe("");
+  });
+
+  // AC-3
+  it("formats the covered / sample line with the active locale (pl)", () => {
+    mockLocale = "pl";
+    const agg = { ...categorical, covered: 12907 };
+    const { container } = render(<FieldCard field="appeal_outcome" aggregate={agg} sampleN={25000} yAxis="count" />);
+    const f = new Intl.NumberFormat("pl-PL");
+    expect(container.textContent).toContain(`${f.format(12907)} / ${f.format(25000)}`);
+    expect(container.textContent).not.toContain("12,907");
   });
 });

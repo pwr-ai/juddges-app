@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
  Dialog,
@@ -10,6 +11,7 @@ import {
  DialogHeader,
  DialogTitle,
 } from "@/components/ui/dialog";
+import { ONBOARDING_PAGE_PATH, QUICKSTART_GUIDE_URL } from "@/lib/onboarding/links";
 import { Progress } from "@/components/ui/progress";
 import {
  FileSearch,
@@ -28,6 +30,8 @@ interface WelcomeModalProps {
  open: boolean;
  onOpenChange: (open: boolean) => void;
  onComplete?: () => void;
+ /** When set, finishing the last step navigates here (first run only). */
+ finishHref?: string;
 }
 
 interface OnboardingStep {
@@ -132,14 +136,21 @@ const onboardingSteps: OnboardingStep[] = [
  },
 ];
 
-export function WelcomeModal({ open, onOpenChange, onComplete }: WelcomeModalProps) {
+export function WelcomeModal({ open, onOpenChange, onComplete, finishHref }: WelcomeModalProps) {
+ const router = useRouter();
  const [currentStep, setCurrentStep] = useState(0);
+
+ const handleOpenChange = (next: boolean) => {
+ if (!next) setCurrentStep(0);
+ onOpenChange(next);
+ };
 
  const handleNext = () => {
  if (currentStep < onboardingSteps.length - 1) {
  setCurrentStep(currentStep + 1);
  } else {
  handleComplete();
+ if (finishHref) router.push(finishHref);
  }
  };
 
@@ -155,7 +166,7 @@ export function WelcomeModal({ open, onOpenChange, onComplete }: WelcomeModalPro
 
  const handleComplete = () => {
  onComplete?.();
- onOpenChange(false);
+ handleOpenChange(false);
  };
 
  const step = onboardingSteps[currentStep];
@@ -163,7 +174,7 @@ export function WelcomeModal({ open, onOpenChange, onComplete }: WelcomeModalPro
  const StepIcon = step.icon;
 
  return (
- <Dialog open={open} onOpenChange={onOpenChange}>
+ <Dialog open={open} onOpenChange={handleOpenChange}>
  <DialogContent className="max-w-2xl">
  <DialogHeader>
  <div className="flex items-center justify-between mb-2">
@@ -200,6 +211,22 @@ export function WelcomeModal({ open, onOpenChange, onComplete }: WelcomeModalPro
  </div>
  ))}
  </div>
+
+ {currentStep === onboardingSteps.length - 1 && (
+ <div className="mt-4 flex flex-wrap gap-4 text-sm">
+ <a href={ONBOARDING_PAGE_PATH} className="font-medium text-oxblood underline underline-offset-4">
+ Open the full walkthrough
+ </a>
+ <a
+ href={QUICKSTART_GUIDE_URL}
+ target="_blank"
+ rel="noopener noreferrer"
+ className="font-medium text-oxblood underline underline-offset-4"
+ >
+ Read the quickstart guide
+ </a>
+ </div>
+ )}
 
  {/* Step Indicators */}
  <div className="flex justify-center gap-2 mt-6">

@@ -91,13 +91,23 @@ export function createCollectionPair(body: {
   return createCollectionFromFilter({ ...body, split_by_jurisdiction: true });
 }
 
-export async function downloadCompareCsv(req: CompareRequest): Promise<void> {
-  const res = await fetch("/api/compare/export", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(req),
-  });
+async function saveCsv(res: Response): Promise<void> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "compare.csv";
   downloadBlob(await res.blob(), name);
+}
+
+export async function downloadCompareCsv(req: CompareRequest): Promise<void> {
+  await saveCsv(
+    await fetch("/api/compare/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    }),
+  );
+}
+
+/** CSV of a saved pair: base fields plus the extension schema's fields (`source` column tells them apart). */
+export async function downloadPairCsv(pairId: string): Promise<void> {
+  await saveCsv(await fetch(`/api/compare/pairs/${encodeURIComponent(pairId)}/export`));
 }

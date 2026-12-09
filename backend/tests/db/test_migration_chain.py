@@ -32,6 +32,8 @@ EXPECTED_TABLES = {
     "publication_collections",
     "publication_extraction_jobs",
     "collection_pairs",
+    "message_feedback",  # AC-3 (#541)
+    "document_feedback",  # AC-3 (#541)
 }
 
 

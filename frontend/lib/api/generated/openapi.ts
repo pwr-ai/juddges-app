@@ -2141,9 +2141,29 @@ export interface paths {
          *     `pl_collection_id`/`uk_collection_id`, and the pair must belong to the
          *     caller (`find_pair` scopes by user; anything else is a 404). `filters` in
          *     the response is the server-built `{"collection_ids": [pl, uk]}`, which
-         *     `POST /compare/export` accepts for the CSV of the same numbers.
+         *     `GET /compare/pairs/{pair_id}/export` serves as CSV.
          */
         get: operations["compare_pair_compare_pairs__pair_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare/pairs/{pair_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Long-format CSV of a saved pair (base + extension schema fields)
+         * @description Same CSV contract as `POST /compare/export`, plus the extension rows.
+         */
+        get: operations["compare_pair_export_compare_pairs__pair_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15914,6 +15934,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PairCompareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_pair_export_compare_pairs__pair_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pair_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -36,8 +36,9 @@ export interface FlowStep {
   icon: LucideIcon;
   /**
    * `exact`: pathname === href. `prefix`: href itself or any child route.
-   * An `exact` href may carry a `?query`; it then matches only when the
-   * current search string contains that query (see `isStepActive`).
+   * An `exact` href may carry a `?query`; it then matches only when every
+   * key/value pair of that query is present, equal, in the current search
+   * string (see `isStepActive`).
    */
   match: "exact" | "prefix";
   /** Rendered only when `user.app_metadata.is_admin === true` (#607). */
@@ -95,14 +96,22 @@ export const FLOWS: readonly Flow[] = [
 /**
  * `search` is the current query string (`?view=stats`), passed in explicitly:
  * reading `window.location` here would render differently on the server and
- * trip hydration. Callers without it (the sidebar) get plain path matching.
+ * trip hydration. The query is parsed, not substring-matched, so `?preview=stats`
+ * never counts as `?view=stats`. Callers that omit it get plain path matching.
  */
 export function isStepActive(step: FlowStep, pathname: string, search = ""): boolean {
   const [path, query] = step.href.split("?");
   if (step.match === "prefix") return pathname === path || pathname.startsWith(`${path}/`);
   if (pathname !== path) return false;
-  if (query) return search.includes(query); // "/search/extractions?view=stats"
-  return !search.includes("view=stats"); // the plain list step yields to the stats step
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (query) {
+    // "/search/extractions?view=stats": every pair of the step's query must match
+    for (const [k, v] of new URLSearchParams(query)) {
+      if (params.get(k) !== v) return false;
+    }
+    return true;
+  }
+  return params.get("view") !== "stats"; // the plain list step yields to the stats step
 }
 
 export function visibleSteps(flow: Flow, isAdmin: boolean): FlowStep[] {

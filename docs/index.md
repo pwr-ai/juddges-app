@@ -19,6 +19,14 @@ Juddges App is the web application companion to the [JuDDGES research project](h
 
     [:octicons-arrow-right-24: First 30 minutes](tutorials/first-30-minutes.md)
 
+-   :material-book-open-variant:{ .lg .middle } **User quickstart**
+
+    ---
+
+    Hybrid search, collections, custom extraction schemas, verifying citations in chat, giving feedback and replaying the tour.
+
+    [:octicons-arrow-right-24: User quickstart](tutorials/user-quickstart.md)
+
 -   :material-scale-balance:{ .lg .middle } **Open Science**
 
     ---

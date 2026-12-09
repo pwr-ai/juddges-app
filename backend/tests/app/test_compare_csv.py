@@ -80,6 +80,7 @@ def test_long_format_has_one_row_per_field_value_jurisdiction():
         "coverage": 1.0,
         "covered": 4,
         "total": 4,
+        "source": "base",  # AC-4 (#730)
     }
     assert rows[1]["jurisdiction"] == "UK"
     assert rows[1]["count"] == 0
@@ -172,8 +173,8 @@ async def test_export_endpoint_streams_csv(authenticated_client, stub_db):
     assert response.content.startswith(b"\xef\xbb\xbf")
     body = response.content.decode("utf-8-sig").splitlines()
     assert body[0] == ",".join(CSV_COLUMNS)
-    assert body[1] == "appellant,a,PL,1,1.0,1.0,1,1"
-    assert body[2] == "appellant,a,UK,0,,,0,0"
+    assert body[1] == "appellant,a,PL,1,1.0,1.0,1,1,base"
+    assert body[2] == "appellant,a,UK,0,,,0,0,base"
     assert len(body) == 3
 
 
