@@ -64,6 +64,13 @@ const STATUS_KEYS: Record<RequestStatus, TranslationKey> = {
   failed: "dataDeletion.statusFailed",
 };
 
+async function fetchOwnRequests(): Promise<OwnDeletionRequest[]> {
+  const response = await fetch("/api/legal/data-deletion");
+  if (!response.ok) throw new Error(`status ${response.status}`);
+  const body = (await response.json()) as { requests: OwnDeletionRequest[] };
+  return body.requests;
+}
+
 export function DataDeletionSection() {
   const { t, locale } = useOptionalTranslation();
   const [requests, setRequests] = useState<OwnDeletionRequest[]>([]);
@@ -78,10 +85,7 @@ export function DataDeletionSection() {
 
   const loadRequests = useCallback(async () => {
     try {
-      const response = await fetch("/api/legal/data-deletion");
-      if (!response.ok) throw new Error(`status ${response.status}`);
-      const body = (await response.json()) as { requests: OwnDeletionRequest[] };
-      setRequests(body.requests);
+      setRequests(await fetchOwnRequests());
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -90,9 +94,25 @@ export function DataDeletionSection() {
     }
   }, []);
 
+  // `loading` starts true; the mount fetch only sets state once it resolves.
   useEffect(() => {
-    void loadRequests();
-  }, [loadRequests]);
+    let cancelled = false;
+    fetchOwnRequests()
+      .then((next) => {
+        if (cancelled) return;
+        setRequests(next);
+        setLoadError(false);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const dataTypes =
     requestType === "full_deletion" ? ALL_TYPES : requestType === "anonymization" ? ANONYMIZABLE : partialTypes;

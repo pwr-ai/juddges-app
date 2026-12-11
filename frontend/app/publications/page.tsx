@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { PublicationCard } from "@/components/publications/publication-card";
 import {
  PublicationList,
@@ -67,8 +67,16 @@ export default function PublicationsPage() {
  const [filterType, setFilterType] = useState<FilterType>("all");
  const [sortBy, setSortBy] = useState<SortOption>("date");
 
- const fetchPublications = useCallback(async () => {
+ const [retryKey, setRetryKey] = useState(0);
+
+ // catalogStatus starts as "loading"; a retry resets it in the click handler.
+ const retryPublications = () => {
  setCatalogStatus("loading");
+ setRetryKey((key) => key + 1);
+ };
+
+ useEffect(() => {
+ const load = async () => {
  try {
  const data = await getPublications();
  setPublications(data);
@@ -78,11 +86,9 @@ export default function PublicationsPage() {
  setPublications([]);
  setCatalogStatus("error");
  }
- }, []);
-
- useEffect(() => {
- fetchPublications();
- }, [fetchPublications]);
+ };
+ void load();
+ }, [retryKey]);
 
  const years = useMemo(() => {
  const pubYears = publications.map(p => p.year);
@@ -164,7 +170,7 @@ export default function PublicationsPage() {
  <p className="mx-auto mb-6 max-w-xl text-[color:var(--ink-soft)]">
  We could not load the publications catalog. The catalog has not been replaced with sample records.
  </p>
- <EditorialButton onClick={fetchPublications}>Try again</EditorialButton>
+ <EditorialButton onClick={retryPublications}>Try again</EditorialButton>
  </section>
  )
  ) : catalogStatus === "loading" ? null : publications.length === 0 ? (

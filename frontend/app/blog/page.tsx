@@ -138,8 +138,8 @@ export default function BlogPage(): React.JSX.Element {
     const pendingLoadMore = loadMoreController.current;
     pendingLoadMore?.abort();
     if (loadMoreController.current === pendingLoadMore) {
+      // loadingMore is reset by loadMore's own finally once the aborted request settles.
       loadMoreController.current = null;
-      setLoadingMore(false);
     }
 
     const debounce = setTimeout(() => {
@@ -153,7 +153,6 @@ export default function BlogPage(): React.JSX.Element {
     filterGeneration.current += 1;
     loadMoreController.current?.abort();
     loadMoreController.current = null;
-    setLoadingMore(false);
 
     const loadFirstPage = async (): Promise<void> => {
       try {
@@ -228,6 +227,10 @@ export default function BlogPage(): React.JSX.Element {
     } finally {
       if (loadMoreController.current === controller) {
         loadMoreController.current = null;
+        setLoadingMore(false);
+      } else if (controller.signal.aborted) {
+        // Superseded by a filter change: the effects clear the controller and
+        // abort, so the request resets loadingMore itself when it settles.
         setLoadingMore(false);
       }
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use, useCallback } from "react";
+import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -21,29 +21,27 @@ export default function EditPublicationPage({ params }: EditPublicationPageProps
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPublication = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await getPublication(id);
-
-      // Ownership is enforced server-side on PUT/DELETE (#420). The previous
-      // check here read data.userId, which PublicationWithResources does not
-      // carry, so it never fired — and a client-side check would not be a
-      // control regardless. A save by a non-owner surfaces as a 403 from the
-      // API and lands in the catch below.
-      setPublication(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load publication");
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
+  // `loading` starts true; the effect fetches once the user and id are known.
   useEffect(() => {
-    if (userId && id) {
-      loadPublication();
-    }
-  }, [userId, id, loadPublication]);
+    if (!userId || !id) return;
+    const loadPublication = async () => {
+      try {
+        const data = await getPublication(id);
+
+        // Ownership is enforced server-side on PUT/DELETE (#420). The previous
+        // check here read data.userId, which PublicationWithResources does not
+        // carry, so it never fired — and a client-side check would not be a
+        // control regardless. A save by a non-owner surfaces as a 403 from the
+        // API and lands in the catch below.
+        setPublication(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load publication");
+      } finally {
+        setLoading(false);
+      }
+    };
+    void loadPublication();
+  }, [userId, id]);
 
   if (loading) {
     return (

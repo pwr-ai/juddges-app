@@ -52,31 +52,36 @@ export default function SearchHistoryPage(): React.JSX.Element {
   const canPin =
     (user as { app_metadata?: { is_admin?: boolean } } | null)?.app_metadata?.is_admin === true;
 
-  const fetchHistory = async () => {
+  // isLoading starts true, so the effect does not reset it; a manual retry
+  // resets loading/error in the click handler and re-runs the effect.
+  const [retryKey, setRetryKey] = useState(0);
+  const retryHistory = () => {
     setIsLoading(true);
     setError(null);
-    try {
-      // 500 is the backend max: autocomplete rows can fill most of the window.
-      const data = await getUserSearchHistory(30, 500);
-      setHistory(dedupeHistory(data.filter((i) => !isAutocompleteRow(i)), HISTORY_DISPLAY_LIMIT));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load search history.");
-    } finally {
-      setIsLoading(false);
-    }
+    setRetryKey((key) => key + 1);
   };
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!user) {
-        router.push("/auth/login?redirect=/history");
-      } else {
-        fetchHistory();
-        if (canPin) void useSavedSearchStore.getState().fetchSearches();
-      }
+    if (authLoading) return;
+    if (!user) {
+      router.push("/auth/login?redirect=/history");
+      return;
     }
+    const fetchHistory = async () => {
+      try {
+        // 500 is the backend max: autocomplete rows can fill most of the window.
+        const data = await getUserSearchHistory(30, 500);
+        setHistory(dedupeHistory(data.filter((i) => !isAutocompleteRow(i)), HISTORY_DISPLAY_LIMIT));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load search history.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    void fetchHistory();
+    if (canPin) void useSavedSearchStore.getState().fetchSearches();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, router, canPin]);
+  }, [user, authLoading, router, canPin, retryKey]);
 
   const pinnedKeys = new Set<string>(justPinned);
   for (const saved of savedSearches) {
@@ -229,7 +234,7 @@ export default function SearchHistoryPage(): React.JSX.Element {
             <span>Showing {filteredHistory.length} of {history.length} searches</span>
             <button
               type="button"
-              onClick={fetchHistory}
+              onClick={retryHistory}
               className="p-1.5 hover:text-foreground transition-colors"
               title="Refresh history"
             >
