@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,7 +70,8 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
 
  const [loading, setLoading] = useState(false);
  const [error, setError] = useState<string | null>(null);
- const [resourceLoading, setResourceLoading] = useState(false);
+ // Starts true when editing: the mount effect below fetches the resources.
+ const [resourceLoading, setResourceLoading] = useState(isEditing);
 
  // Available resources
  const [availableSchemas, setAvailableSchemas] = useState<AvailableSchema[]>([]);
@@ -118,8 +119,10 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  const [citations, setCitations] = useState<number | undefined>(publication?.citations);
  const [manuscriptNumber, setManuscriptNumber] = useState(publication?.manuscriptNumber || "");
 
- const fetchAvailableResources = useCallback(async () => {
- setResourceLoading(true);
+ // Fetch available resources on mount (only when editing)
+ useEffect(() => {
+ if (!isEditing) return;
+ const load = async () => {
  try {
  // Fetch schemas
  const schemasRes = await fetch("/api/schemas");
@@ -146,14 +149,9 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  } finally {
  setResourceLoading(false);
  }
- }, []);
-
- // Fetch available resources on mount (only when editing)
- useEffect(() => {
- if (isEditing) {
- fetchAvailableResources();
- }
- }, [isEditing, fetchAvailableResources]);
+ };
+ load();
+ }, [isEditing]);
 
 
  const handleAuthorChange = (index: number, field: keyof PublicationAuthor, value: string) => {
