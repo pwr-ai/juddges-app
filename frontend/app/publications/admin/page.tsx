@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,23 +44,27 @@ export default function PublicationsAdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  const loadPublications = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await getPublications();
-      setPublications(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load publications");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  // `loading` starts true; the effect fetches once a user is available.
   useEffect(() => {
-    if (user) {
-      loadPublications();
-    }
-  }, [loadPublications, user]);
+    if (!user) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const data = await getPublications();
+        if (cancelled) return;
+        setPublications(data);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to load publications");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const handleDelete = async (id: string) => {
     try {

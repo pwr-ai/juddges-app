@@ -4,10 +4,11 @@ import SearchHistoryPage from '@/app/history/page';
 import * as searchHistoryApi from '@/lib/api/search-history';
 import { useAuth } from '@/contexts/AuthContext';
 
+// Stable like the real router: a fresh object per render would re-run the
+// page's fetch effect on every render.
+const mockRouter = { push: jest.fn() };
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: jest.fn(),
-  }),
+  useRouter: () => mockRouter,
 }));
 
 jest.mock('@/contexts/AuthContext', () => ({

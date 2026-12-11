@@ -181,6 +181,29 @@ describe('PublicationsPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('shows the loading state again while a retry is in flight', async () => {
+    mockUser = { id: 'admin-1', app_metadata: { is_admin: true } };
+    const user = userEvent.setup();
+    let resolveRetry: (rows: PublicationWithResources[]) => void = () => {};
+    jest.mocked(getPublications)
+      .mockRejectedValueOnce(new Error('down'))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveRetry = resolve;
+        }),
+      );
+
+    render(<PublicationsPage />);
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('A real catalog publication')).not.toBeInTheDocument();
+
+    resolveRetry([publication]);
+    expect(await screen.findByText('A real catalog publication')).toBeInTheDocument();
+  });
+
   it('filters the live catalog by year', async () => {
     const user = userEvent.setup();
     jest.mocked(getPublications).mockResolvedValue([publication, olderWorkshop]);
