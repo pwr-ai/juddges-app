@@ -38,6 +38,11 @@ export const MAX_SOURCE_CARDS = 20;
 const cache = new Map<string, { data: SearchDocument[]; timestamp: number }>();
 const CACHE_TIME = 5 * 60 * 1000; // 5 minutes
 
+function readFreshCache(key: string): SearchDocument[] | null {
+  const cached = cache.get(key);
+  return cached && Date.now() - cached.timestamp < CACHE_TIME ? cached.data : null;
+}
+
 
 // Creates the placeholder object for a failed document
 const createErrorPlaceholder = (id: string, message: string): SearchDocument => {
@@ -88,53 +93,51 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
   const [error, setError] = useState<Error | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const forceRefreshRef = useRef(false);
 
   const refetch = useCallback(() => {
-    forceRefreshRef.current = true;
     setRetryNonce((n) => n + 1);
   }, []);
 
-  useEffect(() => {
-    const shouldFetch = enabled && documentIds && documentIds.length > 0;
+  const shouldFetch = !!enabled && !!documentIds && documentIds.length > 0;
+  const idsKey = documentIds?.join(',') ?? '';
 
-    // State is only written from async continuations (microtask / fetch), never
-    // synchronously in the effect body.
-    let cancelled = false;
-    const applyAsync = (apply: () => void) => {
-      Promise.resolve().then(() => {
-        if (!cancelled) apply();
-      });
-      return () => {
-        cancelled = true;
-      };
-    };
-
+  // Adjust state during render when the request changes (ids, enabled or a
+  // retry), instead of in an effect: drop stale data, flip loading on, and
+  // apply a fresh cache hit right away. A retry bypasses the cache.
+  const [prevRequest, setPrevRequest] = useState<
+    { idsKey: string; shouldFetch: boolean; retryNonce: number; cached: boolean } | null
+  >(null);
+  if (
+    prevRequest === null ||
+    prevRequest.idsKey !== idsKey ||
+    prevRequest.shouldFetch !== shouldFetch ||
+    prevRequest.retryNonce !== retryNonce
+  ) {
+    const forceRefresh = prevRequest !== null && prevRequest.retryNonce !== retryNonce;
+    // Successful responses only are ever stored in the cache
+    const cached = shouldFetch && !forceRefresh ? readFreshCache(idsKey) : null;
+    setPrevRequest({ idsKey, shouldFetch, retryNonce, cached: cached !== null });
+    setError(null);
+    setIsError(false);
     if (!shouldFetch) {
-      forceRefreshRef.current = false;
-      return applyAsync(() => {
-        setData([]);
-        setIsLoading(false);
-        setIsError(false);
-        setError(null);
-      });
+      setData([]);
+      setIsLoading(false);
+    } else if (cached) {
+      setData(cached);
+      setIsLoading(false);
+    } else {
+      setData(undefined);
+      setIsLoading(true);
+    }
+  }
+  const servedFromCache = prevRequest?.cached ?? false;
+
+  useEffect(() => {
+    if (!shouldFetch || servedFromCache) {
+      return;
     }
 
-    const cacheKey = documentIds.join(',');
-
-    const forceRefresh = forceRefreshRef.current;
-    forceRefreshRef.current = false;
-
-    // Check cache (successful responses only are ever stored)
-    const cached = cache.get(cacheKey);
-    if (!forceRefresh && cached && Date.now() - cached.timestamp < CACHE_TIME) {
-      return applyAsync(() => {
-        setData(cached.data);
-        setError(null);
-        setIsError(false);
-        setIsLoading(false);
-      });
-    }
+    const cacheKey = idsKey;
 
     // Fetch data
     const fetchDocuments = async () => {
@@ -145,14 +148,6 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
-
-      await Promise.resolve();
-      if (abortController.signal.aborted) return;
-
-      setIsLoading(true);
-      setIsError(false);
-      setError(null);
-      setData(undefined);
 
       const limitedDocumentIds = documentIds.slice(0, MAX_SOURCE_CARDS);
 
@@ -229,6 +224,7 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
         // Cache successful responses only
         cache.set(cacheKey, { data: finalData, timestamp: Date.now() });
 
+        if (abortController.signal.aborted) return;
         setData(finalData);
         setIsLoading(false);
       } catch (err) {
@@ -237,6 +233,7 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
           return;
         }
 
+        if (abortController.signal.aborted) return;
         const error = err instanceof Error ? err : new Error('Unknown error');
 
         // Do not fabricate per-document "not found" cards and do not cache.
@@ -251,13 +248,12 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
 
     // Cleanup
     return () => {
-      cancelled = true;
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentIds?.join(','), enabled, retryNonce]);
+  }, [idsKey, shouldFetch, servedFromCache, retryNonce]);
 
   return { data, isLoading, isError, error, refetch };
 }

@@ -54,7 +54,6 @@ export function useSchemaLoad({
   const [showSchemaPopover, setShowSchemaPopover] = useState(false);
   const [showLoadSchemaDialog, setShowLoadSchemaDialog] = useState(false);
   const [pendingLoadSchemaId, setPendingLoadSchemaId] = useState<string | null>(null);
-  const hasLoadedFromUrlRef = useRef(false);
 
   const loadSavedSchemas = useCallback(
     (): Promise<void> =>
@@ -79,104 +78,105 @@ export function useSchemaLoad({
   }, [loadSavedSchemas]);
 
   const performLoadSchema = useCallback(
-    async (loadSchemaId: string): Promise<void> => {
-      if (!loadSchemaId || loadSchemaId.trim() === "") return;
+    (loadSchemaId: string): Promise<void> => {
+      if (!loadSchemaId || loadSchemaId.trim() === "") return Promise.resolve();
 
-      try {
-        toast.loading("Loading schema...", { id: "load-schema" });
-        const result = await schemaService.loadSchema(loadSchemaId);
+      toast.loading("Loading schema...", { id: "load-schema" });
+      return schemaService
+        .loadSchema(loadSchemaId)
+        .then((result) => {
+          if (!result.success || !result.fields || !result.schema) {
+            toast.error("Failed to load schema", {
+              id: "load-schema",
+              description: result.error || "Unknown error",
+            });
+            return;
+          }
 
-        if (!result.success || !result.fields || !result.schema) {
+          const isDuplicate = searchParams.get("duplicate") === "true";
+          const isAnotherUserSchema =
+            result.schema.userId && result.schema.userId !== user?.id;
+          const shouldSaveAsNew = Boolean(isDuplicate || isAnotherUserSchema);
+          const schemaName = shouldSaveAsNew
+            ? `Copy of ${result.schema.name}`
+            : result.schema.name;
+
+          const currentSessionId =
+            sessionId ||
+            `session-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+          const schemaIdToUse = shouldSaveAsNew ? null : result.schema.id;
+          initializeSession(currentSessionId, schemaIdToUse);
+
+          const fieldsWithSession = result.fields.map((field) => ({
+            ...field,
+            session_id: currentSessionId,
+          }));
+          setFields(fieldsWithSession, true);
+
+          updateMetadata({
+            name: schemaName,
+            description: result.schema.description || undefined,
+            field_count: result.fields.length,
+            last_saved: isAnotherUserSchema
+              ? undefined
+              : result.schema.updatedAt,
+          });
+
+          onSchemaLoaded({
+            selectedSchemaId: shouldSaveAsNew ? "" : loadSchemaId,
+            isVerified: shouldSaveAsNew
+              ? false
+              : result.schema.is_verified || false,
+            schemaOwnerId: result.schema.userId || null,
+            schemaStatus: shouldSaveAsNew
+              ? "draft"
+              : ((result.schema.status as SchemaStatus) || "published"),
+          });
+
+          if (shouldSaveAsNew) {
+            setSelectedSchemaId("");
+            const params = new URLSearchParams(searchParams.toString());
+            params.delete("schemaId");
+            params.delete("duplicate");
+            router.replace(
+              `${pathname}${params.toString() ? `?${params.toString()}` : ""}`,
+              { scroll: false }
+            );
+          } else {
+            setSelectedSchemaId(loadSchemaId);
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("schemaId", loadSchemaId);
+            params.delete("duplicate");
+            router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+          }
+
+          toast.success(
+            shouldSaveAsNew
+              ? "Schema copied successfully"
+              : "Schema loaded successfully",
+            {
+              id: "load-schema",
+              description: shouldSaveAsNew
+                ? `Copied "${result.schema.name}" with ${result.fields.length} fields. You can now edit and save as your own.`
+                : `Loaded "${result.schema.name}" with ${result.fields.length} fields`,
+            }
+          );
+
+          setShowSchemaPopover(false);
+          setShowLoadSchemaDialog(false);
+          setPendingLoadSchemaId(null);
+        })
+        .catch((error) => {
+          logger.error("Error loading schema: ", error);
           toast.error("Failed to load schema", {
             id: "load-schema",
-            description: result.error || "Unknown error",
-          });
-          return;
-        }
-
-        const isDuplicate = searchParams.get("duplicate") === "true";
-        const isAnotherUserSchema =
-          result.schema.userId && result.schema.userId !== user?.id;
-        const shouldSaveAsNew = Boolean(isDuplicate || isAnotherUserSchema);
-        const schemaName = shouldSaveAsNew
-          ? `Copy of ${result.schema.name}`
-          : result.schema.name;
-
-        const currentSessionId =
-          sessionId ||
-          `session-${Date.now()}-${Math.random().toString(36).substring(7)}`;
-
-        const schemaIdToUse = shouldSaveAsNew ? null : result.schema.id;
-        initializeSession(currentSessionId, schemaIdToUse);
-
-        const fieldsWithSession = result.fields.map((field) => ({
-          ...field,
-          session_id: currentSessionId,
-        }));
-        setFields(fieldsWithSession, true);
-
-        updateMetadata({
-          name: schemaName,
-          description: result.schema.description || undefined,
-          field_count: result.fields.length,
-          last_saved: isAnotherUserSchema
-            ? undefined
-            : result.schema.updatedAt,
-        });
-
-        onSchemaLoaded({
-          selectedSchemaId: shouldSaveAsNew ? "" : loadSchemaId,
-          isVerified: shouldSaveAsNew
-            ? false
-            : result.schema.is_verified || false,
-          schemaOwnerId: result.schema.userId || null,
-          schemaStatus: shouldSaveAsNew
-            ? "draft"
-            : ((result.schema.status as SchemaStatus) || "published"),
-        });
-
-        if (shouldSaveAsNew) {
-          setSelectedSchemaId("");
-          const params = new URLSearchParams(searchParams.toString());
-          params.delete("schemaId");
-          params.delete("duplicate");
-          router.replace(
-            `${pathname}${params.toString() ? `?${params.toString()}` : ""}`,
-            { scroll: false }
-          );
-        } else {
-          setSelectedSchemaId(loadSchemaId);
-          const params = new URLSearchParams(searchParams.toString());
-          params.set("schemaId", loadSchemaId);
-          params.delete("duplicate");
-          router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-        }
-
-        toast.success(
-          shouldSaveAsNew
-            ? "Schema copied successfully"
-            : "Schema loaded successfully",
-          {
-            id: "load-schema",
-            description: shouldSaveAsNew
-              ? `Copied "${result.schema.name}" with ${result.fields.length} fields. You can now edit and save as your own.`
-              : `Loaded "${result.schema.name}" with ${result.fields.length} fields`,
-          }
-        );
-
-        setShowSchemaPopover(false);
-        setShowLoadSchemaDialog(false);
-        setPendingLoadSchemaId(null);
-      } catch (error) {
-        logger.error("Error loading schema: ", error);
-        toast.error("Failed to load schema", {
-          id: "load-schema",
-          description:
-            error instanceof Error ? error.message : "Unknown error",
+            description:
+              error instanceof Error ? error.message : "Unknown error",
         });
         setShowLoadSchemaDialog(false);
         setPendingLoadSchemaId(null);
-      }
+        });
     },
     [
       user,
@@ -265,36 +265,55 @@ export function useSchemaLoad({
 
   // Mark schemas as loading during render when the popover opens, so the
   // effect below only sets state from the async fetch continuation.
-  const [prevPopoverOpen, setPrevPopoverOpen] = useState<{ show: boolean; user: typeof user } | null>(null);
-  if (prevPopoverOpen?.show !== showSchemaPopover || prevPopoverOpen?.user !== user) {
-    setPrevPopoverOpen({ show: showSchemaPopover, user });
-    if (showSchemaPopover && user) {
+  const userId = user?.id ?? null;
+  const popoverOpen = showSchemaPopover && userId !== null;
+  const [prevPopover, setPrevPopover] = useState<{ open: boolean; userId: string | null } | null>(null);
+  if (prevPopover?.open !== popoverOpen || prevPopover?.userId !== userId) {
+    setPrevPopover({ open: popoverOpen, userId });
+    if (popoverOpen) {
       setIsLoadingSchemas(true);
     }
   }
 
   // Fetch schemas when popover opens
   useEffect(() => {
-    if (showSchemaPopover && user) {
+    if (popoverOpen) {
       loadSavedSchemas();
     }
-  }, [showSchemaPopover, user, loadSavedSchemas]);
+  }, [popoverOpen, userId, loadSavedSchemas]);
 
-  // Load schema from URL parameter on mount
-  useEffect(() => {
-    if (isInitializing || !sessionId || hasLoadedFromUrlRef.current || !user) return;
-
-    const urlSchemaId =
-      searchParams.get("schemaId") || searchParams.get("schema");
-    if (urlSchemaId && urlSchemaId.trim() !== "") {
-      hasLoadedFromUrlRef.current = true;
-      // Deferred so the dirty-check dialog state is not set synchronously here.
-      Promise.resolve().then(() => handleLoadSchema(urlSchemaId.trim()));
-    } else {
-      hasLoadedFromUrlRef.current = true;
+  // Load schema from URL parameter once the session is ready. The decision is
+  // made during render (state only), the actual load runs from an effect.
+  const [hasLoadedFromUrl, setHasLoadedFromUrl] = useState(false);
+  const [urlSchemaToLoad, setUrlSchemaToLoad] = useState<string | null>(null);
+  if (!hasLoadedFromUrl && !isInitializing && sessionId && user) {
+    setHasLoadedFromUrl(true);
+    const urlSchemaId = (searchParams.get("schemaId") || searchParams.get("schema") || "").trim();
+    if (urlSchemaId !== "") {
+      if (isDirty) {
+        // Same as handleLoadSchema: ask before discarding unsaved changes.
+        setPendingLoadSchemaId(urlSchemaId);
+        setShowLoadSchemaDialog(true);
+      } else {
+        setUrlSchemaToLoad(urlSchemaId);
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isInitializing, sessionId, user, searchParams]);
+  }
+
+  // Keep the latest loader in a ref so the URL load fires once per URL id and
+  // is not re-triggered when the loader's identity changes (e.g. searchParams).
+  const performLoadSchemaRef = useRef(performLoadSchema);
+  useEffect(() => {
+    performLoadSchemaRef.current = performLoadSchema;
+  });
+
+  useEffect(() => {
+    if (urlSchemaToLoad) {
+      performLoadSchemaRef.current(urlSchemaToLoad).catch((error) => {
+        logger.error("Error loading schema from URL: ", error);
+      });
+    }
+  }, [urlSchemaToLoad]);
 
   return {
     // State

@@ -8,6 +8,12 @@ type FacetMap = Record<string, Record<string, number>>;
 type CacheEntry = { at: number; data: FacetMap };
 
 const cache = new Map<string, CacheEntry>();
+const EMPTY_FACETS: FacetMap = {};
+
+function readFreshCache(key: string): FacetMap | null {
+  const hit = cache.get(key);
+  return hit && Date.now() - hit.at < CACHE_TTL_MS ? hit.data : null;
+}
 
 interface UseBaseFieldFacetsOptions {
   /** Optional facet-value substring filter (Meili `facetQuery`). */
@@ -28,35 +34,38 @@ export function useBaseFieldFacets(
   opts: UseBaseFieldFacetsOptions = {},
 ): { facetCounts: FacetMap } {
   const { query, enabled = true } = opts;
-  const [facetCounts, setFacetCounts] = useState<FacetMap>({});
+  const [facetCounts, setFacetCounts] = useState<FacetMap>(EMPTY_FACETS);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fieldsKey = [...fields].sort().join("|");
+  const active = enabled && fields.length > 0;
+  const cacheKey = `${fieldsKey}::${query ?? ""}`;
+
+  // Adjust state during render when the request key changes: drop stale counts
+  // when suspended, and apply a fresh cache hit immediately (no extra render
+  // pass through an effect).
+  const requestKey = active ? cacheKey : null;
+  const [prevRequestKey, setPrevRequestKey] = useState<string | null | undefined>(undefined);
+  if (prevRequestKey !== requestKey) {
+    setPrevRequestKey(requestKey);
+    if (requestKey === null) {
+      setFacetCounts(EMPTY_FACETS);
+    } else {
+      const hit = readFreshCache(requestKey);
+      if (hit) setFacetCounts(hit);
+    }
+  }
 
   useEffect(() => {
-    // State is only written from async continuations (microtask / timer).
+    if (!active || readFreshCache(cacheKey)) {
+      return;
+    }
     let cancelled = false;
-    const applyAsync = (next: FacetMap) => {
-      Promise.resolve().then(() => {
-        if (!cancelled) setFacetCounts(next);
-      });
-      return () => {
-        cancelled = true;
-      };
-    };
-
-    if (!enabled || fields.length === 0) {
-      return applyAsync({});
-    }
-    const cacheKey = `${fieldsKey}::${query ?? ""}`;
-    const hit = cache.get(cacheKey);
-    if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
-      return applyAsync(hit.data);
-    }
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(async () => {
       const data = await fetchBaseFieldFacets(fields, query);
       cache.set(cacheKey, { at: Date.now(), data });
+      if (cancelled) return;
       setFacetCounts(data);
     }, DEBOUNCE_MS);
     return () => {
@@ -72,5 +81,5 @@ export function useBaseFieldFacets(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fieldsKey, query, enabled]);
 
-  return { facetCounts };
+  return { facetCounts: active ? facetCounts : EMPTY_FACETS };
 }
