@@ -2,6 +2,7 @@
 Blog API endpoints for managing blog posts, categories, tags, likes, and bookmarks.
 """
 
+import asyncio
 import re
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -147,8 +148,8 @@ def calculate_read_time(content: str) -> int:
 async def get_post_tags(supabase, post_id: str) -> list[str]:
     """Get tags for a post."""
     try:
-        response = (
-            supabase.table("blog_tags").select("tag").eq("post_id", post_id).execute()
+        response = await asyncio.to_thread(
+            supabase.table("blog_tags").select("tag").eq("post_id", post_id).execute
         )
         return [row["tag"] for row in response.data]
     except (PostgrestAPIError, StorageException) as e:
@@ -164,12 +165,12 @@ async def get_post_author(supabase, author_id: str) -> dict:
     `public_author` use, which keeps the author shape stable for every caller.
     """
     try:
-        response = (
+        response = await asyncio.to_thread(
             supabase.table("profiles")
             .select("id, full_name, email, avatar_url")
             .eq("id", author_id)
             .single()
-            .execute()
+            .execute
         )
 
         if response.data:
@@ -275,18 +276,20 @@ async def list_posts(
     """
     try:
         supabase = get_admin_supabase_client()
-        response = supabase.rpc(
-            "list_public_blog_posts",
-            {
-                "p_page": page,
-                "p_limit": limit,
-                "p_category": category,
-                "p_tag": tag,
-                "p_search": search,
-                "p_sort": sort,
-                "p_order": order,
-            },
-        ).execute()
+        response = await asyncio.to_thread(
+            supabase.rpc(
+                "list_public_blog_posts",
+                {
+                    "p_page": page,
+                    "p_limit": limit,
+                    "p_category": category,
+                    "p_tag": tag,
+                    "p_search": search,
+                    "p_sort": sort,
+                    "p_order": order,
+                },
+            ).execute
+        )
         payload = response.data or {}
         total = int(payload.get("total") or 0)
         posts = []
@@ -327,10 +330,12 @@ async def get_post(slug: str):
     """
     try:
         supabase = get_admin_supabase_client()
-        response = supabase.rpc(
-            "get_public_blog_post",
-            {"p_slug": slug, "p_related_limit": 3},
-        ).execute()
+        response = await asyncio.to_thread(
+            supabase.rpc(
+                "get_public_blog_post",
+                {"p_slug": slug, "p_related_limit": 3},
+            ).execute
+        )
         payload = response.data
 
         if payload is None:
@@ -385,19 +390,19 @@ async def list_categories():
     try:
         supabase = get_admin_supabase_client()
 
-        response = (
-            supabase.table("blog_categories").select(_BLOG_CATEGORY_COLS).execute()
+        response = await asyncio.to_thread(
+            supabase.table("blog_categories").select(_BLOG_CATEGORY_COLS).execute
         )
 
         # Add post count for each category
         categories = []
         for cat in response.data:
-            count_response = (
+            count_response = await asyncio.to_thread(
                 supabase.table("blog_posts")
                 .select("id", count="exact")
                 .eq("category", cat["name"])
                 .eq("status", "published")
-                .execute()
+                .execute
             )
 
             categories.append({**cat, "post_count": count_response.count or 0})
@@ -425,12 +430,8 @@ async def toggle_like(
         supabase = get_admin_supabase_client()
 
         # Get post
-        post_response = (
-            supabase.table("blog_posts")
-            .select("id")
-            .eq("slug", slug)
-            .single()
-            .execute()
+        post_response = await asyncio.to_thread(
+            supabase.table("blog_posts").select("id").eq("slug", slug).single().execute
         )
 
         if not post_response.data:
@@ -439,34 +440,39 @@ async def toggle_like(
         post_id = post_response.data["id"]
 
         # Check if already liked
-        like_response = (
+        like_response = await asyncio.to_thread(
             supabase.table("blog_likes")
             .select("id")
             .eq("post_id", post_id)
             .eq("user_id", current_user.id)
-            .execute()
+            .execute
         )
 
         if like_response.data:
             # Unlike
-            supabase.table("blog_likes").delete().eq(
-                "id", like_response.data[0]["id"]
-            ).execute()
+            await asyncio.to_thread(
+                supabase.table("blog_likes")
+                .delete()
+                .eq("id", like_response.data[0]["id"])
+                .execute
+            )
             liked = False
         else:
             # Like
-            supabase.table("blog_likes").insert(
-                {"post_id": post_id, "user_id": current_user.id}
-            ).execute()
+            await asyncio.to_thread(
+                supabase.table("blog_likes")
+                .insert({"post_id": post_id, "user_id": current_user.id})
+                .execute
+            )
             liked = True
 
         # Get updated like count
-        post = (
+        post = await asyncio.to_thread(
             supabase.table("blog_posts")
             .select("likes_count")
             .eq("id", post_id)
             .single()
-            .execute()
+            .execute
         )
 
         return {"success": True, "liked": liked, "likes": post.data["likes_count"]}
@@ -489,12 +495,8 @@ async def toggle_bookmark(
         supabase = get_admin_supabase_client()
 
         # Get post
-        post_response = (
-            supabase.table("blog_posts")
-            .select("id")
-            .eq("slug", slug)
-            .single()
-            .execute()
+        post_response = await asyncio.to_thread(
+            supabase.table("blog_posts").select("id").eq("slug", slug).single().execute
         )
 
         if not post_response.data:
@@ -503,25 +505,30 @@ async def toggle_bookmark(
         post_id = post_response.data["id"]
 
         # Check if already bookmarked
-        bookmark_response = (
+        bookmark_response = await asyncio.to_thread(
             supabase.table("blog_bookmarks")
             .select("id")
             .eq("post_id", post_id)
             .eq("user_id", current_user.id)
-            .execute()
+            .execute
         )
 
         if bookmark_response.data:
             # Remove bookmark
-            supabase.table("blog_bookmarks").delete().eq(
-                "id", bookmark_response.data[0]["id"]
-            ).execute()
+            await asyncio.to_thread(
+                supabase.table("blog_bookmarks")
+                .delete()
+                .eq("id", bookmark_response.data[0]["id"])
+                .execute
+            )
             bookmarked = False
         else:
             # Add bookmark
-            supabase.table("blog_bookmarks").insert(
-                {"post_id": post_id, "user_id": current_user.id}
-            ).execute()
+            await asyncio.to_thread(
+                supabase.table("blog_bookmarks")
+                .insert({"post_id": post_id, "user_id": current_user.id})
+                .execute
+            )
             bookmarked = True
 
         return {"success": True, "bookmarked": bookmarked}
@@ -543,11 +550,11 @@ async def get_bookmarks(
     try:
         supabase = get_admin_supabase_client()
 
-        response = (
+        response = await asyncio.to_thread(
             supabase.table("blog_bookmarks")
             .select("*, blog_posts(*)")
             .eq("user_id", current_user.id)
-            .execute()
+            .execute
         )
 
         bookmarks = []
@@ -589,7 +596,7 @@ async def create_post(
 
         # Generate slug if not provided
         raw_slug = post.slug or generate_slug(post.title)
-        slug = ensure_unique_slug(supabase, raw_slug)
+        slug = await asyncio.to_thread(ensure_unique_slug, supabase, raw_slug)
 
         # Calculate read time
         read_time = calculate_read_time(post.content or "")
@@ -612,7 +619,9 @@ async def create_post(
             "ai_summary": post.ai_summary,
         }
 
-        response = supabase.table("blog_posts").insert(post_data).execute()
+        response = await asyncio.to_thread(
+            supabase.table("blog_posts").insert(post_data).execute
+        )
 
         if not response.data:
             raise HTTPException(
@@ -626,7 +635,9 @@ async def create_post(
             tags_data = [
                 {"post_id": created_post["id"], "tag": tag} for tag in post.tags
             ]
-            supabase.table("blog_tags").insert(tags_data).execute()
+            await asyncio.to_thread(
+                supabase.table("blog_tags").insert(tags_data).execute
+            )
 
         tags = await get_post_tags(supabase, created_post["id"])
         author = await get_post_author(supabase, created_post["author_id"])
@@ -684,12 +695,12 @@ async def list_admin_posts(
             list_query = list_query.or_(search_clause)
             count_query = count_query.or_(search_clause)
 
-        response = (
+        response = await asyncio.to_thread(
             list_query.order(sort, desc=(order == "desc"))
             .range(offset, offset + limit - 1)
-            .execute()
+            .execute
         )
-        count_response = count_query.execute()
+        count_response = await asyncio.to_thread(count_query.execute)
 
         posts = []
         for post in response.data or []:
@@ -724,13 +735,13 @@ async def get_admin_post(
     """Get a single post for admin edit UI."""
     try:
         supabase = get_admin_supabase_client()
-        response = (
+        response = await asyncio.to_thread(
             supabase.table("blog_posts")
             .select(_BLOG_POST_COLS)
             .eq("id", post_id)
             .is_("deleted_at", "null")
             .single()
-            .execute()
+            .execute
         )
 
         post = response.data
@@ -758,13 +769,13 @@ async def update_post(
     """Update an existing blog post."""
     try:
         supabase = get_admin_supabase_client()
-        existing_response = (
+        existing_response = await asyncio.to_thread(
             supabase.table("blog_posts")
             .select(_BLOG_POST_COLS)
             .eq("id", post_id)
             .is_("deleted_at", "null")
             .single()
-            .execute()
+            .execute
         )
         existing_post = existing_response.data
         if not existing_post:
@@ -776,8 +787,11 @@ async def update_post(
         if post.title is not None:
             update_data["title"] = post.title
         if post.slug is not None:
-            update_data["slug"] = ensure_unique_slug(
-                supabase, generate_slug(post.slug), exclude_post_id=post_id
+            update_data["slug"] = await asyncio.to_thread(
+                ensure_unique_slug,
+                supabase,
+                generate_slug(post.slug),
+                exclude_post_id=post_id,
             )
         if post.excerpt is not None:
             update_data["excerpt"] = post.excerpt
@@ -803,20 +817,29 @@ async def update_post(
 
         if update_data:
             update_data["updated_at"] = datetime.now(UTC).isoformat()
-            supabase.table("blog_posts").update(update_data).eq("id", post_id).execute()
+            await asyncio.to_thread(
+                supabase.table("blog_posts")
+                .update(update_data)
+                .eq("id", post_id)
+                .execute
+            )
 
         if post.tags is not None:
-            supabase.table("blog_tags").delete().eq("post_id", post_id).execute()
+            await asyncio.to_thread(
+                supabase.table("blog_tags").delete().eq("post_id", post_id).execute
+            )
             if post.tags:
                 tags_data = [{"post_id": post_id, "tag": tag} for tag in post.tags]
-                supabase.table("blog_tags").insert(tags_data).execute()
+                await asyncio.to_thread(
+                    supabase.table("blog_tags").insert(tags_data).execute
+                )
 
-        updated_response = (
+        updated_response = await asyncio.to_thread(
             supabase.table("blog_posts")
             .select(_BLOG_POST_COLS)
             .eq("id", post_id)
             .single()
-            .execute()
+            .execute
         )
         updated_post = updated_response.data
         tags = await get_post_tags(supabase, post_id)
@@ -841,13 +864,13 @@ async def delete_post(
     """Soft-delete a blog post."""
     try:
         supabase = get_admin_supabase_client()
-        response = (
+        response = await asyncio.to_thread(
             supabase.table("blog_posts")
             .select("id, author_id")
             .eq("id", post_id)
             .is_("deleted_at", "null")
             .single()
-            .execute()
+            .execute
         )
         post = response.data
         if not post:
@@ -856,9 +879,12 @@ async def delete_post(
         ensure_user_can_access_post(post, current_user)
 
         now = datetime.now(UTC).isoformat()
-        supabase.table("blog_posts").update({"deleted_at": now, "updated_at": now}).eq(
-            "id", post_id
-        ).execute()
+        await asyncio.to_thread(
+            supabase.table("blog_posts")
+            .update({"deleted_at": now, "updated_at": now})
+            .eq("id", post_id)
+            .execute
+        )
 
         return {"success": True, "deleted_id": post_id}
     except HTTPException:
@@ -884,7 +910,7 @@ async def get_admin_blog_stats(
         if not current_user.is_admin():
             query = query.eq("author_id", current_user.id)
 
-        response = query.execute()
+        response = await asyncio.to_thread(query.execute)
         rows = response.data or []
 
         total_posts = len(rows)
