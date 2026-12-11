@@ -167,9 +167,13 @@ function TextSearchFilter({
 }) {
   const [localValue, setLocalValue] = React.useState(value || "");
 
-  React.useEffect(() => {
+  // Re-sync the draft when the committed value changes (adjusted during render,
+  // not in an effect).
+  const [prevValue, setPrevValue] = React.useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
     setLocalValue(value || "");
-  }, [value]);
+  }
 
   const handleSubmit = () => {
     onChange(localValue.trim() || undefined);
