@@ -76,18 +76,24 @@ export default function PublicationsPage() {
  };
 
  useEffect(() => {
+ let cancelled = false;
  const load = async () => {
  try {
  const data = await getPublications();
+ if (cancelled) return;
  setPublications(data);
  setCatalogStatus("success");
  } catch (error) {
+ if (cancelled) return;
  logger.error("Failed to fetch publications from API: ", error);
  setPublications([]);
  setCatalogStatus("error");
  }
  };
  void load();
+ return () => {
+ cancelled = true;
+ };
  }, [retryKey]);
 
  const years = useMemo(() => {

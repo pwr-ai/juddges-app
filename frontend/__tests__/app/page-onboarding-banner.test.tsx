@@ -62,14 +62,6 @@ describe("HomePage onboarding banner", () => {
     expect(screen.queryByText(TOUR)).not.toBeInTheDocument();
   });
 
-  it("hides on dismiss and persists the choice", () => {
-    const { unmount } = render(<HomePage />);
-    fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
-    expect(screen.queryByText(TOUR)).not.toBeInTheDocument();
-    expect(window.localStorage.getItem("onboarding-dismissed")).toBe("true");
-    unmount();
-  });
-
   it("follows a dismissal made in another tab", () => {
     render(<HomePage />);
     expect(screen.getByText(TOUR)).toBeInTheDocument();
@@ -78,5 +70,14 @@ describe("HomePage onboarding banner", () => {
       window.dispatchEvent(new Event("storage"));
     });
     expect(screen.queryByText(TOUR)).not.toBeInTheDocument();
+  });
+
+  // Keep last: dismissing sets a module-level flag that outlives the test.
+  it("hides on dismiss and persists the choice", () => {
+    const { unmount } = render(<HomePage />);
+    fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
+    expect(screen.queryByText(TOUR)).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("onboarding-dismissed")).toBe("true");
+    unmount();
   });
 });

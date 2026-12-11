@@ -182,18 +182,6 @@ function ExtractionsContent() {
  setCurrentPage(1);
  };
 
- // Update URL when filters/page change
- useEffect(() => {
- const params = new URLSearchParams();
- if (statusFilter !== 'all') params.set('status', statusFilter);
- if (sortOption !== 'newest') params.set('sort', sortOption);
- if (searchQuery) params.set('q', searchQuery);
- if (currentPage > 1) params.set('page', currentPage.toString());
-
- const newUrl = params.toString() ? `?${params.toString()}` : '/extractions';
- window.history.replaceState({}, '', newUrl);
- }, [statusFilter, sortOption, searchQuery, currentPage]);
-
  // Fetch extraction jobs
  useEffect(() => {
  async function fetchJobs() {
@@ -278,10 +266,27 @@ function ExtractionsContent() {
 
  // Pagination
  const totalPages = Math.ceil(sortedJobs.length / ITEMS_PER_PAGE);
+ // Clamp the (URL-provided) page while deriving: a stale ?page=99 or a NaN
+ // lands on the last / first page instead of an empty grid. While jobs are
+ // still loading there is no page count yet, so only sanitise.
+ const safePage = Number.isFinite(currentPage) ? Math.max(1, currentPage) : 1;
+ const page = loading ? safePage : Math.min(safePage, Math.max(1, totalPages));
  const paginatedJobs = useMemo(() => {
- const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+ const startIndex = (page - 1) * ITEMS_PER_PAGE;
  return sortedJobs.slice(startIndex, startIndex + ITEMS_PER_PAGE);
- }, [sortedJobs, currentPage]);
+ }, [sortedJobs, page]);
+
+ // Update URL when filters/page change
+ useEffect(() => {
+ const params = new URLSearchParams();
+ if (statusFilter !== 'all') params.set('status', statusFilter);
+ if (sortOption !== 'newest') params.set('sort', sortOption);
+ if (searchQuery) params.set('q', searchQuery);
+ if (page > 1) params.set('page', page.toString());
+
+ const newUrl = params.toString() ? `?${params.toString()}` : '/extractions';
+ window.history.replaceState({}, '', newUrl);
+ }, [statusFilter, sortOption, searchQuery, page]);
 
  const handleRetry = async (job: JobWithResults) => {
  if (!job.collection_id || !job.schema_id) {
@@ -695,7 +700,7 @@ TOOLBAR_BUTTON,
 
  {/* Pagination Controls */}
  <EditorialPagination
- currentPage={currentPage}
+ currentPage={page}
  totalPages={totalPages}
  onPageChange={setCurrentPage}
  totalItems={sortedJobs.length}

@@ -229,6 +229,7 @@ export default function BlogPage(): React.JSX.Element {
         loadMoreController.current = null;
         setLoadingMore(false);
       } else if (controller.signal.aborted) {
+        // Safe only because loadMore's `!loadingMore` guard blocks a second concurrent request.
         // Superseded by a filter change: the effects clear the controller and
         // abort, so the request resets loadingMore itself when it settles.
         setLoadingMore(false);

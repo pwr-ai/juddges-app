@@ -67,19 +67,26 @@ export default function SearchHistoryPage(): React.JSX.Element {
       router.push("/auth/login?redirect=/history");
       return;
     }
+    let cancelled = false;
     const fetchHistory = async () => {
       try {
         // 500 is the backend max: autocomplete rows can fill most of the window.
         const data = await getUserSearchHistory(30, 500);
+        if (cancelled) return;
         setHistory(dedupeHistory(data.filter((i) => !isAutocompleteRow(i)), HISTORY_DISPLAY_LIMIT));
+        setError(null);
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : "Failed to load search history.");
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
     void fetchHistory();
     if (canPin) void useSavedSearchStore.getState().fetchSearches();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading, router, canPin, retryKey]);
 

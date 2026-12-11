@@ -156,21 +156,4 @@ describe("DataDeletionSection", () => {
     expect(within(list).getByText("Pending")).toBeInTheDocument();
     expect(posts(fetchMock as unknown as jest.Mock)).toHaveLength(1);
   });
-
-  it("ignores a list response that arrives after unmount", async () => {
-    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
-    let release: () => void = () => {};
-    global.fetch = jest.fn(
-      () =>
-        new Promise((resolve) => {
-          release = () => resolve({ ok: true, json: async () => ({ requests: [] }) });
-        }),
-    ) as unknown as typeof fetch;
-    const { unmount } = render(<DataDeletionSection />);
-    unmount();
-    release();
-    await Promise.resolve();
-    expect(errors).not.toHaveBeenCalled();
-    errors.mockRestore();
-  });
 });

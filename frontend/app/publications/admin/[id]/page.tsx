@@ -24,9 +24,11 @@ export default function EditPublicationPage({ params }: EditPublicationPageProps
   // `loading` starts true; the effect fetches once the user and id are known.
   useEffect(() => {
     if (!userId || !id) return;
+    let cancelled = false;
     const loadPublication = async () => {
       try {
         const data = await getPublication(id);
+        if (cancelled) return;
 
         // Ownership is enforced server-side on PUT/DELETE (#420). The previous
         // check here read data.userId, which PublicationWithResources does not
@@ -35,12 +37,16 @@ export default function EditPublicationPage({ params }: EditPublicationPageProps
         // API and lands in the catch below.
         setPublication(data);
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : "Failed to load publication");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     void loadPublication();
+    return () => {
+      cancelled = true;
+    };
   }, [userId, id]);
 
   if (loading) {

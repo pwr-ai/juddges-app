@@ -47,17 +47,23 @@ export default function PublicationsAdminPage() {
   // `loading` starts true; the effect fetches once a user is available.
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
     const load = async () => {
       try {
         const data = await getPublications();
+        if (cancelled) return;
         setPublications(data);
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : "Failed to load publications");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     void load();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const handleDelete = async (id: string) => {

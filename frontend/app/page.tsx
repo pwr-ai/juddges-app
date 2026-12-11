@@ -44,6 +44,8 @@ function ViewAllAction({ href, label }: { href: string; label: string }): React.
 
 const ONBOARDING_KEY = "onboarding-dismissed";
 const onboardingListeners = new Set<() => void>();
+// Set on dismiss so the banner still hides when localStorage rejects the write.
+let dismissedThisSession = false;
 
 function subscribeOnboarding(onChange: () => void): () => void {
   onboardingListeners.add(onChange);
@@ -55,6 +57,7 @@ function subscribeOnboarding(onChange: () => void): () => void {
 }
 
 function getOnboardingVisible(): boolean {
+  if (dismissedThisSession) return false;
   try {
     return window.localStorage.getItem(ONBOARDING_KEY) !== "true";
   } catch {
@@ -81,6 +84,7 @@ function OnboardingBanner(): React.JSX.Element | null {
     } catch {
       // Ignore.
     }
+    dismissedThisSession = true;
     onboardingListeners.forEach((listener) => listener());
   }, []);
 

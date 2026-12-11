@@ -77,4 +77,23 @@ describe("ExtractionsPage page reset", () => {
     expect(page2).toHaveAttribute("aria-current", "page");
     expect(window.location.search).toContain("page=2");
   });
+
+  it("clamps a stale ?page=99 to the last, non-empty page", async () => {
+    mockParams = new URLSearchParams("page=99");
+    render(<ExtractionsPage />);
+    const page3 = await screen.findByRole("button", { name: "Page 3" });
+    expect(page3).toHaveAttribute("aria-current", "page");
+    // 30 jobs, 12 per page: the last page holds 6 cards.
+    expect(screen.getAllByLabelText(/^Extraction: /)).toHaveLength(6);
+    await waitFor(() => expect(window.location.search).toContain("page=3"));
+  });
+
+  it("treats ?page=abc as page 1", async () => {
+    mockParams = new URLSearchParams("page=abc");
+    render(<ExtractionsPage />);
+    const page1 = await screen.findByRole("button", { name: "Page 1" });
+    expect(page1).toHaveAttribute("aria-current", "page");
+    expect(screen.getAllByLabelText(/^Extraction: /)).toHaveLength(12);
+    expect(window.location.search).not.toContain("page=");
+  });
 });
