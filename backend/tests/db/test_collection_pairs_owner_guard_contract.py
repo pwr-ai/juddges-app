@@ -17,7 +17,7 @@ pytestmark = pytest.mark.db
 
 USER_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01"
 USER_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01"
-MIGRATION = MIGRATIONS_DIR / "20261204000001_collection_pairs_owner_guard.sql"
+MIGRATION = MIGRATIONS_DIR / "20261204000002_collection_pairs_owner_guard.sql"
 TRIGGER = "trg_collection_pairs_check_owner"
 
 
