@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from supabase import PostgrestAPIError
 
 os.environ.setdefault("BACKEND_API_KEY", "test-api-key-12345")
 os.environ.setdefault("SUPABASE_URL", "http://test-supabase.local")
@@ -436,4 +437,22 @@ async def test_ac12_admin_stats_off_loop(http, rec, monkeypatch):
     r = await http.get("/blog/admin/stats")
     assert r.status_code == 200
     assert r.json()["total_posts"] == 1
+    rec.assert_all_off_loop(min_calls=1)
+
+
+def _raise_postgrest(_builder):
+    raise PostgrestAPIError({"message": "boom", "code": "XX000"})
+
+
+@pytest.mark.anyio
+async def test_error_in_thread_still_maps_to_500(http, rec, monkeypatch):
+    """A PostgrestAPIError raised in the worker thread keeps the 500 mapping."""
+    _setup(
+        monkeypatch,
+        rec,
+        {("rpc:list_public_blog_posts", "rpc"): _raise_postgrest},
+    )
+    r = await http.get("/blog/posts")
+    assert r.status_code == 500
+    assert r.json()["detail"] == "Failed to fetch blog posts"
     rec.assert_all_off_loop(min_calls=1)
