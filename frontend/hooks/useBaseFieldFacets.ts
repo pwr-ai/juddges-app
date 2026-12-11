@@ -34,15 +34,24 @@ export function useBaseFieldFacets(
   const fieldsKey = [...fields].sort().join("|");
 
   useEffect(() => {
+    // State is only written from async continuations (microtask / timer).
+    let cancelled = false;
+    const applyAsync = (next: FacetMap) => {
+      Promise.resolve().then(() => {
+        if (!cancelled) setFacetCounts(next);
+      });
+      return () => {
+        cancelled = true;
+      };
+    };
+
     if (!enabled || fields.length === 0) {
-      setFacetCounts({});
-      return;
+      return applyAsync({});
     }
     const cacheKey = `${fieldsKey}::${query ?? ""}`;
     const hit = cache.get(cacheKey);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
-      setFacetCounts(hit.data);
-      return;
+      return applyAsync(hit.data);
     }
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(async () => {
@@ -51,6 +60,7 @@ export function useBaseFieldFacets(
       setFacetCounts(data);
     }, DEBOUNCE_MS);
     return () => {
+      cancelled = true;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { schemaService } from "@/lib/schema-editor/service";
 import type { SchemaStatus } from "@/types/extraction_schemas";
@@ -49,19 +49,28 @@ export function useSchemaMetadataOps({
   const [isEditingSchemaDescription, setIsEditingSchemaDescription] = useState(false);
   const [tempSchemaDescription, setTempSchemaDescription] = useState("");
 
-  // Sync temp name with schema name when not editing
-  useEffect(() => {
+  // Sync temp name with schema name when not editing (adjusted during render
+  // when the source value or the editing flag changes, not in an effect)
+  const [prevNameSync, setPrevNameSync] = useState<{ name: string; editing: boolean } | null>(null);
+  if (prevNameSync?.name !== schemaName || prevNameSync?.editing !== isEditingSchemaName) {
+    setPrevNameSync({ name: schemaName, editing: isEditingSchemaName });
     if (!isEditingSchemaName) {
       setTempSchemaName(schemaName);
     }
-  }, [schemaName, isEditingSchemaName]);
+  }
 
   // Sync temp description with metadata description when not editing
-  useEffect(() => {
+  const metadataDescription = metadata?.description || "";
+  const [prevDescriptionSync, setPrevDescriptionSync] = useState<{ description: string; editing: boolean } | null>(null);
+  if (
+    prevDescriptionSync?.description !== metadataDescription ||
+    prevDescriptionSync?.editing !== isEditingSchemaDescription
+  ) {
+    setPrevDescriptionSync({ description: metadataDescription, editing: isEditingSchemaDescription });
     if (!isEditingSchemaDescription) {
-      setTempSchemaDescription(metadata?.description || "");
+      setTempSchemaDescription(metadataDescription);
     }
-  }, [metadata?.description, isEditingSchemaDescription]);
+  }
 
   const isOwner = !schemaId || (!!schemaOwnerId && schemaOwnerId === user?.id);
 

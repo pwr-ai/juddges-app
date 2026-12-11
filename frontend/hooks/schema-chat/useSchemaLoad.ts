@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { schemaService } from "@/lib/schema-editor/service";
 import type { SchemaSaveResponse } from "@/lib/schema-editor/service";
@@ -54,20 +54,29 @@ export function useSchemaLoad({
   const [showSchemaPopover, setShowSchemaPopover] = useState(false);
   const [showLoadSchemaDialog, setShowLoadSchemaDialog] = useState(false);
   const [pendingLoadSchemaId, setPendingLoadSchemaId] = useState<string | null>(null);
-  const [hasLoadedFromUrl, setHasLoadedFromUrl] = useState(false);
+  const hasLoadedFromUrlRef = useRef(false);
+
+  const loadSavedSchemas = useCallback(
+    (): Promise<void> =>
+      schemaService
+        .listSchemas()
+        .then((schemas) => {
+          setSavedSchemas(schemas as any);
+        })
+        .catch((error) => {
+          logger.error("Error fetching schemas: ", error);
+          toast.error("Failed to load schemas");
+        })
+        .finally(() => {
+          setIsLoadingSchemas(false);
+        }),
+    []
+  );
 
   const fetchSavedSchemas = useCallback(async (): Promise<void> => {
     setIsLoadingSchemas(true);
-    try {
-      const schemas = await schemaService.listSchemas();
-      setSavedSchemas(schemas as any);
-    } catch (error) {
-      logger.error("Error fetching schemas: ", error);
-      toast.error("Failed to load schemas");
-    } finally {
-      setIsLoadingSchemas(false);
-    }
-  }, []);
+    await loadSavedSchemas();
+  }, [loadSavedSchemas]);
 
   const performLoadSchema = useCallback(
     async (loadSchemaId: string): Promise<void> => {
@@ -254,27 +263,38 @@ export function useSchemaLoad({
     }
   }, [pendingLoadSchemaId, performLoadSchema]);
 
+  // Mark schemas as loading during render when the popover opens, so the
+  // effect below only sets state from the async fetch continuation.
+  const [prevPopoverOpen, setPrevPopoverOpen] = useState<{ show: boolean; user: typeof user } | null>(null);
+  if (prevPopoverOpen?.show !== showSchemaPopover || prevPopoverOpen?.user !== user) {
+    setPrevPopoverOpen({ show: showSchemaPopover, user });
+    if (showSchemaPopover && user) {
+      setIsLoadingSchemas(true);
+    }
+  }
+
   // Fetch schemas when popover opens
   useEffect(() => {
     if (showSchemaPopover && user) {
-      fetchSavedSchemas();
+      loadSavedSchemas();
     }
-  }, [showSchemaPopover, user, fetchSavedSchemas]);
+  }, [showSchemaPopover, user, loadSavedSchemas]);
 
   // Load schema from URL parameter on mount
   useEffect(() => {
-    if (isInitializing || !sessionId || hasLoadedFromUrl || !user) return;
+    if (isInitializing || !sessionId || hasLoadedFromUrlRef.current || !user) return;
 
     const urlSchemaId =
       searchParams.get("schemaId") || searchParams.get("schema");
     if (urlSchemaId && urlSchemaId.trim() !== "") {
-      setHasLoadedFromUrl(true);
-      handleLoadSchema(urlSchemaId.trim());
+      hasLoadedFromUrlRef.current = true;
+      // Deferred so the dirty-check dialog state is not set synchronously here.
+      Promise.resolve().then(() => handleLoadSchema(urlSchemaId.trim()));
     } else {
-      setHasLoadedFromUrl(true);
+      hasLoadedFromUrlRef.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isInitializing, sessionId, hasLoadedFromUrl, user, searchParams]);
+  }, [isInitializing, sessionId, user, searchParams]);
 
   return {
     // State

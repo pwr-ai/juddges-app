@@ -98,13 +98,26 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
   useEffect(() => {
     const shouldFetch = enabled && documentIds && documentIds.length > 0;
 
+    // State is only written from async continuations (microtask / fetch), never
+    // synchronously in the effect body.
+    let cancelled = false;
+    const applyAsync = (apply: () => void) => {
+      Promise.resolve().then(() => {
+        if (!cancelled) apply();
+      });
+      return () => {
+        cancelled = true;
+      };
+    };
+
     if (!shouldFetch) {
       forceRefreshRef.current = false;
-      setData([]);
-      setIsLoading(false);
-      setIsError(false);
-      setError(null);
-      return;
+      return applyAsync(() => {
+        setData([]);
+        setIsLoading(false);
+        setIsError(false);
+        setError(null);
+      });
     }
 
     const cacheKey = documentIds.join(',');
@@ -115,11 +128,12 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
     // Check cache (successful responses only are ever stored)
     const cached = cache.get(cacheKey);
     if (!forceRefresh && cached && Date.now() - cached.timestamp < CACHE_TIME) {
-      setData(cached.data);
-      setError(null);
-      setIsError(false);
-      setIsLoading(false);
-      return;
+      return applyAsync(() => {
+        setData(cached.data);
+        setError(null);
+        setIsError(false);
+        setIsLoading(false);
+      });
     }
 
     // Fetch data
@@ -131,6 +145,9 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
+
+      await Promise.resolve();
+      if (abortController.signal.aborted) return;
 
       setIsLoading(true);
       setIsError(false);
@@ -234,6 +251,7 @@ export function useSourceDocuments({ documentIds, enabled = true }: UseSourceDoc
 
     // Cleanup
     return () => {
+      cancelled = true;
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
