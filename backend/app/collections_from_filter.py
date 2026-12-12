@@ -15,10 +15,12 @@ import asyncio
 import uuid
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from juddges_search.db.supabase_db import get_collections_db
 from loguru import logger
 from pydantic import BaseModel, Field, model_validator
+from supabase import PostgrestAPIError, StorageException
 
 from app.collection_pairs import get_collection_pairs_db
 from app.collections import Collection
@@ -32,6 +34,7 @@ from app.extraction_domain.filter_ids import (
     resolve_filter_ids,
     strip_ignored,
 )
+from app.extraction_domain.nl_filter_generator import BaseSchemaFilter
 from app.models import (
     JURISDICTIONS,
     Jurisdiction,
@@ -151,22 +154,50 @@ async def check_collection_ids_ownership(
     404/400 message.
     """
     raw = filters.get("collection_ids")
-    if not raw:
+    if raw is None or raw == []:
         return
     collection_ids = raw if isinstance(raw, list) else [raw]
 
+    canonical_ids: list[str] = []
     for collection_id in collection_ids:
         if not isinstance(collection_id, str):
             raise _invalid_collection_id()
         try:
-            uuid.UUID(collection_id)
+            # uuid.UUID also accepts URN / braced / dashless forms that
+            # PostgreSQL's uuid cast may reject (-> 503); send the canonical form.
+            canonical_ids.append(str(uuid.UUID(collection_id)))
         except ValueError:
             raise _invalid_collection_id() from None
+    # Rewrite in place so the RPC that runs next sees the same canonical ids.
+    filters["collection_ids"] = (
+        canonical_ids if isinstance(raw, list) else canonical_ids[0]
+    )
 
-    owned = await db.get_user_collections(user_id)
-    owned_ids = {row["id"] for row in owned}
-    if any(cid not in owned_ids for cid in collection_ids):
+    unique_ids = list(dict.fromkeys(canonical_ids))
+    try:
+        owned = await db.get_owned_collection_ids(user_id, unique_ids)
+    except (PostgrestAPIError, StorageException, httpx.HTTPError):
+        logger.exception("Collection ownership check failed")
+        raise _db_unavailable() from None
+    if not set(unique_ids) <= owned:
         raise _collection_not_found()
+
+
+# Filter keys safe to record in the audit trail: the base-schema filter model
+# plus the RPC keys it does not declare. Anything else is caller-controlled text.
+_AUDIT_FILTER_KEYS: frozenset[str] = frozenset(BaseSchemaFilter.model_fields) | {
+    "collection_ids",
+    "court_level",
+}
+
+
+def audit_filter_keys(filters: dict[str, Any]) -> dict[str, Any]:
+    """Audit fragment: recognised filter key names plus a count of unknown ones."""
+    known = sorted(k for k in filters if k in _AUDIT_FILTER_KEYS)
+    return {
+        "filter_keys": known,
+        "unknown_filter_key_count": len(filters) - len(known),
+    }
 
 
 def _filter_empty(jurisdiction: str | None = None) -> HTTPException:
@@ -435,8 +466,8 @@ async def _create_pair(
         resource_type="collection_pair",
         resource_id=pair["id"],
         input_data={
-            "filters": filters,
-            "text_query": request.text_query,
+            **audit_filter_keys(filters),
+            "has_text_query": bool(request.text_query),
             "collections": {c.jurisdiction: c.collection.id for c in created},
         },
     )
@@ -467,7 +498,11 @@ def _audit_created(
         background_tasks,
         user_id=user_id,
         action_type="collection_document_added",
-        input_data={"source": "base_schema_filter", "count": added, "filters": filters},
+        input_data={
+            "source": "base_schema_filter",
+            "count": added,
+            **audit_filter_keys(filters),
+        },
         resource_type="collection",
         resource_id=collection_id,
     )

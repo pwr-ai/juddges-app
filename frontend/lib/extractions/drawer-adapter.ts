@@ -22,6 +22,10 @@ const SUBSTRING_FIELDS = new Set([
   "offender_representative_name",
 ]);
 
+export function isSubstringField(field: string): boolean {
+  return SUBSTRING_FIELDS.has(field);
+}
+
 /**
  * Normalise the two date-range shapes the RPC accepts. `{from,to}` is what the
  * frontend ever builds; `{min,max}` is only reachable via a hand-edited URL
@@ -58,7 +62,10 @@ function toDrawerValue(value: unknown): BaseFilterValue | undefined {
         return { kind: "numeric_range", range: { min: v.min as number | undefined, max: v.max as number | undefined } };
       }
       const { from, to } = normaliseDateRange(v);
-      return { kind: "date_range", range: { min: dateToEpochSeconds(from), max: dateToEpochSeconds(to) } };
+      const min = dateToEpochSeconds(from);
+      const max = dateToEpochSeconds(to);
+      if (min === undefined && max === undefined) return undefined;
+      return { kind: "date_range", range: { min, max } };
     }
   }
   return undefined;
@@ -68,7 +75,7 @@ function toDrawerValue(value: unknown): BaseFilterValue | undefined {
 export function toDrawerFilters(s: BaseSchemaFilters): BaseFilters {
   const out: BaseFilters = {};
   for (const [field, value] of Object.entries(s)) {
-    if (SUBSTRING_FIELDS.has(field) || isCoreFilterField(field)) continue;
+    if (isSubstringField(field) || isCoreFilterField(field)) continue;
     const v = toDrawerValue(value);
     if (v) out[field] = v;
   }
@@ -102,8 +109,11 @@ function fromDrawerValue(value: BaseFilterValue): unknown {
       return value.range.min === value.range.max && value.range.min !== undefined
         ? value.range.min
         : { min: value.range.min, max: value.range.max };
-    case "date_range":
-      return { from: epochSecondsToDate(value.range.min) || undefined, to: epochSecondsToDate(value.range.max) || undefined };
+    case "date_range": {
+      const from = epochSecondsToDate(value.range.min) || undefined;
+      const to = epochSecondsToDate(value.range.max) || undefined;
+      return from === undefined && to === undefined ? undefined : { from, to };
+    }
   }
 }
 
@@ -113,8 +123,21 @@ export function applyDrawerChange(
   value: BaseFilterValue | undefined,
 ): BaseSchemaFilters {
   const next = { ...s } as Record<string, unknown>;
-  if (value === undefined) delete next[field];
-  else next[field] = fromDrawerValue(value);
+  const converted = value === undefined ? undefined : fromDrawerValue(value);
+  if (converted === undefined) delete next[field];
+  else next[field] = converted;
+  return next as BaseSchemaFilters;
+}
+
+/**
+ * Drawer reset: drop every drawer-controlled field, keep substring fields and
+ * core fields (jurisdiction / decision_date), which live outside the drawer.
+ */
+export function resetDrawerFilters(s: BaseSchemaFilters): BaseSchemaFilters {
+  const next: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(s)) {
+    if (isSubstringField(field) || isCoreFilterField(field)) next[field] = value;
+  }
   return next as BaseSchemaFilters;
 }
 

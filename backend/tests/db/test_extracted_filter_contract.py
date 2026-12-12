@@ -174,6 +174,24 @@ def test_collection_ids_key_restricts_to_membership(conn, corpus, make_user):
     _exec(conn, "DELETE FROM public.collections WHERE id = %s", (cid,))
 
 
+def test_text_query_narrows_matches_to_rows_whose_search_vector_hits(conn, corpus):
+    """A non-empty p_text_query must filter; NULL/blank must not."""
+    token, ids = corpus
+    # letters only: 'simple' tokenisation must keep the word whole
+    word = "zq" + "".join(chr(97 + int(c, 16)) for c in uuid.uuid4().hex[:12])
+    _exec(
+        conn,
+        "UPDATE public.judgments SET base_case_name = %s WHERE id = %s::uuid",
+        (f"R v {word}", ids["uk_a"]),
+    )
+    base = {"keywords": [token]}
+    assert _matches(conn, base, word) == {(ids["uk_a"], "UK")}
+    assert _matches(conn, base, f"{word}nomatch") == set()
+    # unfiltered baselines prove the query, not the filter, did the narrowing
+    assert len(_matches(conn, base, None)) == 4
+    assert len(_matches(conn, base, "   ")) == 4
+
+
 def test_wrapper_returns_the_same_rows_and_total_as_the_shared_function(conn, corpus):
     token, ids = corpus
     rows = _exec(
