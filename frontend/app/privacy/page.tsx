@@ -169,7 +169,7 @@ export default function PrivacyPage(): React.ReactElement {
             <ul className="list-disc list-inside ml-4 space-y-2">
               <li><strong>Right to Access:</strong> Request a copy of your personal data</li>
               <li><strong>Right to Rectification:</strong> Correct inaccurate or incomplete data</li>
-              <li><strong>Right to Erasure:</strong> Request deletion of your personal data (&quot;right to be forgotten&quot;)</li>
+              <li><strong>Right to Erasure:</strong> Request deletion of your personal data and your account (&quot;right to be forgotten&quot;). Published content such as blog posts is kept without attribution to you</li>
               <li><strong>Right to Restriction:</strong> Restrict processing of your data</li>
               <li><strong>Right to Data Portability:</strong> Receive your data in a structured format</li>
               <li><strong>Right to Object:</strong> Object to processing based on legitimate interests</li>

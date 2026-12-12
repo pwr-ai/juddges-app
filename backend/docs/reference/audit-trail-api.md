@@ -369,7 +369,7 @@ Request deletion of your personal data (GDPR right to erasure).
 ```
 
 **Request Types:**
-- `full_deletion`: Complete account and data deletion
+- `full_deletion`: Erases every row the user owns (`FULL_DELETION_INVENTORY` in `retention_service.py`), then hard-deletes the Supabase Auth account. Stored `data_types` are ignored. Blog posts, publications and schema versions are kept with the user reference nulled; the request row is kept as a receipt
 - `partial_deletion`: Delete specific data types only
 - `anonymization`: Anonymize data instead of deleting
 
