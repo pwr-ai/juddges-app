@@ -63,15 +63,26 @@ export function useSearchSuggestions(
     setIsLoading(false);
   }, []);
 
+  // Reset during render (not in an effect) whenever an input of the request
+  // changes, so loading covers the debounce window too.
+  const requestKey = [query, enabled, debounceMs, minChars, limit, language].join("\u0000");
+  const [prevRequestKey, setPrevRequestKey] = useState<string | null>(null);
+  if (prevRequestKey !== requestKey) {
+    setPrevRequestKey(requestKey);
+    if (!enabled || query.trim().length < minChars) {
+      setSuggestionHits([]);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+  }
+
   useEffect(() => {
     const trimmedQuery = query.trim();
 
     if (!enabled || trimmedQuery.length < minChars) {
-      clearSuggestions();
       return;
     }
-
-    setIsLoading(true);
 
     const controller = new AbortController();
     const timeoutId = setTimeout(async () => {
@@ -113,7 +124,7 @@ export function useSearchSuggestions(
       controller.abort();
       clearTimeout(timeoutId);
     };
-  }, [clearSuggestions, debounceMs, enabled, language, limit, minChars, query]);
+  }, [debounceMs, enabled, language, limit, minChars, query]);
 
   return {
     suggestionHits,
