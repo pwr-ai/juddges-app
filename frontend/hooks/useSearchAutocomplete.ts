@@ -71,17 +71,27 @@ export function useSearchAutocomplete(
     setIsLoading(false);
   }, []);
 
+  // Reset during render (not in an effect) whenever an input of the request
+  // changes. Loading flips on right away so the dropdown shows a loading state
+  // during the debounce window — not just during the network round-trip.
+  const requestKey = [query, enabled, debounceMs, minChars, limit].join("\u0000");
+  const [prevRequestKey, setPrevRequestKey] = useState<string | null>(null);
+  if (prevRequestKey !== requestKey) {
+    setPrevRequestKey(requestKey);
+    if (!enabled || query.trim().length < minChars) {
+      setTopicHits([]);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+  }
+
   useEffect(() => {
     const trimmedQuery = query.trim();
 
     if (!enabled || trimmedQuery.length < minChars) {
-      clearSuggestions();
       return;
     }
-
-    // Flip loading on synchronously so the dropdown shows a loading state
-    // during the debounce window — not just during the network round-trip.
-    setIsLoading(true);
 
     const controller = new AbortController();
     const timeoutId = setTimeout(async () => {
@@ -120,7 +130,7 @@ export function useSearchAutocomplete(
       controller.abort();
       clearTimeout(timeoutId);
     };
-  }, [clearSuggestions, debounceMs, enabled, limit, minChars, query]);
+  }, [debounceMs, enabled, limit, minChars, query]);
 
   return {
     topicHits,

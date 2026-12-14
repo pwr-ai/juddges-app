@@ -49,4 +49,12 @@ export default [
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // #605: hooks/ is cleared of set-state-in-effect, so it is enforced here
+    // while the global setting above stays "warn" for the rest of the tree.
+    files: ["hooks/**"],
+    rules: {
+      "react-hooks/set-state-in-effect": "error",
+    },
+  },
 ];

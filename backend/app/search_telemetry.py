@@ -8,14 +8,14 @@ Emits one trace per /documents/search call with:
 Used to answer: "what fraction of searches fall back to BM25 today?",
 "what's P95 latency for conceptual queries?", "which queries got 0 hits?"
 
-Fails silently if Langfuse is not configured — safe to call unconditionally.
+Fails silently if Langfuse is not configured, disabled, or has placeholder keys — safe to call unconditionally.
 """
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
+from juddges_search.langfuse_config import langfuse_enabled
 from loguru import logger
 
 _langfuse_client: Any = None
@@ -27,7 +27,7 @@ def _get_client() -> Any:
     if _langfuse_checked:
         return _langfuse_client
     _langfuse_checked = True
-    if not os.getenv("LANGFUSE_SECRET_KEY"):
+    if not langfuse_enabled():
         return None
     try:
         from langfuse import get_client
