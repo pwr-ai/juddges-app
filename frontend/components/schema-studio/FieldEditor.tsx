@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -51,7 +51,11 @@ export function FieldEditor({
   const [showValidation, setShowValidation] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
+  // Re-initialise the form whenever `field` or `open` changes (and on first
+  // render), during render rather than in an effect.
+  const [synced, setSynced] = useState<{ field: SchemaField | null; open: boolean } | null>(null);
+  if (synced === null || synced.field !== field || synced.open !== open) {
+    setSynced({ field, open });
     if (field) {
       setFieldName(field.field_name);
       const hasEnumRules = field.validation_rules?.enum && Array.isArray(field.validation_rules.enum) && field.validation_rules.enum.length > 0;
@@ -83,7 +87,7 @@ export function FieldEditor({
       setActiveTab("basic");
     }
     setErrors({});
-  }, [field, open]);
+  }
 
   const validateFieldName = (name: string): boolean => {
     if (!name.trim()) {
