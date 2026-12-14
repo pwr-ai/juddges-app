@@ -347,6 +347,8 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - app-network
+      # Langfuse (`langfuse-lab` alias) for extraction tracing, #923
+      - data_stack_network
     # Health check for Celery worker
     # Checks if Celery process is running and responsive
     healthcheck:
@@ -409,6 +411,8 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - app-network
+      # Langfuse (`langfuse-lab` alias) for extraction tracing, #923
+      - data_stack_network
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers inspect ping -d celery@$$HOSTNAME"]
       interval: 60s

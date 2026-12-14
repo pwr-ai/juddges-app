@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.services import search_analytics as search_analytics_module
 from app.services.search_analytics import (
     export_eval_queries,
     get_trending_topics,
@@ -110,6 +111,32 @@ class TestRecordSearchQuery:
 
         insert_arg = mock_table.insert.call_args[0][0]
         assert len(insert_arg["query"]) == 500
+
+    @patch("app.services.search_analytics.supabase_client")
+    def test_inserts_guest_session_id(self, mock_client):
+        """AC-2: the guest session id is stored on the row."""
+        mock_table = MagicMock()
+        mock_client.table.return_value = mock_table
+        mock_table.insert.return_value = mock_table
+        mock_table.execute.return_value = MagicMock(data=[{"id": 1}])
+
+        record_search_query("vat", hit_count=1, guest_session_id="sess-1")
+
+        insert_arg = mock_table.insert.call_args[0][0]
+        assert insert_arg["guest_session_id"] == "sess-1"
+
+    @patch("app.services.search_analytics.supabase_client")
+    def test_guest_session_id_defaults_to_none(self, mock_client):
+        """AC-2: omitting it stores NULL (backward-compatible)."""
+        mock_table = MagicMock()
+        mock_client.table.return_value = mock_table
+        mock_table.insert.return_value = mock_table
+        mock_table.execute.return_value = MagicMock(data=[{"id": 1}])
+
+        record_search_query("vat", hit_count=1)
+
+        insert_arg = mock_table.insert.call_args[0][0]
+        assert insert_arg["guest_session_id"] is None
 
     @patch("app.services.search_analytics.supabase_client", None)
     def test_noop_without_supabase(self):
@@ -848,3 +875,55 @@ class TestMyTopicClicksEndpoint:
         assert body[0]["topic_id"] == "homicide"
         kwargs = mock_clicks.call_args.kwargs
         assert kwargs == {"user_id": "user-xyz", "days": 7, "limit": 10}
+
+
+def _rekey_chain(mock_client, result):
+    """table().update().eq().is_().execute() -> result; returns the update mock."""
+    update = mock_client.table.return_value.update
+    update.return_value.eq.return_value.is_.return_value.execute.return_value = result
+    return update
+
+
+class TestMigrateGuestSearches:
+    """AC-3: re-key unowned guest rows to the authenticated user."""
+
+    @pytest.mark.anyio
+    @patch("app.services.search_analytics.supabase_client")
+    async def test_updates_rows_and_returns_count(self, mock_client):
+        update = _rekey_chain(mock_client, MagicMock(count=2, data=None))
+
+        migrated = await search_analytics_module.migrate_guest_searches("s1", "u1")
+
+        assert migrated == 2
+        mock_client.table.assert_called_with("search_analytics")
+        payload = update.call_args[0][0]
+        # Owner set, and the cookie id cleared so no stitching key lingers.
+        assert payload == {"user_id": "u1", "guest_session_id": None}
+        assert update.call_args.kwargs.get("count") == "exact"
+        eq = update.return_value.eq
+        eq.assert_called_once_with("guest_session_id", "s1")
+        eq.return_value.is_.assert_called_once_with("user_id", "null")
+
+    @pytest.mark.anyio
+    @patch("app.services.search_analytics.supabase_client")
+    async def test_returns_zero_when_no_rows(self, mock_client):
+        _rekey_chain(mock_client, MagicMock(count=0, data=None))
+
+        assert await search_analytics_module.migrate_guest_searches("s1", "u1") == 0
+
+    @pytest.mark.anyio
+    @patch("app.services.search_analytics.supabase_client", None)
+    async def test_raises_when_client_missing(self):
+        with pytest.raises(RuntimeError):
+            await search_analytics_module.migrate_guest_searches("s1", "u1")
+
+    @pytest.mark.anyio
+    @patch("app.services.search_analytics.supabase_client")
+    async def test_propagates_db_errors(self, mock_client):
+        update = mock_client.table.return_value.update
+        update.return_value.eq.return_value.is_.return_value.execute.side_effect = (
+            ValueError("db down")
+        )
+
+        with pytest.raises(ValueError, match="db down"):
+            await search_analytics_module.migrate_guest_searches("s1", "u1")

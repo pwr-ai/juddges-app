@@ -26,6 +26,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { BaseSchemaFilters } from "@/types/base-schema-filter";
 
+import { ALL_FILTER_FIELD_BY_NAME } from "./base-schema-filter-config";
+import { dateToEpochSeconds } from "./epoch-date";
 import { DEFAULT_AGGREGATE_FIELDS, SCALE_STOPS, isAggregableField } from "./aggregate-fields";
 
 const DEFAULT_PAGE_SIZE = 25;
@@ -117,10 +119,42 @@ export function decodeFilters(blob: string | null | undefined): BaseSchemaFilter
         ? Buffer.from(padded, "base64").toString("utf-8")
         : decodeURIComponent(escape(atob(padded)));
     const parsed = JSON.parse(json);
-    return typeof parsed === "object" && parsed !== null ? parsed : {};
+    return typeof parsed === "object" && parsed !== null ? dropMalformedDates(parsed) : {};
   } catch {
     return {};
   }
+}
+
+/**
+ * The drawer cannot show a malformed date bound, so a hand-edited URL must not
+ * carry one to the API either (an invisible filter the user cannot Reset).
+ * Drops unparseable bounds of date_range fields, and the field if none is left.
+ */
+function dropMalformedDates(parsed: Record<string, unknown>): BaseSchemaFilters {
+  const out: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(parsed)) {
+    if (ALL_FILTER_FIELD_BY_NAME[field]?.control !== "date_range") {
+      out[field] = value;
+      continue;
+    }
+    if (typeof value === "string") {
+      if (dateToEpochSeconds(value) !== undefined) out[field] = value;
+    } else if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+      // Mirror the RPC: `from` wins over `min`, `to` over `max`, per bound.
+      // Unknown keys are dropped; the result is always {from,to}.
+      const bag = value as Record<string, unknown>;
+      const pick = (primary: string, alias: string): string | undefined => {
+        const raw = primary in bag ? bag[primary] : bag[alias];
+        return typeof raw === "string" && dateToEpochSeconds(raw) !== undefined ? raw : undefined;
+      };
+      const from = pick("from", "min");
+      const to = pick("to", "max");
+      if (from !== undefined || to !== undefined) {
+        out[field] = { ...(from !== undefined && { from }), ...(to !== undefined && { to }) };
+      }
+    }
+  }
+  return out as BaseSchemaFilters;
 }
 
 export function pruneEmpty(filters: BaseSchemaFilters): BaseSchemaFilters {
@@ -135,7 +169,9 @@ export function pruneEmpty(filters: BaseSchemaFilters): BaseSchemaFilters {
     if (
       typeof value === "object" &&
       !Array.isArray(value) &&
-      Object.keys(value as object).length === 0
+      Object.values(value as Record<string, unknown>).every(
+        (v) => v === undefined || v === null,
+      )
     ) {
       continue;
     }
@@ -175,7 +211,7 @@ export function buildFilterSearchParams(state: FilterUrlState): URLSearchParams 
   if (q !== "") params.set("q", q);
   if ((state.page ?? 1) > 1) params.set("page", String(state.page));
   const nl = (state.nlQuestion ?? "").trim();
-  if (nl !== "") params.set("nl", nl.slice(0, 255));
+  if (nl !== "") params.set("nl", capNl(nl));
   if (state.view === "stats") params.set("view", "stats");
   if (state.sampleSize !== undefined) params.set("n", String(state.sampleSize));
   if (state.seed !== undefined) params.set("seed", String(state.seed));
@@ -194,6 +230,21 @@ export function buildFilterHref(pathname: string, state: FilterUrlState, origin 
 // Hook
 // -----------------------------------------------------------------------------
 
+/** Caps at 255 UTF-16 units without leaving a lone high surrogate at the cut. */
+function capNl(nl: string): string {
+  const cut = nl.slice(0, 255);
+  const last = cut.charCodeAt(cut.length - 1);
+  const safe = last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+  // The cut can land inside a run of spaces; trim so state and URL agree.
+  return safe.trimEnd();
+}
+
+/** Normalises a raw natural-language question: trimmed, capped at 255, blank -> undefined. */
+export function parseNlQuestion(raw: string | null | undefined): string | undefined {
+  const nl = (raw ?? "").trim();
+  return nl === "" ? undefined : capNl(nl);
+}
+
 export function useExtractedDataFilters(): UseExtractedDataFiltersResult {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -203,7 +254,7 @@ export function useExtractedDataFilters(): UseExtractedDataFiltersResult {
       filters: decodeFilters(searchParams.get("f")),
       textQuery: searchParams.get("q") ?? "",
       page: Math.max(1, Number(searchParams.get("page") ?? "1") || 1),
-      nlQuestion: searchParams.get("nl") ?? undefined,
+      nlQuestion: parseNlQuestion(searchParams.get("nl")),
       view: searchParams.get("view") === "stats" ? "stats" : "list",
       sampleSize: parseSampleSize(searchParams.get("n")),
       seed: parseInt1(searchParams.get("seed")) ?? newSeed(),
@@ -275,7 +326,7 @@ export function useExtractedDataFilters(): UseExtractedDataFiltersResult {
         ...prev,
         filters: pruneEmpty(filters),
         textQuery,
-        nlQuestion,
+        nlQuestion: parseNlQuestion(nlQuestion),
         page: 1,
       }));
     },

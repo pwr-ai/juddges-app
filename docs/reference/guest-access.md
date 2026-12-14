@@ -171,7 +171,37 @@ Guest activity is recorded against `guest_session_id` in `app_events`
 envelope carries the same field after login, so pre-signup and post-signup
 activity can be joined.
 
-`POST /api/guest/convert` migrates a session to a new account. Note its search
-history migration is still a `TODO` in `backend/app/guest_sessions.py` — it
-deletes the guest session and reports the count, but does not yet re-key
-`search_analytics` rows, which have no `guest_session_id` column.
+Anonymous `GET /api/search/documents` calls that are charged against the guest
+quota also write the cookie session id to `search_analytics.guest_session_id`
+(migration `20261127000002`; nullable `text`, partial index on non-null values).
+Signed-in callers and sessions whose quota is not enforced (Redis down) store
+`NULL`.
+
+`POST /api/guest/convert` re-keys that history to the account:
+
+- The cookie and the verified JWT user are checked first; a mismatch returns 403
+  before any database write.
+- Rows with `guest_session_id = <session> AND user_id IS NULL` get `user_id` set
+  to the verified user and `guest_session_id` cleared, so the cookie id does not
+  stay next to the account. The re-key runs even when the 24h Redis session has
+  expired, because the rows outlive it.
+- The Redis session is deleted only after the re-key commits. If the re-key
+  fails the response is `failed` and the session stays, so the call can be
+  retried. If only the Redis delete fails, the committed count is still
+  reported and the cleanup failure is logged.
+- `searches_migrated` is the number of rows actually updated, not the Redis
+  `searches_used` counter. Zero rows is `success` with `searches_migrated = 0`
+  and a message that claims no migration. `session_not_found` means neither a
+  Redis session nor any row existed.
+
+Limits:
+
+- The analytics insert runs as a background task after the response. A convert
+  call that lands before it finishes misses that last search; it stays unowned.
+- No frontend caller of `/api/guest/convert` exists yet, so guests do not see
+  pre-signup searches in `/history` until sign-up calls it.
+- Retention: `RetentionConfig.ANALYTICS_DATA` (730 days, `retention_service.py`)
+  is the declared period for these rows and is shown to users, but no job
+  enforces it for `search_analytics`. Enforcement is tracked in #193 and deletion
+  in #506. Until then an unconverted guest row keeps the cookie session id. The
+  retention PII scrub also nulls `guest_session_id`.

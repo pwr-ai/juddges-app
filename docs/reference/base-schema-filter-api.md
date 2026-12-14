@@ -324,7 +324,7 @@ Errors:
 | `404` | `COLLECTION_NOT_FOUND` | `filters.collection_ids` contains an id the caller does not own; which one is never revealed |
 | `400` | `FILTER_EMPTY` | `resolve_filter_ids` returns zero ids (split: zero ids on one side — `detail.jurisdiction` names it, `null` when both are empty) |
 | `413` | `FILTER_TOO_LARGE` | match count exceeds the cap (split: per side); body also carries `total`, `cap`, `jurisdiction` (`null` when not split) |
-| `503` | `DATABASE_UNAVAILABLE` | `supabase_client` is not configured |
+| `503` | `DATABASE_UNAVAILABLE` | `supabase_client` is not configured, or the collection-ownership lookup hit a database error (never reported as `404`) |
 
 ## `GET /collections/pairs`, `GET /collections/pairs/{pair_id}`, `DELETE /collections/pairs/{pair_id}`
 
@@ -376,9 +376,11 @@ used by the `/compare/*` endpoints in `backend/app/compare/router.py`)
 validates `filters.collection_ids` (a no-op when the key is absent or an
 empty list, matching the RPC's own "no filter" semantics): every entry must
 be a UUID string (else `400 INVALID_COLLECTION_ID`), and every id must
-belong to the authenticated caller, checked in one call to
-`db.get_user_collections(user.id)` (else `404 COLLECTION_NOT_FOUND`,
-without saying which id was foreign). This is required because
+belong to the authenticated caller, checked with a targeted
+`db.get_owned_collection_ids(user.id, ids)` lookup (deduped, chunked by 100;
+else `404 COLLECTION_NOT_FOUND`, without saying which id was foreign; a DB
+error during the lookup is `503 DATABASE_UNAVAILABLE`, not `404`). Falsy
+non-list scalars (`false`, `0`, `""`, `{}`) are `400 INVALID_COLLECTION_ID`. This is required because
 `resolve_filter_ids` calls `list_extracted_filter_matches` with the
 service-role client, which bypasses the RPC's own RLS.
 
@@ -716,7 +718,7 @@ heuristic in `backend/app/query_analysis.py`, which serves a different
 
 One codec, both in `frontend/lib/extractions/use-extracted-data-filters.ts`:
 
-- `buildFilterSearchParams(state: FilterUrlState): URLSearchParams` — the single place that writes `f`/`q`/`page`/`nl`. `FilterUrlState` has an optional `nlQuestion` field and the function serialises it to `?nl=`. `useExtractedDataFilters()` reads/writes `nlQuestion` too: `FilterState.nlQuestion` is populated from `?nl=` on mount, `setNlQuestion(next: string | undefined)` updates it (round-tripping through `writeUrl`/`buildFilterSearchParams`), and `clearAll()` resets it to `undefined`. `NlFilterDialog.onApply(filters, textQuery, question)` passes the trimmed question through, and `/search/extractions`'s `applyNlFilters` calls `setNlQuestion(question)` alongside `setFilters`/`setTextQuery` so a shared link or reload keeps the originating question (used later to default a "Save as collection" name).
+- `buildFilterSearchParams(state: FilterUrlState): URLSearchParams` — the single place that writes `f`/`q`/`page`/`nl`. `FilterUrlState` has an optional `nlQuestion` field and the function serialises it to `?nl=`. `useExtractedDataFilters()` reads/writes `nlQuestion` too: `FilterState.nlQuestion` is populated from `?nl=` on mount, `applyNlResult(filters, textQuery, question)` updates it (round-tripping through `writeUrl`/`buildFilterSearchParams`; both the mount read and `applyNlResult` normalise via `parseNlQuestion`: trimmed, capped at 255 characters, blank becomes `undefined`), and `clearAll()` resets it to `undefined`. `NlFilterDialog.onApply(filters, textQuery, question)` passes the trimmed question through, and `/search/extractions`'s `applyNlFilters` calls `applyNlResult(filters, textQuery, question)`, which sets the filters, text query and question together, so a shared link or reload keeps the originating question (used later to default a "Save as collection" name).
 - `buildFilterHref(pathname, state, origin = ""): string` — `pathname` + the query string from `buildFilterSearchParams`, optionally prefixed by an absolute `origin`.
 
 Core fields `jurisdiction`/`decision_date` are registered in

@@ -49,6 +49,11 @@ class _StubCollectionsDb:
     async def get_user_collections(self, _user_id: str) -> list[dict]:
         return []
 
+    async def get_owned_collection_ids(
+        self, _user_id: str, _collection_ids: list[str]
+    ) -> set[str]:
+        return set()
+
 
 class _StubPairsDb:
     """No pairs — this suite only exercises the auth layer on /collections."""
