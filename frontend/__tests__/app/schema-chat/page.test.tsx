@@ -92,4 +92,17 @@ describe('/schema-chat session initialisation', () => {
     await screen.findByTestId('layout');
     expect(useSchemaEditorStore.getState().sessionId).not.toBe(first);
   });
+
+  it('stays mounted when the store session id changes after init', async () => {
+    render(<SchemaStudioPage />);
+    await screen.findByTestId('layout');
+
+    // e.g. Duplicate Schema / save / load call initializeSession with a new id.
+    await act(async () => {
+      useSchemaEditorStore.getState().initializeSession('session-other', null);
+    });
+
+    expect(screen.getByTestId('layout')).toBeInTheDocument();
+    expect(loadCalls[loadCalls.length - 1].isInitializing).toBe(false);
+  });
 });

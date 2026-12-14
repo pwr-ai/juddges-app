@@ -72,9 +72,14 @@ function SchemaStudioPageContent(): React.JSX.Element {
  setError,
  } = useSchemaEditorStore();
 
- // The editor store adopts this page's session id in the mount effect below;
- // until then the page is still initialising.
- const isInitializing = storeSessionId !== sessionId;
+ // The editor store adopts this page's session id in the mount effect below.
+ // One-way latch: once adopted the page stays initialised, even if the store
+ // later switches to another session id (duplicate, save, load).
+ const [initialized, setInitialized] = useState(false);
+ if (!initialized && storeSessionId === sessionId) {
+ setInitialized(true);
+ }
+ const isInitializing = !initialized;
 
  const schemaName = metadata?.name || "Untitled Schema Project";
  const displayName = schemaName;
