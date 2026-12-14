@@ -44,13 +44,20 @@ export function useDocument(
   const [isKeyPointsPanelOpen, setIsKeyPointsPanelOpen] = useState(false);
   const canUseDocumentAI = Boolean(user);
 
-  const fetchDocumentData = useCallback(async (
-    refreshMetadata = true
-  ): Promise<void> => {
-    try {
-      setLoading(refreshMetadata);
-      setError(null);
+  // A new document starts clean: no spinner, no error left over from the last one.
+  const [prevDocumentId, setPrevDocumentId] = useState(documentId);
+  if (documentId !== prevDocumentId) {
+    setPrevDocumentId(documentId);
+    setLoading(false);
+    setError(null);
+  }
 
+  // Promise chain rather than try/catch/finally: every setState here runs
+  // after a real await, so none is reachable synchronously from the effect below.
+  const loadDocumentData = useCallback((
+    refreshMetadata: boolean
+  ): Promise<void> => {
+    return (async (): Promise<void> => {
       if (refreshMetadata) {
         const metadataRes = await fetch(`/api/documents/${documentId}/metadata`, { cache: 'no-store' });
         if (!metadataRes.ok) throw new Error('Failed to fetch document metadata');
@@ -81,22 +88,33 @@ export function useDocument(
       const fetchHtmlData = await fetchHtmlRes.text();
 
       setHtmlString(fetchHtmlData);
-
-    } catch (err) {
-      logger.error('Error fetching document:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load document');
-    } finally {
-      setLoading(false);
-    }
+    })()
+      .catch((err) => {
+        logger.error('Error fetching document:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load document');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [documentId]);
+
+  // Explicit refreshes (event handlers) raise the spinner and clear the error
+  // first; the initial load on mount / id change does neither (see reset above).
+  const fetchDocumentData = useCallback(async (
+    refreshMetadata = true
+  ): Promise<void> => {
+    setLoading(refreshMetadata);
+    setError(null);
+    await loadDocumentData(refreshMetadata);
+  }, [loadDocumentData]);
 
   useEffect(() => {
     if (documentId) {
       track('judgment_viewed', { document_id: documentId });
-      void fetchDocumentData(false);
+      void loadDocumentData(false);
       return startDwell(documentId);
     }
-  }, [documentId, fetchDocumentData]);
+  }, [documentId, loadDocumentData]);
 
   // Fetch metadata for similar documents
   useEffect(() => {
