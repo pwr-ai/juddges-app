@@ -608,6 +608,11 @@ async def documents_search(
             processing_ms=processing_ms,
             filters=filters,
             user_id=user.id if user else None,
+            guest_session_id=(
+                quota.session_id
+                if quota is not None and quota.enforced and quota.session_id
+                else None
+            ),
         )
 
     # Compliance audit trail (issue #559). Signed-in callers only — an
