@@ -74,7 +74,8 @@ function collectionWith(id: string, name: string, documents: string[]) {
     id,
     name,
     description: `${name} description`,
-    documents,
+    // Typed number[] but ids are strings at runtime (the hook calls String()).
+    documents: documents as unknown as number[],
     document_count: documents.length,
   };
 }
