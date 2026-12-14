@@ -49,7 +49,6 @@ export default function BaseSchemaPage(): React.JSX.Element {
  definition && !new Set(definition.available_locales || []).has(selectedLocale)
  ? definition.default_locale || 'en'
  : selectedLocale;
- const setActiveLocale = setSelectedLocale;
 
  const loadDefinition = useCallback(
  () =>
@@ -202,7 +201,7 @@ export default function BaseSchemaPage(): React.JSX.Element {
             <span className="text-sm text-muted-foreground mr-1">Schema language:</span>
             <button
               type="button"
-              onClick={() => setActiveLocale('en')}
+              onClick={() => setSelectedLocale('en')}
               className={cn(
                 'rounded-none border px-3 py-1 text-sm transition-colors',
                 activeLocale === 'en'
@@ -214,7 +213,7 @@ export default function BaseSchemaPage(): React.JSX.Element {
             </button>
             <button
               type="button"
-              onClick={() => setActiveLocale('pl')}
+              onClick={() => setSelectedLocale('pl')}
               className={cn(
                 'rounded-none border px-3 py-1 text-sm transition-colors',
                 activeLocale === 'pl'
