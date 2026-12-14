@@ -282,6 +282,7 @@ startup. `PYTHON_ENV=production` switches the stricter prod rules on.
 | `REDIS_HOST` / `REDIS_PORT` | Optional | Optional | |
 | `MEILISEARCH_URL` / `MEILISEARCH_INDEX_NAME` | Optional | Optional | |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | Optional | Optional | Observability only. |
+| `ENABLE_LANGFUSE` | Optional | Optional | Master switch for Langfuse tracing. `false`/`0`/`no`/`off` disables it even with keys set. Unset: on iff both Langfuse keys are real (placeholders are ignored). See [Self-hosted Langfuse](../how-to/self-hosted-langfuse.md). |
 | `PYTHON_ENV` | Optional | Optional | Selects dev vs prod rules above (`production` enables strict mode). |
 | `GUNICORN_WORKERS` / `GUNICORN_MAX_WORKERS` | n/a | Optional | Prod image only (`backend/docker/start-gunicorn.sh`). Unset workers → `(2 * cgroup CPU limit) + 1`, capped at `GUNICORN_MAX_WORKERS` (default 8). Read by the entrypoint, not `validate_environment_variables`. |
 
