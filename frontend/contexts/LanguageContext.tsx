@@ -7,6 +7,7 @@ import React, {
   useMemo,
   useState,
   useEffect,
+  useSyncExternalStore,
 } from 'react';
 import type {
   LocaleCode,
@@ -68,6 +69,9 @@ interface LanguageContextValue {
   formatRelativeTime: (date: Date | string | number) => string;
 }
 
+// Browser state read here never notifies, so there is nothing to subscribe to.
+const subscribeNoop = () => () => {};
+
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 interface LanguageProviderProps {
@@ -87,18 +91,14 @@ interface LanguageProviderProps {
  * 4. Default locale ('en')
  */
 export function LanguageProvider({ children, initialLocale }: LanguageProviderProps) {
-  // Initialize with default locale to avoid hydration mismatch
-  const [locale, setLocaleState] = useState<LocaleCode>(initialLocale ?? DEFAULT_LOCALE);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  // Detect and set best locale after hydration
-  useEffect(() => {
-    if (!initialLocale) {
-      const bestLocale = getBestLocale();
-      setLocaleState(bestLocale);
-    }
-    setIsHydrated(true);
-  }, [initialLocale]);
+  // `chosen` is the locale fixed by initialLocale or by setLocale. Until then
+  // the locale is detected from storage/browser. useSyncExternalStore serves
+  // the default locale (and isHydrated=false) while hydrating and the detected
+  // one right after, so there is no hydration mismatch and no setState-in-effect.
+  const [chosen, setChosen] = useState<LocaleCode | null>(initialLocale ?? null);
+  const detected = useSyncExternalStore(subscribeNoop, getBestLocale, () => DEFAULT_LOCALE);
+  const locale = chosen ?? detected;
+  const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   // Update HTML attributes when locale changes
   useEffect(() => {
@@ -124,7 +124,7 @@ export function LanguageProvider({ children, initialLocale }: LanguageProviderPr
 
   // Set locale and persist
   const setLocale = useCallback((newLocale: LocaleCode) => {
-    setLocaleState(newLocale);
+    setChosen(newLocale);
     persistLocale(newLocale);
   }, []);
 
