@@ -29,6 +29,7 @@ import { useOptionalAuth } from '@/contexts/AuthContext';
 import { SearchEngineSelector, ENGINE_RESULTS_KEY } from '@/components/search/v2/SearchEngineSelector';
 import { SearchV2Panel } from '@/components/search/v2/SearchV2Panel';
 import { Eyebrow } from '@/components/editorial';
+import { TypingHeader } from '@/components/search/TypingHeader';
 import {
  CURATED_REASON_KEYS,
  ENGINE_PARAM,
@@ -39,58 +40,6 @@ import {
  type CuratedReason,
  type SearchEngine,
 } from '@/lib/search/engine';
-
-/**
- * Typing animation component for header text
- */
-function TypingHeader({
- text,
- className,
- speed = 50
-}: {
- text: string;
- className?: string;
- speed?: number;
-}): React.JSX.Element {
- const [displayedText, setDisplayedText] = useState("");
- const indexRef = useRef(0);
-
- // Restart the animation when the text or speed changes (previous-value reset
- // during render; the interval below only ever sets state from a timer).
- const [prevTyping, setPrevTyping] = useState({ text, speed });
- if (prevTyping.text !== text || prevTyping.speed !== speed) {
- setPrevTyping({ text, speed });
- setDisplayedText("");
- }
-
- useEffect(() => {
- indexRef.current = 0;
-
- const interval = setInterval(() => {
- if (indexRef.current < text.length) {
- setDisplayedText(text.slice(0, indexRef.current + 1));
- indexRef.current += 1;
- } else {
- clearInterval(interval);
- }
- }, speed);
-
- return () => {
- clearInterval(interval);
- };
- }, [text, speed]);
-
- return (
- <h1 className={className}>
- {displayedText}
- {/* CSS-driven caret: no per-blink React re-render, self-cleans on unmount */}
- <span
- aria-hidden="true"
- className="inline-block w-0.5 h-[1.2em] bg-primary ml-1 align-middle animate-caret-blink"
- />
- </h1>
- );
-}
 
 // Hydration flag: false on the server and during hydration, true afterwards.
 const subscribeNever = (): (() => void) => () => undefined;
@@ -311,7 +260,7 @@ function SearchPageContent(): React.JSX.Element | null {
  // State hydration from localStorage is handled by the store's persist
  // middleware (#143) — no manual loadState()/useEffect race here anymore.
 
- // Set mounted to true after component mounts
+ // Keeps a frame/timer pair for the mount; both are cleared on unmount
  useEffect(() => {
  let timer: NodeJS.Timeout | null = null;
  const frame = requestAnimationFrame(() => {
