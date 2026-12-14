@@ -366,6 +366,20 @@ class TestAnonymizeData:
         assert "user-1" not in update_data["user_id"]
 
     @pytest.mark.unit
+    async def test_anonymize_search_queries_clears_guest_session_id(self) -> None:
+        """AC-2: the guest cookie id is PII-scrubbed with the rest of the row."""
+        mock_client = MagicMock()
+        mock_result = MagicMock()
+        mock_result.data = [{"id": "1"}]
+        mock_client.table.return_value.update.return_value.eq.return_value.execute.return_value = mock_result
+
+        await RetentionService._anonymize_data(mock_client, "user-1", "search_queries")
+
+        update_data = mock_client.table.return_value.update.call_args[0][0]
+        assert "guest_session_id" in update_data
+        assert update_data["guest_session_id"] is None
+
+    @pytest.mark.unit
     async def test_anonymize_unknown_type(self) -> None:
         mock_client = MagicMock()
         count = await RetentionService._anonymize_data(

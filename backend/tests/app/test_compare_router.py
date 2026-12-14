@@ -57,10 +57,15 @@ class _StubDb:
     def __init__(self):
         self.owned_collection_ids: list[str] = []
         self.get_user_collections_calls: list[str] = []
+        self.get_owned_collection_ids_calls: list[tuple[str, list[str]]] = []
 
     async def get_user_collections(self, user_id):
         self.get_user_collections_calls.append(user_id)
         return [{"id": cid} for cid in self.owned_collection_ids]
+
+    async def get_owned_collection_ids(self, user_id, collection_ids):
+        self.get_owned_collection_ids_calls.append((user_id, list(collection_ids)))
+        return set(collection_ids) & set(self.owned_collection_ids)
 
 
 @pytest.fixture
@@ -108,7 +113,7 @@ async def test_facets_returns_compare_response(authenticated_client, stub_db):
         )
     ]
     # No collection_ids in the filter: ownership lookup is skipped entirely.
-    assert stub_db.get_user_collections_calls == []
+    assert stub_db.get_owned_collection_ids_calls == []
 
 
 async def test_facets_defaults_to_all_base_fields(authenticated_client, stub_db):
@@ -246,7 +251,10 @@ async def test_facets_foreign_collection_id_is_404_and_never_reaches_rpc(
     assert response.status_code == 404, response.text
     assert response.json()["detail"]["code"] == "COLLECTION_NOT_FOUND"
     assert fake.calls == []
-    assert stub_db.get_user_collections_calls == ["test-user-id-123"]
+    assert stub_db.get_owned_collection_ids_calls == [
+        ("test-user-id-123", [_OWNED_COLLECTION_ID, _FOREIGN_COLLECTION_ID])
+    ]
+    assert stub_db.get_user_collections_calls == []
 
 
 async def test_facets_non_uuid_collection_id_is_400(authenticated_client, stub_db):
@@ -263,7 +271,7 @@ async def test_facets_non_uuid_collection_id_is_400(authenticated_client, stub_d
     assert response.json()["detail"]["code"] == "INVALID_COLLECTION_ID"
     assert fake.calls == []
     # Malformed ids are rejected before any DB lookup.
-    assert stub_db.get_user_collections_calls == []
+    assert stub_db.get_owned_collection_ids_calls == []
 
 
 async def test_facets_owned_collection_ids_pass_through_to_rpc(
@@ -281,4 +289,7 @@ async def test_facets_owned_collection_ids_pass_through_to_rpc(
         )
     assert response.status_code == 200, response.text
     assert fake.calls[0][1]["p_filters"] == {"collection_ids": [_OWNED_COLLECTION_ID]}
-    assert stub_db.get_user_collections_calls == ["test-user-id-123"]
+    assert stub_db.get_owned_collection_ids_calls == [
+        ("test-user-id-123", [_OWNED_COLLECTION_ID])
+    ]
+    assert stub_db.get_user_collections_calls == []

@@ -26,6 +26,11 @@ export interface ProxyToBackendOptions {
  */
 export async function proxyToBackend(opts: ProxyToBackendOptions): Promise<NextResponse> {
   const { path, method = "GET", body, passthroughHeaders, timeoutMs = 30_000 } = opts;
+  const apiKey = process.env.BACKEND_API_KEY;
+  if (!apiKey?.trim()) {
+    apiLogger.error("BACKEND_API_KEY is not set");
+    return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
+  }
   try {
     const supabase = await createClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -39,7 +44,7 @@ export async function proxyToBackend(opts: ProxyToBackendOptions): Promise<NextR
     }
 
     const headers: Record<string, string> = {
-      "X-API-Key": process.env.BACKEND_API_KEY as string,
+      "X-API-Key": apiKey,
       Authorization: `Bearer ${accessToken}`,
       "X-RateLimit-Identity": createHash("sha256")
         .update(userData.user.id)

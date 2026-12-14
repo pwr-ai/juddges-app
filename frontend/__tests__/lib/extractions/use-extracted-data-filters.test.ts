@@ -64,6 +64,57 @@ describe("encodeFilters / decodeFilters", () => {
     expect(decodeFilters("Zm9v")).toEqual({}); // 'foo' decoded — not JSON object
   });
 
+  it("drops malformed date bounds from a shared URL so nothing invisible is sent", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "garbage", to: "2024-12-31" },
+      date_of_appeal_court_judgment: { from: "nope", to: "also-bad" },
+      extracted_at: "not-a-date" as unknown as { from?: string },
+      case_name: "kept",
+    } as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({
+      decision_date: { to: "2024-12-31" },
+      case_name: "kept",
+    });
+  });
+
+  it("drops calendar-invalid dates instead of letting Date roll them over", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "2025-02-29", to: "2024-02-29" },
+      date_of_appeal_court_judgment: "2025-02-30" as unknown as { from?: string },
+      extracted_at: "2025-13-01" as unknown as { from?: string },
+    } as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({ decision_date: { to: "2024-02-29" } });
+  });
+
+  it("drops year 0000 (PostgreSQL DATE rejects it) from scalar and range bounds", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "0000-01-01", to: "0001-01-01" },
+      extracted_at: "0000-12-31" as unknown as { from?: string },
+    } as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({ decision_date: { to: "0001-01-01" } });
+  });
+
+  it("keeps only the date-range keys the RPC reads, normalised to {from,to}", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "2024-01-01", max: "2024-12-31", bogus: "2024-06-01" },
+      date_of_appeal_court_judgment: { min: "2023-01-01", max: "2023-12-31" },
+    } as unknown as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({
+      decision_date: { from: "2024-01-01", to: "2024-12-31" },
+      date_of_appeal_court_judgment: { from: "2023-01-01", to: "2023-12-31" },
+    });
+  });
+
+  it("prefers from/to over min/max per bound and drops unknown-only ranges", () => {
+    const blob = encodeFilters({
+      decision_date: { from: "2024-01-01", min: "2020-01-01", to: "2024-12-31", max: "2030-01-01" },
+      extracted_at: { bogus: "2024-06-01" },
+    } as unknown as BaseSchemaFilters);
+    expect(decodeFilters(blob)).toEqual({
+      decision_date: { from: "2024-01-01", to: "2024-12-31" },
+    });
+  });
+
   it("uses URL-safe base64 (no '+' or '/')", () => {
     const filters: BaseSchemaFilters = {
       keywords: ["robbery", "knife", "domestic violence", "manslaughter"],
@@ -100,6 +151,21 @@ describe("pruneEmpty", () => {
 
   it("drops empty range objects", () => {
     expect(pruneEmpty({ co_def_acc_num: {} })).toEqual({});
+  });
+
+  // AC-11
+  it("prunes an object whose values are all undefined", () => {
+    expect(pruneEmpty({ co_def_acc_num: { min: undefined, max: undefined } })).toEqual({});
+    expect(
+      pruneEmpty({ date_of_appeal_court_judgment: { from: undefined, to: undefined } }),
+    ).toEqual({});
+  });
+
+  // AC-11
+  it("keeps a range with a single bound", () => {
+    expect(pruneEmpty({ co_def_acc_num: { min: 1, max: undefined } })).toEqual({
+      co_def_acc_num: { min: 1, max: undefined },
+    });
   });
 });
 
