@@ -12,14 +12,23 @@ import logger from "@/lib/logger";
 const log = logger.child("CompareExport");
 
 /** CSV export of the current comparison + copy-permalink. */
-export function ExportMenu({ request, permalink }: { request: CompareRequest; permalink: string }) {
+export function ExportMenu({
+  request,
+  permalink,
+  onExport,
+}: {
+  request: CompareRequest;
+  permalink: string;
+  /** Replaces the default `POST /compare/export` of `request` (the pair page exports its own CSV). */
+  onExport?: () => Promise<void>;
+}) {
   const { t } = useTranslation();
   const [exporting, setExporting] = useState(false);
 
   const exportCsv = async () => {
     setExporting(true);
     try {
-      await downloadCompareCsv(request);
+      await (onExport ? onExport() : downloadCompareCsv(request));
     } catch (error) {
       log.error("CSV export failed", error);
       toast.error(t("compare.loadError"));

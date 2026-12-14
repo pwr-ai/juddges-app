@@ -10,6 +10,7 @@ import {
   Settings,
   ArrowLeft,
   Shield,
+  Eraser,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -37,6 +38,7 @@ const navSections: NavSection[] = [
       { href: "/admin/users", label: "Users", icon: Users },
       { href: "/admin/documents", label: "Documents", icon: FileText },
       { href: "/admin/content", label: "Content", icon: PenTool },
+      { href: "/admin/data-deletion", label: "Data deletion", icon: Eraser },
     ],
   },
   {

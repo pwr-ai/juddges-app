@@ -37,13 +37,11 @@ const DEEP_LINK_ONLY_ROUTES: ReadonlyMap<string, string> = new Map([
   ['/auth/error', 'Rendered by app/auth/confirm on a failed confirmation.'],
   ['/auth/forgot-password', 'Entered from the login form.'],
   ['/auth/update-password', 'Entered from the password-recovery email link.'],
-  ['/blog', 'Public blog index; entered from post permalinks and external links.'],
   ['/blog/admin', 'Author tool; entered from the blog admin editors.'],
   ['/blog/admin/new', 'Entered from /blog/admin.'],
   ['/cookies', 'Entered from the privacy policy.'],
   ['/ecosystem', 'Entered from /about and the landing page.'],
   ['/legal/disclaimer', 'Entered from the AI disclaimer badge.'],
-  ['/onboarding', 'Entered from the dashboard onboarding prompt.'],
   ['/publications/admin', 'Editor tool; entered from /publications.'],
   ['/publications/admin/new', 'Entered from /publications/admin.'],
   ['/schema-chat', 'Entered from the dashboard and the schema pages.'],
@@ -54,7 +52,7 @@ const DEEP_LINK_ONLY_ROUTES: ReadonlyMap<string, string> = new Map([
   ['/use-cases/uk-judgments', 'Entered from /use-cases.'],
 ]);
 
-/** The orphans fixed by #511 and #607 — each must stay on a primary nav surface. */
+/** The orphans fixed by #511, #607 and #536 — each must stay on a primary nav surface. */
 const NAV_LINKED_ROUTES = [
   '/chat',
   '/admin',
@@ -67,6 +65,11 @@ const NAV_LINKED_ROUTES = [
   '/schemas',
   '/dataset-comparison',
   '/compare',
+  // AC-4 (#536): header + footer links
+  '/about',
+  '/publications',
+  '/blog',
+  '/onboarding',
 ] as const;
 
 const HREF_PATTERN = /(?:href|to)\s*[:=]\s*\{?\s*["'`](\/[^"'`#?]*)/g;

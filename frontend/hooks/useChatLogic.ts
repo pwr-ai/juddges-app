@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { createClient } from "@/lib/supabase/client";
 import logger from "@/lib/logger";
 import { track } from "@/lib/analytics/track";
+import { trackChatMessageSent, useChatAbandonTracking } from "@/hooks/useChatAnalytics";
 
 function findPrevUserIndex(messages: Message[], fromIndex: number): number {
   for (let i = fromIndex - 1; i >= 0; i--) {
@@ -17,7 +18,7 @@ function findPrevUserIndex(messages: Message[], fromIndex: number): number {
 /**
  * Generate a user-friendly error message based on the error type
  */
-function getUserFriendlyErrorMessage(error: Error, context: 'send' | 'edit' | 'regenerate' = 'send'): string {
+export function getUserFriendlyErrorMessage(error: Error, context: 'send' | 'edit' | 'regenerate' = 'send'): string {
   const contextMessages = {
     send: "I apologize, but I'm having trouble processing your request right now. ",
     edit: "I apologize, but I'm having trouble processing your edited message right now. ",
@@ -25,6 +26,18 @@ function getUserFriendlyErrorMessage(error: Error, context: 'send' | 'edit' | 'r
   };
 
   let userMessage = contextMessages[context];
+  const code = (error as Error & { code?: string }).code;
+
+  if (code === 'LLM_RATE_LIMITED') {
+    return "The AI service is busy right now — please wait a minute and try again.";
+  }
+  if (code === 'LLM_QUOTA_EXCEEDED') {
+    return "The AI service is temporarily unavailable (usage limit reached). Search still works; please try chat later.";
+  }
+  if (code === 'RATE_LIMIT_EXCEEDED' || code === 'LLM_RATE_LIMIT_EXCEEDED') {
+    // The user's own budget: the server message says when it resets.
+    return error.message;
+  }
 
   if (error.message.includes('500')) {
     userMessage += "Our system is experiencing technical difficulties. Please try again in a moment.";
@@ -48,6 +61,7 @@ export function useChatLogic(options = { maxDocuments: 20, responseFormat: "adap
   const hookLogger = logger.child('useChatLogic');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  useChatAbandonTracking(isLoading);
   const [fragments, setFragments] = useState<Source[]>([]);
   const [abortController, setAbortController] =
     useState<AbortController | null>(null);
@@ -847,7 +861,7 @@ export function useChatLogic(options = { maxDocuments: 20, responseFormat: "adap
       return;
     }
 
-    track('chat_message_sent', { message_length: input.length });
+    trackChatMessageSent(messages.length === 0, input.length);
 
     let currentChatId = chatId;
 

@@ -88,20 +88,6 @@ export function ItemFeedback({
  }
  };
 
- // Get the appropriate item table name
- const getItemTableName = (): string => {
- switch (itemType) {
- case 'message':
- return 'messages';
- case 'document':
- return 'documents';
- case 'search_result':
- return 'search_results';
- default:
- return 'messages';
- }
- };
-
  // Get the appropriate foreign key column name
  const getForeignKeyColumn = (): string => {
  switch (itemType) {
@@ -177,19 +163,6 @@ export function ItemFeedback({
  if (!pendingFeedbackType) return;
 
  try {
- // Health check for database connection
- const supabase = createClient();
- const { error: healthCheckError } = await supabase
- .from(getFeedbackTableName())
- .select('count')
- .limit(1);
-
- if (healthCheckError) {
- feedbackLogger.error('Database connection error', healthCheckError, { context: 'saveFeedback' });
- toast.error('Error connecting to the database. Please try again later.');
- return;
- }
-
  await saveFeedback(itemId, pendingFeedbackType, feedbackComment);
  toast.success('Thank you for your feedback!');
  } catch (error) {
@@ -228,9 +201,6 @@ export function ItemFeedback({
  if (!id || !feedbackType) return;
 
  try {
- // First, ensure the item exists in the database
- await ensureItemExists(id);
-
  // Get the current user
  const supabase = createClient();
  const {
@@ -289,28 +259,6 @@ export function ItemFeedback({
  } catch (error) {
  logger.error('Error saving feedback:', error);
  throw error;
- }
- };
-
- // Ensure the item exists in the database
- const ensureItemExists = async (id: string): Promise<void> => {
- try {
- const supabase = createClient();
-
- // Check if the item already exists in the database
- const { data: existingItem } = await supabase
- .from(getItemTableName())
- .select('id')
- .eq('id', id)
- .maybeSingle();
-
- if (!existingItem) {
- logger.warn(
- `${itemType} not found in database. This is normal for new items. Feedback will be saved for item ID: ${id}`
- );
- }
- } catch (error) {
- logger.error(`Error checking ${itemType} existence:`, error);
  }
  };
 
@@ -382,6 +330,7 @@ export function ItemFeedback({
  onChange={(e) => setFeedbackComment(e.target.value)}
  className="min-h-[100px]"
  aria-label="Feedback comment"
+ maxLength={2000}
  />
  </div>
  <DialogFooter>

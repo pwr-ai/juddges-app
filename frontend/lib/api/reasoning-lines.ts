@@ -78,7 +78,8 @@ export async function createReasoningLine(
 export async function listReasoningLines(
   status?: ReasoningLineStatus,
   limit: number = 50,
-  offset: number = 0
+  offset: number = 0,
+  judgmentIds?: string[]
 ): Promise<ReasoningLineSummary[]> {
   apiLogger.info('listReasoningLines called', { status, limit, offset });
 
@@ -86,6 +87,9 @@ export async function listReasoningLines(
   if (status) params.set('status', status);
   params.set('limit', limit.toString());
   params.set('offset', offset.toString());
+  if (judgmentIds && judgmentIds.length > 0) {
+    params.set('judgment_ids', judgmentIds.join(','));
+  }
 
   const response = await fetch(`${API_BASE}/reasoning-lines/?${params.toString()}`, {
     method: 'GET',

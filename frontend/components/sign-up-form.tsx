@@ -8,8 +8,10 @@ import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/ui/logo'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { track } from '@/lib/analytics/track'
 import { Loader2, UserPlus } from 'lucide-react'
+import { useOptionalTranslation } from '@/contexts/LanguageContext'
 
 export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>): React.ReactElement {
   const [email, setEmail] = useState('')
@@ -22,14 +24,19 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
   const [repeatPasswordError, setRepeatPasswordError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  const { t } = useOptionalTranslation()
+
+  useEffect(() => {
+    track('auth_signup_started')
+  }, [])
 
   const validateEmail = (value: string): boolean => {
     if (!value) {
-      setEmailError('Email is required')
+      setEmailError(t('auth.emailRequired'))
       return false
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setEmailError('Please enter a valid email address')
+      setEmailError(t('auth.emailInvalid'))
       return false
     }
     setEmailError(null)
@@ -38,11 +45,11 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
 
   const validatePassword = (value: string): boolean => {
     if (!value) {
-      setPasswordError('Password is required')
+      setPasswordError(t('auth.passwordRequired'))
       return false
     }
     if (value.length < 12) {
-      setPasswordError('Password must be at least 12 characters')
+      setPasswordError(t('auth.passwordMinLength', { min: 12 }))
       return false
     }
     setPasswordError(null)
@@ -51,13 +58,11 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
 
   const validateRepeatPassword = (value: string, original: string): boolean => {
     if (!value) {
-      setRepeatPasswordError('Please repeat your password')
+      setRepeatPasswordError(t('auth.repeatPasswordRequired'))
       return false
     }
     if (value !== original) {
-      setRepeatPasswordError(
-        "Passwords don't match — retype them so both fields are identical."
-      )
+      setRepeatPasswordError(t('auth.passwordsDoNotMatch'))
       return false
     }
     setRepeatPasswordError(null)
@@ -94,11 +99,11 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
         // status before falling back to the body shape, so a rate-limited
         // invitee is told to wait rather than that their code is bad.
         if (response.status === 429) {
-          setError('Too many attempts. Please wait a while and try again.')
+          setError(t('auth.tooManyAttempts'))
           return
         }
         const body = await response.json()
-        setError(body?.detail?.message ?? 'Registration failed. Check your invite code.')
+        setError(body?.detail?.message ?? t('auth.registrationFailed'))
         return
       }
 
@@ -110,7 +115,7 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
       }
       router.push('/')
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'An error occurred')
+      setError(error instanceof Error ? error.message : t('auth.genericError'))
     } finally {
       setIsLoading(false)
     }
@@ -125,14 +130,14 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
 
       <LightCard padding="lg">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold mb-2">Sign up</h2>
-          <p className="text-sm text-muted-foreground">Create a new account</p>
+          <h2 className="text-2xl font-bold mb-2">{t('auth.register')}</h2>
+          <p className="text-sm text-muted-foreground">{t('auth.createNewAccount')}</p>
         </div>
 
         <form onSubmit={handleSignUp}>
           <div className="flex flex-col gap-5">
               <div className="grid gap-2">
-                <Label htmlFor="invite-code" className="text-sm font-medium">Invite code</Label>
+                <Label htmlFor="invite-code" className="text-sm font-medium">{t('auth.inviteCode')}</Label>
                 <Input
                   id="invite-code"
                   name="invite-code"
@@ -144,7 +149,7 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="email" className="text-sm font-medium">Email</Label>
+                <Label htmlFor="email" className="text-sm font-medium">{t('auth.email')}</Label>
                 <Input
                   id="email"
                   name="email"
@@ -169,7 +174,7 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
                 )}
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="password" className="text-sm font-medium">Password</Label>
+                <Label htmlFor="password" className="text-sm font-medium">{t('auth.password')}</Label>
                 <Input
                   id="password"
                   name="password"
@@ -193,7 +198,7 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
                 )}
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="repeat-password" className="text-sm font-medium">Repeat Password</Label>
+                <Label htmlFor="repeat-password" className="text-sm font-medium">{t('auth.confirmPassword')}</Label>
                 <Input
                   id="repeat-password"
                   name="repeat-password"
@@ -239,25 +244,25 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
                 disabled={isLoading}
                 icon={isLoading ? undefined : UserPlus}
                 size="md"
-                aria-label={isLoading ? 'Creating account...' : 'Sign up'}
+                aria-label={isLoading ? t('auth.creatingAccount') : t('auth.register')}
               >
                 {isLoading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="size-4 animate-spin" />
-                    <span>Creating an account...</span>
+                    <span>{t('auth.creatingAccount')}</span>
                   </span>
                 ) : (
-                  <span>Sign up</span>
+                  <span>{t('auth.register')}</span>
                 )}
               </VariantButton>
             </div>
             <div className="mt-4 text-center text-sm">
-              Already have an account?{' '}
+              {t('auth.haveAccount')}{' '}
               <Link
                 href="/auth/login"
                 className="inline-flex min-h-6 items-center underline underline-offset-4"
               >
-                Login
+                {t('auth.login')}
               </Link>
             </div>
           </form>
@@ -265,19 +270,19 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
 
       {/* Terms and Privacy - Outside the card */}
       <div className="text-center text-xs text-muted-foreground">
-        By signing up, you agree to our{' '}
+        {t('auth.agreeToTerms')}{' '}
         <Link
           href="/terms"
           className="inline-flex min-h-6 items-center text-primary underline underline-offset-4"
         >
-          Terms of Service
+          {t('auth.termsOfService')}
         </Link>
-        {' '}and{' '}
+        {' '}{t('auth.and')}{' '}
         <Link
           href="/privacy"
           className="inline-flex min-h-6 items-center text-primary underline underline-offset-4"
         >
-          Privacy Policy
+          {t('auth.privacyPolicy')}
         </Link>
       </div>
     </div>

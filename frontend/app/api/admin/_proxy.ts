@@ -19,6 +19,7 @@ const FORWARDED_RESPONSE_HEADERS = [
 export async function proxyAdminRequest(
   request: NextRequest,
   upstreamPath: string,
+  method: 'GET' | 'POST' = 'GET',
 ): Promise<NextResponse> {
   try {
     const supabase = await createClient();
@@ -52,7 +53,7 @@ export async function proxyAdminRequest(
 
     const backendUrl = getBackendUrl().replace(/\/$/, '');
     const upstream = await fetch(`${backendUrl}${upstreamPath}`, {
-      method: 'GET',
+      method,
       headers: {
         Accept: 'application/json',
         Authorization: `Bearer ${accessToken}`,

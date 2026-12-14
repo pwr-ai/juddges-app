@@ -11,6 +11,7 @@ SAVE_FROM_FILTER_MAX_DOCUMENTS cap (5 000 per collection, i.e. per side).
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from typing import Any
 
@@ -353,7 +354,9 @@ async def run_collection_from_filter(
             filter_client=filter_client,
         )
 
-    resolved = resolve_filter_ids(filter_client, request.filters, request.text_query)
+    resolved = await asyncio.to_thread(
+        resolve_filter_ids, filter_client, request.filters, request.text_query
+    )
     if resolved.total == 0:
         raise _filter_empty()
     try:
@@ -394,7 +397,9 @@ async def _create_pair(
 ) -> CollectionFromFilterResponse:
     """split_by_jurisdiction=true: PL + UK collections and a collection_pairs row."""
     filters, ignored = strip_ignored(request.filters)
-    resolved = resolve_filter_ids(filter_client, filters, request.text_query)
+    resolved = await asyncio.to_thread(
+        resolve_filter_ids, filter_client, filters, request.text_query
+    )
     try:
         check_cap(resolved, SAVE_FROM_FILTER_MAX_DOCUMENTS, per_jurisdiction=True)
     except FilterTooLargeError as exc:

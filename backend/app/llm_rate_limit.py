@@ -2,8 +2,9 @@
 
 LangServe registers /qa, /chat and /enhance_query through ``add_routes``,
 which exposes no route function for ``@limiter.limit`` to decorate. These
-three endpoints are the only ones in the backend that call ChatOpenAI on
-every request, so they get an explicit dependency instead.
+three endpoints, plus ``POST /schema-generator/test`` (which calls
+``enforce_llm_rate_limit`` in-handler), are the only ones in the backend that
+call ChatOpenAI on every request, so they get an explicit budget check instead.
 
 The budget deliberately uses the same ``limits`` storage URI as the rest of
 the app, so a Redis-backed deployment shares one counter across processes.

@@ -63,3 +63,10 @@ no longer hold — assert relative behaviour instead (count decreases as filters
 are added; baseline returns after "Clear all"). A deterministic 20-row seed
 fixture under `tests/e2e/fixtures/` is the preferred next step for stable
 real-DB assertions (see issue #142, "Fixture requirements").
+
+## PR-gated copy
+
+The list-view scenarios (happy path, URL restore, clear-all) also run on every
+PR in the route-contract harness: `tests/route-contract-e2e/extraction-search-filters.spec.ts`.
+Its counts are 320-based (stub baseline); this dispatch-only spec keeps the
+real-backend mode.

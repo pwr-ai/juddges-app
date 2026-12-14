@@ -14,8 +14,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import Link from 'next/link'
 import { useState } from 'react'
+import { useOptionalTranslation } from '@/contexts/LanguageContext'
 
 export function ForgotPasswordForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
+  const { t } = useOptionalTranslation()
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -24,11 +26,11 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
 
   const validateEmail = (value: string): boolean => {
     if (!value) {
-      setEmailError('Email is required')
+      setEmailError(t('auth.emailRequired'))
       return false
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setEmailError('Please enter a valid email address')
+      setEmailError(t('auth.emailInvalid'))
       return false
     }
     setEmailError(null)
@@ -56,7 +58,7 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
       if (error) throw error
       setSuccess(true)
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'An error occurred')
+      setError(error instanceof Error ? error.message : t('auth.genericError'))
     } finally {
       setIsLoading(false)
     }
@@ -67,29 +69,28 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
       {success ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
+            <CardTitle className="text-2xl">{t('auth.checkYourEmail')}</CardTitle>
+            <CardDescription>{t('auth.passwordResetSent')}</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive a password reset
-              email.
+              {t('auth.passwordResetNotice')}
             </p>
           </CardContent>
         </Card>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Reset Your Password</CardTitle>
+            <CardTitle className="text-2xl">{t('auth.resetPassword')}</CardTitle>
             <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your password
+              {t('auth.resetPrompt')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleForgotPassword}>
               <div className="flex flex-col gap-6">
                 <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t('auth.email')}</Label>
                   <Input
                     id="email"
                     name="email"
@@ -123,16 +124,16 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
                   </p>
                 )}
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Sending...' : 'Send reset email'}
+                  {isLoading ? t('auth.sending') : t('auth.sendResetEmail')}
                 </Button>
               </div>
               <div className="mt-4 text-center text-sm">
-                Already have an account?{' '}
+                {t('auth.haveAccount')}{' '}
                 <Link
                   href="/auth/login"
                   className="inline-flex min-h-6 items-center underline underline-offset-4"
                 >
-                  Login
+                  {t('auth.login')}
                 </Link>
               </div>
             </form>
