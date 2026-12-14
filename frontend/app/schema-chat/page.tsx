@@ -534,6 +534,7 @@ function SchemaStudioPageContent(): React.JSX.Element {
  : undefined
  }
  onPreviewClick={() => setShowPreviewDialog(true)}
+ autoFocusChat={searchParams.get('mode') === 'assistant'}
  />
  </div>
  </div>

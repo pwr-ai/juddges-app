@@ -2,6 +2,7 @@
 
 import { HorizontalBarChart } from "@/components/charts";
 import { useTranslation } from "@/contexts/LanguageContext";
+import { formatNumber } from "@/lib/i18n/utils";
 import { aggregateFieldLabel } from "@/lib/extractions/aggregate-fields";
 import type { FieldAggregate } from "@/types/base-schema-filter";
 
@@ -40,7 +41,7 @@ function rowsFor(agg: FieldAggregate, other: string, missing: string): Row[] {
 
 /** One field's distribution over the sample (#708). Single series, single hue. */
 export function FieldCard({ field, aggregate, sampleN, yAxis, onBarClick, onRemove, headingLevel: Heading = "h3" }: FieldCardProps) {
-  const { t } = useTranslation();
+  const { t, locale = "en" } = useTranslation();
   const rows = rowsFor(aggregate, t("extraction.statsOther"), t("extraction.statsMissing"));
   const items = rows.map((r) => ({
     name: r.name,
@@ -54,7 +55,7 @@ export function FieldCard({ field, aggregate, sampleN, yAxis, onBarClick, onRemo
         <div>
           <Heading className="font-serif text-base text-[color:var(--ink)]">{aggregateFieldLabel(field)}</Heading>
           <p className="font-mono text-[11px] text-[color:var(--ink-soft)]">
-            {aggregate.covered.toLocaleString("en-US")} / {sampleN.toLocaleString("en-US")}
+            {formatNumber(aggregate.covered, locale)} / {formatNumber(sampleN, locale)}
             {isModelScore && ` · ${t("extraction.statsModelScore")}`}
           </p>
         </div>
@@ -69,6 +70,7 @@ export function FieldCard({ field, aggregate, sampleN, yAxis, onBarClick, onRemo
         color={BAR}
         colors={rows.map((r) => r.color)}
         showCounts
+        valueSuffix={yAxis === "percent" ? "%" : ""}
         leftMargin={80}
         height={Math.max(160, 28 * items.length + 60)}
         xAxisTitle={yAxis === "percent" ? t("extraction.statsYAxisPercent") : t("extraction.statsYAxisCount")}

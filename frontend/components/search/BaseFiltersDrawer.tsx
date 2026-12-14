@@ -159,7 +159,15 @@ export function BaseFiltersDrawer({
                         description={cfg.help}
                         options={cfg.enumValues ?? []}
                         optionLabel={(optValue) => formatEnumOptionLabel(cfg.field, optValue)}
-                        value={v?.kind === "enum_multi" ? v : undefined}
+                        value={
+                          v?.kind === "enum_multi"
+                            ? v
+                            : // toDrawerFilters (URL/RPC arrays) yields tag_array for
+                              // every array; read it back as the enum selection.
+                              v?.kind === "tag_array"
+                              ? { kind: "enum_multi", values: v.values }
+                              : undefined
+                        }
                         onChange={setVal}
                         disabled={disabled}
                       />

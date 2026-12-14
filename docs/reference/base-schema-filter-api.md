@@ -208,8 +208,10 @@ Request body:
   (`offender_gender`, `convict_offences`, `sentences_received`,
   `appeal_outcome`, `did_offender_confess`, `court_name`, `decision_date`).
   Validated by `validate_fields()` (`app/extraction_domain/aggregate_fields.py`)
-  against the same allowlist as the SQL side; an unknown field is `422`
-  naming it (`code: FIELD_NOT_AGGREGABLE`).
+  against the same allowlist as the SQL side; unknown fields give `422`
+  (`code: FIELD_NOT_AGGREGABLE`). The detail lists every bad field once, in
+  input order, as `invalid_fields`, plus the full allowlist as
+  `aggregable_fields` (sorted); `message` names both.
 - `sample_size` — optional, `1..20000`; requires `seed`, enforced by a
   `model_validator` (`422` naming `seed` when it's missing).
 - `seed` — optional, bounded to Postgres `int4` (`-2^31..2^31-1`) so it fits
@@ -230,7 +232,8 @@ collection ownership, since the cohort itself stays corpus-wide.
 Errors: `422 FIELD_NOT_AGGREGABLE` (bad `fields` entry, or `seed` missing
 with `sample_size` set), `400 COLLECTION_IDS_NOT_ALLOWED`,
 `503 DATABASE_UNAVAILABLE`, `500 AGGREGATE_FAILED` (RPC call raised, or
-returned something that isn't the expected dict).
+returned something that isn't the expected dict, or a dict that does not
+match the response shape).
 
 ## `POST /collections/from-filter`
 
@@ -321,7 +324,7 @@ Errors:
 | `404` | `COLLECTION_NOT_FOUND` | `filters.collection_ids` contains an id the caller does not own; which one is never revealed |
 | `400` | `FILTER_EMPTY` | `resolve_filter_ids` returns zero ids (split: zero ids on one side — `detail.jurisdiction` names it, `null` when both are empty) |
 | `413` | `FILTER_TOO_LARGE` | match count exceeds the cap (split: per side); body also carries `total`, `cap`, `jurisdiction` (`null` when not split) |
-| `503` | `DATABASE_UNAVAILABLE` | `supabase_client` is not configured |
+| `503` | `DATABASE_UNAVAILABLE` | `supabase_client` is not configured, or the collection-ownership lookup hit a database error (never reported as `404`) |
 
 ## `GET /collections/pairs`, `GET /collections/pairs/{pair_id}`, `DELETE /collections/pairs/{pair_id}`
 
@@ -373,9 +376,11 @@ used by the `/compare/*` endpoints in `backend/app/compare/router.py`)
 validates `filters.collection_ids` (a no-op when the key is absent or an
 empty list, matching the RPC's own "no filter" semantics): every entry must
 be a UUID string (else `400 INVALID_COLLECTION_ID`), and every id must
-belong to the authenticated caller, checked in one call to
-`db.get_user_collections(user.id)` (else `404 COLLECTION_NOT_FOUND`,
-without saying which id was foreign). This is required because
+belong to the authenticated caller, checked with a targeted
+`db.get_owned_collection_ids(user.id, ids)` lookup (deduped, chunked by 100;
+else `404 COLLECTION_NOT_FOUND`, without saying which id was foreign; a DB
+error during the lookup is `503 DATABASE_UNAVAILABLE`, not `404`). Falsy
+non-list scalars (`false`, `0`, `""`, `{}`) are `400 INVALID_COLLECTION_ID`. This is required because
 `resolve_filter_ids` calls `list_extracted_filter_matches` with the
 service-role client, which bypasses the RPC's own RLS.
 
@@ -542,6 +547,7 @@ UTF-8 with a BOM (Excel renders Polish labels correctly), headers
 | `coverage` | `covered / total`; empty cell when `total = 0` |
 | `covered` | judgments in this jurisdiction with the field coded |
 | `total` | judgments in this jurisdiction matched by the filter, with completed base extraction |
+| `source` | `base` for this endpoint (last column; `schema:<id>` appears in the pair export) |
 
 A field with tier `"unavailable"`/`"empty"` contributes no rows — its
 coverage is already visible in the app; there is nothing to compare. Same
@@ -577,8 +583,11 @@ Success — `200 PairCompareResponse` (all of `CompareResponse` plus):
 ```
 
 - The response's own `filters` is `{"collection_ids": [pl_id, uk_id]}` — the
-  exact body `POST /compare/export` accepts to get a CSV of the same numbers
-  (there is no separate pair-export endpoint).
+  membership the pair export (`GET /compare/pairs/{pair_id}/export`) uses.
+- Rows are bucketed into PL/UK by each judgment's own `judgments.jurisdiction`,
+  not by which collection it sits in: a UK judgment added to the PL collection
+  counts under UK. Pair totals reflect the members' jurisdiction. Documented,
+  not enforced.
 - Exactly one of `extension` / `extension_reason` is set. The extension tally
   (`backend/app/compare/schema_tally.py`) picks each collection's **newest
   `SUCCESS`** extraction job that has a schema, requires both sides to have
@@ -599,6 +608,21 @@ Errors: `404` (pair not found/not owned), `500 COMPARE_FAILED` (base
 comparison itself failed — the extension tally failing does not fail the
 request; it degrades to `extension_reason: "extension_failed"`), `503
 DATABASE_UNAVAILABLE`.
+
+
+### `GET /compare/pairs/{pair_id}/export`
+
+CSV of a saved pair: the same columns, BOM and headers as
+`POST /compare/export` (`Content-Disposition: attachment;
+filename="compare_pair_<YYYY-MM-DD>.csv"`, `X-Rows-Count`), built by
+`csv_export.to_pair_csv_rows`: base rows first (`source = base`), then the
+extension schema's rows (`source = schema:<id>`) when the pair has an
+extension comparison. Same `404` (unknown, foreign or non-UUID pair, before
+any data read), `500 COMPARE_FAILED` and `503` as `GET /compare/pairs/{pair_id}`.
+
+The 500 bodies of `/compare/*` and of the extraction results endpoints
+(`EXPORT_FAILED`, `FILTER_FAILED`, `FACET_QUERY_FAILED`,
+`HISTOGRAM_QUERY_FAILED`) carry a fixed message; the exception is logged only.
 
 ### Frontend
 
@@ -825,3 +849,5 @@ Supabase project:
 - `interface AdapterRequest { method, path, query, unexpected? }` — the shape of one recorded request the stub adapter observed.
 - `setSyntheticSession(context: BrowserContext): Promise<void>` — clears cookies and injects a synthetic `sb-127-auth-token` cookie encoding a valid-looking Supabase session.
 - `expectNoUnexpectedStubRequests(request: APIRequestContext): Promise<void>` — asserts the stub recorded no request flagged `unexpected: true`, i.e. the spec didn't hit an unrouted backend path.
+
+The stub's `POST /extractions/base-schema/filter` derives `total_count` from the request body: 320 baseline, -40 for a non-empty `text_query`, -30 for `filters.offender_gender`, -10 for `filters.co_def_acc_num`; `GET /extractions/base-schema/histogram/{field}` returns empty buckets. `extraction-search-filters.spec.ts` is the PR-gated `/search/extractions` list-view coverage built on these numbers.

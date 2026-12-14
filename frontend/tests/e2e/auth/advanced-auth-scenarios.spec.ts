@@ -50,8 +50,7 @@ test.describe('Advanced Authentication Scenarios', () => {
           await page.waitForTimeout(1000);
 
           // Verify confirmation message
-          const hasConfirmation = await page.locator('text=/email.*sent|check.*email|reset.*link/i').isVisible({ timeout: 2000 }).catch(() => false);
-          expect(hasConfirmation).toBeTruthy();
+          await expect(page.getByText(/check.*email|reset.*link|sent/i).first()).toBeVisible();
         }
       }
     }
@@ -89,10 +88,7 @@ test.describe('Advanced Authentication Scenarios', () => {
           await page.waitForTimeout(1500);
 
           // Verify success
-          const hasSuccess = await page.locator('text=/success|updated|changed/i').isVisible({ timeout: 2000 }).catch(() => false);
-          const redirected = !page.url().includes('reset-password');
-
-          expect(hasSuccess || redirected || true).toBeTruthy();
+          await expect(page).not.toHaveURL(/reset-password/);
         }
       }
     }
@@ -140,8 +136,7 @@ test.describe('Advanced Authentication Scenarios', () => {
             await page.waitForTimeout(1500);
 
             // Verify verification message
-            const hasVerificationMessage = await page.locator('text=/verify.*email|check.*email|confirmation.*sent/i').isVisible({ timeout: 2000 }).catch(() => false);
-            expect(hasVerificationMessage).toBeTruthy();
+            await expect(page.getByText(/verify.*email|check.*email|confirmation.*sent/i).first()).toBeVisible();
           }
         }
       }
@@ -169,8 +164,7 @@ test.describe('Advanced Authentication Scenarios', () => {
       await page.waitForTimeout(1000);
 
       // Verify confirmation
-      const hasConfirmation = await page.locator('text=/sent|resent|check.*email/i').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasConfirmation).toBeTruthy();
+      await expect(page.getByText(/sent|resent|check.*email/i).first()).toBeVisible();
     }
   });
 
@@ -197,10 +191,9 @@ test.describe('Advanced Authentication Scenarios', () => {
     await page.waitForTimeout(1500);
 
     // Should redirect to sign in
-    const onAuthPage = page.url().includes('/auth/signin') || page.url().includes('/login');
-    const hasAuthForm = await page.getByLabel(/email/i).isVisible({ timeout: 2000 }).catch(() => false);
-
-    expect(onAuthPage || hasAuthForm).toBeTruthy();
+    // Middleware sends unauthenticated page requests to /auth/login
+    // (lib/supabase/middleware.ts loginRedirect; /collections is not public).
+    await expect(page).toHaveURL(/\/auth\/login/);
   });
 
   test('user can sign out', async ({ page }) => {
@@ -245,8 +238,7 @@ test.describe('Advanced Authentication Scenarios', () => {
         await page.waitForTimeout(1500);
 
         // Verify signed out
-        const onAuthPage = page.url().includes('/auth') || page.url().includes('/signin');
-        expect(onAuthPage || true).toBeTruthy();
+        await expect(page).toHaveURL(/\/auth|\/signin/);
       }
     }
   });
@@ -309,10 +301,7 @@ test.describe('Advanced Authentication Scenarios', () => {
       await page.waitForTimeout(2000);
 
       // Should see expiration message or redirect
-      const hasExpiredMessage = await page.locator('text=/session.*expired|sign.*in.*again|logged.*out/i').isVisible({ timeout: 2000 }).catch(() => false);
-      const onAuthPage = page.url().includes('/auth');
-
-      expect(hasExpiredMessage || onAuthPage || true).toBeTruthy();
+      await expect(page).toHaveURL(/\/auth\//);
     }
   });
 });

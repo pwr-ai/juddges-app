@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 
+import { useAuth } from '@/contexts/AuthContext';
 import { LoadingIndicator, Breadcrumb, PageContainer, ErrorCard } from '@/lib/styles/components';
 import { KeyInformation } from '@/lib/styles/components/key-information';
 import { buildFilterHref, decodeFilters } from '@/lib/extractions/use-extracted-data-filters';
@@ -29,6 +30,7 @@ export function DocumentPageClient({
   initialMetadata,
 }: DocumentPageClientProps): React.JSX.Element {
   const router = useRouter();
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const queryFromSearch = searchParams.get("q");
   const filterBlobFromSearch = searchParams.get("f");
@@ -192,6 +194,8 @@ export function DocumentPageClient({
             headerCourtName={headerCourtName}
             jurisdictionLabel={jurisdictionLabel}
             headerDocType={headerDocType}
+            documentId={documentId}
+            signedIn={!!user}
           />
 
           {/* Full-width single-column layout */}

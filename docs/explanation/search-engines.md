@@ -70,3 +70,36 @@ what a researcher needs in order to find a ruling at all. Making the full
 corpus the default gives every query the widest net. Sending curated-only
 state to the curated engine, and saying why, keeps the features that only
 exist there one visible click away, never silently lost.
+
+## Meilisearch outage: Postgres fallback
+
+The curated engine (`GET /api/search/documents`) normally answers from
+Meilisearch. When Meilisearch is unconfigured or the request fails with a
+connection error or a 5xx, the endpoint answers from Postgres instead and
+reports `search_mode = "db_fallback"`. Ops should treat that mode as an alert.
+
+- A 4xx from Meilisearch (for example a malformed filter) is not an outage. It
+  returns `502 Document search failed` with no upstream text and never falls
+  back.
+- Only two filters translate: `jurisdiction` and `decision_date`
+  (`>=` / `<=`). Any other clause (`base_*` fields, epoch ranges, `NOT`,
+  ranges with `TO`) cannot be reproduced in Postgres, so the endpoint returns
+  a typed `503` with `detail.code = "SEARCH_UNAVAILABLE"` and
+  `details.reason = "untranslatable_filter"` rather than silently returning
+  wider results.
+- Facet counts are not available in fallback. A facet-only call during an
+  outage returns the typed `503` (`reason = "facets_unavailable"`). If the hit
+  query succeeded but only the facet pass failed, the hits are returned with
+  `facetDistribution = null`.
+- Guests stay keyword-only (no embedding call), as on the Meilisearch path.
+  Signed-in users get hybrid ranking when the embedding service is up, and
+  keyword ranking when it is not.
+- If Postgres fails too, the response is the typed `503`
+  (`reason = "backend_unavailable"`). The guest allowance is charged only for
+  successful responses.
+
+Error codes added with this behaviour: `SEARCH_UNAVAILABLE` (503, search),
+`LLM_RATE_LIMITED` (429, with `retry_after_seconds` when OpenAI sends it) and
+`LLM_QUOTA_EXCEEDED` (503) for OpenAI errors on chat and other LLM routes.
+Extraction jobs that hit the time limit or lose their worker end `FAILURE`
+with an `error_message` that says whether and how to retry.

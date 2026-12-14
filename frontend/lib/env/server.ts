@@ -12,13 +12,27 @@
  * never reference `process.env.NEXT_PUBLIC_SUPABASE_URL` directly.
  */
 
+import { resolveSentryRelease } from "@/lib/sentry/scrub";
+
 export const PUBLIC_RUNTIME_ENV_KEYS = [
   "NEXT_PUBLIC_API_BASE_URL",
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
 ] as const;
 
+/**
+ * Served by `/runtime-env.js` like the keys above, but optional: an unset
+ * value is normal (Sentry disabled) and never reported as missing.
+ */
+export const OPTIONAL_PUBLIC_RUNTIME_ENV_KEYS = [
+  "NEXT_PUBLIC_SENTRY_DSN",
+  "NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE",
+  "NEXT_PUBLIC_SENTRY_RELEASE",
+] as const;
+
 export type PublicRuntimeEnvKey = (typeof PUBLIC_RUNTIME_ENV_KEYS)[number];
+export type OptionalPublicRuntimeEnvKey =
+  (typeof OPTIONAL_PUBLIC_RUNTIME_ENV_KEYS)[number];
 
 /**
  * Non-prefixed aliases that the backend/compose stack already sets. Used as
@@ -46,11 +60,22 @@ export function readPublicEnv(key: PublicRuntimeEnvKey): string {
   return "";
 }
 
-export function getPublicRuntimeEnv(): Record<PublicRuntimeEnvKey, string> {
+export function getPublicRuntimeEnv(): Record<
+  PublicRuntimeEnvKey | OptionalPublicRuntimeEnvKey,
+  string
+> {
   return {
     NEXT_PUBLIC_API_BASE_URL: readPublicEnv("NEXT_PUBLIC_API_BASE_URL"),
     NEXT_PUBLIC_SUPABASE_URL: readPublicEnv("NEXT_PUBLIC_SUPABASE_URL"),
     NEXT_PUBLIC_SUPABASE_ANON_KEY: readPublicEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+    NEXT_PUBLIC_SENTRY_DSN: readEnv("NEXT_PUBLIC_SENTRY_DSN"),
+    NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: readEnv(
+      "NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE"
+    ),
+    NEXT_PUBLIC_SENTRY_RELEASE:
+      readEnv("NEXT_PUBLIC_SENTRY_RELEASE") ||
+      resolveSentryRelease(process.env) ||
+      "",
   };
 }
 

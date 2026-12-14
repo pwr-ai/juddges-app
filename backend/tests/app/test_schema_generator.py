@@ -8,10 +8,14 @@ Note: all endpoint tests that expect a non-401 result must install the JWT
 override because Bearer auth is now required on /chat, /test, and /simple.
 """
 
-from unittest.mock import MagicMock, patch
+import contextlib
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
+from juddges_search.info_extraction.extractor import InformationExtractor
 
 from app.api.schema_generator import (
     _generate_simple_response_message,
@@ -411,3 +415,219 @@ class TestSchemaGeneratorRequestValidation:
         finally:
             _clear_test_user()
         assert response.status_code == 422
+
+
+# ===== POST /schema-generator/test: real extractor (issue #538) =====
+
+_HEADERS = {
+    "X-API-Key": "test-api-key-12345",
+    "Authorization": "Bearer fake-bearer-token",
+}
+_FIELD_MAP = {"court": {"type": "string", "description": "Court name"}}
+_SENTINEL = {"court": "SN-real"}
+
+
+def _doc(text: str = "Wyrok Sadu Najwyzszego ...", language: str = "pl") -> MagicMock:
+    doc = MagicMock()
+    doc.full_text = text
+    doc.language = language
+    return doc
+
+
+@contextlib.contextmanager
+def _patched_test_endpoint(
+    *,
+    docs=None,
+    extract=None,
+    rate_limit=None,
+):
+    """Patch every external dependency of the /test endpoint.
+
+    Yields a namespace with the mocks. create=True keeps the patches
+    applicable before the implementation imports these names.
+    """
+    llm = MagicMock(name="llm")
+    get_llm = MagicMock(return_value=llm)
+    limiter = rate_limit if rate_limit is not None else MagicMock(name="limiter")
+    fetch = AsyncMock(side_effect=docs if docs is not None else lambda ids: [_doc()])
+    extract_mock = extract if extract is not None else AsyncMock(return_value=_SENTINEL)
+    extractor_cls = MagicMock(wraps=InformationExtractor)
+    with (
+        patch("app.api.schema_generator.get_llm", get_llm, create=True),
+        patch("app.api.schema_generator.enforce_llm_rate_limit", limiter, create=True),
+        patch("app.utils.judgment_fetcher.get_documents_by_id", fetch),
+        patch("app.api.schema_generator.InformationExtractor", extractor_cls),
+        patch.object(
+            InformationExtractor,
+            "extract_information_with_structured_output",
+            new=extract_mock,
+        ),
+    ):
+        yield SimpleNamespace(
+            llm=llm,
+            get_llm=get_llm,
+            limiter=limiter,
+            fetch=fetch,
+            extract=extract_mock,
+            extractor_cls=extractor_cls,
+        )
+
+
+async def _post_test(schema, document_ids, collection_id="c1"):
+    _install_test_user()
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            return await client.post(
+                "/schema-generator/test",
+                json={
+                    "schema": schema,
+                    "collection_id": collection_id,
+                    "document_ids": document_ids,
+                },
+                headers=_HEADERS,
+            )
+    finally:
+        _clear_test_user()
+
+
+@pytest.mark.unit
+class TestSchemaTestEndpoint:
+    @pytest.mark.asyncio
+    async def test_ac1_returns_real_extractor_output(self):
+        """AC-1: results come from InformationExtractor, not fabricated data."""
+        with _patched_test_endpoint() as m:
+            resp = await _post_test(_FIELD_MAP, ["d1", "d2"])
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["statistics"]["successful"] == 2
+        assert body["statistics"]["failed"] == 0
+        for result in body["results"]:
+            assert result["success"] is True
+            assert result["extracted_data"] == _SENTINEL
+        assert m.extract.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_ac1_fill_values_carry_document_text(self):
+        """AC-1: the fetched judgment full_text is what gets extracted."""
+        with _patched_test_endpoint(docs=lambda ids: [_doc("UNIQUE-TEXT-123")]) as m:
+            resp = await _post_test(_FIELD_MAP, ["d1"])
+        assert resp.status_code == 200
+        fill = m.extract.await_args.args[0]
+        assert fill["full_text"] == "UNIQUE-TEXT-123"
+
+    @pytest.mark.asyncio
+    async def test_ac1_extractor_constructed_with_model_prompt_schema(self):
+        """AC-1: ctor uses model=/prompt_name=/schema= (old llm= kwarg was a TypeError)."""
+        with _patched_test_endpoint() as m:
+            resp = await _post_test(_FIELD_MAP, ["d1"])
+        assert resp.status_code == 200
+        assert m.extractor_cls.called
+        kwargs = m.extractor_cls.call_args.kwargs
+        assert kwargs["model"] is m.llm
+        assert kwargs["prompt_name"] == "info_extraction"
+        schema = kwargs["schema"]
+        assert "strict" in schema
+        assert "court" in schema["schema"]["properties"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "schema",
+        [
+            {"court": {"type": "string", "description": "Court name"}},
+            {"court": "court name"},
+            {"schema": {"court": {"type": "string", "description": "Court name"}}},
+        ],
+        ids=["field-map", "simplified", "legacy-wrapped"],
+    )
+    async def test_ac2_accepts_supported_schema_shapes(self, schema):
+        """AC-2: bare field map, simplified map and legacy {schema:{...}} all work."""
+        with _patched_test_endpoint() as m:
+            resp = await _post_test(schema, ["d1"])
+        assert resp.status_code == 200
+        assert resp.json()["statistics"]["successful"] == 1
+        assert m.extract.await_count == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "schema",
+        [{"court": 5}, {"court": {"description": "no type"}}],
+        ids=["bad-field-value", "missing-type"],
+    )
+    async def test_ac2_invalid_schema_is_400_without_side_effects(self, schema):
+        """AC-2: invalid schema -> 400 before any DB, LLM or budget use."""
+        with _patched_test_endpoint() as m:
+            resp = await _post_test(schema, ["d1"])
+        assert resp.status_code == 400
+        m.extract.assert_not_awaited()
+        m.fetch.assert_not_awaited()
+        m.limiter.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_ac3_missing_document_fails_only_that_result(self):
+        """AC-3: per-document isolation, not-found is reported, others succeed."""
+        with _patched_test_endpoint(
+            docs=lambda ids: [] if ids == ["missing"] else [_doc()]
+        ):
+            resp = await _post_test(_FIELD_MAP, ["ok", "missing"])
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["statistics"]["failed"] == 1
+        assert body["statistics"]["successful"] == 1
+        failed = [r for r in body["results"] if not r["success"]]
+        assert "not found" in failed[0]["error"].lower()
+
+    @pytest.mark.asyncio
+    async def test_ac3_extractor_error_fails_only_that_result(self):
+        """AC-3: extractor exception -> success False, endpoint still 200."""
+        extract = AsyncMock(side_effect=[RuntimeError("llm boom"), _SENTINEL])
+        with _patched_test_endpoint(extract=extract):
+            resp = await _post_test(_FIELD_MAP, ["d1", "d2"])
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["statistics"]["failed"] == 1
+        assert body["statistics"]["successful"] == 1
+        assert body["results"][0]["success"] is False
+        assert body["results"][1]["extracted_data"] == _SENTINEL
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("ids", [["a", "b", "c", "d", "e", "f"], []])
+    async def test_ac4_document_cap_enforced(self, ids):
+        """AC-4: more than 5 (or zero) documents -> 400, nothing fetched or charged."""
+        with _patched_test_endpoint() as m:
+            resp = await _post_test(_FIELD_MAP, ids)
+        assert resp.status_code == 400
+        m.fetch.assert_not_awaited()
+        m.limiter.assert_not_called()
+        m.extract.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_ac4_five_documents_allowed_and_charge_one_budget_unit(self):
+        """AC-4: exactly 5 passes; one LLM budget unit per request."""
+        with _patched_test_endpoint() as m:
+            resp = await _post_test(_FIELD_MAP, ["a", "b", "c", "d", "e"])
+        assert resp.status_code == 200
+        assert m.limiter.call_count == 1
+
+    @pytest.mark.asyncio
+    async def test_ac5_rate_limit_429_propagates(self):
+        """AC-5: shared LLM rate limit applies; 429 and no extraction."""
+        limiter = MagicMock(
+            side_effect=HTTPException(status_code=429, detail="Too many requests")
+        )
+        with _patched_test_endpoint(rate_limit=limiter) as m:
+            resp = await _post_test(_FIELD_MAP, ["d1"])
+        assert resp.status_code == 429
+        m.extract.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_ac6_document_language_selects_prompt_language(self):
+        """AC-6: en document -> language en, pl document -> pl."""
+        with _patched_test_endpoint(
+            docs=lambda ids: [_doc(language="en" if ids == ["en1"] else "pl")]
+        ) as m:
+            resp = await _post_test(_FIELD_MAP, ["en1", "pl1"])
+        assert resp.status_code == 200
+        fills = [c.args[0] for c in m.extract.await_args_list]
+        assert [f["language"] for f in fills] == ["en", "pl"]

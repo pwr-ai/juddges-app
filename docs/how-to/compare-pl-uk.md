@@ -70,10 +70,22 @@ step of the **Explore** sidebar flow (see `docs/reference/sidebar-map.md`).
    | `coverage` | `covered / total` for this jurisdiction; empty when `total` is 0 |
    | `covered` | judgments in this jurisdiction with the field coded |
    | `total` | judgments in this jurisdiction matched by the filter (completed base extraction only) |
+   | `source` | `base`, or `schema:<id>` for extension-schema rows |
+
+   On a saved pair's page the export also includes the extension schema's
+   rows (after the base rows, tagged `schema:<id>`).
 
    Fields with no comparable values (unavailable / empty tiers) contribute no
    rows — there is nothing to compare, and the reason is already visible on
    screen.
+
+   If one side has no matches at all, the page says so once ("No UK judgment
+   matches this filter") instead of listing every field as unavailable, and
+   Save pair is hidden (there is nothing to pair).
+
+   Note: judgments are counted under PL or UK by their own `jurisdiction`, not
+   by the collection they were saved in. A UK judgment added by hand to the PL
+   collection is counted under UK.
 8. **Copy link.** The `?f=`/`?q=`/`?nl=` query string is the same codec
    `/search/extractions` uses, so a `/compare` permalink is portable between
    the two pages (paste it into either one and it reproduces the same

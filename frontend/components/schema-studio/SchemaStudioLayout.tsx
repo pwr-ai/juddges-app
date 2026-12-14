@@ -31,6 +31,8 @@ interface SchemaStudioLayoutProps {
   collectionName?: string;
   /** Callback to open preview dialog */
   onPreviewClick?: () => void;
+  /** Focus the chat input on mount (AI Assistant entry) */
+  autoFocusChat?: boolean;
 }
 
 /**
@@ -55,6 +57,7 @@ export function SchemaStudioLayout({
   collectionId,
   collectionName,
   onPreviewClick,
+  autoFocusChat,
 }: SchemaStudioLayoutProps) {
   // Storage key for persisting pane sizes
   const STORAGE_KEY = "schema-studio-layout-sizes";
@@ -265,6 +268,7 @@ export function SchemaStudioLayout({
               schemaDescription={metadata.description}
               currentSchemaFields={currentSchemaFields}
               onSchemaGenerated={handleSchemaGenerated}
+              autoFocusChat={autoFocusChat}
             />
           </div>
         </ResizablePanel>

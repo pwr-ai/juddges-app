@@ -114,6 +114,8 @@ test.describe('shell landmarks and contrast', () => {
     const nav = page.getByRole('navigation', { name: 'Public pages' });
     await expect(nav.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
     await expect(nav.getByRole('link', { name: 'Publications' })).toHaveAttribute('href', '/publications');
+    await expect(nav.getByRole('link', { name: 'Blog' })).toHaveAttribute('href', '/blog');
+    await expect(nav.getByRole('link', { name: 'Getting started' })).toHaveAttribute('href', '/onboarding');
     // /changelog is auth-gated: a guest following it would hit the login wall.
     await expect(nav.locator('a[href="/changelog"]')).toHaveCount(0);
   });

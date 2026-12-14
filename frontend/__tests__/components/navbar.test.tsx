@@ -175,6 +175,14 @@ describe('Navbar', () => {
       expect(nav.querySelector('a[href="/changelog"]')).toBeNull();
     });
 
+    // AC-4: header links to /blog and /onboarding
+    it('AC-4 offers Blog and Getting started in the public nav', () => {
+      render(<Navbar />);
+      const nav = screen.getByRole('navigation', { name: 'Public pages' });
+      expect(within(nav).getByText('Blog').closest('a')).toHaveAttribute('href', '/blog');
+      expect(within(nav).getByText('Getting started').closest('a')).toHaveAttribute('href', '/onboarding');
+    });
+
     it('renders About link', () => {
       render(<Navbar />);
       expect(screen.getByText('About')).toBeInTheDocument();

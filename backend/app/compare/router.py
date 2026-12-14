@@ -51,7 +51,7 @@ from pydantic import BaseModel, Field
 
 from app.collection_pairs import get_collection_pairs_db, require_pair_uuid
 from app.collections_from_filter import check_collection_ids_ownership
-from app.compare.csv_export import csv_bytes, to_csv_rows
+from app.compare.csv_export import csv_bytes, to_csv_rows, to_pair_csv_rows
 from app.compare.fields import FieldSpec, base_compare_fields, select_base_fields
 from app.compare.models import CompareResponse, PairCompareResponse, PairSummary
 from app.compare.schema_tally import ExtensionOutcome, extension_for_pair
@@ -182,7 +182,7 @@ def _compare_failed(exc: Exception) -> HTTPException:
         status_code=500,
         detail={
             "error": "Compare Failed",
-            "message": f"Failed to compute the comparison: {exc!s}",
+            "message": "Failed to compute the comparison.",
             "code": "COMPARE_FAILED",
         },
     )
@@ -203,24 +203,9 @@ def _pair_compare_blocking(
     return base, outcome
 
 
-@router.get(
-    "/pairs/{pair_id}",
-    response_model=PairCompareResponse,
-    summary="Comparison of a saved PL/UK collection pair (base + extension schema fields)",
-)
-async def compare_pair(
-    pair_id: str,
-    pairs_db=Depends(get_collection_pairs_db),
-    user: AuthenticatedUser = Depends(get_current_user),
+async def _load_pair_compare(
+    pair_id: str, pairs_db: Any, user: AuthenticatedUser
 ) -> PairCompareResponse:
-    """Base fields over the pair's two collections, plus the extension tally.
-
-    No request filters are accepted: the membership is the pair's own
-    `pl_collection_id`/`uk_collection_id`, and the pair must belong to the
-    caller (`find_pair` scopes by user; anything else is a 404). `filters` in
-    the response is the server-built `{"collection_ids": [pl, uk]}`, which
-    `POST /compare/export` accepts for the CSV of the same numbers.
-    """
     client = _require_db()
     pair = await pairs_db.find_pair(require_pair_uuid(pair_id), user.id)
     if pair is None:
@@ -244,4 +229,49 @@ async def compare_pair(
         ),
         extension=outcome.extension,
         extension_reason=outcome.reason,
+    )
+
+
+@router.get(
+    "/pairs/{pair_id}",
+    response_model=PairCompareResponse,
+    summary="Comparison of a saved PL/UK collection pair (base + extension schema fields)",
+)
+async def compare_pair(
+    pair_id: str,
+    pairs_db=Depends(get_collection_pairs_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> PairCompareResponse:
+    """Base fields over the pair's two collections, plus the extension tally.
+
+    No request filters are accepted: the membership is the pair's own
+    `pl_collection_id`/`uk_collection_id`, and the pair must belong to the
+    caller (`find_pair` scopes by user; anything else is a 404). `filters` in
+    the response is the server-built `{"collection_ids": [pl, uk]}`, which
+    `GET /compare/pairs/{pair_id}/export` serves as CSV.
+    """
+    return await _load_pair_compare(pair_id, pairs_db, user)
+
+
+@router.get(
+    "/pairs/{pair_id}/export",
+    summary="Long-format CSV of a saved pair (base + extension schema fields)",
+)
+async def compare_pair_export(
+    pair_id: str,
+    pairs_db=Depends(get_collection_pairs_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> StreamingResponse:
+    """Same CSV contract as `POST /compare/export`, plus the extension rows."""
+    response = await _load_pair_compare(pair_id, pairs_db, user)
+    rows = to_pair_csv_rows(response)
+    filename = f"compare_pair_{datetime.now(UTC).strftime('%Y-%m-%d')}.csv"
+    logger.info("compare pair export: {} rows as {}", len(rows), filename)
+    return StreamingResponse(
+        BytesIO(csv_bytes(rows)),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Rows-Count": str(len(rows)),
+        },
     )

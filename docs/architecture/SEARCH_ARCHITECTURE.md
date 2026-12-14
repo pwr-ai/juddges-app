@@ -491,7 +491,7 @@ HuggingFace Datasets
 | `backend/app/query_analysis.py` | Query classification and alpha routing |
 | `backend/app/reranker.py` | Cohere cross-encoder reranking |
 | `backend/app/embedding_providers.py` | Multi-provider embedding support |
-| `backend/app/models.py` | SearchChunksRequest/Response schemas |
+| `backend/app/models/search.py` | SearchChunksRequest/Response schemas |
 | `backend/app/api/search.py` | Autocomplete endpoint |
 | `backend/app/services/search.py` | Meilisearch service layer |
 | `backend/app/tasks/meilisearch_sync.py` | Background sync tasks |
