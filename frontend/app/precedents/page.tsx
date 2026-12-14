@@ -16,6 +16,7 @@ import { findPrecedents, type FindPrecedentsResponse, type PrecedentMatch } from
 import { cleanDocumentIdForUrl } from '@/lib/document-utils';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { CohortInsights } from '@/app/precedents/_components/CohortInsights';
+import { ContinueActions } from '@/app/precedents/_components/ContinueActions';
 import {
   type CohortFilter,
   projectRankedPrecedents,
@@ -25,11 +26,16 @@ function PrecedentResultCard({
   precedent,
   rank,
   onViewDocument,
+  selected,
+  onToggleSelected,
 }: {
   precedent: PrecedentMatch;
   rank: number;
   onViewDocument: (documentId: string) => void;
+  selected: boolean;
+  onToggleSelected: (documentId: string) => void;
 }) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const scorePercent = Math.round(
@@ -40,7 +46,7 @@ function PrecedentResultCard({
     scorePercent >= 80
       ? 'text-ink'
       : scorePercent >= 60
-      ? 'text-gold'
+      ? 'text-gold-text'
       : 'text-oxblood';
 
   return (
@@ -49,6 +55,15 @@ function PrecedentResultCard({
         {/* Header row */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={() => onToggleSelected(precedent.document_id)}
+              aria-label={t('continueActions.selectPrecedent', {
+                title: precedent.title || precedent.document_id,
+              })}
+              className="mt-1.5 h-4 w-4 flex-shrink-0 accent-oxblood"
+            />
             <div className="flex-shrink-0 w-7 h-7 border border-rule bg-parchment-deep flex items-center justify-center font-mono text-xs font-bold text-ink">
               #{rank}
             </div>
@@ -171,6 +186,7 @@ export default function PrecedentsPage() {
   const [results, setResults] = useState<FindPrecedentsResponse | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [cohortFilter, setCohortFilter] = useState<CohortFilter | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Filter state
   const [filterDocTypes, setFilterDocTypes] = useState<string[]>([]);
@@ -204,6 +220,7 @@ export default function PrecedentsPage() {
 
       setResults(response);
       setCohortFilter(null);
+      setSelectedIds(new Set());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred.');
     } finally {
@@ -229,6 +246,14 @@ export default function PrecedentsPage() {
     [router]
   );
 
+  const toggleSelected = useCallback((documentId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(documentId)) next.add(documentId);
+      return next;
+    });
+  }, []);
+
   const toggleDocType = (type: string) => {
     setFilterDocTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
@@ -240,6 +265,11 @@ export default function PrecedentsPage() {
     () => projectRankedPrecedents(results?.precedents ?? [], cohort, cohortFilter),
     [results, cohort, cohortFilter],
   );
+
+  const selectAllVisible = useCallback(() => {
+    setSelectedIds(new Set(visiblePrecedents.map(({ precedent }) => precedent.document_id)));
+  }, [visiblePrecedents]);
+  const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
 
   return (
     <PageContainer width="medium" fillViewport>
@@ -412,6 +442,12 @@ export default function PrecedentsPage() {
             onFilterChange={setCohortFilter}
           />
 
+          <ContinueActions
+            selectedIds={Array.from(selectedIds)}
+            onSelectAllVisible={selectAllVisible}
+            onClear={clearSelection}
+          />
+
           {/* Results header */}
           <div className="flex items-center justify-between border-b border-rule pb-3">
             <div className="space-y-1">
@@ -438,12 +474,15 @@ export default function PrecedentsPage() {
                   precedent={precedent}
                   rank={rank}
                   onViewDocument={handleViewDocument}
+                  selected={selectedIds.has(precedent.document_id)}
+                  onToggleSelected={toggleSelected}
                 />
               ))}
             </div>
           ) : cohortFilter ? null : (
             <EmptyState
               title="No precedents found"
+              titleAs="h2"
               description="Try broadening your search query or adjusting the filters."
               icon={Scale}
             />
@@ -456,13 +495,14 @@ export default function PrecedentsPage() {
         <div className="space-y-6">
           <EmptyState
             title="Find relevant precedents"
+            titleAs="h2"
             description="Describe a fact pattern, legal issue, or question to discover matching case law."
             icon={Scale}
           />
 
           {/* Example queries */}
           <div className="space-y-3">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-ink-soft">Example queries</h3>
+            <h2 className="text-xs font-mono uppercase tracking-wider text-ink-soft">Example queries</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
                 'Odliczenie VAT od wydatków na samochód firmowy używany częściowo do celów prywatnych',

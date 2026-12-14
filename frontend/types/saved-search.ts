@@ -1,3 +1,5 @@
+import type { BaseFilters } from '@/lib/store/searchStore';
+
 export interface SavedSearch {
   id: string;
   user_id: string;
@@ -30,6 +32,8 @@ export interface SavedSearchConfig {
     customMetadata?: Record<string, string[]>;
   };
   pageSize?: number;
+  /** Extracted-field (base_*) filters, replayed via the `extracted` URL param. */
+  baseFilters?: BaseFilters;
 }
 
 export interface CreateSavedSearchInput {

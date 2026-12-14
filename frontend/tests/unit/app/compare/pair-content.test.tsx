@@ -13,8 +13,12 @@ const useComparePair = jest.fn();
 jest.mock("@/lib/compare/api", () => ({
   useComparePair: (id: string) => useComparePair(id),
   downloadCompareCsv: jest.fn(),
+  downloadPairCsv: jest.fn(() => Promise.resolve()),
 }));
 
+import { fireEvent } from "@testing-library/react";
+
+import { downloadCompareCsv, downloadPairCsv } from "@/lib/compare/api";
 import { PairContent } from "@/app/compare/_components/PairContent";
 import type { PairCompareResponse } from "@/lib/compare/types";
 
@@ -259,5 +263,17 @@ describe("PairContent", () => {
     expect(screen.getByText("compare.pairNotFound")).toBeInTheDocument();
     expect(screen.queryByText("compare.loadError")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "compare.backToCompare" })).toHaveAttribute("href", "/compare");
+  });
+
+  it("AC-11: Export CSV downloads the pair CSV, not the base-only filter export", () => {
+    useComparePair.mockReturnValue({
+      data: { ...base, fields: [], extension: null, extension_reason: "no_jobs" },
+      isLoading: false,
+      isError: false,
+    });
+    render(<PairContent pairId="p1" />);
+    fireEvent.click(screen.getByRole("button", { name: "compare.exportCsv" }));
+    expect(downloadPairCsv).toHaveBeenCalledWith("p1");
+    expect(downloadCompareCsv).not.toHaveBeenCalled();
   });
 });

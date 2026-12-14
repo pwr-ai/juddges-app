@@ -341,6 +341,13 @@ class RetentionService:
             request_type = request["request_type"]
             data_types = request["data_types"]
 
+            # An empty list would "complete" without touching anything. Fail
+            # loudly instead; the except below records it as failed.
+            if request_type != "full_deletion" and not data_types:
+                raise RuntimeError(
+                    f"{request_type} request has no data_types; nothing to process"
+                )
+
             # Update request status
             client.table("data_deletion_requests").update(
                 {
@@ -468,8 +475,8 @@ class RetentionService:
 
         # PII fields to scrub per table (beyond user_id replacement).
         # Keyed by physical table name. `search_analytics` has no
-        # `ip_address` / `user_agent` columns, so only the query text is
-        # redacted there.
+        # `ip_address` / `user_agent` columns, so only the query text and the
+        # guest cookie id are scrubbed there.
         pii_scrub_fields: dict[str, dict[str, Any]] = {
             "audit_logs": {
                 "ip_address": None,
@@ -477,6 +484,7 @@ class RetentionService:
             },
             "search_analytics": {
                 "query": "[REDACTED]",
+                "guest_session_id": None,
             },
         }
 

@@ -2668,7 +2668,7 @@
             "type": "string"
           },
           "searches_migrated": {
-            "description": "Number of searches migrated from guest session",
+            "description": "Number of search-history rows re-keyed to the registered user",
             "title": "Searches Migrated",
             "type": "integer"
           },
@@ -5036,7 +5036,7 @@
         "type": "object"
       },
       "DocumentSearchResponse": {
-        "description": "Paginated document search response (Meilisearch-backed text mode).\n\n``search_mode`` indicates which ranking strategy was used:\n\n- ``\"keyword\"`` \u2014 pure keyword search (``semantic_ratio == 0``).\n- ``\"hybrid\"`` \u2014 hybrid semantic+keyword search ran successfully.\n- ``\"keyword_fallback\"`` \u2014 hybrid was requested but Meilisearch returned\n  4xx (e.g. the ``bge-m3`` embedder is not registered); the response\n  contains keyword results only.  Ops should treat this as an ops alert.",
+        "description": "Paginated document search response (Meilisearch-backed text mode).\n\n``search_mode`` indicates which ranking strategy was used:\n\n- ``\"keyword\"`` \u2014 pure keyword search (``semantic_ratio == 0``).\n- ``\"hybrid\"`` \u2014 hybrid semantic+keyword search ran successfully.\n- ``\"keyword_fallback\"`` \u2014 hybrid was requested but Meilisearch returned\n  4xx (e.g. the ``bge-m3`` embedder is not registered); the response\n  contains keyword results only.  Ops should treat this as an ops alert.\n- ``\"db_fallback\"`` \u2014 Meilisearch was unavailable; results come from\n  Postgres (no facet counts, keyword-only for guests).  Ops alert.",
         "properties": {
           "documents": {
             "items": {
@@ -5115,7 +5115,8 @@
             "enum": [
               "hybrid",
               "keyword",
-              "keyword_fallback"
+              "keyword_fallback",
+              "db_fallback"
             ],
             "title": "Search Mode",
             "type": "string"
@@ -8703,6 +8704,76 @@
           "argument_flow"
         ],
         "title": "OverallAnalysis",
+        "type": "object"
+      },
+      "OwnDeletionRequest": {
+        "description": "A deletion request as its own subject may see it.\n\nDeliberately omits `user_id`, `processed_by` and `error_message`: the last\ncan carry connection strings and internal hostnames.",
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "data_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Types",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "request_type",
+          "status",
+          "created_at"
+        ],
+        "title": "OwnDeletionRequest",
+        "type": "object"
+      },
+      "OwnDeletionRequestListResponse": {
+        "description": "The caller's deletion requests, newest first.",
+        "properties": {
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/OwnDeletionRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requests"
+        ],
+        "title": "OwnDeletionRequestListResponse",
         "type": "object"
       },
       "PaginationMetadata": {
@@ -17766,6 +17837,33 @@
         ]
       }
     },
+    "/api/legal/data-deletion-requests": {
+      "get": {
+        "description": "List the caller's own deletion requests with their status (#506).\n\nThe service-role client bypasses RLS, so the ownership filter is explicit.",
+        "operationId": "list_own_data_deletion_requests_api_legal_data_deletion_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnDeletionRequestListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Own Data Deletion Requests",
+        "tags": [
+          "Legal & Compliance"
+        ]
+      }
+    },
     "/api/legal/data-export": {
       "post": {
         "description": "Export all your personal data (GDPR right to data portability).\n\nDownloads all data associated with your account including:\n- Consent records\n- Audit logs (last 2 years)\n- Analytics events\n- Search queries\n- Feedback submissions\n\nThis implements GDPR Article 20 (Right to data portability).\n\nArgs:\n    format: Export format ('json' or 'csv')\n    user: Authenticated user (from JWT token)\n\nReturns:\n    DataExportResponse with exported data",
@@ -21288,7 +21386,7 @@
     },
     "/compare/pairs/{pair_id}": {
       "get": {
-        "description": "Base fields over the pair's two collections, plus the extension tally.\n\nNo request filters are accepted: the membership is the pair's own\n`pl_collection_id`/`uk_collection_id`, and the pair must belong to the\ncaller (`find_pair` scopes by user; anything else is a 404). `filters` in\nthe response is the server-built `{\"collection_ids\": [pl, uk]}`, which\n`POST /compare/export` accepts for the CSV of the same numbers.",
+        "description": "Base fields over the pair's two collections, plus the extension tally.\n\nNo request filters are accepted: the membership is the pair's own\n`pl_collection_id`/`uk_collection_id`, and the pair must belong to the\ncaller (`find_pair` scopes by user; anything else is a 404). `filters` in\nthe response is the server-built `{\"collection_ids\": [pl, uk]}`, which\n`GET /compare/pairs/{pair_id}/export` serves as CSV.",
         "operationId": "compare_pair_compare_pairs__pair_id__get",
         "parameters": [
           {
@@ -21332,6 +21430,55 @@
           }
         ],
         "summary": "Comparison of a saved PL/UK collection pair (base + extension schema fields)",
+        "tags": [
+          "compare"
+        ]
+      }
+    },
+    "/compare/pairs/{pair_id}/export": {
+      "get": {
+        "description": "Same CSV contract as `POST /compare/export`, plus the extension rows.",
+        "operationId": "compare_pair_export_compare_pairs__pair_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pair_id",
+            "required": true,
+            "schema": {
+              "title": "Pair Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Long-format CSV of a saved pair (base + extension schema fields)",
         "tags": [
           "compare"
         ]
@@ -26673,7 +26820,7 @@
     },
     "/reasoning-lines/": {
       "get": {
-        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status.",
+        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status and by member judgments.",
         "operationId": "list_reasoning_lines_reasoning_lines__get",
         "parameters": [
           {
@@ -26719,6 +26866,24 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+            "in": "query",
+            "name": "judgment_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+              "title": "Judgment Ids"
             }
           }
         ],

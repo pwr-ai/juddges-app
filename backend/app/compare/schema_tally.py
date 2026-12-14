@@ -19,6 +19,9 @@ Vocabulary, kept apart on purpose:
   strings such as "unknown" or "n/a" count as not filled even when an
   extension enum lists them as a value.
 
+Jurisdiction note: documents are bucketed by their own `judgments.jurisdiction`,
+not by the collection side they sit in (see `CompareService.compare_collections`).
+
 Job selection is "the newest SUCCESS job with a schema per collection"
 (ruling for #684). If the two newest jobs disagree on `schema_id` there is no
 extension comparison, even if an older pair of jobs would have matched.

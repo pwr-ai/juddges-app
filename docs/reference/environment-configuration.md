@@ -289,6 +289,20 @@ Genuinely-optional misses log at **INFO** in dev (quiet local startup) and
 **WARNING** in prod (so real gaps are visible). Production-required misses are
 **fatal** — the process exits rather than silently degrading.
 
+## Sentry
+
+All optional; Sentry is a no-op without a DSN. Procedure:
+[configure Sentry](../how-to/configure-sentry.md).
+
+| Variable | Surface | Notes |
+|---|---|---|
+| `SENTRY_DSN` | backend, worker, beat, frontend server/edge | Runtime. |
+| `NEXT_PUBLIC_SENTRY_DSN` | browser | Runtime, served by `/runtime-env.js`; restart, no rebuild. |
+| `SENTRY_TRACES_SAMPLE_RATE` / `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | server / browser | Fraction in 0-1, default `0.1`; invalid values fall back to `0.1`. |
+| `SENTRY_RELEASE` | all | Optional override. Default: `prod-v<APP_VERSION>`, then `GIT_SHA`. Keep empty in prod. |
+| `NEXT_PUBLIC_SENTRY_RELEASE` | browser | Optional; defaults to the server-side resolved release. |
+| `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | release build only | Source-map upload; all three required, otherwise skipped. Token is a BuildKit secret, never a runtime variable. |
+
 ## Database connection pooling (`DATABASE_URL`)
 
 `DATABASE_URL` is consumed by short-lived, per-request paths (LangGraph

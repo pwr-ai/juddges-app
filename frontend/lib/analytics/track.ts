@@ -11,8 +11,8 @@
  * Guarantees:
  * - Never throws (analytics must never break the app).
  * - No PII: denylisted property keys are stripped before queueing.
- * - `auth_*` events are excluded at the type level — they are
- *   server-authoritative (DB triggers / server signout route).
+ * - Server-authoritative `auth_*` events (signed_in/up/out) are excluded at
+ *   the type level; only the pre-auth `auth_signup_started` is client-emittable.
  */
 
 /** Client-emittable events. Kept in sync with backend EVENT_ALLOWLIST
@@ -34,7 +34,15 @@ export type ClientEventName =
   | "collection_created"
   | "collection_item_added"
   | "error_boundary_triggered"
-  | "page_viewed";
+  | "page_viewed"
+  | "auth_signup_started"
+  | "search_refined"
+  | "judgment_dwell_ended"
+  | "chat_started"
+  | "chat_abandoned_midstream"
+  | "session_started"
+  | "session_ended"
+  | "return_session_started";
 
 export type EventProperties = Record<string, unknown>;
 

@@ -237,6 +237,87 @@ async def create_reasoning_line(
     )
 
 
+_VALID_STATUSES = {"active", "merged", "superseded", "dormant"}
+_MAX_JUDGMENT_IDS = 100
+_LIST_SELECT_FIELDS = (
+    "id, label, legal_question, keywords, legal_bases, status, "
+    "case_count, coherence_score, date_range_start, date_range_end, created_at"
+)
+
+
+def _parse_judgment_ids(raw: str | None) -> list[str]:
+    """Parse a comma-separated UUID list into canonical, de-duplicated ids.
+
+    Blank input yields ``[]``. Non-UUID entries or more than 100 distinct ids
+    raise HTTP 400.
+    """
+    if not raw:
+        return []
+    ids: list[str] = []
+    seen: set[str] = set()
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            canonical = str(uuid.UUID(part))
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail=f"Invalid judgment id: {part!r}"
+            )
+        if canonical not in seen:
+            seen.add(canonical)
+            ids.append(canonical)
+    if len(ids) > _MAX_JUDGMENT_IDS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"At most {_MAX_JUDGMENT_IDS} judgment ids are allowed",
+        )
+    return ids
+
+
+def _to_summary(row: dict[str, Any]) -> ReasoningLineSummary:
+    return ReasoningLineSummary(
+        id=str(row["id"]),
+        label=row["label"],
+        legal_question=row["legal_question"],
+        keywords=row.get("keywords") or [],
+        legal_bases=row.get("legal_bases") or [],
+        status=row["status"],
+        case_count=row.get("case_count", 0),
+        coherence_score=row.get("coherence_score"),
+        date_range_start=str(row["date_range_start"])
+        if row.get("date_range_start")
+        else None,
+        date_range_end=str(row["date_range_end"])
+        if row.get("date_range_end")
+        else None,
+        created_at=str(row["created_at"]),
+    )
+
+
+def _list_lines_containing(
+    db: Any, judgment_ids: list[str], status: str | None, limit: int, offset: int
+) -> list[ReasoningLineSummary]:
+    """Lines having at least one of ``judgment_ids`` as a member (newest first)."""
+    member_rows = fetch_by_ids(
+        db.client,
+        "reasoning_line_members",
+        "reasoning_line_id",
+        judgment_ids,
+        id_column="judgment_id",
+        batch_size=25,
+    )
+    line_ids = list(dict.fromkeys(str(r["reasoning_line_id"]) for r in member_rows))
+    if not line_ids:
+        return []
+    rows = fetch_by_ids(db.client, "reasoning_lines", _LIST_SELECT_FIELDS, line_ids)
+    if status:
+        rows = [r for r in rows if r.get("status") == status]
+    rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    return [_to_summary(r) for r in rows[offset : offset + limit]]
+
+
 @router.get(
     "/",
     response_model=list[ReasoningLineSummary],
@@ -249,28 +330,33 @@ async def list_reasoning_lines(
     status: str | None = Query(default=None, description="Filter by status"),
     limit: int = Query(default=50, ge=1, le=200, description="Max results to return"),
     offset: int = Query(default=0, ge=0, description="Offset for pagination"),
+    judgment_ids: str | None = Query(
+        default=None,
+        description=(
+            "Comma-separated judgment UUIDs; only lines with at least one of "
+            "them as a member"
+        ),
+    ),
 ) -> list[ReasoningLineSummary]:
     """
     Return a paginated list of saved reasoning lines, ordered by creation date
-    (newest first). Optionally filter by status.
+    (newest first). Optionally filter by status and by member judgments.
     """
+    if status and status not in _VALID_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid status filter. Must be one of: {', '.join(sorted(_VALID_STATUSES))}",
+        )
+    ids = _parse_judgment_ids(judgment_ids)
+
     db = get_vector_db()
 
-    select_fields = (
-        "id, label, legal_question, keywords, legal_bases, status, "
-        "case_count, coherence_score, date_range_start, date_range_end, created_at"
-    )
-
     try:
-        query = db.client.table("reasoning_lines").select(select_fields)
+        if ids:
+            return _list_lines_containing(db, ids, status, limit, offset)
 
+        query = db.client.table("reasoning_lines").select(_LIST_SELECT_FIELDS)
         if status:
-            valid_statuses = {"active", "merged", "superseded", "dormant"}
-            if status not in valid_statuses:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Invalid status filter. Must be one of: {', '.join(sorted(valid_statuses))}",
-                )
             query = query.eq("status", status)
 
         response = (
@@ -284,28 +370,7 @@ async def list_reasoning_lines(
         logger.error(f"Error listing reasoning lines: {e}")
         raise HTTPException(status_code=500, detail="Failed to list reasoning lines")
 
-    rows = response.data or []
-
-    return [
-        ReasoningLineSummary(
-            id=str(row["id"]),
-            label=row["label"],
-            legal_question=row["legal_question"],
-            keywords=row.get("keywords") or [],
-            legal_bases=row.get("legal_bases") or [],
-            status=row["status"],
-            case_count=row.get("case_count", 0),
-            coherence_score=row.get("coherence_score"),
-            date_range_start=str(row["date_range_start"])
-            if row.get("date_range_start")
-            else None,
-            date_range_end=str(row["date_range_end"])
-            if row.get("date_range_end")
-            else None,
-            created_at=str(row["created_at"]),
-        )
-        for row in rows
-    ]
+    return [_to_summary(row) for row in response.data or []]
 
 
 def _load_members(db: Any, line_id: str) -> list[ReasoningLineMember]:

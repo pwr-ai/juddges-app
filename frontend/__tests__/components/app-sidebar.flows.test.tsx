@@ -18,8 +18,11 @@ jest.mock('@/contexts/ChatContext', () => ({
 jest.mock('@/contexts/CommandPaletteContext', () => ({
   useCommandPaletteSafe: () => ({ open: jest.fn() }),
 }));
+let mockPathname = '/collections/abc';
+let mockSearch = '';
 jest.mock('next/navigation', () => ({
-  usePathname: () => '/collections/abc',
+  usePathname: () => mockPathname,
+  useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 jest.mock('@/contexts/LanguageContext', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -60,7 +63,7 @@ beforeAll(() => {
 });
 
 describe('AppSidebar signed-in flows', () => {
-  beforeEach(() => { mockUser = { app_metadata: {} }; });
+  beforeEach(() => { mockUser = { app_metadata: {} }; mockPathname = '/collections/abc'; mockSearch = ''; });
 
   it('renders the four flow labels in order and no legacy phase labels', () => {
     renderSidebar();
@@ -101,5 +104,27 @@ describe('AppSidebar signed-in flows', () => {
     renderSidebar(); // pathname mocked as /collections/abc
     const link = screen.getByRole('link', { name: /researchCollections/ });
     expect(link.closest('[data-active="true"]')).not.toBeNull();
+  });
+
+  // AC-7
+  it('highlights the Statistics step, not the list step, on ?view=stats', () => {
+    mockPathname = '/search/extractions';
+    mockSearch = 'view=stats';
+    renderSidebar();
+    const stats = screen.getByRole('link', { name: /navigation\.statistics/ });
+    const list = screen.getByRole('link', { name: /navigation\.searchExtractedData/ });
+    expect(stats).toHaveAttribute('data-active', 'true');
+    expect(list).not.toHaveAttribute('data-active', 'true');
+  });
+
+  // AC-7
+  it('highlights the list step, not Statistics, without the view param', () => {
+    mockPathname = '/search/extractions';
+    mockSearch = '';
+    renderSidebar();
+    const stats = screen.getByRole('link', { name: /navigation\.statistics/ });
+    const list = screen.getByRole('link', { name: /navigation\.searchExtractedData/ });
+    expect(list).toHaveAttribute('data-active', 'true');
+    expect(stats).not.toHaveAttribute('data-active', 'true');
   });
 });

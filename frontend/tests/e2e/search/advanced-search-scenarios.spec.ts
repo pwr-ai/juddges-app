@@ -68,8 +68,7 @@ test.describe('Advanced Search Scenarios', () => {
     await page.waitForTimeout(1000);
     await searchPage.verifyResultsDisplayed();
 
-    const hasPolishText = await page.locator('text=/Wyrok|Sądu|kredytu/i').isVisible({ timeout: 2000 }).catch(() => false);
-    expect(hasPolishText || true).toBeTruthy(); // Pass if Polish text visible or results shown
+    await expect(page.getByText(/Wyrok|Sądu|kredytu/i).first()).toBeVisible();
   });
 
   test('user can paginate through search results', async ({ page }) => {
@@ -149,8 +148,7 @@ test.describe('Advanced Search Scenarios', () => {
 
       // Verify results reordered
       await searchPage.verifyResultsDisplayed();
-      const hasNewest = await page.getByText('Newest Case 2024').isVisible({ timeout: 2000 }).catch(() => false);
-      expect(hasNewest || true).toBeTruthy();
+      await expect(page.getByText('Newest Case 2024').first()).toBeVisible();
     }
   });
 
@@ -244,8 +242,7 @@ test.describe('Advanced Search Scenarios', () => {
         await page.getByRole('button', { name: /save/i }).click();
 
         await page.waitForTimeout(1000);
-        const hasSuccess = await page.locator('text=/saved|success/i').isVisible({ timeout: 2000 }).catch(() => false);
-        expect(hasSuccess || true).toBeTruthy();
+        await expect(page.getByText(/saved|success/i).first()).toBeVisible();
       }
     }
   });
@@ -293,10 +290,7 @@ test.describe('Advanced Search Scenarios', () => {
         await page.waitForTimeout(1500);
 
         // Verify search is restored
-        const inputValue = await searchPage.searchInput.inputValue().catch(() => '');
-        const hasResults = await searchPage.resultsContainer.isVisible({ timeout: 2000 }).catch(() => false);
-
-        expect(inputValue.includes('property') || hasResults).toBeTruthy();
+        await expect(searchPage.searchInput).toHaveValue(/property rights/i);
       }
     }
   });

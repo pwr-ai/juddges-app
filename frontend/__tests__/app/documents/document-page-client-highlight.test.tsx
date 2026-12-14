@@ -15,6 +15,11 @@ import { encodeFilters } from "@/lib/extractions/use-extracted-data-filters";
 
 const mockUseDocument = jest.fn();
 const mockUseSearchParams = jest.fn();
+let mockUser: { id: string } | null = { id: "user-1" };
+
+jest.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: mockUser, loading: false }),
+}));
 
 jest.mock("next/link", () => {
   return ({ children, ...props }: any) => <a {...props}>{children}</a>;
@@ -94,6 +99,7 @@ describe("DocumentPageClient highlight wiring", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUser = { id: "user-1" };
     mockUseDocument.mockReturnValue({ ...baseHookReturn, metadata });
     consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     consoleWarnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -171,5 +177,22 @@ describe("DocumentPageClient highlight wiring", () => {
     expect(document.querySelectorAll('[data-matched="true"]')).toHaveLength(0);
     expect(consoleErrorSpy).not.toHaveBeenCalled();
     expect(consoleWarnSpy).not.toHaveBeenCalled();
+  });
+
+  // AC-3
+  it("AC-3: signed-in users get judgment feedback thumbs in the header", () => {
+    setSearchParams({});
+    render(<DocumentPageClient documentId="doc-1" initialMetadata={metadata as any} />);
+    expect(screen.getByText("Was this judgment useful?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "This was helpful" })).toBeInTheDocument();
+  });
+
+  // AC-3
+  it("AC-3: guests see no judgment feedback", () => {
+    mockUser = null;
+    setSearchParams({});
+    render(<DocumentPageClient documentId="doc-1" initialMetadata={metadata as any} />);
+    expect(screen.queryByText("Was this judgment useful?")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "This was helpful" })).not.toBeInTheDocument();
   });
 });

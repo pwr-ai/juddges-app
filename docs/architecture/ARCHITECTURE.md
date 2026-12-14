@@ -300,7 +300,7 @@ export function useDocuments(filters: SearchFilters) {
 app/
 ├── server.py                  # FastAPI app + router registration
 ├── auth.py                    # Authentication utilities
-├── models.py                  # Pydantic models
+├── models/                    # Pydantic models by domain (package)
 ├── errors.py                  # Custom exceptions
 │
 ├── documents.py               # Document CRUD + search
