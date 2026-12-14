@@ -366,6 +366,8 @@ def test_inventory_deletes_before_the_auth_user_and_names_the_known_tables() -> 
         "app_events",
         "search_feedback",
         "feature_requests",
+        "document_feedback",
+        "message_feedback",
         "search_analytics",
         "search_topic_clicks",
         "user_consent",
@@ -424,6 +426,8 @@ _OVERRIDES: dict[str, dict[str, Any]] = {
         "title": "A long enough title",
         "description": "A description of at least ten characters",
     },
+    "message_feedback": {"feedback_type": "liked"},
+    "document_feedback": {"feedback_type": "liked"},
     "research_sessions": {"mode": "guided"},
     "messages": {"role": "user"},
     "extraction_jobs": {},
@@ -540,7 +544,9 @@ def seed_user(conn, user: str) -> dict[str, list[tuple[str, Any]]]:
     add("agent_checkpoints", session_id=session)
 
     chat = add("chats", user_id=user)
-    add("messages", user_id=user, chat_id=chat)
+    message = add("messages", user_id=user, chat_id=chat)
+    add("message_feedback", user_id=user, message_id=message)
+    add("document_feedback", user_id=user)
 
     first = add("collections", user_id=user)
     second = add("collections", user_id=user)

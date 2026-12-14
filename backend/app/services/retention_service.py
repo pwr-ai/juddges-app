@@ -51,6 +51,8 @@ FULL_DELETION_INVENTORY: dict[tuple[str, str], tuple[str, str]] = {
     ("app_events", "user_id"): ("delete", "personal analytics events"),
     ("search_feedback", "user_id"): ("delete", "personal feedback"),
     ("feature_requests", "user_id"): ("delete", "personal feedback"),
+    ("document_feedback", "user_id"): ("delete", "personal feedback"),
+    ("message_feedback", "user_id"): ("delete", "personal feedback"),
     ("search_analytics", "user_id"): ("delete", "personal search queries"),
     ("search_topic_clicks", "user_id"): ("delete", "personal click history"),
     ("user_consent", "user_id"): ("delete", "personal consent record"),

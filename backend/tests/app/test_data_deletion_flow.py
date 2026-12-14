@@ -463,6 +463,8 @@ OWNED = {
     "app_events": "user_id",
     "search_feedback": "user_id",
     "feature_requests": "user_id",
+    "document_feedback": "user_id",
+    "message_feedback": "user_id",
     "search_analytics": "user_id",
     "search_topic_clicks": "user_id",
     "user_consent": "user_id",
