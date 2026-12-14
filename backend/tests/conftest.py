@@ -30,6 +30,14 @@ TIER_MARKERS = {"unit", "integration", "e2e", "db"}
 os.environ.setdefault("CELERY_BROKER_URL", "memory://")
 os.environ.setdefault("CELERY_BACKEND_URL", "cache+memory://")
 
+# Tests are opted OUT of Langfuse by default, so a developer's exported real
+# keys / ENABLE_LANGFUSE can never send live traces. The switch is read at
+# import time (juddges_search.chains.callbacks), hence pinned up front; a
+# value (not popped) because load_dotenv() in app/workers.py re-adds a missing
+# variable from `.env` but never overrides an existing one. Tests that need
+# tracing opt in with monkeypatch.setenv("ENABLE_LANGFUSE", "true") + fake keys.
+os.environ["ENABLE_LANGFUSE"] = "false"
+
 # Add backend and packages to Python path for tests
 backend_dir = Path(__file__).parent.parent
 packages_dir = backend_dir / "packages"
