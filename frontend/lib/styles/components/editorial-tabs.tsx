@@ -45,20 +45,15 @@ export function EditorialTabs({
  onValueChange,
  ...props
 }: EditorialTabsProps): React.JSX.Element {
- const [activeTab, setActiveTab] = React.useState<string | undefined>(
+ const [internalTab, setInternalTab] = React.useState<string | undefined>(
  value || defaultValue
  );
-
- // Sync internal state with controlled value if provided
- React.useEffect(() => {
- if (value !== undefined) {
- setActiveTab(value);
- }
- }, [value]);
+ // Controlled value wins; internal state only tracks the uncontrolled case
+ const activeTab = value !== undefined ? value : internalTab;
 
  const handleValueChange = (newValue: string) => {
  if (value === undefined) {
- setActiveTab(newValue);
+ setInternalTab(newValue);
  }
  onValueChange?.(newValue);
  };

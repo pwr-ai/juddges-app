@@ -2668,7 +2668,7 @@
             "type": "string"
           },
           "searches_migrated": {
-            "description": "Number of searches migrated from guest session",
+            "description": "Number of search-history rows re-keyed to the registered user",
             "title": "Searches Migrated",
             "type": "integer"
           },

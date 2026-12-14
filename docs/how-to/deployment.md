@@ -655,16 +655,9 @@ git merge main && git push
 
 ### Langfuse Integration (Optional)
 
-LLM call observability via Langfuse:
-
-```bash
-LANGFUSE_PUBLIC_KEY=pk-lf-...
-LANGFUSE_SECRET_KEY=sk-lf-...
-LANGFUSE_HOST=https://cloud.langfuse.com
-ENABLE_LANGFUSE=true
-```
-
-Tracks: LLM query analysis, embedding generation, chat chain invocations, query enhancement.
+LLM call observability via Langfuse, on iff real `LANGFUSE_PUBLIC_KEY` /
+`LANGFUSE_SECRET_KEY` are set and `ENABLE_LANGFUSE` is not `false`. Setup,
+semantics and verification: [Self-hosted Langfuse](self-hosted-langfuse.md).
 
 ### Service Labels
 

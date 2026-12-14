@@ -76,3 +76,23 @@ describe("PublicationForm research resources", () => {
     expect(screen.getByText("celery-j…")).toBeInTheDocument();
   });
 });
+
+describe("PublicationForm resource loading flag", () => {
+  it("shows the loading spinner on first render when editing and clears it once fetches settle", async () => {
+    const ok = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response);
+    global.fetch = jest.fn((url: string) =>
+      ok(url === "/api/jobs" ? { jobs: [] } : []),
+    ) as unknown as typeof fetch;
+    const { container } = render(<PublicationForm publication={publication} />);
+    expect(container.querySelector(".animate-spin")).not.toBeNull();
+    await waitFor(() => expect(container.querySelector(".animate-spin")).toBeNull());
+  });
+
+  it("does not fetch resources or show the spinner when creating", () => {
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const { container } = render(<PublicationForm />);
+    expect(container.querySelector(".animate-spin")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

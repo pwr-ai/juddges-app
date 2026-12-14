@@ -39,6 +39,11 @@ class StubDb:
     async def get_user_collections(self, user_id: str) -> list[dict[str, str]]:
         return [{"id": collection_id} for collection_id in self.owned_ids]
 
+    async def get_owned_collection_ids(
+        self, user_id: str, collection_ids: list[str]
+    ) -> set[str]:
+        return set(collection_ids) & set(self.owned_ids)
+
     async def create_collection(
         self, user_id: str, name: str, description: str | None = None
     ) -> dict[str, Any]:
@@ -267,6 +272,61 @@ async def test_creates_pair_in_side_order_with_matching_counts_and_audits(
         2,
         1,
     ]
+
+
+async def test_audit_input_data_has_no_filter_values(
+    monkeypatch: pytest.MonkeyPatch, user: AuthenticatedUser
+) -> None:
+    """AC-3: unsplit audit carries key names only, never filter values."""
+    monkeypatch.setattr(cff, "resolve_filter_ids", lambda *_args: result(2))
+
+    _, _, _, tasks = await run(
+        cff.CreateCollectionFromFilterRequest(
+            name="Cases",
+            filters={"case_name": "Smith v Jones", "jurisdiction": ["PL"]},
+            text_query="secret",
+        ),
+        user=user,
+    )
+
+    added = tasks.tasks[1].kwargs["input_data"]
+    assert added["filter_keys"] == ["case_name", "jurisdiction"]
+    assert "filters" not in added
+    for task in tasks.tasks:
+        dumped = str(task.kwargs.get("input_data"))
+        assert "Smith v Jones" not in dumped
+        assert "secret" not in dumped
+
+
+async def test_pair_audit_input_data_has_no_filter_values_or_text_query(
+    monkeypatch: pytest.MonkeyPatch, user: AuthenticatedUser
+) -> None:
+    """AC-3: both split membership events and the pair event hold no user text."""
+    monkeypatch.setattr(cff, "resolve_filter_ids", lambda *_args: result(2, 1))
+
+    _, _, _, tasks = await run(
+        cff.CreateCollectionFromFilterRequest(
+            name="Cases",
+            filters={"case_name": "Smith v Jones"},
+            text_query="secret",
+            split_by_jurisdiction=True,
+        ),
+        user=user,
+    )
+
+    assert len(tasks.tasks) == 5
+    for task in tasks.tasks:
+        dumped = str(task.kwargs.get("input_data"))
+        assert "Smith v Jones" not in dumped
+        assert "secret" not in dumped
+    for index in (1, 3):
+        assert tasks.tasks[index].kwargs["input_data"]["filter_keys"] == ["case_name"]
+        assert "filters" not in tasks.tasks[index].kwargs["input_data"]
+    pair = tasks.tasks[4].kwargs["input_data"]
+    assert pair["filter_keys"] == ["case_name"]
+    assert pair["has_text_query"] is True
+    assert "filters" not in pair
+    assert "text_query" not in pair
 
 
 async def test_pair_rollback_failures_do_not_mask_the_original_error(
