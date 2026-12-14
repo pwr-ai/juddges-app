@@ -10,6 +10,16 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 
 import { WelcomeModal } from "@/components/onboarding/welcome-modal";
+import { ONBOARDING_PAGE_PATH, QUICKSTART_GUIDE_URL } from "@/lib/onboarding/links";
+
+const push = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+async function goToLastStep(user: ReturnType<typeof userEvent.setup>) {
+  for (let i = 0; i < 6; i++) {
+    await user.click(screen.getByRole("button", { name: /next/i }));
+  }
+}
 
 describe("WelcomeModal", () => {
   it("opens on the first step with the welcome content", () => {
@@ -50,5 +60,59 @@ describe("WelcomeModal", () => {
     await user.click(screen.getByRole("button", { name: /get started/i }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  beforeEach(() => push.mockClear());
+
+  // AC-2
+  it("AC-2: resets to step 1 when closed and reopened", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<WelcomeModal open onOpenChange={jest.fn()} />);
+    for (let i = 0; i < 2; i++) {
+      await user.click(screen.getByRole("button", { name: /next/i }));
+    }
+    expect(screen.getByText(/Step 3 of 7/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /skip tour/i }));
+    rerender(<WelcomeModal open={false} onOpenChange={jest.fn()} />);
+    rerender(<WelcomeModal open onOpenChange={jest.fn()} />);
+    expect(screen.getByText(/Step 1 of 7/)).toBeInTheDocument();
+  });
+
+  // AC-2
+  it("AC-2: last step links to the walkthrough page and the quickstart guide", async () => {
+    const user = userEvent.setup();
+    render(<WelcomeModal open onOpenChange={jest.fn()} />);
+    await goToLastStep(user);
+    expect(screen.getByRole("link", { name: /full walkthrough/i })).toHaveAttribute(
+      "href",
+      ONBOARDING_PAGE_PATH
+    );
+    const guide = screen.getByRole("link", { name: /quickstart guide/i });
+    expect(guide).toHaveAttribute("href", QUICKSTART_GUIDE_URL);
+    expect(guide).toHaveAttribute("target", "_blank");
+    expect(guide).toHaveAttribute("rel", expect.stringContaining("noopener"));
+  });
+
+  // AC-1
+  it("AC-1: Get Started pushes finishHref when provided", async () => {
+    const user = userEvent.setup();
+    render(<WelcomeModal open onOpenChange={jest.fn()} finishHref="/onboarding" />);
+    await goToLastStep(user);
+    await user.click(screen.getByRole("button", { name: /get started/i }));
+    expect(push).toHaveBeenCalledWith("/onboarding");
+  });
+
+  // AC-1
+  it("AC-1: Get Started does not navigate without finishHref, Skip never navigates", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<WelcomeModal open onOpenChange={jest.fn()} />);
+    await goToLastStep(user);
+    await user.click(screen.getByRole("button", { name: /get started/i }));
+    expect(push).not.toHaveBeenCalled();
+    unmount();
+
+    render(<WelcomeModal open onOpenChange={jest.fn()} finishHref="/onboarding" />);
+    await user.click(screen.getByRole("button", { name: /skip tour/i }));
+    expect(push).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import { QuickFilters } from "@/components/search/QuickFilters";
 import { SaveAsCollectionDialog } from "@/components/search/SaveAsCollectionDialog";
 import { ScopeFilters } from "@/components/search/ScopeFilters";
 import { Eyebrow, Headline } from "@/components/editorial";
+import { useOptionalTranslation } from "@/contexts/LanguageContext";
 import { Pagination } from "@/lib/styles/components";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,9 +119,9 @@ function ResultRow({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-tight truncate">
+          <h2 className="font-semibold leading-tight truncate">
             {row.title ?? row.case_number ?? row.id}
-          </h3>
+          </h2>
           {row.case_number && row.title && (
             <p className="mt-0.5 font-mono text-[11px] text-[color:var(--ink-soft)]">
               {row.case_number}
@@ -232,6 +233,7 @@ function ExtractionSearchPage() {
 
   // The list query only runs behind the list view; the statistics view owns
   // its own aggregate query (#708).
+  const { t } = useOptionalTranslation();
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
     useExtractionResults(request, view === "list");
 
@@ -353,8 +355,8 @@ function ExtractionSearchPage() {
         never overlaps this bar — no top-* offset needed.
       */}
       <div className="sticky top-0 z-10 border-b border-[color:var(--rule)] bg-[color:var(--parchment)] py-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div data-testid="results-bar" className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <ViewToggle view={view} onChange={setView} />
             {/* In the statistics view the cohort line replaces this count. */}
             {view === "list" && (
@@ -364,7 +366,7 @@ function ExtractionSearchPage() {
                   : total === 0
                     ? "No results"
                     : `${total.toLocaleString()} ${pluralizeEn(total, "judgment")}`}
-                {isFetching && !isLoading && " (updating…)"}
+                {isFetching && !isLoading && ` ${t("extraction.statsUpdating")}`}
               </p>
             )}
           </div>

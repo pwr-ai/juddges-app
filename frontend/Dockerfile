@@ -106,9 +106,22 @@ ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
+# Sentry source-map upload (#194). The release name and org/project are not
+# secret; the auth token is mounted as a BuildKit secret so it never lands in
+# a layer or in `docker history`. Without the secret (or without org/project)
+# next.config.ts skips the upload and the build still succeeds.
+ARG SENTRY_RELEASE
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+ENV SENTRY_RELEASE=$SENTRY_RELEASE
+ENV SENTRY_ORG=$SENTRY_ORG
+ENV SENTRY_PROJECT=$SENTRY_PROJECT
+
 # Build the application with optimizations
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN --mount=type=secret,id=sentry_auth_token,required=false \
+    SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
+    npm run build
 
 # Guard (#879): the prerendered /changelog must contain release entries.
 RUN grep -Eq "/changelog/v[0-9]+" .next/server/app/changelog.html || \
@@ -140,6 +153,10 @@ WORKDIR /app
 # Set production environment variables
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# Release name for the server/edge SDKs and /runtime-env.js (#194).
+ARG SENTRY_RELEASE
+ENV SENTRY_RELEASE=$SENTRY_RELEASE
 
 # Copy only production dependencies (optimization)
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules

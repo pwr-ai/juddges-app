@@ -6,7 +6,8 @@ import { EditorialButton, Eyebrow, Headline, PaperBackground, Rule } from "@/com
 import { useTranslation } from "@/contexts/LanguageContext";
 import { useCompare } from "@/lib/compare/api";
 import { buildComparePermalink } from "@/lib/compare/permalink";
-import type { CompareField, CompareRequest, CompareResponse, Tier } from "@/lib/compare/types";
+import { fieldsByTier } from "@/lib/compare/tiers";
+import type { CompareRequest, CompareResponse } from "@/lib/compare/types";
 import { applyDrawerChange, toDrawerFilters } from "@/lib/extractions/drawer-adapter";
 import { countActive, useExtractedDataFilters } from "@/lib/extractions/use-extracted-data-filters";
 import logger from "@/lib/logger";
@@ -19,6 +20,8 @@ import { FieldComparisonFigure } from "./FieldComparisonFigure";
 import { UnavailableFields } from "./UnavailableFields";
 
 const pageLogger = logger.child("ComparePage");
+
+const SIDES = ["PL", "UK"] as const;
 
 /** Exported for reuse by PairContent's extension-schema section (Task 18). */
 export function TierSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -56,6 +59,8 @@ export interface CompareViewProps {
    * here instead — the pair has its own stable, shorter URL.
    */
   permalink?: string;
+  /** Replaces the default CSV export of `request` (the pair page has its own endpoint). */
+  onExport?: () => Promise<void>;
 }
 
 /**
@@ -64,13 +69,22 @@ export interface CompareViewProps {
  * badge; `unavailable` are listed in words; `empty` (no data on either side)
  * are hidden — nothing is ever drawn as a 0 % bar.
  */
-export function CompareView({ data, request, onSavePair, permalink: permalinkOverride }: CompareViewProps) {
+export function CompareView({
+  data,
+  request,
+  onSavePair,
+  permalink: permalinkOverride,
+  onExport,
+}: CompareViewProps) {
   const { t } = useTranslation();
-  const byTier = (tier: Tier): CompareField[] => data.fields.filter((f) => f.tier === tier);
-  const primary = byTier("primary");
-  const partial = byTier("partial");
-  const unavailable = byTier("unavailable");
+  const { primary, partial, unavailable: allUnavailable } = fieldsByTier(data.fields);
   const nothing = (data.totals.PL ?? 0) === 0 && (data.totals.UK ?? 0) === 0;
+  // One side has no matches while the other has: every field is "unavailable"
+  // only because of that, so say it once instead of once per field.
+  const emptySides = nothing ? [] : SIDES.filter((j) => (data.totals[j] ?? 0) === 0);
+  const unavailable = allUnavailable.filter(
+    (f) => f.missing_in.length === 0 || !f.missing_in.every((j) => (emptySides as readonly string[]).includes(j)),
+  );
   const permalink = permalinkOverride ?? buildComparePermalink(request.filters, request.text_query ?? "");
   let figure = 0;
 
@@ -81,8 +95,8 @@ export function CompareView({ data, request, onSavePair, permalink: permalinkOve
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <CompareTotals totals={data.totals} />
         <div className="flex flex-wrap items-center gap-3">
-          <ExportMenu request={request} permalink={permalink} />
-          {onSavePair && !nothing && (
+          <ExportMenu request={request} permalink={permalink} onExport={onExport} />
+          {onSavePair && !nothing && emptySides.length === 0 && (
             <EditorialButton size="sm" onClick={onSavePair}>
               {t("compare.savePair")}
             </EditorialButton>
@@ -99,6 +113,11 @@ export function CompareView({ data, request, onSavePair, permalink: permalinkOve
         </div>
       ) : (
         <>
+          {emptySides.map((j) => (
+            <p key={j} role="status" className="border border-rule bg-parchment-deep px-3 py-2 text-sm text-ink">
+              {t("compare.noSideMatches", { jurisdiction: j, other: j === "PL" ? "UK" : "PL" })}
+            </p>
+          ))}
           {primary.length > 0 && (
             <TierSection id="compare-primary" title={t("compare.sectionPrimary")}>
               <div className="grid gap-8 lg:grid-cols-2">

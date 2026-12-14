@@ -123,6 +123,29 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         apiLogger.error('Failed to read error response', e, { requestId });
       }
 
+      // Relay the OpenAI rate-limit / quota codes (issue #539) so the UI can
+      // tell "AI busy" and "usage limit reached" apart from a generic failure.
+      let backendDetail: { code?: string; message?: string } | undefined;
+      try {
+        backendDetail = (JSON.parse(errorBody) as { detail?: typeof backendDetail })
+          ?.detail;
+      } catch {
+        // Not JSON; fall through to the generic handling below.
+      }
+      if (
+        backendDetail &&
+        typeof backendDetail === 'object' &&
+        (backendDetail.code === ErrorCode.LLM_RATE_LIMITED ||
+          backendDetail.code === ErrorCode.LLM_QUOTA_EXCEEDED)
+      ) {
+        throw new AppError(
+          backendDetail.message || 'The AI service is unavailable right now.',
+          backendDetail.code as ErrorCode,
+          response.status,
+          { backendStatus: response.status, duration }
+        );
+      }
+
       // Preserve a 429 as-is so the budget message from llm_rate_limit.py
       // reaches the user instead of a generic internal-error shape.
       if (response.status === 429) {

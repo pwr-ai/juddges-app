@@ -13,6 +13,7 @@ resume a session that belongs to a different user, the endpoint returns 404
 probing.
 """
 
+import os
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -20,7 +21,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from juddges_search.chains.schema_generation import generate_schema
 from juddges_search.info_extraction.extractor import InformationExtractor
-from juddges_search.llms import get_default_llm
+from juddges_search.info_extraction.oai_schema_validation import (
+    OaiSchemaValidationError,
+)
+from juddges_search.info_extraction.schema_utils import (
+    SchemaProcessingError,
+    prepare_schema_from_db,
+)
+from juddges_search.llms import get_llm
 from juddges_search.models import DocumentType
 from langgraph.types import Command
 from loguru import logger
@@ -36,6 +44,8 @@ from app.errors import (
     GenerationTimeoutError,
     RateLimitError,
 )
+from app.extraction_domain.shared import _convert_simplified_schema
+from app.llm_rate_limit import enforce_llm_rate_limit
 
 # Import from schemas module to reuse session management
 from app.schemas_pkg import _generation_sessions
@@ -49,6 +59,34 @@ from app.schemas_pkg.schematize_agent import (
 )
 
 router = APIRouter(prefix="/schema-generator", tags=["schema-generator-chat"])
+
+# Each test document is one synchronous LLM call, so the batch stays small.
+MAX_SCHEMA_TEST_DOCUMENTS = 5
+_SCHEMA_TEST_LLM_NAME = "gpt-5-mini"
+_SCHEMA_TEST_CONTEXT = (
+    "Test extraction of the user's schema fields from a court judgment"
+)
+
+
+def _normalize_test_schema(raw: dict[str, Any]) -> dict[str, Any]:
+    """Coerce the accepted schema shapes into the DB-row format.
+
+    Accepts a DB row ``{name, description, text}``, an OpenAI structured-output
+    schema ``{name, schema, ...}``, a legacy ``{schema: {...}}`` wrapper, a JSON
+    Schema ``{type: object, properties}`` or a bare field map (full or simplified).
+    """
+    if all(k in raw for k in ("name", "description", "text")):
+        return raw
+    if "name" in raw and "schema" in raw:
+        return raw
+    fields = raw["schema"] if isinstance(raw.get("schema"), dict) else raw
+    fields = _convert_simplified_schema(fields)
+    description = raw.get("description")
+    return {
+        "name": "schema_test",
+        "description": description if isinstance(description, str) else "",
+        "text": fields,
+    }
 
 
 # ============================================================================
@@ -551,6 +589,41 @@ async def test_schema(
         ```
     """
     try:
+        # Cheap validation first: no DB, LLM or budget use for bad requests.
+        if not params.document_ids or (
+            len(params.document_ids) > MAX_SCHEMA_TEST_DOCUMENTS
+        ):
+            raise AppException(
+                message=(
+                    f"Provide between 1 and {MAX_SCHEMA_TEST_DOCUMENTS} "
+                    "document_ids to test a schema."
+                ),
+                code=ErrorCode.VALIDATION_ERROR,
+                status_code=400,
+            )
+
+        normalized_schema = _normalize_test_schema(params.schema_definition)
+        prepared_by_lang: dict[str, dict[str, Any]] = {}
+        try:
+            prepared_by_lang["pl"] = prepare_schema_from_db(
+                normalized_schema, language="pl", strict=True
+            )
+        except (
+            SchemaProcessingError,
+            OaiSchemaValidationError,
+            ValueError,
+            TypeError,
+            KeyError,
+        ) as e:
+            raise AppException(
+                message=f"Invalid schema: {e!s}",
+                code=ErrorCode.VALIDATION_ERROR,
+                status_code=400,
+            )
+
+        # Charged per request (not per document) against the shared LLM budget.
+        enforce_llm_rate_limit(request)
+
         logger.info(
             f"Testing schema against {len(params.document_ids)} documents "
             f"in collection: {params.collection_id} (user: {user.id})"
@@ -563,6 +636,9 @@ async def test_schema(
 
         # Import document fetcher
         from app.utils.judgment_fetcher import get_documents_by_id
+
+        llm = get_llm(name=_SCHEMA_TEST_LLM_NAME, base_url=os.getenv("LLM_BASE_URL"))
+        extractors: dict[str, InformationExtractor] = {}
 
         for doc_id in params.document_ids:
             start_time = datetime.now(UTC)
@@ -589,18 +665,40 @@ async def test_schema(
                         f"Document {doc_id} has no text content or invalid text format"
                     )
 
-                # Initialize extractor with error handling
+                language = getattr(document, "language", None)
+                if language not in ("pl", "en"):
+                    language = "pl"
+
                 try:
-                    extractor = InformationExtractor(llm=get_default_llm())
+                    if language not in extractors:
+                        if language not in prepared_by_lang:
+                            prepared_by_lang[language] = prepare_schema_from_db(
+                                normalized_schema, language=language, strict=True
+                            )
+                        extractors[language] = InformationExtractor(
+                            model=llm,
+                            prompt_name="info_extraction",
+                            schema=prepared_by_lang[language],
+                        )
+                    extractor = extractors[language]
                 except Exception as e:
                     logger.error(f"Failed to initialize InformationExtractor: {e}")
                     raise ValueError(f"Failed to initialize extraction engine: {e!s}")
 
-                # Perform extraction with error handling
                 try:
-                    extracted_data = extractor.extract(
-                        text=doc_text,
-                        schema=params.schema_definition,
+                    extracted_data = (
+                        await extractor.extract_information_with_structured_output(
+                            {
+                                "extraction_context": _SCHEMA_TEST_CONTEXT,
+                                "additional_instructions": (
+                                    InformationExtractor.get_additional_instructions(
+                                        language=language
+                                    )
+                                ),
+                                "language": language,
+                                "full_text": doc_text,
+                            }
+                        )
                     )
                 except Exception as e:
                     logger.error(f"Extraction failed for document {doc_id}: {e}")

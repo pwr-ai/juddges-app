@@ -630,6 +630,20 @@ test.describe("Document Search", () => {
 });
 ```
 
+### Assertions Must Be Able to Fail
+
+An e2e assertion has to fail when the behaviour breaks. Do not write
+`expect(a || b || true)`, and do not put `expect` inside
+`if (await x.isVisible().catch(() => false)) { ... }`: both pass whatever the
+app does. Assert unconditionally with a web-first matcher
+(`await expect(locator).toBeVisible()`, `toHaveAttribute`, `toHaveURL`) or drop
+the check.
+
+`frontend/__tests__/e2e/no-inert-assertions.test.ts` enforces this. `|| true`
+assertions and mocks of non-existent `/api/schemas/*` sub-routes are banned
+outright. The remaining guarded expects are held by a per-file ratchet: the
+count may only go down, so lower the baseline in that file when you clean a spec.
+
 ## Test Coverage
 
 ### Target Coverage

@@ -1,0 +1,147 @@
+name: E2E Live (Nightly)
+
+# Issue #696 - Playwright browser suite (frontend/tests/e2e) against an
+# already-deployed app. NOT a required check: never add it to branch protection.
+#
+# Triggers:
+#   - Nightly cron (03:00 UTC), inert until repo variable E2E_LIVE_NIGHTLY=true
+#     (do a manual dispatch and triage the first failures before enabling it)
+#   - Manual workflow_dispatch (optional base_url / backend_url / grep)
+#
+# Human setup (repo admin):
+#   - vars: E2E_BASE_URL, E2E_BACKEND_BASE_URL, E2E_LIVE_NIGHTLY
+#   - secrets: TEST_USER_EMAIL, TEST_USER_PASSWORD, optional BACKEND_API_KEY
+#
+# The repo is public: only the HTML report is uploaded, traces are off.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Frontend URL to test (overrides vars.E2E_BASE_URL)'
+        required: false
+        default: ''
+      backend_url:
+        description: 'Backend URL (overrides vars.E2E_BACKEND_BASE_URL)'
+        required: false
+        default: ''
+      grep:
+        description: 'Optional Playwright --grep filter'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-live
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Preflight (check E2E secrets)
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+      base_url: ${{ steps.check.outputs.base_url }}
+      backend_url: ${{ steps.check.outputs.backend_url }}
+    steps:
+      - id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          NIGHTLY_ENABLED: ${{ vars.E2E_LIVE_NIGHTLY }}
+          E2E_BASE_URL: ${{ inputs.base_url || vars.E2E_BASE_URL }}
+          E2E_BACKEND_BASE_URL: ${{ inputs.backend_url || vars.E2E_BACKEND_BASE_URL }}
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+        run: |
+          if [ "${EVENT_NAME}" = "schedule" ] && [ "${NIGHTLY_ENABLED}" != "true" ]; then
+            echo "::notice::Scheduled e2e-live disabled (set repo variable E2E_LIVE_NIGHTLY=true)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          missing=()
+          [ -z "${E2E_BASE_URL}" ] && missing+=("E2E_BASE_URL")
+          [ -z "${E2E_BACKEND_BASE_URL}" ] && missing+=("E2E_BACKEND_BASE_URL")
+          [ -z "${TEST_USER_EMAIL}" ] && missing+=("TEST_USER_EMAIL")
+          [ -z "${TEST_USER_PASSWORD}" ] && missing+=("TEST_USER_PASSWORD")
+          if [ ${#missing[@]} -ne 0 ]; then
+            echo "::warning::Skipping e2e-live - missing: ${missing[*]}"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "run=true"
+            echo "base_url=${E2E_BASE_URL}"
+            echo "backend_url=${E2E_BACKEND_BASE_URL}"
+          } >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: Playwright live (chromium)
+    needs: preflight
+    if: needs.preflight.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-npm-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Check targets are reachable
+        env:
+          FRONTEND_URL: ${{ needs.preflight.outputs.base_url }}
+          BACKEND_URL: ${{ needs.preflight.outputs.backend_url }}
+        run: |
+          curl -fsS --max-time 30 -o /dev/null "${FRONTEND_URL}" \
+            || { echo "::error::Frontend not reachable from the runner: ${FRONTEND_URL}"; exit 1; }
+          curl -fsS --max-time 30 -o /dev/null "${BACKEND_URL}/health" \
+            || { echo "::error::Backend /health not reachable from the runner: ${BACKEND_URL}"; exit 1; }
+
+      - name: Run Playwright suite
+        env:
+          CI: "true"
+          GREP: ${{ inputs.grep }}
+          E2E_BASE_URL: ${{ needs.preflight.outputs.base_url }}
+          E2E_BACKEND_BASE_URL: ${{ needs.preflight.outputs.backend_url }}
+          API_BASE_URL: ${{ needs.preflight.outputs.backend_url }}
+          NEXT_PUBLIC_BASE_URL: ${{ needs.preflight.outputs.base_url }}
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+          BACKEND_API_KEY: ${{ secrets.BACKEND_API_KEY }}
+          PLAYWRIGHT_HTML_OPEN: never
+        run: |
+          args=(--project=chromium --reporter=list,html --trace=off)
+          [ -n "${GREP}" ] && args+=(--grep "${GREP}")
+          npx playwright test "${args[@]}"
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-live-playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Remove saved auth state
+        if: always()
+        run: rm -rf .auth
