@@ -191,6 +191,14 @@ export interface NavigationTranslations {
   /** aria-label of the sidebar <nav> landmark */
   mainLabel: string;
   publicLabel: string;
+  blog: string;
+  gettingStarted: string;
+  team: string;
+  datasets: string;
+  help: string;
+  changelog: string;
+  status: string;
+  terms: string;
   /** aria-label of the stepper <nav> */
   flowLabel: string;
   searchHistory: string;
@@ -250,6 +258,7 @@ export interface ChatTranslations {
  */
 export interface SearchTranslations {
   // Search UI
+  limitedResultsNotice: string;
   searchPlaceholder: string;
   searchDocuments: string;
   searchResults: string;
@@ -350,6 +359,13 @@ export interface ExtractionTranslations {
   schema: string;
   schemas: string;
   createSchema: string;
+  schemaChooserTitle: string;
+  schemaChooserDescription: string;
+  schemaChooserVisual: string;
+  schemaChooserVisualDescription: string;
+  schemaChooserAssistant: string;
+  schemaChooserAssistantDescription: string;
+  schemaChooserBase: string;
   editSchema: string;
   deleteSchema: string;
   schemaName: string;
@@ -392,40 +408,75 @@ export interface ExtractionTranslations {
   statsCohortLineNoCorpus: string;
   statsYAxis: string;
   statsUpdating: string;
+  statsSeed: string;
 }
 
 /**
  * Translation namespace for authentication
  */
 export interface AuthTranslations {
-  // Forms
   email: string;
+  emailAddress: string;
   password: string;
   confirmPassword: string;
+  newPassword: string;
+  inviteCode: string;
   forgotPassword: string;
   resetPassword: string;
   rememberMe: string;
+  enterPassword: string;
 
-  // Actions
   login: string;
-  logout: string;
   register: string;
-  createAccount: string;
+  signIn: string;
+  signingIn: string;
+  creatingAccount: string;
+  createNewAccount: string;
+  sendResetEmail: string;
+  sending: string;
+  saveNewPassword: string;
+  saving: string;
 
-  // Messages
   welcomeBack: string;
   signInToContinue: string;
   noAccount: string;
   haveAccount: string;
+  agreeToTerms: string;
+  and: string;
+  termsOfService: string;
+  privacyPolicy: string;
+  checkYourEmail: string;
+  passwordResetSent: string;
+  passwordResetNotice: string;
+  resetPrompt: string;
+  enterNewPassword: string;
+
+  emailRequired: string;
+  emailInvalid: string;
+  passwordRequired: string;
+  passwordMinLength: string;
+  repeatPasswordRequired: string;
   passwordsDoNotMatch: string;
   invalidCredentials: string;
-  accountCreated: string;
-  passwordResetSent: string;
+  tooManyAttempts: string;
+  registrationFailed: string;
+  genericError: string;
 
-  // Profile
-  profile: string;
-  myAccount: string;
-  accountSettings: string;
+  heroTitle: string;
+  heroDescription: string;
+  useCasesTitle: string;
+  useCasesOpen: string;
+  useCasesDescription: string;
+  featureSearchTitle: string;
+  featureSearchDescription: string;
+  featureAiTitle: string;
+  featureAiDescription: string;
+  featureSecureTitle: string;
+  featureSecureDescription: string;
+  featureFastTitle: string;
+  featureFastDescription: string;
+  gdprCompliant: string;
+  secureLogin: string;
 }
 
 /**
@@ -765,6 +816,7 @@ export interface CompareTranslations {
   unavailableBoth: string;
   noMatchesTitle: string;
   noMatchesBody: string;
+  noSideMatches: string;
   jurisdictionIgnored: string;
   filterKeysIgnored: string;
   savePair: string;
@@ -801,8 +853,88 @@ export interface CompareTranslations {
 }
 
 /**
+ * Translation namespace for the GDPR data-deletion surfaces (#506)
+ */
+export interface DataDeletionTranslations {
+  title: string;
+  description: string;
+  typeLegend: string;
+  typeFullLabel: string;
+  typeFullBody: string;
+  typeAnonymizeLabel: string;
+  typeAnonymizeBody: string;
+  typePartialLabel: string;
+  typePartialBody: string;
+  dataTypesLegend: string;
+  dataTypeAuditLogs: string;
+  dataTypeAnalytics: string;
+  dataTypeFeedback: string;
+  dataTypeSearchQueries: string;
+  dataTypeUserConsent: string;
+  reviewButton: string;
+  confirmTitle: string;
+  confirmBody: string;
+  confirmCheckbox: string;
+  submitButton: string;
+  submitFailed: string;
+  loadFailed: string;
+  yourRequests: string;
+  noRequests: string;
+  statusPending: string;
+  statusInProgress: string;
+  statusCompleted: string;
+  statusFailed: string;
+  requestedOn: string;
+  completedOn: string;
+  failedHint: string;
+  adminTitle: string;
+  adminDescription: string;
+  adminFilterLabel: string;
+  adminFilterAll: string;
+  adminEmpty: string;
+  adminEmptyFiltered: string;
+  adminLoadFailed: string;
+  adminColUser: string;
+  adminColType: string;
+  adminColData: string;
+  adminColRequested: string;
+  adminColStatus: string;
+  adminProcess: string;
+  adminConfirmTitle: string;
+  adminConfirmBody: string;
+  adminConfirmButton: string;
+  adminProcessFailed: string;
+}
+
+/**
  * Complete translations structure
  */
+/** Precedents "Continue" actions (#728) */
+export interface ContinueActionsTranslations {
+  selectPrecedent: string;
+  selectedCount: string;
+  selectAllVisible: string;
+  clearSelection: string;
+  addToCollection: string;
+  openReasoningLines: string;
+  selectHint: string;
+  pickerTitle: string;
+  pickerLoading: string;
+  pickerLoadError: string;
+  pickerEmpty: string;
+  pickerNewLabel: string;
+  pickerNewPlaceholder: string;
+  pickerAdd: string;
+  pickerAdding: string;
+  pickerError: string;
+  pickerAdded: string;
+  pickerFailedSome: string;
+  pickerViewCollection: string;
+  reasoningFilterBanner: string;
+  reasoningFilterClear: string;
+  reasoningFilterEmpty: string;
+}
+
 export interface Translations {
   common: CommonTranslations;
   navigation: NavigationTranslations;
@@ -818,6 +950,8 @@ export interface Translations {
   reasoningLines: ReasoningLinesTranslations;
   compare: CompareTranslations;
   precedents: PrecedentsTranslations;
+  dataDeletion: DataDeletionTranslations;
+  continueActions: ContinueActionsTranslations;
 }
 
 /**
@@ -838,7 +972,9 @@ export type TranslationKey =
   | `judgeFingerprint.${keyof JudgeFingerprintTranslations}`
   | `reasoningLines.${keyof ReasoningLinesTranslations}`
   | `compare.${keyof CompareTranslations}`
-  | `precedents.${keyof PrecedentsTranslations}`;
+  | `precedents.${keyof PrecedentsTranslations}`
+  | `dataDeletion.${keyof DataDeletionTranslations}`
+  | `continueActions.${keyof ContinueActionsTranslations}`;
 
 /**
  * Interpolation values for dynamic translations

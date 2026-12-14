@@ -24,6 +24,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/lib/styles/components/accordion";
+import { QUICKSTART_GUIDE_URL } from "@/lib/onboarding/links";
 import { useTourStore } from "@/lib/store/tourStore";
 
 export default function HelpPage() {
@@ -38,7 +39,7 @@ export default function HelpPage() {
  questions: [
  {
  q: "I'm new — where should I start? ",
- a: "Take the in-app onboarding tour at /onboarding. It's a three-step walk-through with screenshots covering search, collections, and the base coding schema — about 20 minutes end to end. The long-form version with extra context lives in the docs site under Tutorials → First 30 minutes.",
+ a: "Take the in-app onboarding tour at /onboarding. It's a three-step walk-through with screenshots covering search, collections, and the base coding schema — about 20 minutes end to end. The long-form version with extra context lives in the docs site under Tutorials → First 30 minutes. For a task-by-task walk-through (search, collections, extraction schemas, citation checks, feedback) read the Quickstart guide, linked at the bottom of this page.",
  },
  {
  q: "What is JuDDGES? ",
@@ -344,6 +345,14 @@ export default function HelpPage() {
         >
           Show tour
         </VariantButton>
+        <a
+          href={QUICKSTART_GUIDE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center border border-rule px-6 py-3 font-mono text-sm text-ink hover:bg-parchment-deep"
+        >
+          Quickstart guide
+        </a>
         <VariantButton
           intent="secondary"
           size="lg"

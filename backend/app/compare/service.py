@@ -27,7 +27,7 @@ per distinct value, and an unknown name RAISEs in SQL. Anything else raises
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from loguru import logger
 
@@ -35,6 +35,9 @@ from app.compare.fields import FieldSpec, base_compare_fields
 from app.compare.layout import JURISDICTIONS, build_field, coverage_ratio
 from app.compare.models import CompareField, CompareResponse, CoverageStat
 from app.extraction_domain.filter_ids import IGNORED_FILTER_KEYS, strip_ignored
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 __all__ = [
     "FACET_RPC",
@@ -63,23 +66,15 @@ def _comparable_base_names() -> frozenset[str]:
     return frozenset(s.field for s in base_compare_fields())
 
 
-def _ensure_base_fields(names: list[str]) -> None:
-    """Raise unless every name is in the base comparable registry."""
-    allowed = _comparable_base_names()
-    bad = [n for n in names if n not in allowed]
-    if bad:
-        raise FieldNotComparableError(bad)
-
-
-def _ensure_comparable(specs: list[FieldSpec]) -> None:
-    """Raise unless every spec is a base-registry field served by the base RPC.
+def _ensure_comparable(items: Iterable[tuple[str, str]]) -> None:
+    """Raise unless every `(name, source)` is a base-registry field.
 
     The by-jurisdiction RPC resolves `field_path` via `_base_field_to_column`,
-    so a `schema:<id>` spec cannot be served by it even if its name collides
+    so a `schema:<id>` item cannot be served by it even if its name collides
     with a base field.
     """
     allowed = _comparable_base_names()
-    bad = [s.field for s in specs if s.source != "base" or s.field not in allowed]
+    bad = [n for n, src in items if src != "base" or n not in allowed]
     if bad:
         raise FieldNotComparableError(bad)
 
@@ -117,7 +112,7 @@ class CompareService:
         self, filters: dict[str, Any], field: str, text_query: str | None
     ) -> list[dict[str, Any]]:
         """Raw RPC rows for one base field. `filters` is forwarded as given."""
-        _ensure_base_fields([field])
+        _ensure_comparable([(field, "base")])
         return self._rows(filters, field, text_query)
 
     def _rows(
@@ -141,7 +136,7 @@ class CompareService:
         Raises `FieldNotComparableError` before any RPC call if a spec is not
         a base comparable field.
         """
-        _ensure_comparable(specs)
+        _ensure_comparable([(s.field, s.source) for s in specs])
         clean, ignored = strip_ignored(filters)
         totals: dict[str, int] = dict.fromkeys(JURISDICTIONS, 0)
         fields: list[CompareField] = []
@@ -171,7 +166,11 @@ class CompareService:
 
         The only filter is the two collection ids (the RPC honours
         `collection_ids` via `collection_judgments`); the jurisdiction split
-        comes from the rows themselves. The pair's stored filter/text query are
+        comes from the rows themselves: each judgment is bucketed by its own
+        `judgments.jurisdiction`, not by which collection it sits in, so a UK
+        judgment added to the PL collection is counted under UK. Pair totals
+        therefore reflect the jurisdiction of the members, not the collection
+        side (documented, not enforced). The pair's stored filter/text query are
         not re-applied: membership already reflects them, and re-running them
         could disagree with what was saved.
         """

@@ -44,6 +44,8 @@ import { useEmailAlertStore } from "@/lib/store/emailAlertStore";
 import type { EmailAlertSubscription, CreateEmailAlertInput, UpdateEmailAlertInput } from "@/types/email-alert";
 import { EmbeddingModelsSection } from "./_components/embedding-models-section";
 import { McpKeysSection } from "./_components/mcp-keys-section";
+import { DataDeletionSection } from "./_components/data-deletion-section";
+import { OnboardingSection } from "./_components/onboarding-section";
 
 /** Channel display config for badges and icons */
 const CHANNEL_CONFIG: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
@@ -571,18 +573,14 @@ export default function SettingsPage() {
  Export
  </Button>
  </div>
- <Separator />
- <div className="flex items-center justify-between">
- <div>
- <p className="font-medium">Delete account</p>
- <p className="text-sm text-muted-foreground">
- Permanently remove your account and data
- </p>
- </div>
- <Button variant="destructive"size="sm">
- Delete
- </Button>
- </div>
+ </CardContent>
+ </Card>
+
+ <OnboardingSection />
+
+ <Card>
+ <CardContent className="pt-6">
+ <DataDeletionSection />
  </CardContent>
  </Card>
 

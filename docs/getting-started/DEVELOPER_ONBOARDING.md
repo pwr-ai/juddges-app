@@ -240,6 +240,7 @@ from juddges_search.models import LegalDocument
 AI-powered legal schema generation:
 - LangGraph-based multi-agent pipeline (problem definition, schema generation, criteria and data-grounded refinement)
 - The adapter swaps the terminal prompts for a LangGraph interrupt, ends the run after data-grounded refinement and converts `SchemaFields` to JSON Schema
+- Generated fields are unified (`unify_schema_fields`): bookkeeping fields (provenance, extraction notes, source metadata) are dropped and `_raw`/`_structured`/`_text`-style variants of one concept collapse to a single field, both in the graph state and in the prompts
 
 Usage:
 ```python
@@ -368,7 +369,7 @@ git checkout -b fix/bug-description
 **Backend:**
 - Modify files in `backend/app/`
 - Add new routers in `backend/app/your_feature.py`
-- Update models in `backend/app/models.py`
+- Update models in `backend/app/models/` (domain module)
 - Add tests in `backend/tests/`
 
 **Frontend:**
@@ -470,7 +471,7 @@ async def perform_action(request: MyRequest):
     return MyResponse(...)
 ```
 
-2. **Define Pydantic schemas** in `backend/app/models.py`
+2. **Define Pydantic schemas** in `backend/app/models/` (pick the domain module)
 
 ```python
 from pydantic import BaseModel

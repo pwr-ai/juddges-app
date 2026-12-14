@@ -21,11 +21,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePathname } from "next/navigation";
+import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCommandPaletteSafe } from "@/contexts/CommandPaletteContext";
 import { useTranslation } from "@/contexts/LanguageContext";
 import { LanguageSwitcherMinimal } from "@/components/language-switcher";
 import { FLOWS, isStepActive, visibleSteps } from "@/lib/navigation/flows";
+import type { TranslationKey } from "@/lib/i18n/types";
 
 import {
  Sidebar,
@@ -69,6 +71,59 @@ function ConditionalTooltip({
  );
  }
  return <>{children}</>;
+}
+
+type FlowGroupsProps = {
+ search: string;
+ isAdmin: boolean;
+ isIconMode: boolean;
+ pathname: string;
+ t: (key: TranslationKey) => string;
+};
+
+// Rendered both as the Suspense fallback (search="") and with the live query,
+// so the sidebar never blanks while useSearchParams resolves.
+function FlowGroups({ search, isAdmin, isIconMode, pathname, t }: FlowGroupsProps): React.JSX.Element {
+ return (
+ <>
+ {FLOWS.map((flow) => {
+ const steps = visibleSteps(flow, isAdmin);
+ if (steps.length === 0) return null;
+ return (
+ <SidebarGroup key={flow.id} className="p-0">
+ <SidebarGroupLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+ {t(flow.labelKey)}
+ </SidebarGroupLabel>
+ <SidebarGroupContent className="px-0">
+ <SidebarMenu className="space-y-1">
+ {steps.map((step) => {
+ const Icon = step.icon;
+ const label = t(step.labelKey);
+ return (
+ <SidebarMenuItem key={step.href}>
+ <ConditionalTooltip content={label} isIconMode={isIconMode}>
+ <SidebarMenuButton asChild isActive={isStepActive(step, pathname, search)}>
+ <Link href={step.href}>
+ <Icon />
+ <span>{label}</span>
+ </Link>
+ </SidebarMenuButton>
+ </ConditionalTooltip>
+ </SidebarMenuItem>
+ );
+ })}
+ </SidebarMenu>
+ </SidebarGroupContent>
+ </SidebarGroup>
+ );
+ })}
+ </>
+ );
+}
+
+function SearchAwareFlowGroups(props: Omit<FlowGroupsProps, "search">): React.JSX.Element {
+ const params = useSearchParams()?.toString() ?? "";
+ return <FlowGroups {...props} search={params ? `?${params}` : ""} />;
 }
 
 export function AppSidebar(): React.JSX.Element {
@@ -222,37 +277,9 @@ export function AppSidebar(): React.JSX.Element {
  </SidebarGroup>
 
  {/* Persona flows — groups and items come from lib/navigation/flows.ts (#690) */}
- {FLOWS.map((flow) => {
- const steps = visibleSteps(flow, isAdmin);
- if (steps.length === 0) return null;
- return (
- <SidebarGroup key={flow.id} className="p-0">
- <SidebarGroupLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
- {t(flow.labelKey)}
- </SidebarGroupLabel>
- <SidebarGroupContent className="px-0">
- <SidebarMenu className="space-y-1">
- {steps.map((step) => {
- const Icon = step.icon;
- const label = t(step.labelKey);
- return (
- <SidebarMenuItem key={step.href}>
- <ConditionalTooltip content={label} isIconMode={isIconMode}>
- <SidebarMenuButton asChild isActive={isStepActive(step, pathname)}>
- <Link href={step.href}>
- <Icon />
- <span>{label}</span>
- </Link>
- </SidebarMenuButton>
- </ConditionalTooltip>
- </SidebarMenuItem>
- );
- })}
- </SidebarMenu>
- </SidebarGroupContent>
- </SidebarGroup>
- );
- })}
+ <Suspense fallback={<FlowGroups search="" isAdmin={isAdmin} isIconMode={isIconMode} pathname={pathname} t={t} />}>
+ <SearchAwareFlowGroups isAdmin={isAdmin} isIconMode={isIconMode} pathname={pathname} t={t} />
+ </Suspense>
 
  {/* Administration — only rendered for admins; AdminGuard enforces the same
     app_metadata.is_admin check server-side on every /admin page. The

@@ -10,6 +10,7 @@ import { QuickFilters } from "@/components/search/QuickFilters";
 import { SaveAsCollectionDialog } from "@/components/search/SaveAsCollectionDialog";
 import { ScopeFilters } from "@/components/search/ScopeFilters";
 import { Eyebrow, Headline } from "@/components/editorial";
+import { useOptionalTranslation } from "@/contexts/LanguageContext";
 import { Pagination } from "@/lib/styles/components";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -231,6 +232,7 @@ function ExtractionSearchPage() {
 
   // The list query only runs behind the list view; the statistics view owns
   // its own aggregate query (#708).
+  const { t } = useOptionalTranslation();
   const { data, isLoading, isFetching, error, refetch } = useExtractionResults(
     request,
     view === "list",
@@ -354,8 +356,8 @@ function ExtractionSearchPage() {
         never overlaps this bar — no top-* offset needed.
       */}
       <div className="sticky top-0 z-10 border-b border-[color:var(--rule)] bg-[color:var(--parchment)] py-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div data-testid="results-bar" className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <ViewToggle view={view} onChange={setView} />
             {/* In the statistics view the cohort line replaces this count. */}
             {view === "list" && (
@@ -365,7 +367,7 @@ function ExtractionSearchPage() {
                   : total === 0
                     ? "No results"
                     : `${total.toLocaleString()} judgment${total === 1 ? "" : "s"}`}
-                {isFetching && !isLoading && " (updating…)"}
+                {isFetching && !isLoading && ` ${t("extraction.statsUpdating")}`}
               </p>
             )}
           </div>

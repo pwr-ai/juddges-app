@@ -1,6 +1,6 @@
 [project]
 name = "juddges"
-version = "1.5.50"
+version = "1.5.51"
 description = "Juddges App - AI-powered judicial decision search for Polish and UK courts"
 authors = [{ name = "Lukasz Augustyniak", email = "aisolutions@lukaszaugustyniak.com" }]
 license = "Apache-2.0"
@@ -34,10 +34,8 @@ dependencies = [
     "email-validator>=2.0.0,<3.0.0",
     "weaviate-client>=4.16,<5",
     "schematize==0.2.2",
+    "sentry-sdk[fastapi]>=2.0.0,<3",
 ]
-
-[project.optional-dependencies]
-observability = ["sentry-sdk[fastapi]>=2.0.0,<3"]
 
 [dependency-groups]
 dev = [

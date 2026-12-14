@@ -1,11 +1,19 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 
-jest.mock("@/contexts/LanguageContext", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+let mockLocale = "en";
+jest.mock("@/contexts/LanguageContext", () => ({
+  useTranslation: () => ({
+    t: (k: string, v?: Record<string, unknown>) => (v ? `${k}:${JSON.stringify(v)}` : k),
+    locale: mockLocale,
+  }),
+}));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { ScaleSlider } = require("@/app/search/extractions/_components/ScaleSlider");
 
 describe("ScaleSlider", () => {
+  beforeEach(() => { mockLocale = "en"; });
+
   it("disables stops above the cohort size and marks the current one", () => {
     const onChange = jest.fn();
     render(<ScaleSlider cohortTotal={320} sampleSize={100} seed={7} onChange={onChange} onReshuffle={() => {}} />);
@@ -42,5 +50,21 @@ describe("ScaleSlider", () => {
     expect(screen.getByText(/42/)).toBeInTheDocument();
     rerender(<ScaleSlider cohortTotal={9000} sampleSize={undefined} seed={42} onChange={() => {}} onReshuffle={onReshuffle} />);
     expect(screen.queryByRole("button", { name: /statsReshuffle/ })).not.toBeInTheDocument();
+  });
+
+  // AC-2
+  it("renders the seed label through i18n, not a hard-coded literal", () => {
+    render(<ScaleSlider cohortTotal={9000} sampleSize={50} seed={42} onChange={() => {}} onReshuffle={() => {}} />);
+    expect(screen.getByText(/extraction\.statsSeed:.*"seed":"42"/)).toBeInTheDocument();
+    expect(screen.queryByText("seed 42")).not.toBeInTheDocument();
+  });
+
+  // AC-3
+  it("formats stop labels with the active locale (pl)", () => {
+    mockLocale = "pl";
+    render(<ScaleSlider cohortTotal={9000} sampleSize={50} seed={7} onChange={() => {}} onReshuffle={() => {}} />);
+    const pl = new Intl.NumberFormat("pl-PL").format(5000);
+    expect(screen.getByRole("radio", { name: pl })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "5,000" })).not.toBeInTheDocument();
   });
 });
