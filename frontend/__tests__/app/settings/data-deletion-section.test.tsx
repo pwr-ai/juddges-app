@@ -123,4 +123,37 @@ describe("DataDeletionSection", () => {
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
+
+  it("loads the request list exactly once on mount", async () => {
+    const fetchMock = mockApi([]);
+    render(<DataDeletionSection />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await screen.findByRole("button", { name: "Review request" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(posts(fetchMock)).toHaveLength(0);
+  });
+
+  it("re-reads the list after a successful submit and shows the new request", async () => {
+    let created = false;
+    const fetchMock = jest.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        created = true;
+        return { ok: true, json: async () => ({ status: "success" }) };
+      }
+      const requests = created
+        ? [{ id: "new", request_type: "full_deletion", data_types: ALL_TYPES, status: "pending",
+            created_at: "2026-11-05T10:00:00Z", completed_at: null }]
+        : [];
+      return { ok: true, json: async () => ({ requests }) };
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    render(<DataDeletionSection />);
+    await screen.findByRole("button", { name: "Review request" });
+
+    await confirmAndSubmit();
+
+    const list = await screen.findByRole("list", { name: /your requests/i });
+    expect(within(list).getByText("Pending")).toBeInTheDocument();
+    expect(posts(fetchMock as unknown as jest.Mock)).toHaveLength(1);
+  });
 });

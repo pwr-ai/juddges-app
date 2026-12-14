@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   Brain,
@@ -38,27 +38,26 @@ export function EmbeddingModelsSection({ isAdmin }: { isAdmin: boolean }) {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchModels = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await fetch("/api/embeddings?endpoint=models");
-      if (!response.ok) throw new Error("Failed to fetch models");
-      const data = await response.json();
-      setModels(data.models || []);
-      setActiveModelId(data.active_model_id || "");
-      setError(null);
-    } catch {
-      setError(
-        "Couldn't load embedding models — the backend may be unavailable. Try refreshing the page."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  // `loading` starts true; the effect fetches once on mount.
   useEffect(() => {
-    fetchModels();
-  }, [fetchModels]);
+    const fetchModels = async () => {
+      try {
+        const response = await fetch("/api/embeddings?endpoint=models");
+        if (!response.ok) throw new Error("Failed to fetch models");
+        const data = await response.json();
+        setModels(data.models || []);
+        setActiveModelId(data.active_model_id || "");
+        setError(null);
+      } catch {
+        setError(
+          "Couldn't load embedding models — the backend may be unavailable. Try refreshing the page."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchModels();
+  }, []);
 
   const handleSetActive = async (modelId: string) => {
     setSwitching(modelId);

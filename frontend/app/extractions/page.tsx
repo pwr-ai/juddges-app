@@ -164,22 +164,23 @@ function ExtractionsContent() {
  }
  }, [searchParams, router]);
 
- // Reset page when filters change
- useEffect(() => {
+ // Changing a filter goes back to page 1. Done in the handlers (only when the
+ // value actually changes) rather than in an effect keyed on the filters.
+ const changeStatusFilter = (value: StatusFilter) => {
+ if (value === statusFilter) return;
+ setStatusFilter(value);
  setCurrentPage(1);
- }, [statusFilter, sortOption, searchQuery]);
-
- // Update URL when filters/page change
- useEffect(() => {
- const params = new URLSearchParams();
- if (statusFilter !== 'all') params.set('status', statusFilter);
- if (sortOption !== 'newest') params.set('sort', sortOption);
- if (searchQuery) params.set('q', searchQuery);
- if (currentPage > 1) params.set('page', currentPage.toString());
-
- const newUrl = params.toString() ? `?${params.toString()}` : '/extractions';
- window.history.replaceState({}, '', newUrl);
- }, [statusFilter, sortOption, searchQuery, currentPage]);
+ };
+ const changeSortOption = (value: SortOption) => {
+ if (value === sortOption) return;
+ setSortOption(value);
+ setCurrentPage(1);
+ };
+ const changeSearchQuery = (value: string) => {
+ if (value === searchQuery) return;
+ setSearchQuery(value);
+ setCurrentPage(1);
+ };
 
  // Fetch extraction jobs
  useEffect(() => {
@@ -265,10 +266,27 @@ function ExtractionsContent() {
 
  // Pagination
  const totalPages = Math.ceil(sortedJobs.length / ITEMS_PER_PAGE);
+ // Clamp the (URL-provided) page while deriving: a stale ?page=99 or a NaN
+ // lands on the last / first page instead of an empty grid. While jobs are
+ // still loading there is no page count yet, so only sanitise.
+ const safePage = Number.isFinite(currentPage) ? Math.max(1, currentPage) : 1;
+ const page = loading ? safePage : Math.min(safePage, Math.max(1, totalPages));
  const paginatedJobs = useMemo(() => {
- const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+ const startIndex = (page - 1) * ITEMS_PER_PAGE;
  return sortedJobs.slice(startIndex, startIndex + ITEMS_PER_PAGE);
- }, [sortedJobs, currentPage]);
+ }, [sortedJobs, page]);
+
+ // Update URL when filters/page change
+ useEffect(() => {
+ const params = new URLSearchParams();
+ if (statusFilter !== 'all') params.set('status', statusFilter);
+ if (sortOption !== 'newest') params.set('sort', sortOption);
+ if (searchQuery) params.set('q', searchQuery);
+ if (page > 1) params.set('page', page.toString());
+
+ const newUrl = params.toString() ? `?${params.toString()}` : '/extractions';
+ window.history.replaceState({}, '', newUrl);
+ }, [statusFilter, sortOption, searchQuery, page]);
 
  const handleRetry = async (job: JobWithResults) => {
  if (!job.collection_id || !job.schema_id) {
@@ -467,7 +485,7 @@ function ExtractionsContent() {
  type="search"
  placeholder="Search by schema, collection, or job ID..."
  value={searchQuery}
- onChange={(e) => setSearchQuery(e.target.value)}
+ onChange={(e) => changeSearchQuery(e.target.value)}
  className={cn(
 "w-full pl-10 pr-10 h-12",
 "rounded-none border-rule bg-parchment",
@@ -476,7 +494,7 @@ function ExtractionsContent() {
  />
  {searchQuery && (
  <button
- onClick={() => setSearchQuery('')}
+ onClick={() => changeSearchQuery('')}
  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-ink-soft hover:text-ink transition-colors"
  aria-label="Clear search"
  >
@@ -492,7 +510,7 @@ function ExtractionsContent() {
  {FILTER_OPTIONS.map(({ value, label, icon: Icon }) => (
  <button
  key={value}
- onClick={() => setStatusFilter(value)}
+ onClick={() => changeStatusFilter(value)}
  className={cn(
 TOOLBAR_BUTTON,
  statusFilter === value ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_IDLE
@@ -513,7 +531,7 @@ TOOLBAR_BUTTON,
  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">Sort by</span>
  <select
  value={sortOption}
- onChange={(e) => setSortOption(e.target.value as SortOption)}
+ onChange={(e) => changeSortOption(e.target.value as SortOption)}
  className="border border-rule bg-parchment px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-ink"
  >
  <option value="newest">Newest First</option>
@@ -547,8 +565,8 @@ TOOLBAR_BUTTON,
  primaryAction={{
  label: "Clear Filters",
  onClick: () => {
- setSearchQuery('');
- setStatusFilter('all');
+ changeSearchQuery('');
+ changeStatusFilter('all');
  },
  icon: X,
  }}
@@ -682,7 +700,7 @@ TOOLBAR_BUTTON,
 
  {/* Pagination Controls */}
  <EditorialPagination
- currentPage={currentPage}
+ currentPage={page}
  totalPages={totalPages}
  onPageChange={setCurrentPage}
  totalItems={sortedJobs.length}
