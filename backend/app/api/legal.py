@@ -360,7 +360,10 @@ async def request_data_deletion(
     as required by GDPR Article 17.
 
     Options:
-    - **full_deletion**: Complete account and data deletion
+    - **full_deletion**: Deletes your account and everything you own (collections,
+      schemas, chats, searches, feedback, analytics, consent, MCP keys). Published
+      content such as blog posts and publications is kept without attribution.
+      The request record itself is kept as evidence of compliance.
     - **partial_deletion**: Delete specific data types only
     - **anonymization**: Anonymize data instead of deleting (preserves analytics)
 

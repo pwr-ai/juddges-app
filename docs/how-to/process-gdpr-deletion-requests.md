@@ -9,13 +9,44 @@ this happens within 30 days, so the queue has to be worked.
 
 | Type | Effect |
 |---|---|
-| `full_deletion` | Deletes the user's rows in `audit_logs`, `app_events`, `search_feedback`, `feature_requests`, `search_analytics` and `user_consent`. |
+| `full_deletion` | Erases the account: every row the user owns (see below), then the Supabase Auth user (hard delete). Stored `data_types` are ignored, so older queued requests get the same full erasure. |
 | `anonymization` | Keeps the rows but replaces `user_id` with a one-way hash; clears `ip_address`/`user_agent` on `audit_logs`; redacts the query text in `search_analytics`. `user_consent` is not anonymizable. |
 | `partial_deletion` | Deletes only the data types the user selected. |
 
-It does **not** delete the Supabase Auth account, collections, saved schemas,
-MCP keys or digest subscriptions. The settings page says so; the account itself
-has to be removed separately.
+## What `full_deletion` erases
+
+The inventory is `FULL_DELETION_INVENTORY` in
+`backend/app/services/retention_service.py`. Rows are deleted explicitly, in
+that order, before the Auth user is deleted:
+
+- Deleted: `audit_logs`, `app_events`, `search_feedback`, `feature_requests`,
+  `search_analytics`, `search_topic_clicks`, `user_consent`, `research_sessions`,
+  `messages`, `chats`, `collection_pairs`, `extraction_jobs`, `collections`,
+  `saved_searches`, `schema_fields`, `extraction_schemas`,
+  `email_alert_subscriptions`, `notifications`, `blog_likes`, `blog_bookmarks`,
+  `mcp_api_keys`, `profiles`.
+- Kept, user reference set to NULL by the FK when the Auth user goes:
+  `blog_posts.author_id`, `publications.user_id`, `schema_versions.user_id`.
+  Published content stays, without attribution.
+- Kept as the receipt: the `data_deletion_requests` row itself. Its `user_id`
+  becomes NULL and `deletion_summary` lists the per-table counts and `auth_user`.
+
+A DB contract test fails when a migration adds a user-linked column that is not
+in the inventory. Out of scope: Langfuse traces, Sentry events, Redis keys.
+
+## Retry and guards
+
+- Failure at any step marks the request `failed`; **Process** retries it. The
+  Auth user is deleted only after every owned table was erased. If the Auth
+  user is already gone ("user not found"), that counts as success.
+- While a request runs, `deletion_summary.subject_user_id` stores the subject,
+  because the FK nulls `user_id` once the Auth user is deleted. The final write
+  replaces it.
+- The subject's other `pending`/`failed` requests are closed as `completed`
+  with `{"superseded_by": "<id>"}`.
+- Processing a `completed` request returns **409**. An admin processing a
+  request about their own account gets **400**. An unknown id gets **404**.
+  Anything else is **500** with the cause in `error_message` and the log.
 
 ## Operator flow
 
