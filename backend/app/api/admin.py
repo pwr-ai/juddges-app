@@ -8,6 +8,7 @@ Author: Juddges Backend Team
 Date: 2026-02-23
 """
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -238,8 +239,8 @@ async def get_platform_stats(
     try:
         page = 1
         while page <= _MAX_PAGES:
-            users_response = client.auth.admin.list_users(
-                page=page, per_page=_USER_PAGE_SIZE
+            users_response = await asyncio.to_thread(
+                client.auth.admin.list_users, page=page, per_page=_USER_PAGE_SIZE
             )
             if isinstance(users_response, list):
                 batch_size = len(users_response)
@@ -269,7 +270,9 @@ async def get_platform_stats(
     # Total documents
     total_documents = 0
     try:
-        docs_response = client.table("judgments").select("id", count="exact").execute()
+        docs_response = await asyncio.to_thread(
+            client.table("judgments").select("id", count="exact").execute
+        )
         total_documents = docs_response.count or 0
     except Exception as e:
         logger.warning(f"Admin stats: could not fetch document count: {e}")
@@ -277,11 +280,11 @@ async def get_platform_stats(
     # Searches today
     searches_today = 0
     try:
-        searches_response = (
+        searches_response = await asyncio.to_thread(
             client.table("search_analytics")
             .select("id", count="exact")
             .gte("created_at", today_start.isoformat())
-            .execute()
+            .execute
         )
         searches_today = searches_response.count or 0
     except Exception as e:
@@ -290,12 +293,12 @@ async def get_platform_stats(
     # Active sessions in last 24h (distinct session_id in app_events table)
     active_sessions_24h = 0
     try:
-        events_response = (
+        events_response = await asyncio.to_thread(
             client.table("app_events")
             .select("session_id")
             .gte("created_at", last_24h.isoformat())
             .not_.is_("session_id", "null")
-            .execute()
+            .execute
         )
         if events_response.data:
             active_sessions_24h = len(
@@ -311,11 +314,11 @@ async def get_platform_stats(
     # Documents added this week
     documents_added_this_week = 0
     try:
-        recent_response = (
+        recent_response = await asyncio.to_thread(
             client.table("judgments")
             .select("id", count="exact")
             .gte("created_at", last_week.isoformat())
-            .execute()
+            .execute
         )
         documents_added_this_week = recent_response.count or 0
     except Exception as e:
@@ -352,7 +355,9 @@ async def list_users(
     client = get_admin_supabase_client()
 
     try:
-        users_response = client.auth.admin.list_users(page=page, per_page=per_page)
+        users_response = await asyncio.to_thread(
+            client.auth.admin.list_users, page=page, per_page=per_page
+        )
 
         # gotrue-py may return a plain list or an object depending on version
         if isinstance(users_response, list):
@@ -424,14 +429,14 @@ async def get_recent_activity(
     client = get_admin_supabase_client()
 
     try:
-        response = (
+        response = await asyncio.to_thread(
             client.table("audit_logs")
             .select(
                 "id, user_id, action_type, created_at, resource_type, resource_id, session_id"
             )
             .order("created_at", desc=True)
             .limit(limit)
-            .execute()
+            .execute
         )
 
         entries: list[ActivityLogEntry] = []
@@ -480,15 +485,15 @@ async def get_search_queries(
     # Get total count
     total = 0
     try:
-        count_response = (
-            client.table("search_analytics").select("id", count="exact").execute()
+        count_response = await asyncio.to_thread(
+            client.table("search_analytics").select("id", count="exact").execute
         )
         total = count_response.count or 0
     except Exception as e:
         logger.warning(f"Admin search queries count failed: {e}")
 
     try:
-        response = (
+        response = await asyncio.to_thread(
             client.table("search_analytics")
             # `search_analytics` names these columns differently, so alias them
             # back to the response-model field names. It has no `session_id`
@@ -499,7 +504,7 @@ async def get_search_queries(
             )
             .order("created_at", desc=True)
             .range(offset, offset + limit - 1)
-            .execute()
+            .execute
         )
 
         entries: list[SearchQueryEntry] = []
@@ -550,7 +555,9 @@ async def get_document_stats(
     # Total documents
     total = 0
     try:
-        total_response = client.table("judgments").select("id", count="exact").execute()
+        total_response = await asyncio.to_thread(
+            client.table("judgments").select("id", count="exact").execute
+        )
         total = total_response.count or 0
     except Exception as e:
         logger.warning(f"Admin doc stats: could not fetch total: {e}")
@@ -558,8 +565,8 @@ async def get_document_stats(
     # Counts by type from doc_type_stats (return as dict)
     by_type: dict[str, int] = {}
     try:
-        stats_response = (
-            client.table("doc_type_stats").select("doc_type, count").execute()
+        stats_response = await asyncio.to_thread(
+            client.table("doc_type_stats").select("doc_type, count").execute
         )
         for row in stats_response.data or []:
             doc_type = row.get("doc_type", "unknown")
@@ -575,7 +582,9 @@ async def get_document_stats(
     try:
         # `judgments.jurisdiction` (PL/UK) is the country dimension; language
         # lives in metadata JSONB (no scalar column).
-        breakdown_response = client.rpc("get_admin_document_breakdown", {}).execute()
+        breakdown_response = await asyncio.to_thread(
+            client.rpc("get_admin_document_breakdown", {}).execute
+        )
         for row in breakdown_response.data or []:
             key = row.get("key") or "unknown"
             target = by_country if row.get("dimension") == "country" else by_language
@@ -586,11 +595,11 @@ async def get_document_stats(
     # Recent additions
     added_this_week = 0
     try:
-        recent_response = (
+        recent_response = await asyncio.to_thread(
             client.table("judgments")
             .select("id", count="exact")
             .gte("created_at", last_week.isoformat())
-            .execute()
+            .execute
         )
         added_this_week = recent_response.count or 0
     except Exception as e:
@@ -696,8 +705,8 @@ async def get_content_stats(
 
     try:
         # Total posts
-        total_response = (
-            client.table("blog_posts").select("id", count="exact").execute()
+        total_response = await asyncio.to_thread(
+            client.table("blog_posts").select("id", count="exact").execute
         )
         total_posts = total_response.count or 0
     except Exception as e:
@@ -705,11 +714,11 @@ async def get_content_stats(
 
     try:
         # Published posts
-        pub_response = (
+        pub_response = await asyncio.to_thread(
             client.table("blog_posts")
             .select("id", count="exact")
             .eq("status", "published")
-            .execute()
+            .execute
         )
         published_count = pub_response.count or 0
     except Exception as e:
@@ -717,11 +726,11 @@ async def get_content_stats(
 
     try:
         # Draft posts
-        draft_response = (
+        draft_response = await asyncio.to_thread(
             client.table("blog_posts")
             .select("id", count="exact")
             .eq("status", "draft")
-            .execute()
+            .execute
         )
         draft_count = draft_response.count or 0
     except Exception as e:
@@ -729,7 +738,9 @@ async def get_content_stats(
 
     try:
         # Total views (sum of views column)
-        views_response = client.table("blog_posts").select("views").execute()
+        views_response = await asyncio.to_thread(
+            client.table("blog_posts").select("views").execute
+        )
         total_views = sum(row.get("views", 0) or 0 for row in views_response.data or [])
     except Exception as e:
         logger.warning(f"Admin content stats: could not fetch total_views: {e}")
@@ -860,7 +871,9 @@ async def list_data_deletion_requests(
     if status != "all":
         query = query.eq("status", status)
 
-    result = query.order("created_at", desc=False).limit(limit).execute()
+    result = await asyncio.to_thread(
+        query.order("created_at", desc=False).limit(limit).execute
+    )
     rows = result.data or []
 
     return DeletionRequestListResponse(
