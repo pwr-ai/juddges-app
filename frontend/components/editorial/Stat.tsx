@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format-stats";
@@ -35,6 +35,18 @@ function formatStat(n: number | string): string {
   return formatNumber(n);
 }
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(onChange: () => void): () => void {
+  const mql = window.matchMedia?.(REDUCED_MOTION_QUERY);
+  mql?.addEventListener?.("change", onChange);
+  return () => mql?.removeEventListener?.("change", onChange);
+}
+
+function getReducedMotion(): boolean {
+  return window.matchMedia?.(REDUCED_MOTION_QUERY).matches ?? false;
+}
+
 /**
  * Editorial stat figure — large serif numeral with a tabular feel,
  * label below, optional detail line, optional citation marker.
@@ -53,26 +65,24 @@ export function Stat({
 }: StatProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
-  const [display, setDisplay] = useState(() => formatStat(value));
+  // Tween state is tagged with its target so a stale frame never outlives a
+  // change of `value`; everything else is derived during render.
+  const [tween, setTween] = useState<{ target: number; text: string } | null>(null);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    () => false,
+  );
+
+  const animates =
+    !isStatic && typeof value === "number" && value !== 0 && inView && !reducedMotion;
+  const display =
+    animates && tween !== null && tween.target === value
+      ? tween.text
+      : formatStat(value);
 
   useEffect(() => {
-    if (isStatic || typeof value === "string" || value === 0) {
-      setDisplay(formatStat(value));
-      return;
-    }
-    if (!inView) {
-      setDisplay(formatStat(value));
-      return;
-    }
-
-    // Respect reduced-motion: jump straight to the final value, no rAF loop.
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ) {
-      setDisplay(formatStat(value));
-      return;
-    }
+    if (!animates || typeof value !== "number") return;
 
     const target = value;
     let cancelled = false;
@@ -86,7 +96,7 @@ export function Stat({
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const current = Math.floor(eased * target);
-      setDisplay(formatStat(current));
+      setTween({ target, text: formatStat(current) });
       // One-shot tween: schedule the next frame only until we resolve to the
       // final value, then the rAF loop unmounts itself.
       if (progress < 1) rafId = requestAnimationFrame(tick);
@@ -97,7 +107,7 @@ export function Stat({
       cancelled = true;
       cancelAnimationFrame(rafId);
     };
-  }, [inView, value, isStatic]);
+  }, [animates, value]);
 
   const figureSize = {
     sm: "text-3xl sm:text-4xl",
