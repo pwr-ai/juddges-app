@@ -238,6 +238,10 @@ export default function SavedSearchesPage() {
     if (search.search_mode) params.set('mode', search.search_mode);
     if (search.languages.length > 0) params.set('lang', search.languages.join(','));
 
+    if (config.baseFilters && Object.keys(config.baseFilters).length > 0) {
+      params.set('extracted', JSON.stringify(config.baseFilters));
+    }
+
     // Add filter params
     if (config.filters) {
       const f = config.filters;

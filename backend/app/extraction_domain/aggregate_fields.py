@@ -92,20 +92,39 @@ CORE_AGGREGATE_FIELDS: frozenset[str] = frozenset(
 )
 
 
+class FieldNotAggregableError(ValueError):
+    """One or more requested fields are not in ``AGGREGABLE_FIELDS``."""
+
+    def __init__(self, invalid: list[str]) -> None:
+        self.invalid = invalid
+        aggregable = ", ".join(sorted(AGGREGABLE_FIELDS))
+        if len(invalid) == 1:
+            head = f"field {invalid[0]!r} is not aggregable"
+        else:
+            names = ", ".join(repr(f) for f in invalid)
+            head = f"fields {names} are not aggregable"
+        super().__init__(f"{head}; aggregable fields: {aggregable}")
+
+
 def validate_fields(fields: list[str] | None) -> list[str]:
     """Return the ordered, de-duplicated field list to aggregate.
 
     ``None`` means the default set. Raises ``ValueError`` naming the first
-    field that is not aggregable, or when the list is empty.
+    ``FieldNotAggregableError`` listing every field that is not aggregable, or
+    a plain ``ValueError`` when the list is empty.
     """
     if fields is None:
         return list(DEFAULT_AGGREGATE_FIELDS)
     if not fields:
         raise ValueError("fields must contain at least one field")
     seen: list[str] = []
+    invalid: list[str] = []
     for field in fields:
         if field not in AGGREGABLE_FIELDS:
-            raise ValueError(f"field {field!r} is not aggregable")
-        if field not in seen:
+            if field not in invalid:
+                invalid.append(field)
+        elif field not in seen:
             seen.append(field)
+    if invalid:
+        raise FieldNotAggregableError(invalid)
     return seen

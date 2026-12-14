@@ -10,13 +10,17 @@ is initialized inside a worker process.
 Tags each event with:
 - service=backend
 - environment (from PYTHON_ENV, default "development")
-- release (from SENTRY_RELEASE — set to ``prod-v<semver>`` by the prod build —
-  falling back to GIT_SHA)
+- release (see ``_resolve_release``: SENTRY_RELEASE, else ``prod-v<APP_VERSION>``
+  baked into the prod image, else GIT_SHA; empty values count as unset)
+
+``sentry-sdk`` is a core dependency (not an optional extra), so the prod image
+always contains it.
 
 PII scrubbing (``before_send`` -> ``_scrub_event``) is **allowlist-based**, not
 denylist: only a small set of safe request headers survive; everything else
-(``Authorization``, ``Cookie``, query strings, user email/IP/username) is
-dropped, and email addresses are redacted from messages and exception values.
+(``Authorization``, ``Cookie``, query strings, request bodies, user
+email/IP/username) is dropped, and email addresses are redacted from messages,
+exception values and breadcrumb messages.
 Stack-frame local variables are dropped wholesale (they can hold bearer keys).
 This keeps ``send_default_pii`` effectively off even if upstream defaults change.
 """
@@ -25,9 +29,12 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from loguru import logger
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 # Request headers that are safe to keep on a Sentry event. Everything not in
 # this allowlist (Authorization, Cookie, X-Api-Key, ...) is dropped.
@@ -51,6 +58,25 @@ _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _REDACTED = "[Filtered]"
 
 
+def _resolve_release(env: Mapping[str, str]) -> str | None:
+    """Pick the Sentry release: SENTRY_RELEASE > prod-v<APP_VERSION> > GIT_SHA.
+
+    Values are stripped and empty strings count as unset (``.env`` files ship
+    empty ``SENTRY_RELEASE=`` lines).
+    """
+
+    def _get(key: str) -> str:
+        return (env.get(key) or "").strip()
+
+    explicit = _get("SENTRY_RELEASE")
+    if explicit:
+        return explicit
+    version = _get("APP_VERSION")
+    if version and version != "unknown":
+        return version if version.startswith("prod-v") else f"prod-v{version}"
+    return _get("GIT_SHA") or None
+
+
 def init_sentry() -> None:
     """Initialize Sentry SDK. Skips silently when SENTRY_DSN is not set."""
     dsn = os.getenv("SENTRY_DSN", "").strip()
@@ -68,7 +94,7 @@ def init_sentry() -> None:
         environment = os.getenv("PYTHON_ENV", "development")
         # Prefer the deploy tag (prod-v<semver>) so issues group per release;
         # fall back to the commit SHA when running outside a tagged build.
-        release = os.getenv("SENTRY_RELEASE") or os.getenv("GIT_SHA")
+        release = _resolve_release(os.environ)
 
         sentry_sdk.init(
             dsn=dsn,
@@ -92,7 +118,7 @@ def init_sentry() -> None:
                 # Auto-captures exceptions raised in Celery tasks (worker + beat).
                 CeleryIntegration(),
                 LoggingIntegration(
-                    level=None,  # capture all log levels as breadcrumbs
+                    level=None,  # disable log-record breadcrumbs
                     event_level=None,  # do NOT auto-send logs as Sentry events
                 ),
             ],
@@ -139,6 +165,8 @@ def _scrub_event(event: dict, hint: dict) -> dict:
             request["cookies"] = _REDACTED
         if request.get("query_string"):
             request["query_string"] = _REDACTED
+        if request.get("data"):
+            request["data"] = _REDACTED
 
     user = event.get("user")
     if isinstance(user, dict):
@@ -150,6 +178,7 @@ def _scrub_event(event: dict, hint: dict) -> dict:
         event["message"] = _EMAIL_RE.sub(_REDACTED, event["message"])
 
     _redact_emails_in_exceptions(event)
+    _redact_emails_in_breadcrumbs(event)
     _strip_frame_vars(event)
     return event
 
@@ -189,6 +218,18 @@ def _redact_emails_in_exceptions(event: dict[str, Any]) -> None:
         value = entry.get("value") if isinstance(entry, dict) else None
         if isinstance(value, str):
             entry["value"] = _EMAIL_RE.sub(_REDACTED, value)
+
+
+def _redact_emails_in_breadcrumbs(event: dict[str, Any]) -> None:
+    """Redact email addresses from breadcrumb messages (in place)."""
+    crumbs = event.get("breadcrumbs")
+    values = crumbs.get("values") if isinstance(crumbs, dict) else crumbs
+    if not isinstance(values, list):
+        return
+    for crumb in values:
+        message = crumb.get("message") if isinstance(crumb, dict) else None
+        if isinstance(message, str):
+            crumb["message"] = _EMAIL_RE.sub(_REDACTED, message)
 
 
 def capture_exception(exc: Exception, **extra: object) -> None:

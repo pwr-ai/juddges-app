@@ -332,3 +332,226 @@ def test_every_limited_reasoning_route_declares_a_response_parameter() -> None:
     ]
 
     assert missing == []
+
+
+# ---------------------------------------------------------------------------
+# #728: GET /reasoning-lines/?judgment_ids=... (precedents "Continue" actions)
+# ---------------------------------------------------------------------------
+
+_J1 = "11111111-1111-4111-8111-111111111111"
+_J2 = "22222222-2222-4222-8222-222222222222"
+_J3 = "33333333-3333-4333-8333-333333333333"
+_J_UNUSED = "99999999-9999-4999-8999-999999999999"
+
+
+class _RecordingQuery:
+    """Fake query whose ``in_`` really filters rows and records the call."""
+
+    def __init__(self, table: str, rows: list[dict], calls: list[tuple]):
+        self._table = table
+        self._rows = list(rows)
+        self._calls = calls
+
+    def select(self, *_args, **_kwargs):
+        return self
+
+    def in_(self, column: str, values):
+        values = list(values)
+        self._calls.append((self._table, column, values))
+        self._rows = [r for r in self._rows if r.get(column) in values]
+        return self
+
+    def eq(self, column: str, value: object):
+        self._rows = [r for r in self._rows if r.get(column) == value]
+        return self
+
+    def order(self, column: str, desc: bool = False, **_kwargs):
+        self._rows = sorted(self._rows, key=lambda r: r[column], reverse=desc)
+        return self
+
+    def range(self, start: int, end: int):
+        self._rows = self._rows[start : end + 1]
+        return self
+
+    def execute(self):
+        return SimpleNamespace(data=self._rows)
+
+
+def _line(line_id: str, created_at: str, status: str = "active") -> dict:
+    return {
+        "id": line_id,
+        "label": f"label-{line_id}",
+        "legal_question": "q?",
+        "status": status,
+        "case_count": 1,
+        "coherence_score": 0.9,
+        "date_range_start": "2023-01-01",
+        "date_range_end": "2024-01-01",
+        "keywords": [],
+        "legal_bases": [],
+        "created_at": created_at,
+    }
+
+
+class _FilterFakeDb:
+    def __init__(self, lines: list[dict] | None = None):
+        self.client = self
+        self.in_calls: list[tuple] = []
+        self.tables_touched: list[str] = []
+        self._data = {
+            "reasoning_lines": lines
+            if lines is not None
+            else [
+                _line("line-a", "2024-01-01T00:00:00Z"),
+                _line("line-b", "2024-03-01T00:00:00Z"),
+                _line("line-c", "2024-02-01T00:00:00Z"),
+            ],
+            "reasoning_line_members": [
+                {"reasoning_line_id": "line-a", "judgment_id": _J1},
+                {"reasoning_line_id": "line-b", "judgment_id": _J2},
+                {"reasoning_line_id": "line-b", "judgment_id": _J1},
+                {"reasoning_line_id": "line-c", "judgment_id": _J3},
+            ],
+        }
+
+    def table(self, name: str) -> _RecordingQuery:
+        self.tables_touched.append(name)
+        return _RecordingQuery(name, self._data.get(name, []), self.in_calls)
+
+
+@pytest.fixture
+def filter_db(monkeypatch: pytest.MonkeyPatch) -> _FilterFakeDb:
+    db = _FilterFakeDb()
+    monkeypatch.setattr("app.reasoning_lines.crud.get_vector_db", lambda: db)
+    return db
+
+
+def _get(client: TestClient, query: str):
+    return client.get(f"/reasoning-lines/?{query}", headers={"X-API-Key": _API_KEY})
+
+
+def test_judgment_ids_returns_only_lines_containing_them(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: only lines with at least one selected judgment as a member."""
+    response = _get(reasoning_client, f"judgment_ids={_J1},{_J2}")
+
+    assert response.status_code == 200
+    # line-b (newest) then line-a; line-c holds neither judgment.
+    assert [r["id"] for r in response.json()] == ["line-b", "line-a"]
+    members_calls = [c for c in filter_db.in_calls if c[0] == "reasoning_line_members"]
+    assert members_calls and all(c[1] == "judgment_id" for c in members_calls)
+
+
+def test_judgment_ids_are_canonicalised_before_lookup(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: upper-case request ids hit the stored lower-case values."""
+    response = _get(reasoning_client, f"judgment_ids={_J3.upper()}")
+
+    assert response.status_code == 200
+    assert [r["id"] for r in response.json()] == ["line-c"]
+    sent = [
+        v for c in filter_db.in_calls if c[0] == "reasoning_line_members" for v in c[2]
+    ]
+    assert sent == [_J3]
+
+
+def test_judgment_ids_without_members_returns_empty_and_skips_lines_table(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: no matching members -> [] and reasoning_lines is never queried."""
+    response = _get(reasoning_client, f"judgment_ids={_J_UNUSED}")
+
+    assert response.status_code == 200
+    assert response.json() == []
+    assert "reasoning_lines" not in filter_db.tables_touched
+
+
+def test_judgment_ids_rejects_non_uuid(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: a non-UUID id is a 400."""
+    response = _get(reasoning_client, f"judgment_ids={_J1},not-a-uuid")
+
+    assert response.status_code == 400
+
+
+def test_judgment_ids_rejects_more_than_100_distinct_ids(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: 101 distinct ids is a 400; 100 is accepted."""
+    ids = [f"00000000-0000-4000-8000-{i:012d}" for i in range(101)]
+
+    too_many = _get(reasoning_client, "judgment_ids=" + ",".join(ids))
+    assert too_many.status_code == 400
+
+    ok = _get(reasoning_client, "judgment_ids=" + ",".join(ids[:100]))
+    assert ok.status_code == 200
+
+
+def test_judgment_ids_tolerates_duplicates_and_blank_entries(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: blanks dropped, duplicates collapsed (101 raw / 100 distinct ok)."""
+    response = _get(reasoning_client, f"judgment_ids=,{_J1}, {_J1},,{_J1.upper()}")
+
+    assert response.status_code == 200
+    assert [r["id"] for r in response.json()] == ["line-b", "line-a"]
+    sent = [
+        v for c in filter_db.in_calls if c[0] == "reasoning_line_members" for v in c[2]
+    ]
+    assert sent == [_J1]
+
+
+def test_blank_judgment_ids_behaves_as_absent(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: empty judgment_ids is the unfiltered list."""
+    response = _get(reasoning_client, "judgment_ids=")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 3
+    assert filter_db.in_calls == []
+
+
+def test_judgment_ids_status_filter_drops_non_matching_lines(
+    reasoning_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-2: status=active drops a matching dormant line."""
+    db = _FilterFakeDb(
+        [
+            _line("line-a", "2024-01-01T00:00:00Z", status="dormant"),
+            _line("line-b", "2024-03-01T00:00:00Z"),
+            _line("line-c", "2024-02-01T00:00:00Z"),
+        ]
+    )
+    monkeypatch.setattr("app.reasoning_lines.crud.get_vector_db", lambda: db)
+
+    response = _get(reasoning_client, f"status=active&judgment_ids={_J1}")
+
+    assert response.status_code == 200
+    assert [r["id"] for r in response.json()] == ["line-b"]
+
+
+def test_judgment_ids_invalid_status_is_400_before_any_db_call(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: invalid status -> 400 and no table access."""
+    response = _get(reasoning_client, f"status=bogus&judgment_ids={_J1}")
+
+    assert response.status_code == 400
+    assert filter_db.tables_touched == []
+
+
+def test_judgment_ids_paginates_newest_first(
+    reasoning_client: TestClient, filter_db: _FilterFakeDb
+) -> None:
+    """AC-2: newest-first order and limit/offset on the filtered path."""
+    ids = f"{_J1},{_J2},{_J3}"
+
+    everything = _get(reasoning_client, f"judgment_ids={ids}")
+    assert [r["id"] for r in everything.json()] == ["line-b", "line-c", "line-a"]
+
+    page = _get(reasoning_client, f"judgment_ids={ids}&limit=1&offset=1")
+    assert [r["id"] for r in page.json()] == ["line-c"]

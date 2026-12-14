@@ -53,6 +53,18 @@ def captured_rows(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     return rows
 
 
+ACTIVATION_EVENTS = (
+    "auth_signup_started",
+    "search_refined",
+    "judgment_dwell_ended",
+    "chat_started",
+    "chat_abandoned_midstream",
+    "session_started",
+    "session_ended",
+    "return_session_started",
+)
+
+
 def _payload(event_name: str = "judgment_viewed", **envelope: Any) -> dict[str, Any]:
     return {
         "events": [{"event_name": event_name, "properties": {"document_id": "d1"}}],
@@ -208,6 +220,20 @@ class TestTrackEventsEndpoint:
         assert response.status_code == 202
         assert captured_rows[0]["event_name"] == "auth_signed_out"
         assert captured_rows[0]["surface"] == "api"
+
+    @pytest.mark.parametrize("event_name", sorted(ACTIVATION_EVENTS))
+    async def test_activation_events_accepted(
+        self, client, valid_api_headers, captured_rows, event_name
+    ):
+        assert event_name in EVENT_ALLOWLIST
+        assert event_name in API_EVENT_ALLOWLIST
+        response = await client.post(
+            "/api/events",
+            json=_payload(event_name),
+            headers=valid_api_headers,
+        )
+        assert response.status_code == 202
+        assert captured_rows[0]["event_name"] == event_name
 
     async def test_batch_over_cap_rejected(
         self, client, valid_api_headers, captured_rows

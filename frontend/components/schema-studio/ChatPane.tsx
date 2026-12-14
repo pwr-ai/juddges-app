@@ -36,6 +36,8 @@ interface ChatPaneProps {
  onSchemaGenerated?: (schema: Record<string, unknown>, generatedPrompt: string) => void;
  /** Callback when extraction instructions change */
  onInstructionsChange?: (instructions: string) => void;
+ /** Focus the chat input once on mount (AI Assistant entry) */
+ autoFocusChat?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function ChatPane({
  currentSchemaFields,
  onSchemaGenerated,
  onInstructionsChange,
+ autoFocusChat = false,
 }: ChatPaneProps) {
  // State management
  const [messages, setMessages] = useState<SchemaMessage[]>([]);
@@ -72,6 +75,13 @@ export function ChatPane({
  const [extractionInstructions, setExtractionInstructions] = useState(initialInstructions);
  const messagesEndRef = useRef<HTMLDivElement>(null);
  const scrollAreaRef = useRef<HTMLDivElement>(null);
+ const chatInputRef = useRef<HTMLTextAreaElement>(null);
+
+ // Focus the chat input once on arrival from the AI Assistant option
+ useEffect(() => {
+ if (autoFocusChat) chatInputRef.current?.focus();
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, []);
 
  // Handle extraction instructions change
  const handleInstructionsChange = useCallback(
@@ -318,6 +328,7 @@ export function ChatPane({
  {/* Chat input */}
  <div className="mt-2">
  <ChatInput
+ ref={chatInputRef}
  value={input}
  onChange={setInput}
  onSubmit={handleSubmit}

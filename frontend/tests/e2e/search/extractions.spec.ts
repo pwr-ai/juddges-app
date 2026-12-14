@@ -21,6 +21,10 @@
  *     The mock derives `total_count` from the POSTed filter body so the count
  *     chip genuinely reflects the active filters rather than a constant.
  *
+ * PR-gated copy: `tests/route-contract-e2e/extraction-search-filters.spec.ts`
+ * (route-contract harness, counts there are 320-based). This spec stays for
+ * the real-backend mode below.
+ *
  * To run against the real backend (real RPC + seeded judgments) instead of the
  * mock, see `tests/e2e/search/README.md`.
  *

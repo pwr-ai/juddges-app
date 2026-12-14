@@ -96,6 +96,15 @@ describe("POST /api/events", () => {
     }
   );
 
+  it("lets the browser emit auth_signup_started (pre-auth, not forgeable identity)", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true, status: 202 });
+    const response = await POST(
+      makeRequest({ events: [{ event_name: "auth_signup_started", properties: {} }] })
+    );
+    expect(response.status).toBe(204);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects non-string event_name with 400", async () => {
     const response = await POST(
       makeRequest({ events: [{ event_name: 42, properties: {} }] })

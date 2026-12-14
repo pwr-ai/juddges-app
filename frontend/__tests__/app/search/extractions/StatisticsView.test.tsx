@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 
+let mockLocale = "en";
 jest.mock("@/contexts/LanguageContext", () => ({
-  useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (v ? `${k}:${JSON.stringify(v)}` : k) }),
+  useTranslation: () => ({ t: (k: string, v?: Record<string, unknown>) => (v ? `${k}:${JSON.stringify(v)}` : k), locale: mockLocale }),
 }));
 jest.mock("@/components/charts", () => ({
   HorizontalBarChart: (p: { items: { name: string }[]; onBarClick?: (n: string) => void }) => (
@@ -41,6 +42,7 @@ function lastRequest(): Record<string, unknown> {
 
 describe("StatisticsView", () => {
   beforeEach(() => {
+    mockLocale = "en";
     queryState = ready();
     dashState = { data: { total_judgments: 12907 } };
     useExtractionAggregate.mockClear();
@@ -51,6 +53,18 @@ describe("StatisticsView", () => {
     renderView();
     expect(screen.getByText(/statsCohortLine:.*"matched":"320".*"corpus":"12,907"/)).toBeInTheDocument();
     expect(screen.getByText(/statsSampleLine:.*"n":"100".*"seed":"7"/)).toBeInTheDocument();
+  });
+
+  // AC-3
+  it("formats the cohort line numbers with the active locale (pl)", () => {
+    mockLocale = "pl";
+    queryState = { ...ready(), data: { ...aggregate, total: 12907, sample_n: 5000 } };
+    renderView();
+    const f = new Intl.NumberFormat("pl-PL");
+    const cohort = screen.getByText(/statsCohortLine:/).textContent ?? "";
+    expect(cohort).toContain(JSON.stringify(f.format(12907)).slice(1, -1));
+    expect(cohort).not.toContain("12,907");
+    expect(screen.getByText(/statsSampleLine:/).textContent).toContain(f.format(5000));
   });
 
   it("Show judgments drills back without a filter patch", () => {

@@ -3,6 +3,7 @@
 import React from "react";
 import { SidebarTrigger } from "./ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTranslation } from "@/contexts/LanguageContext";
 import { useRouter, usePathname, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { VariantButton, UserAvatar, UserCard, Badge } from "@/lib/styles/components";
@@ -16,6 +17,7 @@ import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/lib/styles/components/tooltip";
 import { SaveToCollectionPopover } from "@/lib/styles/components/save-to-collection-popover";
 import { logger } from "@/lib/logger";
+import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import { useCollectionDetail } from "@/contexts/CollectionDetailContext";
 
 function NavbarHeading({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -28,7 +30,9 @@ function NavbarHeading({ children }: { children: React.ReactNode }): React.React
 
 export function Navbar(): React.ReactElement {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
+  const requestNavigation = useNavigationGuardStore((state) => state.request);
   const pathname = usePathname();
   const params = useParams();
   const searchParams = useSearchParams();
@@ -264,7 +268,7 @@ export function Navbar(): React.ReactElement {
 
           const handleBack = (): void => {
             if (backUrl) {
-              router.push(backUrl);
+              requestNavigation(() => router.push(backUrl));
             } else {
               const hasHistory = typeof window !== 'undefined' &&
                 (window.history.length > 1 ||
@@ -272,9 +276,9 @@ export function Navbar(): React.ReactElement {
                     document.referrer.startsWith(window.location.origin)));
 
               if (hasHistory) {
-                router.back();
+                requestNavigation(() => router.back());
               } else {
-                router.push("/");
+                requestNavigation(() => router.push("/"));
               }
             }
           };
@@ -554,10 +558,15 @@ export function Navbar(): React.ReactElement {
         ) : (
           // Unauthenticated user controls
           <>
-            <nav className="hidden sm:flex items-center gap-6 mr-2">
+            <nav aria-label={t('navigation.publicLabel')} className="hidden md:flex items-center gap-6 mr-2">
+              {/* Guests only: every link here must be on the public route
+                  policy (all four are); /changelog is auth-gated, so it is not
+                  offered. Signed-in users reach these through the footer. */}
               {[
-                { href: "/about", label: "About" },
-                { href: "/changelog", label: "Changelog" },
+                { href: "/about", label: t('navigation.about') },
+                { href: "/publications", label: t('navigation.publications') },
+                { href: "/blog", label: t('navigation.blog') },
+                { href: "/onboarding", label: t('navigation.gettingStarted') },
               ].map((item) => (
                 <Link
                   key={item.href}
@@ -579,7 +588,7 @@ export function Navbar(): React.ReactElement {
 
             <VariantButton intent="secondary"
               size="sm"
-              onClick={() => router.push("/auth/login")}
+              onClick={() => requestNavigation(() => router.push("/auth/login"))}
               className="h-9 px-4"
             >
               Login
@@ -587,7 +596,7 @@ export function Navbar(): React.ReactElement {
 
             <VariantButton intent="primary"
               size="sm"
-              onClick={() => router.push("/auth/sign-up")}
+              onClick={() => requestNavigation(() => router.push("/auth/sign-up"))}
               className="h-9 px-4"
             >
               Sign Up
