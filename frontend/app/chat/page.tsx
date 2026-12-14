@@ -20,7 +20,6 @@ export default function ChatPage(): React.JSX.Element {
  const pathname = usePathname();
  const { chatId, messages, resetConversation, handleSendMessage, isLoading, stopGeneration, responseFormat, setResponseFormat } = useChatContext();
 
- const [formatValue, setFormatValue] = useState(responseFormat);
  const [inputValue, setInputValue] = useState("");
  const [exampleQuestions, setExampleQuestions] = useState<string[]>([]);
  const [isLoadingExamples, setIsLoadingExamples] = useState(true);
@@ -211,24 +210,26 @@ export default function ChatPage(): React.JSX.Element {
  }
  }, [handleSendMessage, chatId, messages.length, resetConversation, pathname, router, pageLogger]);
 
- useEffect(() => {
- setFormatValue(responseFormat);
- }, [responseFormat]);
-
  const handleResponseFormatChange = (value: string): void => {
  const format = value as"short"|"detailed"|"adaptive";
- setFormatValue(format);
  setResponseFormat(format);
  };
+
+ // Off the new chat page (or with messages) there is nothing to load: clear the
+ // loading flag when the page/message count changes, mirroring the effect below.
+ const examplesKey = `${pathname}\u0000${messages.length}`;
+ const [prevExamplesKey, setPrevExamplesKey] = useState<string | null>(null);
+ if (examplesKey !== prevExamplesKey) {
+ setPrevExamplesKey(examplesKey);
+ if ((pathname !== '/chat' || messages.length > 0) && isLoadingExamples) {
+ setIsLoadingExamples(false);
+ }
+ }
 
  // Fetch example questions on mount
  useEffect(() => {
  // Only fetch if we're on the new chat page and have no messages
  if (pathname !== '/chat' || messages.length > 0) {
- // If not on chat page or has messages, ensure loading is false
- if (isLoadingExamples) {
- setIsLoadingExamples(false);
- }
  // Use fallback if no questions set yet
  if (exampleQuestions.length === 0 && !questionsSetRef.current) {
  setExampleQuestions(fallbackQuestions);
@@ -238,11 +239,9 @@ export default function ChatPage(): React.JSX.Element {
  }
 
  // Only fetch once per page load
+ // (loading is already false here: the flag is cleared in the same tick that
+ // marks the questions as set)
  if (questionsSetRef.current) {
- // Already fetched, ensure loading is false
- if (isLoadingExamples) {
- setIsLoadingExamples(false);
- }
  return;
  }
 
@@ -334,7 +333,7 @@ export default function ChatPage(): React.JSX.Element {
  icon: <FileText size={16} />,
  label: "Response Format",
  type: "dropdown",
- value: formatValue,
+ value: responseFormat,
  onChange: handleResponseFormatChange,
  options: [
  { value: "adaptive", label: "Adaptive (AI decides)"},
