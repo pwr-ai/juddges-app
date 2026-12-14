@@ -22,6 +22,7 @@ import {
  Badge,
 } from '@/lib/styles/components';
 import { useAuth } from '@/contexts/AuthContext';
+import { SchemaCreateChooser } from '@/components/schemas/SchemaCreateChooser';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { logger } from "@/lib/logger";
@@ -58,6 +59,7 @@ function formatDateCompact(dateString: string): string {
 
 export default function SchemasPage() {
  const router = useRouter();
+ const [chooserOpen, setChooserOpen] = useState(false);
  const { user } = useAuth();
  const [schemas, setSchemas] = useState<ExtractionSchema[]>([]);
  const [allSchemas, setAllSchemas] = useState<ExtractionSchema[]>([]); // All schemas for filtering
@@ -343,7 +345,7 @@ export default function SchemasPage() {
  <SchemaActionsBar
  searchValue={filters.title}
  onSearchChange={(value) => setFilters({ ...filters, title: value })}
- onAddSchema={() => router.push('/schema-chat')}
+ onAddSchema={() => setChooserOpen(true)}
  showFilters={showFilters}
  onToggleFilters={() => setShowFilters(!showFilters)}
  />
@@ -495,12 +497,13 @@ export default function SchemasPage() {
  {filteredSchemas.length === 0 ? (
  <EmptyState
  title="No Schemas Found"
+ titleAs="h2"
  description="Get started by creating your first extraction schema"
  icon={FileJson}
  variant="default"
  primaryAction={{
  label: "Add Schema",
- onClick: () => router.push('/schema-chat'),
+ onClick: () => setChooserOpen(true),
  icon: Plus,
  }}
  />
@@ -515,7 +518,6 @@ export default function SchemasPage() {
  schema={schema}
  viewMode={viewMode}
  extractionCount={stats[schema.id] || 0}
- onClick={() => router.push(`/schemas/${schema.id}`)}
  currentUserId={user?.id}
  onDelete={fetchSchemas}
  />
@@ -595,7 +597,7 @@ export default function SchemasPage() {
  variant="default"
  primaryAction={{
  label: "Add Schema",
- onClick: () => router.push('/schema-chat'),
+ onClick: () => setChooserOpen(true),
  icon: Plus,
  }}
  />
@@ -610,7 +612,6 @@ export default function SchemasPage() {
  schema={schema}
  viewMode={viewMode}
  extractionCount={stats[schema.id] || 0}
- onClick={() => router.push(`/schemas/${schema.id}`)}
  currentUserId={user?.id}
  onDelete={fetchSchemas}
  />
@@ -700,7 +701,6 @@ export default function SchemasPage() {
  schema={schema}
  viewMode={viewMode}
  extractionCount={stats[schema.id] || 0}
- onClick={() => router.push(`/schemas/${schema.id}`)}
  currentUserId={user?.id}
  onDelete={fetchSchemas}
  />
@@ -736,6 +736,7 @@ export default function SchemasPage() {
  </div>
  </div>
  </div>
+ <SchemaCreateChooser open={chooserOpen} onOpenChange={setChooserOpen} />
  </PageContainer>
  );
 }

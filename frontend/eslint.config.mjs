@@ -38,7 +38,8 @@ export default [
       "react-hooks/preserve-manual-memoization": "error",
       // #605: cleared, so it is enforced again.
       "react-hooks/refs": "error",
-      "react-hooks/immutability": "warn",
+      // #612: cleared (schema-chat router patching removed), so it is enforced again.
+      "react-hooks/immutability": "error",
       // #605: cleared, so it is enforced again.
       "react-hooks/purity": "error",
 

@@ -134,6 +134,36 @@ class TestAggregate:
         assert r.status_code == 422
         assert "case_name" in r.text
 
+    # AC-9
+    @pytest.mark.asyncio
+    async def test_422_lists_all_invalid_and_aggregable_fields(
+        self, client, valid_api_headers
+    ):
+        from app.extraction_domain.aggregate_fields import AGGREGABLE_FIELDS
+
+        sb = _supabase(RPC_RESULT)
+        with patch("app.extraction_domain.results_router.supabase", sb):
+            r = await client.post(
+                URL,
+                json={"fields": ["case_name", "full_text"]},
+                headers=valid_api_headers,
+            )
+        assert r.status_code == 422
+        detail = r.json()["detail"]
+        assert detail["code"] == "FIELD_NOT_AGGREGABLE"
+        assert detail["invalid_fields"] == ["case_name", "full_text"]
+        assert set(detail["aggregable_fields"]) == AGGREGABLE_FIELDS
+        sb.rpc.assert_not_called()
+
+    # AC-11
+    @pytest.mark.asyncio
+    async def test_shape_drift_is_a_structured_500(self, client, valid_api_headers):
+        sb = _supabase({"total": 1})
+        with patch("app.extraction_domain.results_router.supabase", sb):
+            r = await client.post(URL, json={}, headers=valid_api_headers)
+        assert r.status_code == 500
+        assert r.json()["detail"]["code"] == "AGGREGATE_FAILED"
+
     @pytest.mark.asyncio
     async def test_collection_ids_rejected_like_filter_endpoint(
         self, client, valid_api_headers

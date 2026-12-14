@@ -145,6 +145,9 @@ export default function TopicsPage(): React.JSX.Element {
 
       <Rule weight="ink" />
 
+      {/* Cards below render their titles as h3; this keeps the outline h1 > h2 > h3. */}
+      <h2 className="sr-only">Topic overview</h2>
+
       {/* Trending topics with PL/UK split */}
       <EditorialCard
         eyebrow="Last 30 days"
@@ -208,7 +211,7 @@ export default function TopicsPage(): React.JSX.Element {
                   </span>
                   <span title="UK clicks">
                     UK{" "}
-                    <span className="text-[color:var(--gold)]">
+                    <span className="text-[color:var(--gold-text)]">
                       {topic.uk_count}
                     </span>
                   </span>
@@ -384,7 +387,7 @@ function CompareColumn({ topic }: { topic: TrendingTopic }): React.JSX.Element {
         </div>
         <div className="flex items-baseline justify-between">
           <dt className="text-[color:var(--ink-soft)]">UK</dt>
-          <dd className="text-[color:var(--gold)]">{topic.uk_count}</dd>
+          <dd className="text-[color:var(--gold-text)]">{topic.uk_count}</dd>
         </div>
         <div className="flex items-baseline justify-between border-t border-[color:var(--rule)] pt-1">
           <dt className="text-[color:var(--ink-soft)]">Total</dt>

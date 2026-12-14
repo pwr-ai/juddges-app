@@ -1,3 +1,6 @@
+/** Max rows the history page shows after de-duplication. */
+export const HISTORY_DISPLAY_LIMIT = 50;
+
 export interface UserSearchHistoryItem {
   query: string;
   hit_count?: number | null;
@@ -39,5 +42,8 @@ export async function clearUserSearchHistory(): Promise<boolean> {
   }
 
   const data = await response.json();
-  return data.success ?? true;
+  if (data.success === false) {
+    throw new Error('Failed to clear search history: the server reported a failure');
+  }
+  return true;
 }

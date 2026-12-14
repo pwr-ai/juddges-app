@@ -716,6 +716,14 @@ const server = createServer((request, response) => {
     return;
   }
 
+  // /status in its error state: the a11y spec asserts the page keeps its h1
+  // when the backend status call fails.
+  if (request.method === 'GET' && url.pathname === '/health/status') {
+    logRequest(request, url);
+    sendJson(response, 503, { detail: 'route-contract: status unavailable' });
+    return;
+  }
+
   if (request.method === 'GET' && url.pathname === '/rest/v1/chats') {
     logRequest(request, url);
     chatsResponse(url, response);
@@ -809,6 +817,14 @@ const server = createServer((request, response) => {
     return;
   }
 
+  // /publications reads the DB-backed catalog through the BFF; the stub has
+  // no rows, so the page must render its verified list from an empty catalog.
+  if (request.method === 'GET' && url.pathname === '/publications') {
+    logRequest(request, url);
+    sendJson(response, 200, []);
+    return;
+  }
+
   if (request.method === 'GET' && url.pathname === '/collections') {
     logRequest(request, url);
     collectionListResponse(response);
@@ -848,6 +864,39 @@ const server = createServer((request, response) => {
     }
     response.writeHead(204);
     response.end();
+    return;
+  }
+
+  // Public blog list (guest /blog). One published post so the card heading
+  // level is part of what the a11y spec checks.
+  if (request.method === 'GET' && url.pathname === '/blog/categories') {
+    logRequest(request, url);
+    sendJson(response, 200, {
+      data: [{ id: 'cat-research', name: 'research', post_count: 1 }],
+    });
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/blog/posts') {
+    logRequest(request, url);
+    sendJson(response, 200, {
+      data: [
+        {
+          id: 'post-route-contract',
+          slug: 'route-contract-post',
+          title: 'Route contract blog post',
+          excerpt: 'A fixture post for the blog list.',
+          author: { name: 'Route Contract' },
+          status: 'published',
+          published_at: '2025-01-01T00:00:00Z',
+          created_at: '2025-01-01T00:00:00Z',
+          updated_at: '2025-01-01T00:00:00Z',
+          tags: ['research'],
+          category: 'research',
+        },
+      ],
+      pagination: { total: 1, page: 1, limit: 6, total_pages: 1, has_next: false, has_prev: false },
+    });
     return;
   }
 
@@ -983,14 +1032,42 @@ const server = createServer((request, response) => {
     request.method === 'POST' &&
     url.pathname === '/extractions/base-schema/filter'
   ) {
+    // total_count is derived from the body so extraction-search-filters.spec.ts
+    // can observe the BFF forwarding text_query/filters: 320 baseline (also
+    // relied on by statistics-view / a11y specs), -40 text, -30 offender_gender,
+    // -10 co_def_acc_num.
+    logRequest(request, url);
+    readJsonBody(request).then((body) => {
+      const filters =
+        body.filters && typeof body.filters === 'object' ? body.filters : {};
+      let total = 320;
+      if (typeof body.text_query === 'string' && body.text_query.trim() !== '') {
+        total -= 40;
+      }
+      if (filters.offender_gender !== undefined) total -= 30;
+      if (filters.co_def_acc_num !== undefined) total -= 10;
+      sendJson(response, 200, {
+        documents: [],
+        total_count: total,
+        limit: typeof body.limit === 'number' ? body.limit : 20,
+        offset: typeof body.offset === 'number' ? body.offset : 0,
+        has_more: false,
+      });
+    });
+    return;
+  }
+
+  // Numeric range controls fetch a histogram when the advanced drawer expands.
+  if (
+    request.method === 'GET' &&
+    /^\/extractions\/base-schema\/histogram\/[^/]+$/.test(url.pathname)
+  ) {
     logRequest(request, url);
     request.resume();
     sendJson(response, 200, {
-      documents: [],
-      total_count: 320,
-      limit: 20,
-      offset: 0,
-      has_more: false,
+      field: decodeURIComponent(url.pathname.split('/').pop()),
+      buckets: [],
+      total: 0,
     });
     return;
   }
@@ -1140,6 +1217,33 @@ const server = createServer((request, response) => {
   if (request.method === 'GET' && documentMatch) {
     logRequest(request, url);
     documentResponse(decodeURIComponent(documentMatch[1]), response);
+    return;
+  }
+
+  // Full document body, read by the judgment page's HTML route.
+  const documentBodyMatch = url.pathname.match(/^\/documents\/([^/]+)$/);
+  if (
+    request.method === 'GET' &&
+    documentBodyMatch &&
+    decodeURIComponent(documentBodyMatch[1]) === IDS.document.known
+  ) {
+    logRequest(request, url);
+    sendJson(response, 200, {
+      document: {
+        document_id: IDS.document.known,
+        title: 'Route contract judgment',
+        full_text: 'Route contract judgment body text.',
+      },
+    });
+    return;
+  }
+
+  // Related-documents lookup on the judgment page: an empty list is enough for
+  // the page to settle (it renders its "no similar documents" empty state).
+  const similarMatch = url.pathname.match(/^\/documents\/([^/]+)\/similar$/);
+  if (request.method === 'GET' && similarMatch) {
+    logRequest(request, url);
+    sendJson(response, 200, { similar_documents: [] });
     return;
   }
 

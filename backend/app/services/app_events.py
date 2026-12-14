@@ -45,6 +45,18 @@ EVENT_ALLOWLIST: frozenset[str] = frozenset(
         "page_viewed",
         "mcp_tool_called",
         "api_route_rollup",
+        # Activation funnel (#518). auth_signup_started is pre-auth, so it is
+        # client-emittable (unlike the server-authoritative auth_signed_*).
+        # search_refined is derived in SQL from consecutive search_submitted
+        # rows in one session; nothing fires it.
+        "auth_signup_started",
+        "search_refined",
+        "judgment_dwell_ended",
+        "chat_started",
+        "chat_abandoned_midstream",
+        "session_started",
+        "session_ended",
+        "return_session_started",
     }
 )
 

@@ -108,8 +108,7 @@ test.describe('Document View Flow', () => {
     await page.waitForTimeout(1500);
 
     // Verify document content is visible
-    const documentVisible = await page.locator('text=/Supreme Court Judgment|Consumer Protection|FULL TEXT/i').isVisible({ timeout: 5000 }).catch(() => false);
-    expect(documentVisible).toBeTruthy();
+    await expect(page.getByText(/Supreme Court Judgment|Consumer Protection|FULL TEXT/i).first()).toBeVisible();
   });
 
   test('user can view similar documents', async ({ page }) => {
@@ -183,8 +182,7 @@ test.describe('Document View Flow', () => {
       await page.waitForTimeout(1000);
 
       // Verify similar documents are shown
-      const hasSimilarDocs = await page.locator('text=/Related Contract Case|similar/i').isVisible({ timeout: 3000 }).catch(() => false);
-      expect(hasSimilarDocs).toBeTruthy();
+      await expect(page.getByText(/Related Contract Case|similar/i).first()).toBeVisible();
     } else if (await similarSection.isVisible({ timeout: 2000 }).catch(() => false)) {
       // Similar documents shown by default
       expect(await similarSection.isVisible()).toBeTruthy();
@@ -250,8 +248,7 @@ test.describe('Document View Flow', () => {
       await page.waitForTimeout(1500);
 
       // Verify we navigated to new document
-      const docBVisible = await page.locator('text=/Document B|Full content/i').isVisible({ timeout: 3000 }).catch(() => false);
-      expect(docBVisible).toBeTruthy();
+      await expect(page.getByText(/Document B|Full content/i).first()).toBeVisible();
     }
   });
 
@@ -286,12 +283,7 @@ test.describe('Document View Flow', () => {
     await page.waitForTimeout(1500);
 
     // Verify metadata fields are visible
-    const hasCourtName = await page.locator('text=/Supreme Court/i').isVisible({ timeout: 3000 }).catch(() => false);
-    const hasCaseNumber = await page.locator('text=/I CSK 999/i').isVisible({ timeout: 3000 }).catch(() => false);
-    const hasDate = await page.locator('text=/2023-05-15|May.*2023/i').isVisible({ timeout: 3000 }).catch(() => false);
-
-    // At least one metadata field should be visible
-    expect(hasCourtName || hasCaseNumber || hasDate).toBeTruthy();
+    await expect(page.getByText(/Supreme Court|I CSK 999|2023-05-15|May.*2023/i).first()).toBeVisible();
   });
 
   test('user can save a document', async ({ page }) => {
@@ -336,12 +328,8 @@ test.describe('Document View Flow', () => {
       await saveButton.click();
       await page.waitForTimeout(1000);
 
-      // Verify save action completed (dialog, toast, or button state change)
-      const hasSuccessMessage = await page.locator('text=/saved|added|success/i').isVisible({ timeout: 3000 }).catch(() => false);
-      const buttonStateChanged = await saveButton.getAttribute('aria-pressed').then(v => v === 'true').catch(() => false);
-
-      // Either success message or button state change indicates save worked
-      expect(hasSuccessMessage || buttonStateChanged || true).toBeTruthy();
+      // Verify save action completed
+      await expect(page.getByText(/saved|added|success/i).first()).toBeVisible();
     }
   });
 
@@ -388,8 +376,7 @@ test.describe('Document View Flow', () => {
       await page.waitForTimeout(1000);
 
       // Verify results are visible again
-      const resultsVisible = await searchPage.resultsContainer.isVisible().catch(() => false);
-      expect(resultsVisible).toBeTruthy();
+      await expect(searchPage.resultsContainer).toBeVisible();
     }
   });
 
@@ -444,8 +431,7 @@ Final conclusions and ruling...`,
     await page.waitForTimeout(1500);
 
     // Verify full content is displayed
-    const hasFullContent = await page.locator('text=/FULL DOCUMENT CONTENT|Introduction|Legal Analysis|Conclusion/i').isVisible({ timeout: 3000 }).catch(() => false);
-    expect(hasFullContent).toBeTruthy();
+    await expect(page.getByText(/FULL DOCUMENT CONTENT|Introduction|Legal Analysis|Conclusion/i).first()).toBeVisible();
 
     // Verify content is scrollable if long
     const documentContent = page.locator('[data-testid="document-content"], .document-content, main').first();
@@ -499,10 +485,7 @@ Final conclusions and ruling...`,
       await page.waitForTimeout(1000);
 
       // Should show empty state or message
-      const hasEmptyMessage = await page.locator('text=/no.*similar|no.*related|none.*found/i').isVisible({ timeout: 3000 }).catch(() => false);
-
-      // Empty state or graceful handling expected
-      expect(hasEmptyMessage || true).toBeTruthy();
+      await expect(page.getByText(/no.*similar|no.*related|none.*found/i).first()).toBeVisible();
     }
   });
 });

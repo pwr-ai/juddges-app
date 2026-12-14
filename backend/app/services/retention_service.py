@@ -341,6 +341,13 @@ class RetentionService:
             request_type = request["request_type"]
             data_types = request["data_types"]
 
+            # An empty list would "complete" without touching anything. Fail
+            # loudly instead; the except below records it as failed.
+            if request_type != "full_deletion" and not data_types:
+                raise RuntimeError(
+                    f"{request_type} request has no data_types; nothing to process"
+                )
+
             # Update request status
             client.table("data_deletion_requests").update(
                 {
