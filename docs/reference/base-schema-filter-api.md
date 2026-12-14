@@ -324,7 +324,7 @@ Errors:
 | `404` | `COLLECTION_NOT_FOUND` | `filters.collection_ids` contains an id the caller does not own; which one is never revealed |
 | `400` | `FILTER_EMPTY` | `resolve_filter_ids` returns zero ids (split: zero ids on one side — `detail.jurisdiction` names it, `null` when both are empty) |
 | `413` | `FILTER_TOO_LARGE` | match count exceeds the cap (split: per side); body also carries `total`, `cap`, `jurisdiction` (`null` when not split) |
-| `503` | `DATABASE_UNAVAILABLE` | `supabase_client` is not configured |
+| `503` | `DATABASE_UNAVAILABLE` | `supabase_client` is not configured, or the collection-ownership lookup hit a database error (never reported as `404`) |
 
 ## `GET /collections/pairs`, `GET /collections/pairs/{pair_id}`, `DELETE /collections/pairs/{pair_id}`
 
@@ -376,9 +376,11 @@ used by the `/compare/*` endpoints in `backend/app/compare/router.py`)
 validates `filters.collection_ids` (a no-op when the key is absent or an
 empty list, matching the RPC's own "no filter" semantics): every entry must
 be a UUID string (else `400 INVALID_COLLECTION_ID`), and every id must
-belong to the authenticated caller, checked in one call to
-`db.get_user_collections(user.id)` (else `404 COLLECTION_NOT_FOUND`,
-without saying which id was foreign). This is required because
+belong to the authenticated caller, checked with a targeted
+`db.get_owned_collection_ids(user.id, ids)` lookup (deduped, chunked by 100;
+else `404 COLLECTION_NOT_FOUND`, without saying which id was foreign; a DB
+error during the lookup is `503 DATABASE_UNAVAILABLE`, not `404`). Falsy
+non-list scalars (`false`, `0`, `""`, `{}`) are `400 INVALID_COLLECTION_ID`. This is required because
 `resolve_filter_ids` calls `list_extracted_filter_matches` with the
 service-role client, which bypasses the RPC's own RLS.
 
