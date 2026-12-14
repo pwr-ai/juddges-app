@@ -2,8 +2,11 @@ import {
   applyCoreChange,
   applyDrawerChange,
   coreToDrawerValue,
+  isSubstringField,
+  resetDrawerFilters,
   toDrawerFilters,
 } from "@/lib/extractions/drawer-adapter";
+import { pruneEmpty } from "@/lib/extractions/use-extracted-data-filters";
 import { dateToEpochSeconds, epochSecondsToDate } from "@/lib/extractions/epoch-date";
 
 describe("drawer-adapter dates", () => {
@@ -81,5 +84,92 @@ describe("drawer-adapter {min,max} date variant (ruling 3)", () => {
       kind: "date_range",
       range: { min: dateToEpochSeconds("2015-01-01"), max: dateToEpochSeconds("2024-12-31") },
     });
+  });
+});
+
+describe("isSubstringField / resetDrawerFilters", () => {
+  // AC-9
+  it("isSubstringField is true for all four substring fields only", () => {
+    for (const f of [
+      "case_name",
+      "neutral_citation_number",
+      "appeal_court_judges_names",
+      "offender_representative_name",
+    ]) {
+      expect(isSubstringField(f)).toBe(true);
+    }
+    expect(isSubstringField("offender_gender")).toBe(false);
+    expect(isSubstringField("jurisdiction")).toBe(false);
+  });
+
+  // AC-9
+  it("resetDrawerFilters keeps substring (incl. neutral_citation_number) and core fields, drops drawer fields", () => {
+    const filters = {
+      case_name: "Smith",
+      neutral_citation_number: "[2024] EWCA Crim 1",
+      appeal_court_judges_names: "Lord X",
+      offender_representative_name: "Y",
+      jurisdiction: ["PL"],
+      decision_date: { from: "2015-01-01" },
+      offender_gender: ["gender_female"],
+      num_victims: 3,
+      did_offender_confess: true,
+    } as unknown as Parameters<typeof resetDrawerFilters>[0];
+    expect(resetDrawerFilters(filters)).toEqual({
+      case_name: "Smith",
+      neutral_citation_number: "[2024] EWCA Crim 1",
+      appeal_court_judges_names: "Lord X",
+      offender_representative_name: "Y",
+      jurisdiction: ["PL"],
+      decision_date: { from: "2015-01-01" },
+    });
+  });
+});
+
+describe("drawer-adapter gaps and both-undefined ranges", () => {
+  // AC-10
+  it("drops a scalar invalid ISO date", () => {
+    const out = toDrawerFilters({
+      date_of_appeal_court_judgment: "not-a-date",
+    } as unknown as Parameters<typeof toDrawerFilters>[0]);
+    expect(out).not.toHaveProperty("date_of_appeal_court_judgment");
+  });
+
+  // AC-10
+  it("an invalid ISO range yields undefined bounds", () => {
+    const out = toDrawerFilters({ date_of_appeal_court_judgment: { from: "bad", to: "2025-01-01" } });
+    const v = out.date_of_appeal_court_judgment;
+    expect(v?.kind).toBe("date_range");
+    if (v?.kind === "date_range") {
+      expect(v.range.min).toBeUndefined();
+      expect(v.range.max).toBeDefined();
+    }
+  });
+
+  // AC-10
+  it("skips neutral_citation_number", () => {
+    expect(toDrawerFilters({ neutral_citation_number: "[2024] EWCA Crim 1" })).not.toHaveProperty(
+      "neutral_citation_number",
+    );
+  });
+
+  // AC-11
+  it("a both-undefined date range is removed by pruneEmpty", () => {
+    const next = applyDrawerChange({}, "date_of_appeal_court_judgment", { kind: "date_range", range: {} });
+    expect(pruneEmpty(next)).toEqual({});
+  });
+
+  // AC-11
+  it("a both-undefined drawer date range yields no drawer key", () => {
+    const out = toDrawerFilters({
+      date_of_appeal_court_judgment: { from: undefined, to: undefined },
+    });
+    expect(out).not.toHaveProperty("date_of_appeal_court_judgment");
+  });
+
+  // AC-11
+  it("keeps a numeric range with min 0", () => {
+    const next = applyDrawerChange({}, "co_def_acc_num", { kind: "numeric_range", range: { min: 0 } });
+    expect(pruneEmpty(next)).toEqual({ co_def_acc_num: { min: 0, max: undefined } });
   });
 });

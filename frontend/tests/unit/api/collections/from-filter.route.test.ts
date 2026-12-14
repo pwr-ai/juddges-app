@@ -62,4 +62,15 @@ describe("POST /api/collections/from-filter (via proxyToBackend)", () => {
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ detail });
   });
+
+  // AC-6
+  it("400s on a malformed JSON body without calling the backend", async () => {
+    const bad = new NextRequest("http://localhost:3026/api/collections/from-filter", {
+      method: "POST", body: "{not json", headers: { "Content-Type": "application/json" },
+    });
+    const res = await POST(bad);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid JSON body" });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 });
