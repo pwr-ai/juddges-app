@@ -55,3 +55,20 @@ describe("EmbeddingModelsSection role policy", () => {
     );
   });
 });
+
+describe("EmbeddingModelsSection loading", () => {
+  it("fetches the model list exactly once on mount", async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => modelsResponse });
+    render(<EmbeddingModelsSection isAdmin={false} />);
+    await screen.findByText("BAAI/bge-m3");
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledWith("/api/embeddings?endpoint=models");
+  });
+
+  it("shows the unavailable message and stops loading when the fetch fails", async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
+    render(<EmbeddingModelsSection isAdmin={false} />);
+    expect(await screen.findByText(/Couldn't load embedding models/)).toBeInTheDocument();
+    expect(screen.queryByText("BAAI/bge-m3")).not.toBeInTheDocument();
+  });
+});

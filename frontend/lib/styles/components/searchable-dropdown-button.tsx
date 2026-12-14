@@ -86,12 +86,17 @@ export function SearchableDropdownButton({
  const selectedOption = options.find((opt) => opt.value === value);
  const displayLabel = selectedOption?.label || label;
 
- // Reset search and focus when dropdown closes
- React.useEffect(() => {
- if (!isOpen) {
+ // Reset search and focus whenever the dropdown closes
+ const changeOpen = (open: boolean): void => {
+ setIsOpen(open);
+ if (!open) {
  setSearchQuery('');
  setFocusedIndex(-1);
- } else {
+ }
+ };
+
+ React.useEffect(() => {
+ if (isOpen) {
  // Focus search input when dropdown opens
  setTimeout(() => {
  searchInputRef.current?.focus();
@@ -154,13 +159,13 @@ export function SearchableDropdownButton({
  if (focusedIndex >= 0 && focusedIndex < filteredOptions.length) {
  const option = filteredOptions[focusedIndex];
  onChange?.(option.value);
- setIsOpen(false);
+ changeOpen(false);
  }
  } else if (e.key === 'Escape') {
  e.preventDefault();
  e.stopPropagation();
  setSearchQuery('');
- setIsOpen(false);
+ changeOpen(false);
  }
  // For all other keys (including letters like 'w'), don't prevent default
  // This allows normal text input to work
@@ -175,7 +180,7 @@ export function SearchableDropdownButton({
  if (e.key === 'Enter' || e.key === ' ') {
  e.preventDefault();
  onChange?.(option.value);
- setIsOpen(false);
+ changeOpen(false);
  } else if (e.key === 'ArrowDown') {
  e.preventDefault();
  setFocusedIndex(index < filteredOptions.length - 1 ? index + 1 : 0);
@@ -185,7 +190,7 @@ export function SearchableDropdownButton({
  } else if (e.key === 'Escape') {
  e.preventDefault();
  setSearchQuery('');
- setIsOpen(false);
+ changeOpen(false);
  searchInputRef.current?.focus();
  }
  };
@@ -193,7 +198,7 @@ export function SearchableDropdownButton({
  return (
  <DropdownMenu
  open={isOpen}
- onOpenChange={setIsOpen}
+ onOpenChange={changeOpen}
  modal={false}
  >
  <DropdownMenuTrigger asChild disabled={disabled}>
@@ -262,7 +267,7 @@ export function SearchableDropdownButton({
  onEscapeKeyDown={(e) => {
  // Only close on Escape if search input is not focused or is empty
  if (document.activeElement !== searchInputRef.current || !searchQuery) {
- setIsOpen(false);
+ changeOpen(false);
  } else {
  // If search has text, just clear it instead of closing
  e.preventDefault();
@@ -401,7 +406,7 @@ export function SearchableDropdownButton({
                   }}
                   onClick={() => {
                     onChange?.(option.value);
-                    setIsOpen(false);
+                    changeOpen(false);
                   }}
                   onKeyDown={(e) => handleOptionKeyDown(e, option, index)}
                   onMouseEnter={() => setFocusedIndex(index)}

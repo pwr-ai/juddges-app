@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
 import { Stat } from "@/components/editorial";
 import { SkeletonCard } from "@/components/ui/skeletons";
@@ -45,7 +45,6 @@ import { logger } from "@/lib/logger";
 export default function AdminBlogPage(): React.JSX.Element {
   const router = useRouter();
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [filteredPosts, setFilteredPosts] = useState<BlogPost[]>([]);
   const [stats, setStats] = useState<BlogStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -62,7 +61,6 @@ export default function AdminBlogPage(): React.JSX.Element {
         ]);
 
         setPosts(allPosts);
-        setFilteredPosts(allPosts);
         setStats(statsResponse);
       } catch (error) {
         logger.error("Error fetching blog admin data: ", error);
@@ -80,7 +78,7 @@ export default function AdminBlogPage(): React.JSX.Element {
     loadBlogAdminData();
   }, []);
 
-  useEffect(() => {
+  const filteredPosts = useMemo(() => {
     let filtered = posts;
 
     // Filter by search query
@@ -97,7 +95,7 @@ export default function AdminBlogPage(): React.JSX.Element {
       filtered = filtered.filter((post) => post.status === statusFilter);
     }
 
-    setFilteredPosts(filtered);
+    return filtered;
   }, [searchQuery, statusFilter, posts]);
 
   const handleEdit = (id: string): void => {
@@ -117,7 +115,6 @@ export default function AdminBlogPage(): React.JSX.Element {
 
       await deleteAdminPost(id);
       setPosts((current) => current.filter((post) => post.id !== id));
-      setFilteredPosts((current) => current.filter((post) => post.id !== id));
 
       try {
         const refreshedStats = await fetchAdminStats();

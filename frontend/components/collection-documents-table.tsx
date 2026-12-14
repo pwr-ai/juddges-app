@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, useMemo, useState, useSyncExternalStore } from "react";
 import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -44,6 +44,23 @@ function previewValue(value: unknown): string {
   return `${str.slice(0, MAX_CELL_PREVIEW)}…`;
 }
 
+// Tiny external store over localStorage so the persisted preset is read via
+// useSyncExternalStore (server snapshot = null, so SSR and hydration agree).
+const presetListeners = new Set<() => void>();
+
+function subscribeToPresetStorage(listener: () => void): () => void {
+  presetListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    presetListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+function isCollectionExportPreset(value: string | null): value is CollectionExportPreset {
+  return value === "default" || value === "full" || value === "research";
+}
+
 const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
   documents,
   collectionName,
@@ -51,24 +68,21 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
   className,
 }) => {
   const [isExporting, setIsExporting] = useState<ExportFormat | null>(null);
-  const [preset, setPreset] = useState<CollectionExportPreset>("default");
 
   // Persist the chosen preset per-collection so a user's preference sticks.
   const presetStorageKey = `collection-export-preset:${collectionName}`;
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const stored = window.localStorage.getItem(presetStorageKey);
-    if (stored === "default" || stored === "full" || stored === "research") {
-      setPreset(stored);
-    }
-  }, [presetStorageKey]);
+  const storedPreset = useSyncExternalStore(
+    subscribeToPresetStorage,
+    () => window.localStorage.getItem(presetStorageKey),
+    () => null
+  );
+  const preset: CollectionExportPreset = isCollectionExportPreset(storedPreset)
+    ? storedPreset
+    : "default";
 
   const handlePresetChange = (value: string): void => {
-    const next = value as CollectionExportPreset;
-    setPreset(next);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(presetStorageKey, next);
-    }
+    window.localStorage.setItem(presetStorageKey, value as CollectionExportPreset);
+    presetListeners.forEach((listener) => listener());
   };
 
   const columns = useMemo(() => getExportColumns(preset), [preset]);

@@ -38,18 +38,23 @@ function Calendar({
   const [pickerView, setPickerView] = React.useState<"month" | "year">("month")
   const [yearView, setYearView] = React.useState(getYear(month))
 
-  // Sync month with defaultMonth prop changes
-  React.useEffect(() => {
+  // Sync month with defaultMonth prop changes. Adjusted during render
+  // (previous-props pattern) rather than in an effect.
+  const [prevDefaultMonth, setPrevDefaultMonth] = React.useState(defaultMonth)
+  if (prevDefaultMonth !== defaultMonth) {
+    setPrevDefaultMonth(defaultMonth)
     if (defaultMonth) {
       setMonth(defaultMonth)
       setYearView(getYear(defaultMonth))
     }
-  }, [defaultMonth])
+  }
 
-  // Sync yearView when month changes
-  React.useEffect(() => {
+  // Sync yearView when month changes (e.g. prev/next navigation)
+  const [prevMonth, setPrevMonth] = React.useState(month)
+  if (prevMonth !== month) {
+    setPrevMonth(month)
     setYearView(getYear(month))
-  }, [month])
+  }
 
   // Handle single date selection
   const isSelected = (date: Date) => {

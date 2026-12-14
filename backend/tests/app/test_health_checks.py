@@ -247,7 +247,34 @@ class TestCheckLangfuse:
         assert result.status == ServiceStatus.UNKNOWN
 
     @pytest.mark.asyncio
+    async def test_langfuse_placeholder_keys_not_configured(self, monkeypatch):
+        # AC-2
+        monkeypatch.delenv("ENABLE_LANGFUSE", raising=False)
+        monkeypatch.setenv("LANGFUSE_HOST", "http://langfuse.local")
+        monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-your-public-key")
+        monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-your-secret-key")
+        with patch("app.health.checks.httpx.AsyncClient") as http:
+            result = await check_langfuse()
+        http.assert_not_called()
+        assert result.status == ServiceStatus.UNKNOWN
+        assert "not configured" in result.message
+
+    @pytest.mark.asyncio
+    async def test_langfuse_flag_false_not_configured(self, monkeypatch):
+        # AC-1
+        monkeypatch.setenv("ENABLE_LANGFUSE", "false")
+        monkeypatch.setenv("LANGFUSE_HOST", "http://langfuse.local")
+        monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-lf-real")
+        monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-lf-real")
+        with patch("app.health.checks.httpx.AsyncClient") as http:
+            result = await check_langfuse()
+        http.assert_not_called()
+        assert result.status == ServiceStatus.UNKNOWN
+        assert "ENABLE_LANGFUSE" in result.message
+
+    @pytest.mark.asyncio
     async def test_langfuse_healthy(self, monkeypatch):
+        monkeypatch.setenv("ENABLE_LANGFUSE", "true")
         monkeypatch.setenv("LANGFUSE_HOST", "http://langfuse.local")
         monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk")
         monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk")
@@ -265,7 +292,30 @@ class TestCheckLangfuse:
         assert result.status == ServiceStatus.HEALTHY
 
     @pytest.mark.asyncio
+    async def test_langfuse_probe_prefers_base_url_over_host(self, monkeypatch):
+        monkeypatch.setenv("ENABLE_LANGFUSE", "true")
+        monkeypatch.setenv("LANGFUSE_HOST", "http://old-host.local")
+        monkeypatch.setenv("LANGFUSE_BASE_URL", "http://base-url.local")
+        monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk")
+        monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk")
+
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("app.health.checks.httpx.AsyncClient", return_value=mock_client):
+            result = await check_langfuse()
+        assert result.status == ServiceStatus.HEALTHY
+        mock_client.get.assert_awaited_once_with(
+            "http://base-url.local/api/public/health"
+        )
+
+    @pytest.mark.asyncio
     async def test_langfuse_unexpected_status(self, monkeypatch):
+        monkeypatch.setenv("ENABLE_LANGFUSE", "true")
         monkeypatch.setenv("LANGFUSE_HOST", "http://langfuse.local")
         monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk")
         monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk")

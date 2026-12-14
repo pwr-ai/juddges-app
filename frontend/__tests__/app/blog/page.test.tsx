@@ -236,6 +236,37 @@ describe('BlogPage', () => {
     expect(screen.getByText('Real tutorial post')).toBeInTheDocument();
   });
 
+  it('re-enables Load More once a filter change aborts the pending request', async () => {
+    const user = userEvent.setup();
+    (global.fetch as jest.Mock).mockImplementation(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/blog/categories') return Promise.resolve(jsonResponse({ data: [] }));
+        if (url.includes('page=2')) {
+          // Never resolves on its own; only settles when aborted.
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+          });
+        }
+        if (url.includes('search=appeal')) return Promise.resolve(postsResponse([tutorialPost], 1, true));
+        return Promise.resolve(postsResponse([researchPost], 1, true));
+      },
+    );
+
+    render(<BlogPage />);
+    await screen.findByText('Real research post');
+
+    await user.click(screen.getByRole('button', { name: 'Load More Posts' }));
+    expect(await screen.findByRole('button', { name: /Loading More/ })).toBeDisabled();
+
+    await user.type(screen.getByPlaceholderText('Search blog posts...'), 'appeal');
+    expect(await screen.findByText('Real tutorial post')).toBeInTheDocument();
+
+    expect(await screen.findByRole('button', { name: 'Load More Posts' })).toBeEnabled();
+  });
+
   it('renders an error state and retries the failed request', async () => {
     const user = userEvent.setup();
     let postAttempts = 0;

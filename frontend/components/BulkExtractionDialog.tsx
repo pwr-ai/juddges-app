@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
@@ -66,8 +66,11 @@ export function BulkExtractionDialog({
  );
  const [isPolling, setIsPolling] = useState(false);
 
- // Reset state when dialog opens
- useEffect(() => {
+ // Reset state when dialog opens (adjusted during render on the false -> true
+ // transition of isOpen, not in an effect).
+ const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+ if (prevIsOpen !== isOpen) {
+ setPrevIsOpen(isOpen);
  if (isOpen) {
  setSelectedSchemas(new Set());
  setBulkResult(null);
@@ -75,7 +78,7 @@ export function BulkExtractionDialog({
  setIsPolling(false);
  setAutoExport(false);
  }
- }, [isOpen]);
+ }
 
  const handleToggleSchema = (schemaId: string) => {
  setSelectedSchemas(prev => {

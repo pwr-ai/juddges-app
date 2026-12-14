@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorCard } from "@/lib/styles/components";
 import logger from "@/lib/logger";
+import { pluralizeEn } from "@/lib/utils";
 import {
   useExtractionFacet,
   singleJurisdiction,
@@ -232,10 +233,8 @@ function ExtractionSearchPage() {
   // The list query only runs behind the list view; the statistics view owns
   // its own aggregate query (#708).
   const { t } = useOptionalTranslation();
-  const { data, isLoading, isFetching, error, refetch } = useExtractionResults(
-    request,
-    view === "list",
-  );
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
+    useExtractionResults(request, view === "list");
 
   // Never render the raw exception: it leaks internals and gives the reader
   // nothing to act on. Keep it in the console instead.
@@ -356,7 +355,7 @@ function ExtractionSearchPage() {
                   ? "Searching…"
                   : total === 0
                     ? "No results"
-                    : `${total.toLocaleString()} judgment${total === 1 ? "" : "s"}`}
+                    : `${total.toLocaleString()} ${pluralizeEn(total, "judgment")}`}
                 {isFetching && !isLoading && ` ${t("extraction.statsUpdating")}`}
               </p>
             )}
@@ -368,7 +367,7 @@ function ExtractionSearchPage() {
                 textQuery={textQuery}
                 total={total}
                 defaultName={nlQuestion ?? ""}
-                disabled={isLoading || Boolean(error)}
+                disabled={isFetching || isPlaceholderData || Boolean(error)}
               />
             )}
             {view === "list" && error && (
