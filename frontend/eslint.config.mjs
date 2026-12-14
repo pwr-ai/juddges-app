@@ -50,9 +50,10 @@ export default [
     },
   },
   {
-    // #605: hooks/ is cleared of set-state-in-effect, so it is enforced here
-    // while the global setting above stays "warn" for the rest of the tree.
-    files: ["hooks/**"],
+    // #605: hooks/, lib/, components/ and contexts/ are cleared of
+    // set-state-in-effect, so it is enforced here while the global setting
+    // above stays "warn" for the rest of the tree (app/).
+    files: ["hooks/**", "lib/**", "components/**", "contexts/**"],
     rules: {
       "react-hooks/set-state-in-effect": "error",
     },
