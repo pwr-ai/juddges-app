@@ -45,6 +45,9 @@ Use a client feature that reads the key from an environment variable or a secret
 
 The transport is stateless streamable HTTP: no session is kept between requests, so any backend worker can answer any request.
 
+!!! note "Connecting from Claude.ai or ChatGPT without a key (design stage)"
+    Sign-in through OAuth, so a connector can be added with a click instead of a pasted key, is a design under review: [OAuth 2.1 for the MCP server](../explanation/mcp-oauth-design.md). The server-side part exists behind `MCP_OAUTH_ENABLED`, which is off in every deployment. Until it ships, use a key; a Claude custom connector can send it as a request header.
+
 ## 3. Run locally over stdio (developers only)
 
 For working on the MCP server itself you can run it over stdio instead of deploying:

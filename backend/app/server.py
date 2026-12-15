@@ -61,6 +61,7 @@ from app.langchain_cache import setup_langchain_cache
 from app.llm_errors import register_llm_error_handlers
 from app.llm_rate_limit import enforce_llm_rate_limit
 from app.mcp_keys import router as mcp_keys_router
+from app.mcp_oauth_metadata import router as mcp_oauth_metadata_router
 from app.precedents import router as precedents_router
 from app.publications import router as publications_router
 from app.rate_limiter import (
@@ -791,6 +792,11 @@ app.include_router(admin_router)
 # Health check and status monitoring
 # Note: /health is public, /health/status requires API key (configured in router)
 app.include_router(health_router)
+
+# SPIKE (MCP OAuth): RFC 9728 protected resource metadata for /mcp, at the
+# app root. Public by definition (read before any token exists), 404 unless
+# MCP_OAUTH_ENABLED is configured. See docs/explanation/mcp-oauth-design.md.
+app.include_router(mcp_oauth_metadata_router)
 
 # MCP server (juddges-mcp). Mounted as a sub-app, deliberately NOT in
 # API_KEY_PROTECTED_ROUTERS: external AI clients do not hold the shared

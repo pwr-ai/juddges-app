@@ -8,9 +8,13 @@ A tool call that fails reaches the client as a tool error (`isError: true`) whos
 
 The tools take no credential argument. The MCP key in the `Authorization` header (or `JUDDGES_MCP_KEY` for stdio) is resolved to its owner before any tool runs, and each call acts as that user.
 
+### OAuth access tokens (spike, off by default)
+
+Behind `MCP_OAUTH_ENABLED` (default **off**), `/mcp` also accepts an OAuth 2.1 access token issued by the configured authorization server, for Claude.ai / ChatGPT connectors. A `jdg_mcp_` credential always takes the key path; a JWT takes the OAuth path only when the flag is on; each credential is tried against exactly one resolver. The token must be RS256/ES256-signed by the issuer's JWKS, carry `aud` = the MCP resource URL, a `client_id` claim and `role: authenticated`. The caller is the token's `sub`, with the same `search:read` scope a key has. Design, variables and open questions: [OAuth 2.1 for the MCP server](../explanation/mcp-oauth-design.md).
+
 ### Usage events
 
-Every tool call, successful or not, records one `mcp_tool_called` row in `app_events`: the tool name, the key owner's user id, the outcome (`ok` or the exception class), the duration and, for `search_judgments`, the number of hits. The arguments (query text, document ids) are never recorded. The write runs off the call path and cannot fail a call. See [App Events Taxonomy](../explanation/event-taxonomy.md#usage-feature-ranking).
+Every tool call, successful or not, records one `mcp_tool_called` row in `app_events`: the tool name, the key owner's user id, the outcome (`ok` or the exception class), the duration, `auth_method` (`key`, or `oauth` plus `oauth_client_id` when the OAuth spike is enabled) and, for `search_judgments`, the number of hits. The arguments (query text, document ids) are never recorded. The write runs off the call path and cannot fail a call. See [App Events Taxonomy](../explanation/event-taxonomy.md#usage-feature-ranking).
 
 ### Scopes are reserved and not enforced
 
@@ -133,5 +137,8 @@ The two field objects also carry bookkeeping columns such as `base_extraction_st
 | Status | When |
 |---|---|
 | `401` | Missing, non-Bearer, unknown, revoked or expired key. Body `{"error": "Invalid or missing MCP key"}`, header `WWW-Authenticate: Bearer`. |
-| `429` | Per-key budget spent (`MCP_RATE_LIMIT`, default `120/hour`), or, only when `TRUSTED_PROXY=true`, the caller's IP has spent its rejected-key budget (`MCP_IP_RATE_LIMIT`, default `20/minute`). Carries `Retry-After`. See [Rate limits](../how-to/mcp-server.md#6-rate-limits). |
+| `401` (OAuth enabled) | As above, but `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"` (plus `error="invalid_token"` for a rejected JWT), which is what starts a connector's sign-in. |
+| `429` | Per-key budget spent (an OAuth caller is charged per user, `oauth-user:<sub>`, across all its connected clients) (`MCP_RATE_LIMIT`, default `120/hour`), or, only when `TRUSTED_PROXY=true`, the caller's IP has spent its rejected-key budget (`MCP_IP_RATE_LIMIT`, default `20/minute`). Carries `Retry-After`. See [Rate limits](../how-to/mcp-server.md#6-rate-limits). |
 | `503` | The MCP server is not running in this process. |
+
+`GET /.well-known/oauth-protected-resource` and `GET /.well-known/oauth-protected-resource/mcp` (app root, public) return the RFC 9728 metadata document when OAuth is enabled, and `404` otherwise.

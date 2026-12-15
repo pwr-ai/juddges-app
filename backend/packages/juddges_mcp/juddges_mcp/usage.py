@@ -38,6 +38,24 @@ def _caller_id() -> str | None:
         return None
 
 
+def _auth_properties() -> dict[str, str]:
+    # How the caller authenticated, so usage can be split by channel: a static
+    # key ("key") or, behind the MCP_OAUTH_ENABLED spike, an OAuth connector
+    # ("oauth") plus its client_id (which connector, never which token).
+    try:
+        principal = get_principal()
+    except MissingPrincipalError:
+        return {}
+    method = getattr(principal, "mcp_auth_method", None)
+    if method != "oauth":
+        return {"auth_method": "key"}
+    properties = {"auth_method": "oauth"}
+    client_id = getattr(principal, "mcp_oauth_client_id", None)
+    if isinstance(client_id, str) and client_id:
+        properties["oauth_client_id"] = client_id
+    return properties
+
+
 def _result_count(result: Any) -> int | None:
     return len(result) if isinstance(result, list) else None
 
@@ -75,6 +93,7 @@ def instrumented[**P, R](
                 }
                 if result_count is not None:
                     properties["result_count"] = result_count
+                properties.update(_auth_properties())
                 emit_app_event_in_background(
                     EVENT_NAME,
                     user_id=_caller_id(),
