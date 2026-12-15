@@ -4,6 +4,8 @@ This guide shows how to let an MCP-capable AI client (an IDE assistant, a deskto
 
 The server is read-only. It exposes three tools: `search_judgments`, `get_judgment` and `get_extracted_fields`.
 
+For a voice assistant on top of this server (an ElevenLabs agent), see [Set up a voice agent over the Juddges MCP server](voice-agent.md).
+
 ## 1. Generate a key
 
 1. Sign in and open **Settings**, then the **MCP access** section.
