@@ -8,9 +8,8 @@ from unittest.mock import MagicMock
 import pytest
 from juddges_mcp import usage
 from juddges_mcp.principal import reset_principal, set_principal
-from juddges_mcp.server import build_server
-from juddges_mcp.tools.judgment import get_extracted_fields, get_judgment
-from juddges_mcp.tools.search import ToolInputError, search_judgments
+from juddges_mcp.server import TOOLS, build_server
+from juddges_mcp.tools.search import ToolInputError
 from juddges_mcp.usage import instrumented
 from mcp.server.fastmcp import FastMCP
 
@@ -76,10 +75,13 @@ class TestInstrumented:
 
     async def test_wrapping_leaves_the_advertised_tool_schemas_unchanged(self):
         """FastMCP builds name, description and input schema from the function;
-        the wrapper must be invisible to an agent listing tools."""
+        the wrapper must be invisible to an agent listing tools. The plain
+        server gets the same title/annotations, so only the wrapping differs."""
         plain = FastMCP(name="plain")
-        for tool in (search_judgments, get_judgment, get_extracted_fields):
-            plain.tool()(tool)
+        for spec in TOOLS:
+            plain.tool(
+                title=spec.title, annotations=spec.annotations, structured_output=True
+            )(spec.fn)
 
         wrapped_tools = await build_server().list_tools()
         plain_tools = await plain.list_tools()

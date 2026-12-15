@@ -1,9 +1,12 @@
 """Assemble the MCP server from the transport-agnostic tools."""
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import ToolAnnotations
 
 from juddges_mcp.scopes import scoped
 from juddges_mcp.tools.judgment import get_extracted_fields, get_judgment
@@ -21,8 +24,62 @@ INSTRUCTIONS = (
 )
 
 
+@dataclass(frozen=True)
+class ToolSpec:
+    """One registered tool: its coroutine plus the annotations a client sees.
+
+    `annotations.title` is required and doubles as the tool's display name
+    (`Tool.title`, protocol 2025-06-18+); older clients read it from the
+    annotations. Annotations are hints for a client's UI and confirmation
+    policy, not a security boundary: scopes (`juddges_mcp.scopes`) are.
+    """
+
+    fn: Callable[..., Awaitable[Any]]
+    annotations: ToolAnnotations
+
+    def __post_init__(self) -> None:
+        if not self.annotations.title:
+            raise ValueError(f"MCP tool {self.name} needs annotations.title")
+
+    @property
+    def name(self) -> str:
+        return self.fn.__name__
+
+    @property
+    def title(self) -> str:
+        return self.annotations.title or self.name
+
+
+def read_only(title: str, *, idempotent: bool = True) -> ToolAnnotations:
+    """Annotations for a tool that reads the Juddges corpus and changes nothing.
+
+    `openWorldHint=False`: the tools reach only the closed Juddges corpus, never
+    arbitrary external entities (the web, a third-party API chosen by the
+    caller). `destructiveHint` is only meaningful when `readOnlyHint` is false;
+    it is set explicitly so no client falls back to the spec's default (true).
+    """
+    return ToolAnnotations(
+        title=title,
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=idempotent,
+        openWorldHint=False,
+    )
+
+
+# The tool registry. Adding a tool means adding a row here AND a
+# `juddges_mcp.scopes.TOOL_SCOPES` entry (see docs/how-to/mcp-server.md,
+# "Add a new tool"); tests/app/test_mcp_conformance.py checks both, plus the
+# reference doc, through a real MCP client.
+TOOLS: tuple[ToolSpec, ...] = (
+    ToolSpec(search_judgments, read_only("Search judgments")),
+    ToolSpec(get_judgment, read_only("Get judgment text")),
+    ToolSpec(get_extracted_fields, read_only("Get extracted fields")),
+)
+
+
 def build_server() -> FastMCP:
-    """Return a FastMCP server with the three read-only tools registered."""
+    """Return a FastMCP server with every tool in `TOOLS` registered."""
     server = FastMCP(
         name="juddges",
         instructions=INSTRUCTIONS,
@@ -43,8 +100,16 @@ def build_server() -> FastMCP:
             enable_dns_rebinding_protection=False
         ),
     )
-    for tool in (search_judgments, get_judgment, get_extracted_fields):
-        server.tool()(_register(tool))
+    for spec in TOOLS:
+        # structured_output=True: registration fails unless the return
+        # annotation yields an outputSchema, so a tool cannot silently ship
+        # without one. FastMCP still emits the JSON text content alongside
+        # structuredContent, so clients older than 2025-06-18 are unaffected.
+        server.tool(
+            title=spec.title,
+            annotations=spec.annotations,
+            structured_output=True,
+        )(_register(spec.fn))
     return server
 
 

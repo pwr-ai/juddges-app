@@ -127,3 +127,35 @@ Two limits apply. Both are configured by environment variable on the backend; se
     The per-IP budget takes effect for `/mcp` with the first production image that contains the MCP server; the image deployed when the flag was set predates it.
 
 Counters live in the storage configured by `RATE_LIMIT_STORAGE_URI`. If that storage is unreachable the limits keep being enforced, but per process in memory.
+
+## 7. Smoke-test a deployment (operators)
+
+After every deploy, check the live endpoint with a real MCP client:
+
+```bash
+cd backend
+export JUDDGES_MCP_KEY=jdg_mcp_<a key with search:read>   # prompted for without echo if unset
+uv run poe mcp-smoke https://<your-backend-host>/mcp
+```
+
+`scripts/mcp_smoke.py` uses the same SDK client as integrators and prints a table of checks:
+
+| Check | Passes when |
+|---|---|
+| no key is refused | A request without a key gets `401`. |
+| initialize | The handshake succeeds; the detail names the protocol revision and server. |
+| tools/list | Tools are listed, each with a title, annotations and an `outputSchema`. |
+| search_judgments | One real search (`zachowek`, limit 1) returns `structuredContent`. Set `MCP_SMOKE_SKIP_SEARCH=1` to skip it. |
+
+It exits `0` when every check passes and `1` otherwise, so it can gate a deploy script. The URL can also come from `JUDDGES_MCP_URL`. Pass the key through the environment, never on the command line, where it would land in shell history. The search is an ordinary call: it is charged to the key's rate-limit budget and recorded as one `mcp_tool_called` event for the key's owner, so use a key that belongs to an operator account.
+
+## 8. Add a new tool (developers)
+
+Every item below is checked by `backend/tests/app/test_mcp_conformance.py`, which drives the server through the SDK's own client over streamable HTTP and over stdio, and compares `tools/list` with the [reference](../reference/mcp-tools.md). It runs in the **Backend Unit Tests** check with no live services.
+
+1. **Write the tool** in `backend/packages/juddges_mcp/juddges_mcp/tools/`. It reads the caller with `get_principal()` and never takes a credential argument. Raise an exception for a bad argument or a missing record: FastMCP turns it into a tool error, and its message is what the client reads.
+2. **Type the result.** Annotate the return type with a Pydantic model or a `TypedDict` (see `JudgmentHit`, `JudgmentText`), not `dict[str, Any]`, so the advertised `outputSchema` lists the fields. Registration uses `structured_output=True` and fails at startup if the annotation yields no schema. Keep nullable columns nullable in the type: an output that fails the schema becomes a tool error.
+3. **Register it** with a row in `TOOLS` in `juddges_mcp/server.py`: `ToolSpec(my_tool, read_only("My tool title"))`. `read_only()` sets `readOnlyHint`, `idempotentHint`, `openWorldHint` and `destructiveHint`; a tool that is not a pure read needs its own `ToolAnnotations`, and the conformance test asserts `readOnlyHint` is true until someone changes it on purpose.
+4. **Give it a scope** in `TOOL_SCOPES` in `juddges_mcp/scopes.py`. Without an entry every call is denied. A tool that writes needs a new scope that default keys do not get, plus a migration and a `KNOWN_SCOPES` entry.
+5. **Document it** in `docs/reference/mcp-tools.md`: a row in the *Tool summary* table (title, scope, the four hints), and a `## \`my_tool\`` section with an `| Argument | Type | Default | Notes |` table and `| Field | Type | Notes |` tables for the result. The conformance test parses these, so the names, types, required arguments, hints and result fields must match what the server serves.
+6. **Run** `uv run pytest tests/app/test_mcp_conformance.py` and add tool-specific unit tests (arguments, errors) next to `test_mcp_tool_search.py`. Update the tool tables in [section 4](#4-use-the-tools) and the server `INSTRUCTIONS` in `server.py` if agents should know when to call it.

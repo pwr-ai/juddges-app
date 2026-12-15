@@ -4,6 +4,36 @@ The Juddges MCP server exposes three read-only tools. For setup, see [Connect an
 
 A tool call that fails reaches the client as a tool error (`isError: true`) whose text starts with `Error executing tool <name>: ` followed by the message quoted below.
 
+## Protocol
+
+Protocol revision: `2025-11-25`, the latest the pinned Python SDK (`mcp==1.30.0`) supports. The server also accepts clients that ask for `2025-06-18`, `2025-03-26` or `2024-11-05`; it answers with the revision the client requested when it supports it. Transports: streamable HTTP at `/mcp` (stateless: no session id, no server-initiated stream) and stdio for local development. The server advertises the `tools` capability only.
+
+## Tool summary
+
+Every tool carries a display `title` and [tool annotations](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#tool-annotations). Annotations are hints for a client's UI and confirmation prompts, not a security boundary: [scopes](#scopes) are.
+
+| Tool | Title | Scope | readOnlyHint | destructiveHint | idempotentHint | openWorldHint |
+|---|---|---|---|---|---|---|
+| `search_judgments` | Search judgments | `search:read` | `true` | `false` | `true` | `false` |
+| `get_judgment` | Get judgment text | `judgments:read` | `true` | `false` | `true` | `false` |
+| `get_extracted_fields` | Get extracted fields | `judgments:read` | `true` | `false` | `true` | `false` |
+
+- `readOnlyHint: true`: no tool changes anything. (Each call does write an audit or usage record server-side; that is bookkeeping, not an effect the caller asked for.)
+- `idempotentHint: true`: repeating a call with the same arguments has no further effect.
+- `openWorldHint: false`: the tools read the closed Juddges corpus only, never the open web or a third party the caller picks.
+
+### Structured results
+
+Every tool declares an `outputSchema`, and a successful call returns the result twice: as `structuredContent` (validated against that schema) and, for clients older than protocol `2025-06-18`, as JSON in text content blocks.
+
+| Tool | `structuredContent` | Text content |
+|---|---|---|
+| `search_judgments` | `{"result": [hit, ...]}`; the spec requires an object, so the list is wrapped | One JSON text block per hit |
+| `get_judgment` | The result object | One JSON text block, the same object |
+| `get_extracted_fields` | The result object | One JSON text block, the same object |
+
+A tool error carries no `structuredContent`. Nullable fields are nullable in the schema too; the schema never rejects a stored judgment that the text output would have returned.
+
 ## Authentication, scopes and identity
 
 The tools take no credential argument. The MCP key in the `Authorization` header (or `JUDDGES_MCP_KEY` for stdio) is resolved to its owner before any tool runs, and each call acts as that user, limited to the key's [scopes](#scopes).
