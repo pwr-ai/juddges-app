@@ -129,6 +129,16 @@ class TestMcpServerConfig:
         prompt_cfg = _json("agent.json")["conversation_config"]["agent"]["prompt"]
         assert prompt_cfg["mcp_server_ids"] == ["<ELEVENLABS_MCP_SERVER_ID>"]
 
+    def test_tts_normalisation_keeps_the_source_line_exact(self, prompt):
+        # `system_prompt` (the ElevenLabs default) injects an instruction to
+        # write numbers and symbols out as words, which contradicts the
+        # prompt's "case number and URL exactly as returned" source line and
+        # puts "https colon slash slash ..." in the transcript. `elevenlabs`
+        # normalises after the LLM, for the audio only.
+        tts = _json("agent.json")["conversation_config"]["tts"]
+        assert tts["text_normalisation_type"] == "elevenlabs"
+        assert "URL exactly as the tool returned it" in prompt
+
 
 class TestNoSecrets:
     # A real MCP key is `jdg_mcp_` plus 43 url-safe characters; ElevenLabs API

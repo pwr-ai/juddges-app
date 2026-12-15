@@ -31,7 +31,7 @@
     "tts": {
       "model_id": "eleven_flash_v2_5",
       "voice_id": "<POLISH_VOICE_ID>",
-      "text_normalisation_type": "system_prompt"
+      "text_normalisation_type": "elevenlabs"
     },
     "language_presets": {
       "en": {
