@@ -153,7 +153,7 @@ reports live in [How to rank features by usage](../how-to/rank-features-by-usage
 | Event | Emitted from | Properties |
 |---|---|---|
 | `page_viewed` | `frontend/components/analytics/PageViewTracker.tsx` (mounted in the root layout) on every pathname change | `route` — the route template from `normalizeRoute()` (`/documents/[id]`), never the concrete path or query string |
-| `mcp_tool_called` | `backend/packages/juddges_mcp/juddges_mcp/usage.py` (`instrumented()`, applied where `server.py` registers the tools) | `tool`, `outcome` (`ok` or the exception class), `duration_ms`, `result_count` for list results. Never the tool arguments. `user_id` is the MCP key's owner |
+| `mcp_tool_called` | `backend/packages/juddges_mcp/juddges_mcp/usage.py` (`instrumented()`, applied where `server.py` registers the tools) | `tool`, `outcome` (`ok` or the exception class), `duration_ms`, `result_count` for list results, `auth_method` (`key` / `oauth`) and, for OAuth callers, `oauth_client_id`. Never the tool arguments. `user_id` is the MCP key's owner |
 | `api_route_rollup` | `backend/app/services/route_rollup.py` (`RouteRollupMiddleware`), one row per worker per 15-minute window and on shutdown | `counts` (`{"GET /documents/{document_id}": n, ...}`, route templates only, unmatched requests lumped as `<unmatched>`), `window_start`, `window_end`, `total` |
 
 **Server-only.** `mcp_tool_called` and `api_route_rollup` are in

@@ -22,6 +22,14 @@ from app.core.auth_mcp import (
     should_record_use,
     touch_key,
 )
+from app.core.auth_mcp_oauth import (
+    McpOAuthSettings,
+    looks_like_jwt,
+    oauth_settings,
+    rate_limit_subject,
+    resolve_oauth_principal,
+    www_authenticate,
+)
 from app.mcp_rate_limit import (
     McpRateLimitExceeded,
     enforce_mcp_rate_limit,
@@ -75,14 +83,19 @@ def _record_key_use(key_id: str, last_used_at: str | None = None) -> None:
     task.add_done_callback(_key_use_finished)
 
 
-def _unauthorized() -> JSONResponse:
+def _unauthorized(
+    settings: McpOAuthSettings | None = None, error: str | None = None
+) -> JSONResponse:
     # Built per request, not shared: the app's GZip middleware edits a
     # response's header list in place, so a module-level instance would
     # carry Content-Encoding: gzip into every later response.
+    # SPIKE: with OAuth on (settings not None) the challenge carries the
+    # RFC 9728 resource_metadata pointer that starts a connector's sign-in.
+    # With it off, the header stays the plain "Bearer" it always was.
     return JSONResponse(
         {"error": "Invalid or missing MCP key"},
         status_code=401,
-        headers={"WWW-Authenticate": "Bearer"},
+        headers={"WWW-Authenticate": www_authenticate(settings, error)},
     )
 
 
@@ -124,10 +137,25 @@ class McpAuthMiddleware:
             return
 
         credential = _credential(scope)
+        # SPIKE: None unless MCP_OAUTH_ENABLED and its settings are complete.
+        settings = oauth_settings()
+        # Principal resolution order. The two credential kinds are disjoint by
+        # shape, so a credential is tried against exactly one resolver and a
+        # failure never falls through to the other:
+        #   1. `jdg_mcp_...`            -> static MCP key (unchanged)
+        #   2. a JWT, OAuth enabled     -> OAuth access token (spike)
+        #   3. anything else            -> 401 without any lookup
+        is_key = bool(credential) and credential.startswith(MCP_KEY_PREFIX)
+        is_oauth = (
+            not is_key
+            and settings is not None
+            and bool(credential)
+            and looks_like_jwt(credential)
+        )
         # Not charged to the failure bucket: this path costs nothing to serve,
         # so counting it would only let an attacker lock their own IP out.
-        if not credential or not credential.startswith(MCP_KEY_PREFIX):
-            await _unauthorized()(scope, receive, send)
+        if not is_key and not is_oauth:
+            await _unauthorized(settings)(scope, receive, send)
             return
 
         client_ip = get_client_ip(Request(scope))
@@ -142,12 +170,31 @@ class McpAuthMiddleware:
             )(scope, receive, send)
             return
 
+        if is_oauth:
+            # A JWKS fetch on a cold cache or unknown kid is a network call:
+            # off the loop, like the key lookup. A rejected token is charged to
+            # the same per-IP budget, because an unknown kid can force a fetch.
+            principal = await asyncio.to_thread(
+                resolve_oauth_principal, credential, settings
+            )
+            if principal is None:
+                record_mcp_auth_failure(client_ip)
+                await _unauthorized(settings, "invalid_token")(scope, receive, send)
+                return
+            try:
+                enforce_mcp_rate_limit(rate_limit_subject(principal))
+            except McpRateLimitExceeded as e:
+                await _too_many_requests(str(e), e.retry_after)(scope, receive, send)
+                return
+            await self._serve_as(principal, scope, receive, send)
+            return
+
         # Sync Supabase call: off the loop so it cannot stall other requests.
         principal = await asyncio.to_thread(resolve_mcp_principal, credential)
         if principal is None:
             record_mcp_auth_failure(client_ip)
             logger.warning("Rejected an unresolvable MCP key")
-            await _unauthorized()(scope, receive, send)
+            await _unauthorized(settings)(scope, receive, send)
             return
 
         # Guarded: a principal without a key id must never turn a working
@@ -172,6 +219,11 @@ class McpAuthMiddleware:
             if should_record_use(last_used) and _touch_due(key_id):
                 _record_key_use(key_id, last_used)
 
+        await self._serve_as(principal, scope, receive, send)
+
+    async def _serve_as(
+        self, principal, scope: Scope, receive: Receive, send: Send
+    ) -> None:
         # try/finally so a failing tool cannot leave this caller's principal
         # bound for whoever the context serves next.
         token = set_principal(principal)
