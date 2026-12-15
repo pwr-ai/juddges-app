@@ -8,6 +8,7 @@ Author: Juddges Backend Team
 Date: 2025-10-11
 """
 
+import asyncio
 import os
 from typing import Any
 
@@ -219,7 +220,9 @@ async def get_current_user(
 
         # Verify the JWT token with Supabase
         # This validates signature, expiration, and authenticity
-        user_response = admin_client.auth.get_user(access_token)
+        user_response = await asyncio.to_thread(
+            admin_client.auth.get_user, access_token
+        )
 
         if not user_response or not user_response.user:
             logger.warning("Authentication failed: Invalid token")
