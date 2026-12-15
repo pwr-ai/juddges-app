@@ -3617,6 +3617,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcp/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description The caller's plan, today/month against the limits, and the last 30 days.
+         */
+        get: operations["get_usage_mcp_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/precedents/find": {
         parameters: {
             query?: never;
@@ -9496,6 +9516,108 @@ export interface components {
             revoked_at: string | null;
             /** Scopes */
             scopes: string[];
+        };
+        /** McpPlanInfo */
+        McpPlanInfo: {
+            /** Code */
+            code: string;
+            /**
+             * Daily Call Limit
+             * @description None = unlimited
+             */
+            daily_call_limit: number | null;
+            /**
+             * Monthly Call Limit
+             * @description None = unlimited
+             */
+            monthly_call_limit: number | null;
+            /** Name */
+            name: string;
+        };
+        /** McpQuotaWindow */
+        McpQuotaWindow: {
+            /** Calls */
+            calls: number;
+            /**
+             * Limit
+             * @description None = unlimited
+             */
+            limit: number | null;
+            /**
+             * Resets At
+             * @description ISO 8601, UTC
+             */
+            resets_at: string;
+        };
+        /** McpUsageByDay */
+        McpUsageByDay: {
+            /** Calls */
+            calls: number;
+            /** Day */
+            day: string;
+            /** Errors */
+            errors: number;
+        };
+        /** McpUsageByKey */
+        McpUsageByKey: {
+            /** Calls */
+            calls: number;
+            /** Errors */
+            errors: number;
+            /** Key Id */
+            key_id: string;
+            /** Name */
+            name: string | null;
+            /** Prefix */
+            prefix: string | null;
+            /** Revoked */
+            revoked: boolean;
+        };
+        /** McpUsageByTool */
+        McpUsageByTool: {
+            /** Calls */
+            calls: number;
+            /** Errors */
+            errors: number;
+            /** Tool */
+            tool: string;
+        };
+        /** McpUsageResponse */
+        McpUsageResponse: {
+            /** By Day */
+            by_day: components["schemas"]["McpUsageByDay"][];
+            /** By Key */
+            by_key: components["schemas"]["McpUsageByKey"][];
+            /** By Tool */
+            by_tool: components["schemas"]["McpUsageByTool"][];
+            /**
+             * Counter Source
+             * @description Where today/month come from: the live Redis quota counters, or the Postgres rollup when Redis is unavailable (lags by one flush window).
+             * @enum {string}
+             */
+            counter_source: "redis" | "rollup";
+            month: components["schemas"]["McpQuotaWindow"];
+            plan: components["schemas"]["McpPlanInfo"];
+            /** Rows */
+            rows: components["schemas"]["McpUsageRow"][];
+            /** Since */
+            since: string;
+            today: components["schemas"]["McpQuotaWindow"];
+            /** Window Days */
+            window_days: number;
+        };
+        /** McpUsageRow */
+        McpUsageRow: {
+            /** Calls */
+            calls: number;
+            /** Day */
+            day: string;
+            /** Errors */
+            errors: number;
+            /** Key Id */
+            key_id: string;
+            /** Tool */
+            tool: string;
         };
         /**
          * NLFilterRequest
@@ -18170,6 +18292,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_mcp_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpUsageResponse"];
                 };
             };
         };

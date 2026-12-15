@@ -7,3 +7,9 @@ the same tools can be served over any MCP transport.
 
 See `docs/reference/mcp-tools.md` for the tool reference and
 `docs/how-to/mcp-server.md` for running and connecting to the server.
+
+Cross-cutting concerns are applied where `server.py` registers each tool, as
+`instrumented(scoped(metered(tool)))`: usage events and the per-key usage
+rollup (`usage.py`, `metering.py`), key scopes (`scopes.py`) and per-user plan
+quotas (`metering.py`). `docs/how-to/manage-mcp-plans.md` covers plans and
+invoicing.
