@@ -6,15 +6,30 @@ A tool call that fails reaches the client as a tool error (`isError: true`) whos
 
 ## Authentication, scopes and identity
 
-The tools take no credential argument. The MCP key in the `Authorization` header (or `JUDDGES_MCP_KEY` for stdio) is resolved to its owner before any tool runs, and each call acts as that user.
+The tools take no credential argument. The MCP key in the `Authorization` header (or `JUDDGES_MCP_KEY` for stdio) is resolved to its owner before any tool runs, and each call acts as that user, limited to the key's [scopes](#scopes).
 
 ### Usage events
 
 Every tool call, successful or not, records one `mcp_tool_called` row in `app_events`: the tool name, the key owner's user id, the outcome (`ok` or the exception class), the duration and, for `search_judgments`, the number of hits. The arguments (query text, document ids) are never recorded. The write runs off the call path and cannot fail a call. See [App Events Taxonomy](../explanation/event-taxonomy.md#usage-feature-ranking).
 
-### Scopes are reserved and not enforced
+### Scopes
 
-Every key is created with the scope list `["search:read"]`, the API returns it as `scopes` in key listings, and the resolver attaches it to the request's principal as `mcp_scopes`. **Nothing reads it.** No tool or endpoint checks a scope, so a scope does not restrict, and cannot grant, anything today. This is harmless only because all three tools are read-only and every key has the same scope. Do not rely on a scope to limit what a key can do; if a tool that writes is ever added, enforcement has to be built first.
+Every key carries a list of scopes. Each tool requires exactly one, and a call made with a key that lacks it is refused before the tool runs.
+
+| Scope | Grants |
+|---|---|
+| `search:read` | `search_judgments` |
+| `judgments:read` | `get_judgment`, `get_extracted_fields` |
+
+- **Default.** A key created without a `scopes` list (every key from the settings page) gets both read scopes and can call every tool.
+- **Narrower keys.** `POST /mcp/keys` accepts an optional `scopes` list, for example `["search:read"]` for a key that can search but not read full text. Values are checked against the table above: an unknown value or an empty list is rejected with `422` and no key is created. Duplicates are collapsed, and the stored list is in the order of the table. Key management still needs a signed-in session; an MCP key cannot create keys.
+- **Keys created before enforcement** held `["search:read"]` only. Migration `20261215000001_mcp_key_scopes_judgments_read.sql` added `judgments:read` to every such key, so they keep all three tools.
+- **Denied call.** The answer is a tool error (`isError: true`), not an HTTP error: `Error executing tool <name>: This MCP key lacks the '<scope>' scope required by <name>. Create a key that includes it.` It is recorded as an `mcp_tool_called` event with outcome `MissingScopeError`.
+- **Fail closed.** A tool with no registered scope is refused for every key (`Tool <name> has no registered scope and is denied. This is a server configuration error.`), as is a call with no resolved key.
+- **Listing is not filtered.** `tools/list` shows all tools to every key; the scope is checked when a tool is called.
+- **stdio** enforces the same scopes as HTTP. At startup it logs a warning naming any tool the key in `JUDDGES_MCP_KEY` cannot call.
+
+The scope vocabulary and the tool-to-scope registry live in `backend/packages/juddges_mcp/juddges_mcp/scopes.py` (`KNOWN_SCOPES`, `TOOL_SCOPES`); the `scoped` wrapper is applied to every tool where `juddges_mcp/server.py` registers it. A new tool needs a `TOOL_SCOPES` entry, or every call to it is denied.
 
 ## `search_judgments`
 
