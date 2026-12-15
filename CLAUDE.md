@@ -54,7 +54,7 @@ docker compose up -d                                  # prod (local build)
 
 ### Backend sub-packages (`backend/packages/`)
 - `juddges_search` — RAG search (LangChain + Supabase pgvector), chat/QA chains. Imported as `from juddges_search.chains.chat import chat_chain`.
-- `juddges_mcp` — read-only MCP server (`search_judgments`, `get_judgment`, `get_extracted_fields`) over the judgment corpus, served over HTTP at `/mcp` and over stdio for local development.
+- `juddges_mcp` — read-only MCP server (`search_judgments`, `get_judgment_by_case_number`, `find_similar_judgments`, `get_judgment`, `get_extracted_fields`, `get_cited_legislation`) over the curated judgment corpus (Supabase; the Weaviate full corpus has no MCP tool), served over HTTP at `/mcp` and over stdio for local development.
 
 Both are uv workspace members (`[tool.uv.workspace]` in `backend/pyproject.toml`), installed editable into the one backend environment by `uv sync`.
 

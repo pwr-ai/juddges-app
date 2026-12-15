@@ -9,15 +9,27 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from juddges_mcp.scopes import scoped
-from juddges_mcp.tools.judgment import get_extracted_fields, get_judgment
+from juddges_mcp.tools.judgment import (
+    get_cited_legislation,
+    get_extracted_fields,
+    get_judgment,
+)
+from juddges_mcp.tools.related import (
+    find_similar_judgments,
+    get_judgment_by_case_number,
+)
 from juddges_mcp.tools.search import search_judgments
 from juddges_mcp.usage import instrumented
 
 INSTRUCTIONS = (
     "Search Polish and UK court judgments in the Juddges corpus. "
     "Use search_judgments to find candidates — it returns citations and "
-    "snippets. Call get_judgment for the full text of one judgment, and "
-    "get_extracted_fields for its structured base-schema values. Always "
+    "snippets. When the user gives a docket (case number / sygnatura), call "
+    "get_judgment_by_case_number instead of searching. find_similar_judgments "
+    "returns the judgments closest in content to one you already have. Call "
+    "get_judgment for the full text of one judgment, get_extracted_fields for "
+    "its structured base-schema values, and get_cited_legislation for the "
+    "legislation it cites. Always "
     "quote the court, case number and date when citing a judgment. Snippets "
     "are search excerpts, often derived from a summary: never present one as "
     "the court's words; only get_judgment's full_text is verbatim."
@@ -75,6 +87,9 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(search_judgments, read_only("Search judgments")),
     ToolSpec(get_judgment, read_only("Get judgment text")),
     ToolSpec(get_extracted_fields, read_only("Get extracted fields")),
+    ToolSpec(get_judgment_by_case_number, read_only("Look up by case number")),
+    ToolSpec(find_similar_judgments, read_only("Find similar judgments")),
+    ToolSpec(get_cited_legislation, read_only("Get cited legislation")),
 )
 
 

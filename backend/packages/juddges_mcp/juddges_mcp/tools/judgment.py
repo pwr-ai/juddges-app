@@ -1,4 +1,4 @@
-"""The get_judgment and get_extracted_fields MCP tools.
+"""The get_judgment, get_extracted_fields and get_cited_legislation MCP tools.
 
 Both read the shared corpus through the same accessor as `GET /documents/{id}`
 and `GET /documents/{id}/metadata`. That accessor returns the raw `judgments`
@@ -136,6 +136,33 @@ class ExtractedFields(JudgmentCitation):
     extraction_fields: Annotated[
         dict[str, Any] | None,
         Field(description="Other extracted values; machine-extracted."),
+    ]
+
+
+# Cap on `cited_legislation` entries returned in one call. The column is
+# ingestion metadata (one string per cited act/provision); real rows hold a
+# handful, but nothing in the schema bounds it, and an unbounded list is the
+# kind of output that floods a client's context.
+MAX_CITED_LEGISLATION = 200
+
+
+class CitedLegislation(JudgmentCitation):
+    """What `get_cited_legislation` returns."""
+
+    cited_legislation: Annotated[
+        list[str],
+        Field(
+            description=(
+                "Legislation the judgment cites, as recorded by the source "
+                "dataset at ingestion; at most 200 entries."
+            )
+        ),
+    ]
+    total: Annotated[
+        int, Field(description="Entries recorded, before the 200-entry cap.")
+    ]
+    truncated: Annotated[
+        bool, Field(description="True when total exceeds the entries returned.")
     ]
 
 
@@ -283,4 +310,48 @@ async def get_extracted_fields(id: str) -> ExtractedFields:
     }
     result["base_fields"] = _extract_base_fields(document)
     result["extraction_fields"] = _extract_extraction_fields(document)
+    return result
+
+
+def _string_list(value: Any) -> list[str]:
+    """A TEXT[] column as a list of non-blank strings; NULL becomes []."""
+    if not isinstance(value, list):
+        return []
+    return [
+        str(item).strip() for item in value if item is not None and str(item).strip()
+    ]
+
+
+async def get_cited_legislation(id: str) -> CitedLegislation:
+    """List the legislation one judgment cites (its legal bases).
+
+    The entries are ingestion metadata supplied by the source dataset, one
+    string per cited act or provision, stored as recorded; they are neither
+    the court's verbatim wording nor machine-extracted by Juddges. An empty list means the source recorded
+    none, not that the judgment cites nothing: coverage varies by source, and
+    UK judgments usually have none. Judgment-to-judgment citations (which
+    judgments cite this one) are not available.
+
+    Args:
+        id: The judgment id, as returned by `search_judgments`.
+
+    Returns:
+        The citation fields plus `cited_legislation` (at most 200 entries, in
+        stored order), `total` and `truncated`.
+    """
+    principal = get_principal()
+    document_id = _validate_id(id)
+
+    document = await _load(document_id)
+    await _audit_view(principal.id, document_id, "get_cited_legislation")
+
+    entries = _string_list(document.get("cited_legislation"))
+    logger.info(
+        f"MCP get_cited_legislation for {principal.id}: {document_id} "
+        f"({len(entries)} entries)"
+    )
+    result = _citation(document)
+    result["cited_legislation"] = entries[:MAX_CITED_LEGISLATION]
+    result["total"] = len(entries)
+    result["truncated"] = len(entries) > MAX_CITED_LEGISLATION
     return result

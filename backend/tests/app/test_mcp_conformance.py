@@ -183,6 +183,14 @@ def _output_fields(tool: Tool) -> tuple[str, ...]:
     return tuple(properties)
 
 
+def _returns_list(tool: Tool) -> bool:
+    """True when the structured result is a wrapped list (`{"result": [...]}`)."""
+    properties = (tool.outputSchema or {}).get("properties", {})
+    return set(properties) == {"result"} and (
+        properties["result"].get("type") == "array"
+    )
+
+
 def _tool_error_text(result: CallToolResult) -> str:
     assert result.isError is True, result
     assert result.structuredContent is None, result
@@ -311,6 +319,91 @@ class TestHttpConformance:
         # The legacy text block is the same object, serialized.
         assert json.loads(result.content[0].text) == structured  # type: ignore[union-attr]
 
+    async def test_case_number_lookup_structured_content_matches_its_schema(self):
+        row = {
+            "id": "j-1",
+            "case_number": "II AKa 123/19",
+            "jurisdiction": "PL",
+            "court_name": "Sąd Apelacyjny w Krakowie",
+            "decision_date": "2019-11-05",
+            "title": "Wyrok",
+            "decision_type": "Judgment",
+            "source_url": "https://example.test/j-1",
+        }
+
+        async def find_documents_by_case_number(*_args, **_kwargs):
+            return [row]
+
+        async with http_session() as (session, _):
+            with (
+                patch("juddges_mcp.tools.related.get_vector_db") as db,
+                anyio.fail_after(STEP_TIMEOUT_S),
+            ):
+                db.return_value.find_documents_by_case_number = (
+                    find_documents_by_case_number
+                )
+                tools = {t.name: t for t in (await session.list_tools()).tools}
+                result = await session.call_tool(
+                    "get_judgment_by_case_number", {"case_number": "II AKa 123/19"}
+                )
+
+        assert result.isError is False, result
+        matches = result.structuredContent["result"]  # type: ignore[index]
+        assert [m["id"] for m in matches] == ["j-1"]
+        assert set(matches[0]) == set(
+            _output_fields(tools["get_judgment_by_case_number"])
+        )
+        assert [json.loads(b.text) for b in result.content] == matches  # type: ignore[union-attr]
+
+    async def test_similar_judgments_scope_and_structured_content(self):
+        from app.models import SimilarDocumentResult, SimilarDocumentsResponse
+
+        async def similar(document_id, top_k):
+            return SimilarDocumentsResponse(
+                query_document_id=document_id,
+                similar_documents=[
+                    SimilarDocumentResult(
+                        document_id="j-2",
+                        db_id="j-2",
+                        similarity_score=0.83,
+                        document_number="I ACa 1/21",
+                        country="PL",
+                    )
+                ],
+                total_found=1,
+            )
+
+        async def get_documents_by_ids(_ids, include_full_text=True):
+            return [{"id": "j-2", "court_name": "SA", "summary": "Streszczenie"}]
+
+        # A judgments:read-only key cannot find similar judgments: it is a
+        # search:read tool.
+        async with http_session(scopes=[JUDGMENTS_READ]) as (session, _):
+            with anyio.fail_after(STEP_TIMEOUT_S):
+                denied = await session.call_tool(
+                    "find_similar_judgments", {"id": "j-1"}
+                )
+        assert "'search:read' scope required by find_similar_judgments" in (
+            _tool_error_text(denied)
+        )
+
+        async with http_session() as (session, _):
+            with (
+                patch("juddges_mcp.tools.related.get_similar_to_document", similar),
+                patch("juddges_mcp.tools.related.get_vector_db") as db,
+                anyio.fail_after(STEP_TIMEOUT_S),
+            ):
+                db.return_value.get_documents_by_ids = get_documents_by_ids
+                result = await session.call_tool(
+                    "find_similar_judgments", {"id": "j-1", "limit": 5}
+                )
+
+        assert result.isError is False, result
+        hits = result.structuredContent["result"]  # type: ignore[index]
+        assert [(h["id"], h["court"], h["snippet_source"]) for h in hits] == [
+            ("j-2", "SA", "summary")
+        ]
+
     async def test_missing_key_is_401_at_http_level(self):
         async with (
             _mcp_running(),
@@ -387,10 +480,11 @@ def _assert_tools_match_reference(listed: list[Tool], reference: dict[str, Any])
                 name,
             )
 
-        # Structured result fields.
-        expected_fields = (
-            doc.fields if tool.name == "search_judgments" else citation + doc.fields
-        )
+        # Structured result fields. A tool returning a list documents every
+        # item field in its `| Field |` table; a tool returning one judgment
+        # object names the shared citation fields in prose ("the citation
+        # fields ... plus") and tables only what it adds.
+        expected_fields = doc.fields if _returns_list(tool) else citation + doc.fields
         assert set(_output_fields(tool)) == set(expected_fields), tool.name
 
 
