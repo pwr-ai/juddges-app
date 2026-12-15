@@ -16,6 +16,8 @@ const EXACT_PUBLIC_PAGES: ReadonlySet<string> = new Set([
   // is an identity-bearing surface and stays behind auth.
   '/search',
   '/ecosystem',
+  // Wave 3 (MCP product) — the public developer page that sells the MCP server.
+  '/developers',
   '/onboarding',
   '/status',
   '/accessibility',

@@ -70,6 +70,8 @@ const NAV_LINKED_ROUTES = [
   '/publications',
   '/blog',
   '/onboarding',
+  // Wave 3 (MCP product): the public developer page, linked from the footer.
+  '/developers',
 ] as const;
 
 const HREF_PATTERN = /(?:href|to)\s*[:=]\s*\{?\s*["'`](\/[^"'`#?]*)/g;

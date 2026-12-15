@@ -4,6 +4,8 @@ This guide shows how to let an MCP-capable AI client (an IDE assistant, a deskto
 
 The server is read-only. It exposes three tools: `search_judgments`, `get_judgment` and `get_extracted_fields`.
 
+The public [`/developers`](https://juddges.augustyniak.ai/developers) page in the app is the product-facing version of this guide: value proposition, copyable quickstarts for Claude Code, Claude Desktop, Cursor and ElevenLabs, placeholder plans and an FAQ. Its copy and snippets live in `frontend/lib/developers/content.ts`, and `frontend/__tests__/lib/developers/content.test.ts` fails if its tool list drifts from the [MCP tools reference](../reference/mcp-tools.md) or its endpoint host from this guide. When a tool, a limit or the endpoint changes, update that file together with these docs.
+
 ## 1. Generate a key
 
 1. Sign in and open **Settings**, then the **MCP access** section.
@@ -44,6 +46,19 @@ Many clients accept a JSON configuration along these lines. The field names diff
 Use a client feature that reads the key from an environment variable or a secret store if it has one, rather than pasting the key into a file you might commit.
 
 The transport is stateless streamable HTTP: no session is kept between requests, so any backend worker can answer any request.
+
+### Client-specific quickstarts
+
+The generic configuration in section 2 works for any client that accepts a URL and headers. These are the exact forms the `/developers` page shows, with `https://juddges-api.augustyniak.ai/mcp` as the production endpoint:
+
+| Client | How |
+|---|---|
+| Claude Code | `claude mcp add --transport http juddges https://juddges-api.augustyniak.ai/mcp --header "Authorization: Bearer $JUDDGES_MCP_KEY"` |
+| Claude Desktop | `claude_desktop_config.json` entry that runs `npx -y mcp-remote <url> --header "Authorization:${AUTH_HEADER}"` with `AUTH_HEADER=Bearer jdg_mcp_<your key>` in `env` (needs Node.js; the env indirection keeps the space in the header value intact) |
+| Cursor | `~/.cursor/mcp.json` (or `.cursor/mcp.json`) with `url` and `headers: {"Authorization": "Bearer ${env:JUDDGES_MCP_KEY}"}` |
+| ElevenLabs | Custom MCP server on the agent: transport Streamable HTTP, the URL, and an `Authorization: Bearer jdg_mcp_<your key>` header |
+
+The page's "Get an MCP key" button links to `/settings#mcp-access`; a signed-out visitor is sent through `/auth/login?next=/settings` first.
 
 ## 3. Run locally over stdio (developers only)
 
