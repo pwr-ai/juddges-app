@@ -14,6 +14,7 @@ Author: Juddges Backend Team
 Date: 2025-10-12
 """
 
+import asyncio
 import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -188,7 +189,9 @@ class RetentionService:
             client = get_admin_supabase_client()
 
             # Call the database function to archive logs
-            result = client.rpc("archive_expired_audit_logs").execute()
+            result = await asyncio.to_thread(
+                client.rpc("archive_expired_audit_logs").execute
+            )
 
             archived_count = result.data if result.data else 0
 
@@ -237,7 +240,7 @@ class RetentionService:
             }
 
             # Export user consent
-            consent_result = (
+            consent_result = await asyncio.to_thread(
                 client.table("user_consent")
                 .select(
                     "user_id, professional_acknowledgment_accepted, "
@@ -249,25 +252,25 @@ class RetentionService:
                     "marketing_consent_date, created_at, updated_at"
                 )
                 .eq("user_id", user_id)
-                .execute()
+                .execute
             )
             export_data["consent"] = consent_result.data
 
             # Export audit logs (last 2 years for performance)
             two_years_ago = datetime.now(UTC) - timedelta(days=730)
-            audit_result = (
+            audit_result = await asyncio.to_thread(
                 client.table("audit_logs")
                 .select(
                     "id, action_type, created_at, resource_type, resource_id, session_id"
                 )
                 .eq("user_id", user_id)
                 .gte("created_at", two_years_ago.isoformat())
-                .execute()
+                .execute
             )
             export_data["audit_logs"] = audit_result.data
 
             # Export analytics events
-            events_result = (
+            events_result = await asyncio.to_thread(
                 client.table("app_events")
                 # `app_events` stores the payload in `properties`; alias it so
                 # the export keeps its documented `event_data` key.
@@ -276,40 +279,40 @@ class RetentionService:
                     "event_data:properties, created_at"
                 )
                 .eq("user_id", user_id)
-                .execute()
+                .execute
             )
             export_data["events"] = events_result.data
 
             # Export search queries
-            search_result = (
+            search_result = await asyncio.to_thread(
                 client.table("search_analytics")
                 # `search_analytics` has no `session_id` column.
                 .select("id, user_id, query, created_at")
                 .eq("user_id", user_id)
-                .execute()
+                .execute
             )
             export_data["search_queries"] = search_result.data
 
             # Export feedback
-            feedback_result = (
+            feedback_result = await asyncio.to_thread(
                 client.table("search_feedback")
                 .select(
                     "id, user_id, document_id, search_query, rating, "
                     "reason, result_position, created_at"
                 )
                 .eq("user_id", user_id)
-                .execute()
+                .execute
             )
             export_data["feedback"] = feedback_result.data
 
-            feature_feedback_result = (
+            feature_feedback_result = await asyncio.to_thread(
                 client.table("feature_requests")
                 .select(
                     "id, user_id, feedback_type, feature_name, title, "
                     "description, priority, status, upvotes, created_at"
                 )
                 .eq("user_id", user_id)
-                .execute()
+                .execute
             )
             export_data["feature_requests"] = feature_feedback_result.data
 
@@ -370,10 +373,8 @@ class RetentionService:
                 "created_at": datetime.now(UTC).isoformat(),
             }
 
-            result = (
-                client.table("data_deletion_requests")
-                .insert(deletion_request)
-                .execute()
+            result = await asyncio.to_thread(
+                client.table("data_deletion_requests").insert(deletion_request).execute
             )
 
             if not result.data:
@@ -433,13 +434,13 @@ class RetentionService:
         client = get_admin_supabase_client()
         try:
             # Get the deletion request
-            request_result = (
+            request_result = await asyncio.to_thread(
                 client.table("data_deletion_requests")
                 .select(
                     "id, user_id, request_type, data_types, status, deletion_summary"
                 )
                 .eq("id", request_id)
-                .execute()
+                .execute
             )
 
             if not request_result.data:
@@ -493,9 +494,12 @@ class RetentionService:
             }
             if request_type == "full_deletion":
                 in_progress["deletion_summary"] = {"subject_user_id": subject}
-            client.table("data_deletion_requests").update(in_progress).eq(
-                "id", request_id
-            ).execute()
+            await asyncio.to_thread(
+                client.table("data_deletion_requests")
+                .update(in_progress)
+                .eq("id", request_id)
+                .execute
+            )
 
             deletion_summary: dict[str, Any] = {}
             sibling_ids: list[str] = []
@@ -511,8 +515,8 @@ class RetentionService:
                 deletion_summary.update(
                     await RetentionService._erase_owned_rows(client, subject)
                 )
-                deletion_summary["auth_user"] = RetentionService._delete_auth_user(
-                    client, subject
+                deletion_summary["auth_user"] = await asyncio.to_thread(
+                    RetentionService._delete_auth_user, client, subject
                 )
                 erased = True
                 user_id = subject
@@ -536,13 +540,18 @@ class RetentionService:
             # Update request as completed. The summary replaces the in-progress
             # one, so no subject_user_id outlives the erasure.
             try:
-                client.table("data_deletion_requests").update(
-                    {
-                        "status": "completed",
-                        "completed_at": datetime.now(UTC).isoformat(),
-                        "deletion_summary": deletion_summary,
-                    }
-                ).eq("id", request_id).execute()
+                await asyncio.to_thread(
+                    client.table("data_deletion_requests")
+                    .update(
+                        {
+                            "status": "completed",
+                            "completed_at": datetime.now(UTC).isoformat(),
+                            "deletion_summary": deletion_summary,
+                        }
+                    )
+                    .eq("id", request_id)
+                    .execute
+                )
             except Exception:
                 if erased:
                     logger.error(
@@ -583,9 +592,12 @@ class RetentionService:
 
             # Update request as failed
             try:
-                client.table("data_deletion_requests").update(
-                    {"status": "failed", "error_message": str(e)}
-                ).eq("id", request_id).execute()
+                await asyncio.to_thread(
+                    client.table("data_deletion_requests")
+                    .update({"status": "failed", "error_message": str(e)})
+                    .eq("id", request_id)
+                    .execute
+                )
             except Exception:
                 logger.exception(
                     f"Could not record 'failed' status for deletion request "
@@ -603,13 +615,13 @@ class RetentionService:
         Must run while data_deletion_requests.user_id still links to the
         subject: once the Auth user is deleted the FK nulls it.
         """
-        others = (
+        others = await asyncio.to_thread(
             client.table("data_deletion_requests")
             .select("id")
             .eq("user_id", subject)
             .neq("id", request_id)
             .in_("status", ["pending", "failed"])
-            .execute()
+            .execute
         )
         return [row["id"] for row in others.data or []]
 
@@ -623,13 +635,18 @@ class RetentionService:
         and does not fail the primary request.
         """
         try:
-            client.table("data_deletion_requests").update(
-                {
-                    "status": "completed",
-                    "completed_at": datetime.now(UTC).isoformat(),
-                    "deletion_summary": {"superseded_by": request_id},
-                }
-            ).in_("id", ids).execute()
+            await asyncio.to_thread(
+                client.table("data_deletion_requests")
+                .update(
+                    {
+                        "status": "completed",
+                        "completed_at": datetime.now(UTC).isoformat(),
+                        "deletion_summary": {"superseded_by": request_id},
+                    }
+                )
+                .in_("id", ids)
+                .execute
+            )
         except Exception:
             logger.exception(
                 f"Deletion request {request_id} completed but superseding "
@@ -647,7 +664,9 @@ class RetentionService:
         for (table, column), (action, _reason) in FULL_DELETION_INVENTORY.items():
             if action != "delete":
                 continue
-            result = client.table(table).delete().eq(column, user_id).execute()
+            result = await asyncio.to_thread(
+                client.table(table).delete().eq(column, user_id).execute
+            )
             count = len(result.data) if result.data else 0
             summary[table] = f"deleted {count} records"
             logger.info(f"Deleted {count} records from {table} for user {user_id}")
@@ -700,7 +719,9 @@ class RetentionService:
 
         total_deleted = 0
         for table_name in table_names:
-            result = client.table(table_name).delete().eq("user_id", user_id).execute()
+            result = await asyncio.to_thread(
+                client.table(table_name).delete().eq("user_id", user_id).execute
+            )
             count = len(result.data) if result.data else 0
             total_deleted += count
             logger.info(f"Deleted {count} records from {table_name} for user {user_id}")
@@ -762,11 +783,11 @@ class RetentionService:
             if table_name in pii_scrub_fields:
                 update_payload.update(pii_scrub_fields[table_name])
 
-            result = (
+            result = await asyncio.to_thread(
                 client.table(table_name)
                 .update(update_payload)
                 .eq("user_id", user_id)
-                .execute()
+                .execute
             )
 
             count = len(result.data) if result.data else 0
