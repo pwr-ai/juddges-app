@@ -87,7 +87,7 @@ class _FakeSupabaseSequenced:
 async def test_thinking_mode_uses_separate_semantic_and_keyword_queries(monkeypatch):
     capture: dict[str, Any] = {}
 
-    async def fake_generate_embedding(text: str):
+    async def fake_generate_embedding(text: str, **_kwargs):
         capture["embedded_text"] = text
         return [0.123, 0.456, 0.789]
 
@@ -147,7 +147,7 @@ async def test_thinking_mode_uses_separate_semantic_and_keyword_queries(monkeypa
 async def test_explicit_filters_override_inferred_filters(monkeypatch):
     capture: dict[str, Any] = {}
 
-    async def fake_generate_embedding(text: str):
+    async def fake_generate_embedding(text: str, **_kwargs):
         capture["embedded_text"] = text
         return [0.123, 0.456, 0.789]
 
@@ -196,7 +196,7 @@ async def test_explicit_filters_override_inferred_filters(monkeypatch):
 async def test_thinking_mode_heuristic_fallback_source(monkeypatch):
     capture: dict[str, Any] = {}
 
-    async def fake_generate_embedding(text: str):
+    async def fake_generate_embedding(text: str, **_kwargs):
         capture["embedded_text"] = text
         return [0.123, 0.456, 0.789]
 
@@ -242,7 +242,7 @@ async def test_thinking_mode_heuristic_fallback_source(monkeypatch):
 async def test_thinking_mode_zero_results_triggers_relaxed_fallback(monkeypatch):
     capture: dict[str, Any] = {}
 
-    async def fake_generate_embedding(text: str):
+    async def fake_generate_embedding(text: str, **_kwargs):
         # Keep deterministic vectors for both initial and fallback attempts.
         capture.setdefault("embedded", []).append(text)
         return [0.123, 0.456, 0.789]

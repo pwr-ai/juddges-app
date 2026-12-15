@@ -589,7 +589,7 @@ def mocked_search_stack(monkeypatch: pytest.MonkeyPatch):
         },
     ]
 
-    async def fake_generate_embedding(text: str) -> list[float]:
+    async def fake_generate_embedding(text: str, **_kwargs) -> list[float]:
         token_count = len(_tokenize(text))
         value = (sum(ord(ch) for ch in text) % 1000) / 1000
         embedding = [round(value, 6), float(token_count), 0.123456]

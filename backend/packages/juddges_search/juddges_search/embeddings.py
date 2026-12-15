@@ -11,7 +11,16 @@ similarity. Anything calling `embed_texts` now hits the same TEI host
 as the main backend.
 
 Configuration:
-    TEI_EMBEDDING_URL       — primary TEI URL (e.g. https://embeddings.lab...)
+    EMBEDDING_API_BASE_URL  — OpenAI-compatible gateway (Bifrost), e.g.
+                              https://bifrost.lab.augustyniak.ai/v1; preferred.
+                              When set, requests go to {base}/embeddings.
+    EMBEDDING_API_KEY       — gateway key (Bifrost virtual key), sent as Bearer
+    EMBEDDING_MODEL         — gateway model id with provider prefix, default
+                              tei/BAAI/bge-m3 (e.g. tei-harrier/microsoft/
+                              harrier-oss-v1-0.6b). A model with a different
+                              vector space needs the corpus re-embedded.
+    EMBEDDING_QUERY_PREFIX  — instruction prepended by embed_query() only
+    TEI_EMBEDDING_URL       — direct TEI URL, used when no gateway is set
     TRANSFORMERS_INFERENCE_URL — legacy fallback (deprecated)
     TEI_VERIFY_SSL          — default "true"; "false" for self-signed dev
     TEI_TIMEOUT_SECONDS     — per-request timeout, default 10
@@ -45,12 +54,28 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3")
 EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "1024"))
 
 
-def _tei_url() -> str:
-    url = (os.getenv("TEI_EMBEDDING_URL") or os.getenv("TRANSFORMERS_INFERENCE_URL") or "").rstrip("/")
+DEFAULT_GATEWAY_MODEL = "tei/BAAI/bge-m3"
+
+
+def _gateway_url() -> str:
+    return (os.getenv("EMBEDDING_API_BASE_URL") or "").strip().rstrip("/")
+
+
+def _gateway_model() -> str:
+    model = (os.getenv("EMBEDDING_MODEL") or "").strip() or DEFAULT_GATEWAY_MODEL
+    # Bare legacy value from before the gateway: map to the TEI provider.
+    return DEFAULT_GATEWAY_MODEL if model == "BAAI/bge-m3" else model
+
+
+def _base_url() -> str:
+    url = (_gateway_url() or os.getenv("TEI_EMBEDDING_URL") or os.getenv("TRANSFORMERS_INFERENCE_URL") or "").rstrip(
+        "/"
+    )
     if not url:
         raise RuntimeError(
-            "TEI_EMBEDDING_URL (or legacy TRANSFORMERS_INFERENCE_URL) must be "
-            "set for juddges_search.embeddings.embed_texts to work"
+            "EMBEDDING_API_BASE_URL (gateway) or TEI_EMBEDDING_URL (or legacy "
+            "TRANSFORMERS_INFERENCE_URL) must be set for "
+            "juddges_search.embeddings.embed_texts to work"
         )
     return url
 
@@ -65,11 +90,17 @@ def _timeout() -> float:
 
 @lru_cache(maxsize=1)
 def _client() -> httpx.Client:
-    url = _tei_url()
-    logger.info(
-        f"juddges_search.embeddings: TEI client configured {url} (verify_ssl={_verify_ssl()}, model={EMBEDDING_MODEL})"
-    )
-    return httpx.Client(base_url=url, timeout=_timeout(), verify=_verify_ssl())
+    url = _base_url()
+    headers = {}
+    if _gateway_url():
+        transport = f"gateway model={_gateway_model()}"
+        api_key = os.getenv("EMBEDDING_API_KEY", "")
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+    else:
+        transport = "direct TEI"
+    logger.info(f"juddges_search.embeddings: client configured {url} ({transport}, verify_ssl={_verify_ssl()})")
+    return httpx.Client(base_url=url, timeout=_timeout(), verify=_verify_ssl(), headers=headers)
 
 
 def embed_texts(docs: str | list[str]) -> list[float] | list[list[float]]:
@@ -84,17 +115,34 @@ def embed_texts(docs: str | list[str]) -> list[float] | list[list[float]]:
     """
     client = _client()
     is_single = isinstance(docs, str)
-    payload = {"inputs": docs if is_single else list(docs)}
-    resp = client.post("/embed", json=payload)
-    resp.raise_for_status()
-    data = resp.json()
-    # TEI returns [[...]] for both single and batch; normalize defensively.
-    if data and isinstance(data[0], float):
-        data = [data]
+    texts = [docs] if is_single else list(docs)
+    if _gateway_url():
+        model = _gateway_model()
+        resp = client.post("/embeddings", json={"model": model, "input": texts, "encoding_format": "float"})
+        resp.raise_for_status()
+        rows = sorted(resp.json().get("data") or [], key=lambda row: row["index"])
+        data = [row["embedding"] for row in rows]
+    else:
+        model = EMBEDDING_MODEL
+        resp = client.post("/embed", json={"inputs": docs if is_single else texts})
+        resp.raise_for_status()
+        data = resp.json()
+        # TEI returns [[...]] for both single and batch; normalize defensively.
+        if data and isinstance(data[0], float):
+            data = [data]
     for row in data:
         if len(row) != EMBEDDING_DIMENSION:
-            raise ValueError(f"TEI returned dim={len(row)}, expected {EMBEDDING_DIMENSION} (model={EMBEDDING_MODEL})")
+            raise ValueError(f"Embedder returned dim={len(row)}, expected {EMBEDDING_DIMENSION} (model={model})")
     return data[0] if is_single else data
+
+
+def embed_query(query: str) -> list[float]:
+    """Embed a search query, prepending EMBEDDING_QUERY_PREFIX.
+
+    Instruction-tuned embedders (e.g. harrier-oss-v1) expect an instruction
+    before queries but not before documents. Empty by default (BGE-M3).
+    """
+    return embed_texts(os.getenv("EMBEDDING_QUERY_PREFIX", "") + query)
 
 
 def close_client() -> None:

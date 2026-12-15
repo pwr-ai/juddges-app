@@ -231,7 +231,7 @@ async def _generate_search_embedding(
     vector_fallback = False
     try:
         embedding_start = time.perf_counter()
-        query_embedding = await generate_embedding(semantic_query)
+        query_embedding = await generate_embedding(semantic_query, is_query=True)
         if len(query_embedding) != JUDGMENTS_EMBEDDING_DIMENSION:
             logger.warning(
                 f"Embedding dimension mismatch: expected {JUDGMENTS_EMBEDDING_DIMENSION}, "
