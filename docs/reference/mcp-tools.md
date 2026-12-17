@@ -143,6 +143,8 @@ Search Polish and UK judgments by meaning and keyword. Returns citations and sni
 
 Whatever the value, do not quote a snippet as the court's words. `get_judgment` with `section="full_text"` is the only verbatim source.
 
+A client that turns results into speech or prose has to carry this rule into its own prompt; the server cannot enforce it. The voice-agent example does so, with manual checks: see [The verbatim rule](../how-to/voice-agent.md#the-verbatim-rule).
+
 **Errors**
 
 | Condition | Message |

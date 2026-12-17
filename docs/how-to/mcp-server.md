@@ -6,6 +6,8 @@ The server is read-only. It exposes six tools: `search_judgments`, `get_judgment
 
 The public [`/developers`](https://juddges.augustyniak.ai/developers) page in the app is the product-facing version of this guide: value proposition, copyable quickstarts for Claude Code, Claude Desktop, Cursor and ElevenLabs, placeholder plans and an FAQ. Its copy and snippets live in `frontend/lib/developers/content.ts`, and `frontend/__tests__/lib/developers/content.test.ts` fails if its tool list drifts from the [MCP tools reference](../reference/mcp-tools.md) or its endpoint host from this guide. When a tool, a limit or the endpoint changes, update that file together with these docs.
 
+For a voice assistant on top of this server (an ElevenLabs agent), see [Set up a voice agent over the Juddges MCP server](voice-agent.md).
+
 ## 1. Generate a key
 
 1. Sign in and open **Settings**, then the **MCP access** section.

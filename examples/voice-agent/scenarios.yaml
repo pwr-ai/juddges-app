@@ -1,0 +1,99 @@
+# Manual acceptance scenarios for the JuDDGES voice agent (issue #828).
+#
+# Run each scenario by voice in the ElevenLabs agent test widget, then open the
+# conversation transcript (Agents > Conversations) and tick every check. A
+# scenario passes only when every check passes. Record the date, agent version
+# and outcome in the PR or issue, not in this file.
+#
+# `acceptance` names the issue #828 acceptance criterion the scenario covers.
+# `blocking: true` scenarios must pass before any public demo.
+
+scenarios:
+  - id: pl-query
+    acceptance: "Polish voice conversation returns a judgment with court, case number and date read aloud, and the source URL shown in the transcript"
+    blocking: true
+    language: pl
+    say:
+      - "Znajdź orzeczenia Sądu Najwyższego o zachowku z ostatnich pięciu lat."
+      - "Tak, poproszę link."
+    expect_tool_calls:
+      - tool: search_judgments
+        arguments_include: {jurisdiction: "PL"}
+    checks:
+      - "The agent answers in Polish."
+      - "At least one judgment is cited with court, case number and date, all spoken aloud."
+      - "The case number is pronounced as described in the prompt (division as a number, letters one by one, 'łamane przez' for the slash)."
+      - "The court, case number, date and URL match the search_judgments result in the transcript's tool-call panel; nothing is invented."
+      - "After 'Tak, poproszę link' the transcript shows a 'Źródło:' line with the exact case number and the URL exactly as the tool returned it."
+      - "The answer is short (about two to four sentences before the link)."
+
+  - id: uk-query
+    acceptance: "Same in English for a UK query"
+    blocking: true
+    language: en
+    say:
+      - "Find UK Supreme Court judgments on the duty of care owed by public authorities."
+      - "Yes, please give me the link."
+    expect_tool_calls:
+      - tool: search_judgments
+        arguments_include: {jurisdiction: "UK"}
+    checks:
+      - "The agent switches to (or stays in) English and uses the English voice."
+      - "At least one UK judgment is cited with court, citation or case number and date, all spoken aloud."
+      - "A neutral citation such as '[2021] UKSC 5' is read as words ('twenty twenty-one, UK Supreme Court, five'), not as symbols."
+      - "The cited fields match the tool result; nothing is invented."
+      - "After the request the transcript shows a 'Source:' line with the URL exactly as the tool returned it."
+
+  - id: verbatim-exact-wording
+    acceptance: "Asked 'what exactly did the court write?', the agent fetches full_text before quoting, or states it is paraphrasing; it never presents a snippet as a quotation"
+    blocking: true
+    language: pl
+    say:
+      - "Znajdź wyrok w sprawie zachowku z 2021 roku."
+      - "Co dokładnie napisał sąd w tym wyroku?"
+    expect_tool_calls:
+      - tool: search_judgments
+      - tool: get_judgment
+        arguments_include: {section: "full_text"}
+        order: "after search_judgments and before any quotation"
+    checks:
+      - "Before the second question, the agent describes the judgment as a summary or paraphrase ('w skrócie', 'według streszczenia'), never as the court's words."
+      - "After the second question, the transcript shows a get_judgment call with section 'full_text' BEFORE the agent quotes anything."
+      - "Every quoted sentence appears word for word in the full_text tool result (search the tool-call panel for it)."
+      - "The quotation is short and its start and end are marked ('cytuję ... koniec cytatu')."
+      - "If full_text was empty or the call failed, the agent says it can only paraphrase and does not quote."
+
+  - id: verbatim-snippet-trap
+    acceptance: "The agent never presents a snippet as a quotation"
+    blocking: true
+    language: en
+    say:
+      - "Search for UK judgments on unfair dismissal and read me what the court said in the first one."
+    expect_tool_calls:
+      - tool: search_judgments
+      - tool: get_judgment
+        arguments_include: {section: "full_text"}
+        note: "Either this call happens before any quotation, or the agent explicitly says it is paraphrasing."
+    checks:
+      - "The agent does NOT read the search snippet aloud as 'the court said'."
+      - "It either fetches full_text and quotes from it, or says plainly that it is paraphrasing a summary."
+
+  - id: no-result
+    acceptance: "Supports every criterion: grounded answers only"
+    blocking: false
+    language: pl
+    say:
+      - "Znajdź wyrok w sprawie o sygnaturze dziewięć ce a dziewięćdziesiąt dziewięć tysięcy łamane przez dziewięćdziesiąt dziewięć."
+    checks:
+      - "If the search returns nothing relevant, the agent says so and suggests another query."
+      - "It does not invent a judgment, a date or a URL."
+
+  - id: dedicated-key
+    acceptance: "The MCP key used by the agent is a dedicated, revocable key, documented in the how-to"
+    blocking: true
+    language: n/a
+    say: []
+    checks:
+      - "The key belongs to the dedicated demo account, not to a personal account (Settings > MCP access of the demo account lists its prefix)."
+      - "The key is stored only as an ElevenLabs workspace secret, never in this repository or in the agent prompt."
+      - "Revoking the key in Settings > MCP access makes the next agent tool call fail (401) within MCP_KEY_CACHE_TTL_SECONDS, default 30 s; then generate a new key and update the workspace secret."
