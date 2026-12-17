@@ -8,6 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
+from juddges_mcp.metering import metered
 from juddges_mcp.scopes import scoped
 from juddges_mcp.tools.judgment import (
     get_cited_legislation,
@@ -133,11 +134,18 @@ def _register[**P, R](
 ) -> Callable[P, Awaitable[R]]:
     """Wrap a tool with the layers every registered tool must carry.
 
-    `scoped` (innermost) denies the call unless the principal's key holds the
-    scope `juddges_mcp.scopes.TOOL_SCOPES` maps the tool to; an unregistered
-    tool is always denied. `instrumented` (outermost) records one
-    `mcp_tool_called` app event per call (tool, caller, outcome, duration;
-    never the arguments) off the call path, so a scope denial is recorded too,
-    with outcome `MissingScopeError`.
+    From the outside in:
+
+    - `instrumented` records one `mcp_tool_called` app event per call (tool,
+      caller, outcome, duration; never the arguments) and one count in the
+      per-key usage rollup (`mcp_usage_daily`), both off the call path. It is
+      outermost so that denials below are recorded too, as errors.
+    - `scoped` denies the call unless the principal's key holds the scope
+      `juddges_mcp.scopes.TOOL_SCOPES` maps the tool to; an unregistered tool
+      is always denied. It runs before `metered`, so a call the key may not
+      make never spends quota.
+    - `metered` charges the call against the user's plan quota
+      (`juddges_mcp.metering`) and raises `QuotaExceededError` when it is
+      spent; the tool itself does not run.
     """
-    return instrumented(scoped(tool))
+    return instrumented(scoped(metered(tool)))

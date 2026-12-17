@@ -61,6 +61,7 @@ from app.langchain_cache import setup_langchain_cache
 from app.llm_errors import register_llm_error_handlers
 from app.llm_rate_limit import enforce_llm_rate_limit
 from app.mcp_keys import router as mcp_keys_router
+from app.mcp_usage import router as mcp_usage_router
 from app.precedents import router as precedents_router
 from app.publications import router as publications_router
 from app.rate_limiter import (
@@ -739,6 +740,7 @@ API_KEY_PROTECTED_ROUTERS = [
     collection_pairs_router,
     collections_router,
     mcp_keys_router,
+    mcp_usage_router,
     compare_router,
     publications_router,
     extraction_router,

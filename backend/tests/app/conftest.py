@@ -206,6 +206,26 @@ def clear_dependency_overrides():
 
 
 @pytest.fixture(autouse=True)
+def hermetic_mcp_metering(monkeypatch):
+    """Keep MCP metering off the network in unit tests.
+
+    REDIS_HOST is set above, so without this every MCP tool call would try a
+    plan lookup against the stub Supabase URL and every rollup flush would try
+    to write there. Quotas are switched off and the rollup writer is a no-op;
+    tests of `juddges_mcp.metering` switch them back on explicitly.
+    """
+    from juddges_mcp import metering
+
+    monkeypatch.setenv("MCP_QUOTAS_ENABLED", "false")
+    monkeypatch.setattr(metering, "_write_rows", lambda rows: None)
+    metering.rollup.drain()
+    metering.clear_plan_cache()
+    yield
+    metering.rollup.drain()
+    metering.clear_plan_cache()
+
+
+@pytest.fixture(autouse=True)
 def disable_rate_limiter():
     """
     Disable SlowAPI rate limiting during tests to avoid cross-test interference.

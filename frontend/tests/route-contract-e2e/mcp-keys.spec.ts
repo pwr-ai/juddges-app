@@ -33,8 +33,26 @@ test.describe('MCP keys settings contract', () => {
   test('lists existing keys by prefix only', async ({ page }) => {
     await page.goto('/settings');
     const section = page.getByRole('region', { name: 'MCP access' });
-    await expect(section.getByText('jdg_mcp_Ab3xK9pQ…')).toBeVisible();
+    // The usage panel inside the section repeats the prefix in its per-key
+    // table, so the key list is addressed as a list.
+    await expect(section.getByRole('listitem').getByText('jdg_mcp_Ab3xK9pQ…')).toBeVisible();
     await expect(section.getByText(/jdg_mcp_[A-Za-z0-9_-]{20,}/)).toHaveCount(0);
+  });
+
+  test('shows the plan and usage against its limits', async ({ page }) => {
+    await page.goto('/settings');
+    const usage = page.getByRole('region', { name: 'MCP usage' });
+    await expect(usage.getByText('Free', { exact: true })).toBeVisible();
+    await expect(usage.getByRole('meter', { name: 'Today calls' })).toHaveAttribute(
+      'aria-valuenow',
+      '12',
+    );
+    await expect(usage.getByRole('meter', { name: 'This month calls' })).toHaveAttribute(
+      'aria-valuemax',
+      '1000',
+    );
+    await expect(usage.getByRole('row', { name: /jdg_mcp_Ab3xK9pQ/ })).toBeVisible();
+    await expect(usage.getByRole('link', { name: 'Contact us to upgrade' })).toBeVisible();
   });
 
   test('reveals a newly created key once', async ({ page }) => {
