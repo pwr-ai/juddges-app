@@ -58,7 +58,7 @@ test.describe('developers page contract', () => {
       'find_similar_judgments',
       'get_cited_legislation',
     ]) {
-      await expect(main.getByRole('heading', { level: 3, name: tool })).toBeVisible();
+      await expect(main.getByRole('heading', { level: 3, name: tool, exact: true })).toBeVisible();
     }
     for (const client of ['Claude Code', 'Claude Desktop', 'Cursor', 'ElevenLabs']) {
       await expect(main.getByRole('heading', { level: 3, name: client, exact: true })).toBeVisible();
