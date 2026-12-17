@@ -73,6 +73,38 @@ Every key carries a list of scopes. Each tool requires exactly one, and a call m
 
 The scope vocabulary and the tool-to-scope registry live in `backend/packages/juddges_mcp/juddges_mcp/scopes.py` (`KNOWN_SCOPES`, `TOOL_SCOPES`); the `scoped` wrapper is applied to every tool where `juddges_mcp/server.py` registers it. A new tool needs a `TOOL_SCOPES` entry, or every call to it is denied.
 
+### Plan quotas
+
+Each account is on an MCP plan (`free` by default). A plan sets a limit on tool calls per UTC day and per UTC calendar month; either can be unlimited. The limits are shared by **all** of the account's keys. Plans are assigned by hand by the operator; see [Manage MCP plans and usage](../how-to/manage-mcp-plans.md).
+
+- **What counts.** Every tool call that passes the scope check counts once, whatever its outcome (including bad input). A call refused for a missing scope never spends quota. Protocol traffic (`initialize`, `tools/list`) does not count toward the quota (it does count toward the per-key [rate limit](../how-to/mcp-server.md#6-rate-limits)).
+- **Over quota.** The tool does not run and the answer is a tool error (`isError: true`): `Error executing tool <name>: MCP quota exceeded: your '<plan>' plan allows <limit> tool calls per day (UTC), shared by all your keys. It resets at <YYYY-MM-DDT00:00:00Z>. To raise the limit, contact <contact> to upgrade your plan.` (`per calendar month` for the monthly limit). A rejected call is not added to the quota counter. It is recorded as an `mcp_tool_called` event with outcome `QuotaExceededError` and as an error in the usage rollup.
+- **Resets.** Daily at 00:00 UTC, monthly at 00:00 UTC on the 1st.
+- **Contact** comes from `MCP_UPGRADE_CONTACT`, else `<NEXT_PUBLIC_SITE_URL>/contact`.
+- **Fail open.** When the quota store (Redis) is not configured or unreachable, or the plan cannot be read, calls are served unmetered and the backend logs a warning (at most once a minute per cause). `MCP_QUOTAS_ENABLED=false` turns quotas off entirely. Usage is still recorded in both cases.
+
+Order of checks for every call: scope, then quota, then the tool.
+
+### Usage records (`mcp_usage_daily`)
+
+Every tool call made with an MCP key also adds one to a durable rollup row per (user, key, UTC day, tool): `calls` counts every call, `errors` the ones that ended in an error (bad input, scope denial, over quota, server error). Billable calls are `calls - errors`. Rows are buffered in memory and written in batches at most every `MCP_USAGE_FLUSH_SECONDS` (default 30) off the call path; a failed write is retried with the next batch. Arguments are never recorded.
+
+### `GET /mcp/usage`
+
+A normal backend route (not a tool), authenticated by a **Supabase JWT** like `/mcp/keys`; an MCP key cannot call it. Returns the caller's plan and usage:
+
+| Field | Notes |
+|---|---|
+| `plan` | `code`, `name`, `daily_call_limit`, `monthly_call_limit` (`null` = unlimited). |
+| `today`, `month` | `calls`, `limit` (`null` = unlimited), `resets_at` (ISO 8601, UTC). |
+| `counter_source` | `redis`: `today`/`month` are the live quota counters. `rollup`: Redis was unavailable and they are sums of `mcp_usage_daily`, which lag by one flush window and also include rejected calls. |
+| `window_days`, `since` | `30`, and the first day included (UTC). |
+| `by_day`, `by_tool` | `calls` and `errors` per day / per tool over the window. |
+| `by_key` | Per key: `key_id`, `name`, `prefix`, `revoked`, `calls`, `errors`. |
+| `rows` | The raw (day, key, tool) rows behind the aggregates. |
+
+`503` when no plan can be resolved (the `free` row is missing from `mcp_plans`). The settings page (**Settings > MCP access**) shows this as a compact usage panel.
+
 ## `search_judgments`
 
 Search Polish and UK judgments by meaning and keyword. Returns citations and snippets only; use `get_judgment` for full text.
@@ -288,3 +320,5 @@ List the legislation one judgment cites: its legal bases.
 | `401` | Missing, non-Bearer, unknown, revoked or expired key. Body `{"error": "Invalid or missing MCP key"}`, header `WWW-Authenticate: Bearer`. |
 | `429` | Per-key budget spent (`MCP_RATE_LIMIT`, default `120/hour`), or, only when `TRUSTED_PROXY=true`, the caller's IP has spent its rejected-key budget (`MCP_IP_RATE_LIMIT`, default `20/minute`). Carries `Retry-After`. See [Rate limits](../how-to/mcp-server.md#6-rate-limits). |
 | `503` | The MCP server is not running in this process. |
+
+Plan quotas are not HTTP errors: an over-quota call returns a tool error (see [Plan quotas](#plan-quotas)).

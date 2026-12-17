@@ -23,6 +23,7 @@ import os
 from loguru import logger
 
 from app.core.auth_mcp import resolve_mcp_principal
+from juddges_mcp.metering import flush_usage_now
 from juddges_mcp.principal import set_principal
 from juddges_mcp.scopes import TOOL_SCOPES, principal_scopes
 from juddges_mcp.server import build_server
@@ -66,7 +67,11 @@ def main() -> None:
             f"The key in {KEY_ENV_VAR} lacks the scope for: {', '.join(denied)}. "
             "Calls to those tools will return a scope error."
         )
-    build_server().run(transport="stdio")
+    try:
+        build_server().run(transport="stdio")
+    finally:
+        # Write out the usage rollup still buffered when the client hangs up.
+        flush_usage_now()
 
 
 if __name__ == "__main__":

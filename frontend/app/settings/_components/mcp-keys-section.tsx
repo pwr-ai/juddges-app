@@ -14,6 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { McpUsagePanel } from "./mcp-usage-panel";
+
 interface McpKey {
   id: string;
   name: string | null;
@@ -162,6 +164,8 @@ export function McpKeysSection() {
           ))}
         </ul>
       )}
+
+      <McpUsagePanel />
 
       <Dialog open={revealed !== null} onOpenChange={(open) => !open && setRevealed(null)}>
         <DialogContent>

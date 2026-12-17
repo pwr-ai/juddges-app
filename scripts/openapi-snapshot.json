@@ -8546,6 +8546,285 @@
         "title": "McpKeySummary",
         "type": "object"
       },
+      "McpPlanInfo": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "daily_call_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None = unlimited",
+            "title": "Daily Call Limit"
+          },
+          "monthly_call_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None = unlimited",
+            "title": "Monthly Call Limit"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "daily_call_limit",
+          "monthly_call_limit"
+        ],
+        "title": "McpPlanInfo",
+        "type": "object"
+      },
+      "McpQuotaWindow": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None = unlimited",
+            "title": "Limit"
+          },
+          "resets_at": {
+            "description": "ISO 8601, UTC",
+            "title": "Resets At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "calls",
+          "limit",
+          "resets_at"
+        ],
+        "title": "McpQuotaWindow",
+        "type": "object"
+      },
+      "McpUsageByDay": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageByDay",
+        "type": "object"
+      },
+      "McpUsageByKey": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefix"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key_id",
+          "name",
+          "prefix",
+          "revoked",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageByKey",
+        "type": "object"
+      },
+      "McpUsageByTool": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageByTool",
+        "type": "object"
+      },
+      "McpUsageResponse": {
+        "properties": {
+          "by_day": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageByDay"
+            },
+            "title": "By Day",
+            "type": "array"
+          },
+          "by_key": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageByKey"
+            },
+            "title": "By Key",
+            "type": "array"
+          },
+          "by_tool": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageByTool"
+            },
+            "title": "By Tool",
+            "type": "array"
+          },
+          "counter_source": {
+            "description": "Where today/month come from: the live Redis quota counters, or the Postgres rollup when Redis is unavailable (lags by one flush window).",
+            "enum": [
+              "redis",
+              "rollup"
+            ],
+            "title": "Counter Source",
+            "type": "string"
+          },
+          "month": {
+            "$ref": "#/components/schemas/McpQuotaWindow"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/McpPlanInfo"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          },
+          "today": {
+            "$ref": "#/components/schemas/McpQuotaWindow"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plan",
+          "today",
+          "month",
+          "counter_source",
+          "window_days",
+          "since",
+          "by_day",
+          "by_tool",
+          "by_key",
+          "rows"
+        ],
+        "title": "McpUsageResponse",
+        "type": "object"
+      },
+      "McpUsageRow": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "key_id",
+          "tool",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageRow",
+        "type": "object"
+      },
       "NLFilterRequest": {
         "description": "Request for translating a natural-language question into base-schema filters.",
         "properties": {
@@ -25077,6 +25356,36 @@
           }
         ],
         "summary": "Revoke Key",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/mcp/usage": {
+      "get": {
+        "description": "The caller's plan, today/month against the limits, and the last 30 days.",
+        "operationId": "get_usage_mcp_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpUsageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Usage",
         "tags": [
           "mcp"
         ]

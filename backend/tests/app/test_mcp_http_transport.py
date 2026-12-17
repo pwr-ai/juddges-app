@@ -292,7 +292,12 @@ class TestMcpOverHttp:
 
     @pytest.mark.parametrize(
         ("method", "path"),
-        [("GET", "/mcp/keys"), ("POST", "/mcp/keys"), ("DELETE", "/mcp/keys/abc")],
+        [
+            ("GET", "/mcp/keys"),
+            ("POST", "/mcp/keys"),
+            ("DELETE", "/mcp/keys/abc"),
+            ("GET", "/mcp/usage"),
+        ],
     )
     def test_mount_does_not_shadow_the_mcp_keys_router(self, method, path):
         """The keys router must keep serving the verbs it defines.
@@ -454,13 +459,16 @@ class TestOpenApiIsolation:
         after = app.openapi()
         assert before["paths"] == after["paths"]
 
-    def test_real_app_exposes_only_the_keys_operations_under_mcp(self):
+    def test_real_app_exposes_only_the_jwt_operations_under_mcp(self):
+        """Only the JWT-authenticated management routers (/mcp/keys,
+        /mcp/usage) appear; nothing of the mounted MCP app does."""
         real_app.openapi_schema = None
         paths = real_app.openapi()["paths"]
         assert "/mcp" not in paths
         mcp_paths = [p for p in paths if p.startswith("/mcp")]
         assert mcp_paths
-        assert all(p.startswith("/mcp/keys") for p in mcp_paths)
+        assert all(p.startswith(("/mcp/keys", "/mcp/usage")) for p in mcp_paths)
+        assert "/mcp/usage" in mcp_paths
 
 
 @pytest.mark.unit
