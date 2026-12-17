@@ -13,3 +13,9 @@ Cross-cutting concerns are applied where `server.py` registers each tool, as
 rollup (`usage.py`, `metering.py`), key scopes (`scopes.py`) and per-user plan
 quotas (`metering.py`). `docs/how-to/manage-mcp-plans.md` covers plans and
 invoicing.
+
+Every tool is registered through `TOOLS` in `juddges_mcp/server.py` with a
+title, tool annotations and a typed result (`outputSchema`), and needs a
+`TOOL_SCOPES` entry in `juddges_mcp/scopes.py`. The checklist for adding one
+is in `docs/how-to/mcp-server.md` ("Add a new tool");
+`backend/tests/app/test_mcp_conformance.py` enforces it.

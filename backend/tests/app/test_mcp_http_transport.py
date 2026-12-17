@@ -273,7 +273,7 @@ class TestMcpOverHttp:
         assert message["id"] == 1
         assert "protocolVersion" in message["result"]
 
-    def test_tools_list_returns_exactly_the_three_tools(self, live_client):
+    def test_tools_list_returns_exactly_the_registered_tools(self, live_client):
         principal = MagicMock(id="user-123", mcp_key_id="key-1")
         request = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
         with patch("juddges_mcp.http.resolve_mcp_principal", return_value=principal):
@@ -281,7 +281,14 @@ class TestMcpOverHttp:
 
         assert response.status_code == 200, response.text
         names = {tool["name"] for tool in _sse_payload(response)["result"]["tools"]}
-        assert names == {"search_judgments", "get_judgment", "get_extracted_fields"}
+        assert names == {
+            "search_judgments",
+            "get_judgment_by_case_number",
+            "find_similar_judgments",
+            "get_judgment",
+            "get_extracted_fields",
+            "get_cited_legislation",
+        }
 
     @pytest.mark.parametrize(
         ("method", "path"),
@@ -429,9 +436,16 @@ class TestMcpOverHttp:
 
 @pytest.mark.unit
 class TestToolRegistration:
-    async def test_all_three_tools_are_registered(self):
+    async def test_all_tools_are_registered(self):
         names = {tool.name for tool in await build_server().list_tools()}
-        assert names == {"search_judgments", "get_judgment", "get_extracted_fields"}
+        assert names == {
+            "search_judgments",
+            "get_judgment_by_case_number",
+            "find_similar_judgments",
+            "get_judgment",
+            "get_extracted_fields",
+            "get_cited_legislation",
+        }
 
 
 @pytest.mark.unit
