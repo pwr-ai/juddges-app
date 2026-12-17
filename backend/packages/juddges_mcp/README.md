@@ -7,3 +7,9 @@ the same tools can be served over any MCP transport.
 
 See `docs/reference/mcp-tools.md` for the tool reference and
 `docs/how-to/mcp-server.md` for running and connecting to the server.
+
+Every tool is registered through `TOOLS` in `juddges_mcp/server.py` with a
+title, tool annotations and a typed result (`outputSchema`), and needs a
+`TOOL_SCOPES` entry in `juddges_mcp/scopes.py`. The checklist for adding one
+is in `docs/how-to/mcp-server.md` ("Add a new tool");
+`backend/tests/app/test_mcp_conformance.py` enforces it.

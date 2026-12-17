@@ -43,10 +43,11 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable, Mapping
 
 SEARCH_READ = "search:read"
-"""Run corpus searches: citations and snippets (`search_judgments`)."""
+"""Find judgments, returning citations and snippets only: `search_judgments`,
+`get_judgment_by_case_number`, `find_similar_judgments`."""
 
 JUDGMENTS_READ = "judgments:read"
-"""Read one judgment by id: full text and extracted fields."""
+"""Read one judgment by id: full text, extracted fields, cited legislation."""
 
 KNOWN_SCOPES: frozenset[str] = frozenset({SEARCH_READ, JUDGMENTS_READ})
 
@@ -56,8 +57,11 @@ DEFAULT_KEY_SCOPES: tuple[str, ...] = (SEARCH_READ, JUDGMENTS_READ)
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType(
     {
         "search_judgments": SEARCH_READ,
+        "get_judgment_by_case_number": SEARCH_READ,
+        "find_similar_judgments": SEARCH_READ,
         "get_judgment": JUDGMENTS_READ,
         "get_extracted_fields": JUDGMENTS_READ,
+        "get_cited_legislation": JUDGMENTS_READ,
     }
 )
 

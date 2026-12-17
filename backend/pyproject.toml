@@ -109,6 +109,8 @@ eval-search-build = "python -m evals.search.build_golden"
 
 # Local MCP server over stdio; needs JUDDGES_MCP_KEY and service-role credentials
 mcp-stdio = "python -m juddges_mcp.stdio"
+# Post-deploy check of a deployed /mcp: `uv run poe mcp-smoke <url>`, key in JUDDGES_MCP_KEY
+mcp-smoke = "python scripts/mcp_smoke.py"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
