@@ -107,7 +107,7 @@ export function McpKeysSection() {
   };
 
   return (
-    <section aria-label="MCP access" className="space-y-4">
+    <section id="mcp-access" aria-label="MCP access" className="scroll-mt-24 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 font-medium">

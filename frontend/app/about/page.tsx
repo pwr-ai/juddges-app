@@ -9,6 +9,7 @@ import {
   GraduationCap,
   ArrowRight,
   Network,
+  Code2,
 } from "lucide-react";
 import { GithubIcon } from "@/components/icons/brand";
 import { VariantButton, PageContainer, Badge } from "@/lib/styles/components";
@@ -395,7 +396,7 @@ export default function AboutPage(): React.JSX.Element {
           title="Collaborate With Us"
           lede="Get in touch for research inquiries, collaborations, or technical questions"
         />
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           <VariantButton intent="secondary"
             className="h-auto py-6"
             onClick={() => window.location.href = 'mailto:lukasz.augustyniak@pwr.edu.pl'}
@@ -431,6 +432,19 @@ export default function AboutPage(): React.JSX.Element {
               <div className="text-center">
                 <div className="mb-1 font-semibold">Use Cases</div>
                 <div className="text-xs text-[color:var(--ink-soft)]">See examples</div>
+              </div>
+            </div>
+          </VariantButton>
+
+          <VariantButton intent="secondary"
+            className="h-auto py-6"
+            onClick={() => router.push('/developers')}
+          >
+            <div className="flex flex-col items-center gap-3">
+              <Code2 className="size-6" />
+              <div className="text-center">
+                <div className="mb-1 font-semibold">Developers</div>
+                <div className="text-xs text-[color:var(--ink-soft)]">Connect via MCP</div>
               </div>
             </div>
           </VariantButton>

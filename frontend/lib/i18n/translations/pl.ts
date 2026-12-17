@@ -139,6 +139,7 @@ export const pl: Translations = {
     publicLabel: 'Strony publiczne',
     blog: 'Blog',
     gettingStarted: 'Pierwsze kroki',
+    developers: 'Dla deweloperów',
     team: 'Zespół',
     datasets: 'Zbiory danych',
     help: 'Pomoc',

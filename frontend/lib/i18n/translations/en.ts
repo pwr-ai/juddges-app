@@ -139,6 +139,7 @@ export const en: Translations = {
     publicLabel: 'Public pages',
     blog: 'Blog',
     gettingStarted: 'Getting started',
+    developers: 'Developers',
     team: 'Team',
     datasets: 'Datasets',
     help: 'Help',
