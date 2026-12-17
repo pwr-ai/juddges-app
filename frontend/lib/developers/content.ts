@@ -42,12 +42,18 @@ export const VALUE_PROPS: ValueProp[] = [
   },
   {
     title: "Read-only and safe",
-    body: "Three read-only tools. Per-user keys are stored only as a hash, shown once and revocable. Usage analytics never record your query text.",
+    body: "Six read-only tools. Per-user keys are stored only as a hash, shown once and revocable. Usage analytics never record your query text.",
   },
 ];
 
 export interface ToolSummary {
-  name: "search_judgments" | "get_judgment" | "get_extracted_fields";
+  name:
+    | "search_judgments"
+    | "get_judgment"
+    | "get_extracted_fields"
+    | "get_judgment_by_case_number"
+    | "find_similar_judgments"
+    | "get_cited_legislation";
   summary: string;
 }
 
@@ -66,6 +72,21 @@ export const TOOLS: ToolSummary[] = [
     name: "get_extracted_fields",
     summary:
       "Read the structured fields already extracted for one judgment. Stored, machine-extracted values only; it never runs an extraction.",
+  },
+  {
+    name: "get_judgment_by_case_number",
+    summary:
+      "Look up judgments by their exact case number (sygnatura), optionally narrowed by court and jurisdiction. Returns citations only.",
+  },
+  {
+    name: "find_similar_judgments",
+    summary:
+      "Find the judgments closest in content to one judgment you already have, to build a line of case law from it. Returns citations and snippets.",
+  },
+  {
+    name: "get_cited_legislation",
+    summary:
+      "List the legislation one judgment cites: its legal bases, as stored machine-extracted values.",
   },
 ];
 
@@ -182,7 +203,7 @@ export const PLANS: Plan[] = [
     availability: "Available now",
     features: [
       "Personal MCP keys from your account settings",
-      "All three read-only tools",
+      "All six read-only tools",
       "Standard rate limit, 120 requests per hour per key",
     ],
     cta: { label: "Get an MCP key", href: MCP_KEYS_HREF },

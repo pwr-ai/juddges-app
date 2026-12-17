@@ -73,7 +73,7 @@ export default function DevelopersPage(): React.JSX.Element {
           {[
             ["Endpoint", "Streamable HTTP"],
             ["Auth", "Bearer MCP key"],
-            ["Access", "Read-only, 3 tools"],
+            ["Access", `Read-only, ${TOOLS.length} tools`],
           ].map(([term, value]) => (
             <div key={term} className="bg-pwr-paper px-4 py-3">
               <dt className="font-mono text-[11px] uppercase tracking-[0.18em] text-pwr-grey">
@@ -104,7 +104,7 @@ export default function DevelopersPage(): React.JSX.Element {
       <Section
         numeral="02"
         eyebrow="Tools"
-        title="Three read-only tools"
+        title="Six read-only tools"
         description={
           <>
             Search, then read. Argument types, return shapes and error messages

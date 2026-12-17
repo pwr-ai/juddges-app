@@ -41,7 +41,7 @@ test.describe('developers page contract', () => {
       main.getByRole('heading', { level: 1, name: /Polish and UK case law/i }),
     ).toBeVisible();
     for (const name of [
-      'Three read-only tools',
+      'Six read-only tools',
       'Connect your client',
       'Get a key',
       'Plans and pricing',
@@ -50,7 +50,14 @@ test.describe('developers page contract', () => {
       await expect(main.getByRole('heading', { level: 2, name })).toBeVisible();
     }
 
-    for (const tool of ['search_judgments', 'get_judgment', 'get_extracted_fields']) {
+    for (const tool of [
+      'search_judgments',
+      'get_judgment',
+      'get_extracted_fields',
+      'get_judgment_by_case_number',
+      'find_similar_judgments',
+      'get_cited_legislation',
+    ]) {
       await expect(main.getByRole('heading', { level: 3, name: tool })).toBeVisible();
     }
     for (const client of ['Claude Code', 'Claude Desktop', 'Cursor', 'ElevenLabs']) {
