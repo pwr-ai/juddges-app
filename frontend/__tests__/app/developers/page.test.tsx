@@ -13,7 +13,7 @@ describe('/developers page', () => {
     render(<DevelopersPage />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     for (const name of [
-      /three read-only tools/i,
+      /six read-only tools/i,
       /connect your client/i,
       /get a key/i,
       /plans and pricing/i,
