@@ -24,6 +24,7 @@ from loguru import logger
 
 from app.core.auth_mcp import resolve_mcp_principal
 from juddges_mcp.principal import set_principal
+from juddges_mcp.scopes import TOOL_SCOPES, principal_scopes
 from juddges_mcp.server import build_server
 
 KEY_ENV_VAR = "JUDDGES_MCP_KEY"
@@ -56,6 +57,15 @@ def main() -> None:
     # process, unlike the per-request bindings the HTTP middleware resets in a
     # `finally`. There is nothing to restore it to.
     set_principal(principal)
+    # Scopes are enforced per call by the same `scoped` wrapper HTTP uses; this
+    # only tells the developer up front which tools their key cannot call.
+    granted = principal_scopes(principal)
+    denied = sorted(tool for tool, scope in TOOL_SCOPES.items() if scope not in granted)
+    if denied:
+        logger.warning(
+            f"The key in {KEY_ENV_VAR} lacks the scope for: {', '.join(denied)}. "
+            "Calls to those tools will return a scope error."
+        )
     build_server().run(transport="stdio")
 
 

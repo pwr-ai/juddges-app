@@ -360,7 +360,9 @@ class TestMcpOverHttp:
         """
         from app.models import SearchChunksResponse
 
-        principal = MagicMock(id="user-123", mcp_key_id="key-1")
+        principal = MagicMock(
+            id="user-123", mcp_key_id="key-1", mcp_scopes=["search:read"]
+        )
         seen = {}
 
         async def fake_search(request):
@@ -387,6 +389,37 @@ class TestMcpOverHttp:
         assert not result.get("isError"), result
         assert seen["query"] == "zachowek"
         assert seen["principal"] is principal
+
+    def test_tools_call_without_the_scope_is_a_tool_error_not_a_body_run(
+        self, live_client
+    ):
+        """Scope enforcement through the production app, mount and lifespan.
+
+        The key resolves and clears the transport, so the answer is a 200 with
+        a JSON-RPC tool error, and the tool body never runs.
+        """
+        principal = MagicMock(
+            id="user-123", mcp_key_id="key-1", mcp_scopes=["search:read"]
+        )
+        call = {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "get_judgment", "arguments": {"id": "j-1"}},
+        }
+        with (
+            patch("juddges_mcp.http.resolve_mcp_principal", return_value=principal),
+            patch("juddges_mcp.tools.judgment.get_vector_db") as db,
+        ):
+            response = live_client.post("/mcp", json=call, headers=MCP_HEADERS)
+
+        assert response.status_code == 200, response.text
+        result = _sse_payload(response)["result"]
+        assert result.get("isError") is True, result
+        text = result["content"][0]["text"]
+        assert "judgments:read" in text
+        assert "get_judgment" in text
+        db.assert_not_called()
 
 
 @pytest.mark.unit

@@ -1,8 +1,11 @@
 """Assemble the MCP server from the transport-agnostic tools."""
 
+from collections.abc import Awaitable, Callable
+
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
+from juddges_mcp.scopes import scoped
 from juddges_mcp.tools.judgment import get_extracted_fields, get_judgment
 from juddges_mcp.tools.search import search_judgments
 from juddges_mcp.usage import instrumented
@@ -40,9 +43,21 @@ def build_server() -> FastMCP:
             enable_dns_rebinding_protection=False
         ),
     )
-    # `instrumented` records one `mcp_tool_called` app event per call (tool,
-    # caller, outcome, duration; never the arguments) off the call path.
-    server.tool()(instrumented(search_judgments))
-    server.tool()(instrumented(get_judgment))
-    server.tool()(instrumented(get_extracted_fields))
+    for tool in (search_judgments, get_judgment, get_extracted_fields):
+        server.tool()(_register(tool))
     return server
+
+
+def _register[**P, R](
+    tool: Callable[P, Awaitable[R]],
+) -> Callable[P, Awaitable[R]]:
+    """Wrap a tool with the layers every registered tool must carry.
+
+    `scoped` (innermost) denies the call unless the principal's key holds the
+    scope `juddges_mcp.scopes.TOOL_SCOPES` maps the tool to; an unregistered
+    tool is always denied. `instrumented` (outermost) records one
+    `mcp_tool_called` app event per call (tool, caller, outcome, duration;
+    never the arguments) off the call path, so a scope denial is recorded too,
+    with outcome `MissingScopeError`.
+    """
+    return instrumented(scoped(tool))

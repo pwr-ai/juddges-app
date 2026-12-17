@@ -3586,6 +3586,9 @@ export interface paths {
         /**
          * Create Key
          * @description Mint a key for the caller and return its plaintext exactly once.
+         *
+         *     `scopes` was validated against `juddges_mcp.scopes.KNOWN_SCOPES` by the
+         *     request model; omitted, the key gets `DEFAULT_KEY_SCOPES`.
          */
         post: operations["create_key_mcp_keys_post"];
         delete?: never;
@@ -6771,6 +6774,11 @@ export interface components {
             expires_at?: string | null;
             /** Name */
             name?: string | null;
+            /**
+             * Scopes
+             * @description Scopes to grant, from: judgments:read, search:read. Omit for every read scope (all current tools). Duplicates are collapsed; an unknown value or an empty list is a 422.
+             */
+            scopes?: string[] | null;
         };
         /** CreatePromptRequest */
         CreatePromptRequest: {
