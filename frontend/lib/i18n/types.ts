@@ -193,6 +193,7 @@ export interface NavigationTranslations {
   publicLabel: string;
   blog: string;
   gettingStarted: string;
+  developers: string;
   team: string;
   datasets: string;
   help: string;

@@ -856,6 +856,35 @@ const server = createServer((request, response) => {
     return;
   }
 
+  // Shape mirrors backend/app/mcp_usage.py (McpUsageResponse).
+  if (request.method === 'GET' && url.pathname === '/mcp/usage') {
+    logRequest(request, url);
+    sendJson(response, 200, {
+      plan: { code: 'free', name: 'Free', daily_call_limit: 100, monthly_call_limit: 1000 },
+      today: { calls: 12, limit: 100, resets_at: '2026-10-15T00:00:00+00:00' },
+      month: { calls: 340, limit: 1000, resets_at: '2026-11-01T00:00:00+00:00' },
+      counter_source: 'redis',
+      window_days: 30,
+      since: '2026-09-15',
+      by_day: [{ day: '2026-10-14', calls: 12, errors: 1 }],
+      by_tool: [{ tool: 'search_judgments', calls: 12, errors: 1 }],
+      by_key: [
+        {
+          key_id: MCP_KEY_IDS.listed,
+          name: 'laptop',
+          prefix: 'jdg_mcp_Ab3xK9pQ',
+          revoked: false,
+          calls: 12,
+          errors: 1,
+        },
+      ],
+      rows: [
+        { day: '2026-10-14', key_id: MCP_KEY_IDS.listed, tool: 'search_judgments', calls: 12, errors: 1 },
+      ],
+    });
+    return;
+  }
+
   const mcpKeyMatch = url.pathname.match(/^\/mcp\/keys\/([^/]+)$/);
   if (request.method === 'DELETE' && mcpKeyMatch) {
     logRequest(request, url);

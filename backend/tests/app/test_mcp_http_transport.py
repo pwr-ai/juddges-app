@@ -273,7 +273,7 @@ class TestMcpOverHttp:
         assert message["id"] == 1
         assert "protocolVersion" in message["result"]
 
-    def test_tools_list_returns_exactly_the_three_tools(self, live_client):
+    def test_tools_list_returns_exactly_the_registered_tools(self, live_client):
         principal = MagicMock(id="user-123", mcp_key_id="key-1")
         request = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
         with patch("juddges_mcp.http.resolve_mcp_principal", return_value=principal):
@@ -281,11 +281,23 @@ class TestMcpOverHttp:
 
         assert response.status_code == 200, response.text
         names = {tool["name"] for tool in _sse_payload(response)["result"]["tools"]}
-        assert names == {"search_judgments", "get_judgment", "get_extracted_fields"}
+        assert names == {
+            "search_judgments",
+            "get_judgment_by_case_number",
+            "find_similar_judgments",
+            "get_judgment",
+            "get_extracted_fields",
+            "get_cited_legislation",
+        }
 
     @pytest.mark.parametrize(
         ("method", "path"),
-        [("GET", "/mcp/keys"), ("POST", "/mcp/keys"), ("DELETE", "/mcp/keys/abc")],
+        [
+            ("GET", "/mcp/keys"),
+            ("POST", "/mcp/keys"),
+            ("DELETE", "/mcp/keys/abc"),
+            ("GET", "/mcp/usage"),
+        ],
     )
     def test_mount_does_not_shadow_the_mcp_keys_router(self, method, path):
         """The keys router must keep serving the verbs it defines.
@@ -360,7 +372,9 @@ class TestMcpOverHttp:
         """
         from app.models import SearchChunksResponse
 
-        principal = MagicMock(id="user-123", mcp_key_id="key-1")
+        principal = MagicMock(
+            id="user-123", mcp_key_id="key-1", mcp_scopes=["search:read"]
+        )
         seen = {}
 
         async def fake_search(request):
@@ -388,12 +402,50 @@ class TestMcpOverHttp:
         assert seen["query"] == "zachowek"
         assert seen["principal"] is principal
 
+    def test_tools_call_without_the_scope_is_a_tool_error_not_a_body_run(
+        self, live_client
+    ):
+        """Scope enforcement through the production app, mount and lifespan.
+
+        The key resolves and clears the transport, so the answer is a 200 with
+        a JSON-RPC tool error, and the tool body never runs.
+        """
+        principal = MagicMock(
+            id="user-123", mcp_key_id="key-1", mcp_scopes=["search:read"]
+        )
+        call = {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "get_judgment", "arguments": {"id": "j-1"}},
+        }
+        with (
+            patch("juddges_mcp.http.resolve_mcp_principal", return_value=principal),
+            patch("juddges_mcp.tools.judgment.get_vector_db") as db,
+        ):
+            response = live_client.post("/mcp", json=call, headers=MCP_HEADERS)
+
+        assert response.status_code == 200, response.text
+        result = _sse_payload(response)["result"]
+        assert result.get("isError") is True, result
+        text = result["content"][0]["text"]
+        assert "judgments:read" in text
+        assert "get_judgment" in text
+        db.assert_not_called()
+
 
 @pytest.mark.unit
 class TestToolRegistration:
-    async def test_all_three_tools_are_registered(self):
+    async def test_all_tools_are_registered(self):
         names = {tool.name for tool in await build_server().list_tools()}
-        assert names == {"search_judgments", "get_judgment", "get_extracted_fields"}
+        assert names == {
+            "search_judgments",
+            "get_judgment_by_case_number",
+            "find_similar_judgments",
+            "get_judgment",
+            "get_extracted_fields",
+            "get_cited_legislation",
+        }
 
 
 @pytest.mark.unit
@@ -407,13 +459,16 @@ class TestOpenApiIsolation:
         after = app.openapi()
         assert before["paths"] == after["paths"]
 
-    def test_real_app_exposes_only_the_keys_operations_under_mcp(self):
+    def test_real_app_exposes_only_the_jwt_operations_under_mcp(self):
+        """Only the JWT-authenticated management routers (/mcp/keys,
+        /mcp/usage) appear; nothing of the mounted MCP app does."""
         real_app.openapi_schema = None
         paths = real_app.openapi()["paths"]
         assert "/mcp" not in paths
         mcp_paths = [p for p in paths if p.startswith("/mcp")]
         assert mcp_paths
-        assert all(p.startswith("/mcp/keys") for p in mcp_paths)
+        assert all(p.startswith(("/mcp/keys", "/mcp/usage")) for p in mcp_paths)
+        assert "/mcp/usage" in mcp_paths
 
 
 @pytest.mark.unit

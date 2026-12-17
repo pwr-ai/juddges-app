@@ -385,6 +385,8 @@ def test_inventory_deletes_before_the_auth_user_and_names_the_known_tables() -> 
         "blog_likes",
         "blog_bookmarks",
         "mcp_api_keys",
+        "mcp_usage_daily",
+        "mcp_user_plans",
         "profiles",
     } <= deleted
     kept = {t for (t, _c), (a, _r) in inventory.items() if a == "keep"}
@@ -564,7 +566,9 @@ def seed_user(conn, user: str) -> dict[str, list[tuple[str, Any]]]:
     add("saved_searches", user_id=user)
     add("email_alert_subscriptions", user_id=user)
     add("notifications", user_id=user)
-    add("mcp_api_keys", user_id=user)
+    key = add("mcp_api_keys", user_id=user)
+    add("mcp_usage_daily", user_id=user, key_id=key)
+    add("mcp_user_plans", user_id=user)
 
     # The liked/bookmarked post is shared content with no author: it is the
     # parent of the subject's rows, not one of them, so it is not registered.

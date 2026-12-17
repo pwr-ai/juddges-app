@@ -28,7 +28,7 @@ production** so canonical/OG/sitemap URLs are correct.
 | Global metadata (title template, description, keywords, OG, Twitter, robots) | `app/layout.tsx` |
 | Title template | `%s · Juddges` — per-page `title` values must be **bare** (e.g. `"Changelog"`, not `"Changelog — Juddges"`) to avoid double-branding |
 | `robots.txt` | `app/robots.ts` — allows `/`, disallows API/admin/auth + authenticated app sections, points to the sitemap |
-| `sitemap.xml` | `app/sitemap.ts` — lists only public routes (`/`, `/about`, `/ecosystem`) |
+| `sitemap.xml` | `app/sitemap.ts` — lists only public routes (`/`, `/about`, `/ecosystem`, `/developers`) |
 | Open Graph image (1200×630, dynamic) | `app/opengraph-image.tsx` — rendered via `next/og` `ImageResponse` in the Editorial Jurisprudence palette; no binary asset |
 | Twitter image | `app/twitter-image.tsx` — re-exports the OG image |
 | JSON-LD structured data | `lib/structured-data.ts` (Organization + WebSite + SoftwareApplication `@graph`) rendered by `components/JsonLd.tsx` in the root layout |

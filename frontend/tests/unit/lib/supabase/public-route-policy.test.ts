@@ -8,6 +8,7 @@ const EXACT_PUBLIC_PAGES = [
   '/about',
   '/search',
   '/ecosystem',
+  '/developers',
   '/onboarding',
   '/status',
   '/accessibility',
