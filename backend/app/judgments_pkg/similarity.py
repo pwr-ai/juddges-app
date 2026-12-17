@@ -69,10 +69,13 @@ async def get_similar_to_document(
             match_threshold=0.3,
         )
 
-        # Filter out self and convert results
+        # Filter out self and convert results. The caller may have passed the
+        # text `source_id`, while the RPC returns `judgments.id`, so compare
+        # against both or the seed comes back as its own nearest neighbour.
+        self_ids = {document_id, str(doc_data.get("id") or document_id)}
         results = []
         for result in similar_results:
-            if result.get("document_id") == document_id:
+            if result.get("document_id") in self_ids:
                 continue
             if len(results) >= top_k:
                 break

@@ -2827,6 +2827,22 @@
               }
             ],
             "title": "Name"
+          },
+          "scopes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scopes to grant, from: judgments:read, search:read. Omit for every read scope (all current tools). Duplicates are collapsed; an unknown value or an empty list is a 422.",
+            "title": "Scopes"
           }
         },
         "title": "CreateKeyRequest",
@@ -24971,7 +24987,7 @@
         ]
       },
       "post": {
-        "description": "Mint a key for the caller and return its plaintext exactly once.",
+        "description": "Mint a key for the caller and return its plaintext exactly once.\n\n`scopes` was validated against `juddges_mcp.scopes.KNOWN_SCOPES` by the\nrequest model; omitted, the key gets `DEFAULT_KEY_SCOPES`.",
         "operationId": "create_key_mcp_keys_post",
         "requestBody": {
           "content": {
