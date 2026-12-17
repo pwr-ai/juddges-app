@@ -12,7 +12,7 @@ Everything the agent needs, except credentials and IDs, is under `examples/voice
 |---|---|
 | `system-prompt.txt` | The agent's system prompt (English rules plus a Polish recap): answer in the user's language, cite court + case number + date for every claim, offer the source link, keep answers short, pronounce case numbers, and the **verbatim rule**. |
 | `mcp-server.json` | Request body for ElevenLabs `POST /v1/convai/mcp-servers`: the Juddges server over streamable HTTP, key referenced as a workspace secret. |
-| `tool-approvals.json` | The intended approval settings: the three read-only tools auto-approved, anything else requires approval. |
+| `tool-approvals.json` | The intended approval settings: the six read-only tools auto-approved, anything else requires approval. |
 | `agent.json` | Request body for ElevenLabs `POST /v1/convai/agents/create`. It embeds `system-prompt.txt` verbatim. |
 | `scenarios.yaml` | The manual acceptance checklist: conversations to run by voice and what to check in the transcript, mapped to the acceptance criteria of #828. |
 
@@ -38,7 +38,7 @@ Never use your personal key. A key acts as its owner, and every tool call from e
 3. Copy the key from the dialog. It is shown once.
 4. Write down the key's **prefix** (the first 16 characters, shown in the list, e.g. `jdg_mcp_ab12cd34`) and where it is used ("ElevenLabs agent, workspace X"). This is how you will find it to revoke it later. Do not write down the key itself.
 
-The key is read-only by construction: the server exposes only three read tools. Key scopes are reserved and not enforced (see [the reference](../reference/mcp-tools.md#scopes-are-reserved-and-not-enforced)), so do not count on a scope to restrict it.
+The key is read-only by construction: the server exposes only read tools, and a new key gets the read scopes `search:read` and `judgments:read` (see [Scopes](../reference/mcp-tools.md#scopes)).
 
 Keys created in Settings have no name and never expire, so revocation (section "Rotate or revoke the key" below) is the control.
 
@@ -95,7 +95,7 @@ jq --arg host "$BACKEND_HOST" --arg secret "$SECRET_ID" \
 # -> {"id": "...", ...}   keep the id: it replaces <ELEVENLABS_MCP_SERVER_ID>
 ```
 
-Click **Add Integration** (or open the server in the dashboard). The connection test must list exactly three tools: `search_judgments`, `get_judgment`, `get_extracted_fields`. If it does not:
+Click **Add Integration** (or open the server in the dashboard). The connection test must list exactly six tools: `search_judgments`, `get_judgment_by_case_number`, `find_similar_judgments`, `get_judgment`, `get_extracted_fields`, `get_cited_legislation`. If it does not:
 
 | Symptom | Cause |
 |---|---|
@@ -113,8 +113,11 @@ Choose **Fine-Grained Tool Approval** for the server and set, as in `tool-approv
 | `search_judgments` | Auto-approved |
 | `get_judgment` | Auto-approved |
 | `get_extracted_fields` | Auto-approved |
+| `get_judgment_by_case_number` | Auto-approved |
+| `find_similar_judgments` | Auto-approved |
+| `get_cited_legislation` | Auto-approved |
 
-Do not choose **No Approval** for the whole server. All three tools are read-only, which is why auto-approving them is acceptable, but the tool list comes from the server and can change: under fine-grained approval a tool added later starts as requiring approval instead of running silently.
+Do not choose **No Approval** for the whole server. All six tools are read-only, which is why auto-approving them is acceptable, but the tool list comes from the server and can change: under fine-grained approval a tool added later starts as requiring approval instead of running silently.
 
 ElevenLabs stores each approval as a hash of the tool's description and parameters. **If a Juddges release changes a tool's docstring or arguments, its approval no longer matches**, and the tool falls back to requiring approval until you approve it again. Re-check this step after each MCP server change.
 

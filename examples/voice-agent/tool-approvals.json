@@ -3,7 +3,10 @@
   "tools": {
     "search_judgments": "auto_approved",
     "get_judgment": "auto_approved",
-    "get_extracted_fields": "auto_approved"
+    "get_extracted_fields": "auto_approved",
+    "get_judgment_by_case_number": "auto_approved",
+    "find_similar_judgments": "auto_approved",
+    "get_cited_legislation": "auto_approved"
   },
   "any_other_tool": "requires_approval"
 }
