@@ -463,7 +463,7 @@ export default function HomePage(): React.JSX.Element {
           <EditorialCard
             eyebrow={t("dashboard.databaseOverview")}
             title="Corpus coverage"
-            action={<ViewAllAction href="/statistics" label={t("dashboard.viewAll")} />}
+            action={<ViewAllAction href="/search/extractions?view=stats" label={t("dashboard.viewAll")} />}
             className="h-full"
           >
             {statsLoading ? (
