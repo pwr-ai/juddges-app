@@ -541,6 +541,9 @@ The release script (`scripts/build_and_push_prod.sh`) uses the same key for
 release notes. If that call fails it prints a warning pointing here and falls
 back to notes built from commit subjects (`generate_release_notes.py --no-llm`)
 rather than aborting the release.
+The generator runs through `uv run --script`, which installs its inline
+dependencies (`openai`, `pydantic`), so the release host needs `uv` on `PATH`;
+the script checks for it before bumping any version file.
 
 ---
 
