@@ -60,7 +60,7 @@ test.describe('history pins contract', () => {
     await rowToggle.click();
 
     await expect(pinnedRegion).toBeVisible();
-    const pinnedLink = pinnedRegion.getByRole('link', { name: QUERY });
+    const pinnedLink = pinnedRegion.getByRole('link', { name: QUERY, exact: true });
     await expect(pinnedLink).toHaveAttribute(
       'href',
       '/search?engine=curated&q=route+contract+pin+query&mode=thinking&lang=pl',
@@ -75,7 +75,7 @@ test.describe('history pins contract', () => {
     ).toHaveAttribute('aria-pressed', 'false');
 
     await page.reload();
-    await expect(pinnedRegion.getByRole('link', { name: QUERY })).toBeVisible();
+    await expect(pinnedRegion.getByRole('link', { name: QUERY, exact: true })).toBeVisible();
 
     await pinnedRegion.getByRole('button', { name: TOGGLE }).click();
     await expect(pinnedRegion).toHaveCount(0);
