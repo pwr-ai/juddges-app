@@ -15,7 +15,7 @@ Reverted in commit `f812f48` —
 
 ## Pre-flight checklist
 
-- [ ] BGE-M3 TEI server reachable at `$TEI_EMBEDDING_URL` (1024-dim output).
+- [ ] BGE-M3 reachable through the gateway (`$EMBEDDING_API_BASE_URL`, model `tei/BAAI/bge-m3`) or directly at `$TEI_EMBEDDING_URL` (1024-dim output).
 - [ ] Meilisearch v1.13+ running and admin key configured.
 - [ ] `MEILI_MAX_INDEXING_MEMORY` ≥ 1536 MiB (current default is fine for
       ~12K judgments — ~48 MB of vectors).

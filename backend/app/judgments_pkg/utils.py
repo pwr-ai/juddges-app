@@ -20,7 +20,7 @@ _document_ids_cache: dict[str, Any] = {
 _cache_lock = asyncio.Lock()
 
 
-async def generate_embedding(text: str) -> list[float]:
+async def generate_embedding(text: str, *, is_query: bool = False) -> list[float]:
     """Generate embedding for text using the active embedding provider.
 
     Uses the configured embedding provider (OpenAI, Cohere, TEI, local)
@@ -30,22 +30,26 @@ async def generate_embedding(text: str) -> list[float]:
 
     Args:
         text: Text to embed
+        is_query: True for search queries; prepends EMBEDDING_QUERY_PREFIX
 
     Returns:
         Embedding vector (dimensions depend on the active model)
     """
     from app import embedding_cache
-    from app.embedding_providers import get_default_model_id, get_embedding_provider
+    from app.embedding_providers import get_embedding_provider
 
     provider = get_embedding_provider()
-    model_id = get_default_model_id()
+    # Namespace the cache by the model that really produces the vectors, and
+    # keep queries apart from documents: queries may carry an instruction
+    # prefix (EMBEDDING_QUERY_PREFIX), which changes the vector.
+    model_id = provider.effective_model + (":query" if is_query else "")
     dimensions = provider.config.dimensions
 
     cached = await embedding_cache.get(model_id, text, dimensions)
     if cached is not None:
         return cached
 
-    vec = await provider.embed_text(text)
+    vec = await (provider.embed_query(text) if is_query else provider.embed_text(text))
     await embedding_cache.set(model_id, text, dimensions, vec)
     return vec
 

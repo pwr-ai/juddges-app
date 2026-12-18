@@ -267,7 +267,7 @@ juddges-search = { workspace = true }
    - RLS (Row Level Security) for access control
 
 2. **Vector Search**: Uses Supabase pgvector extension
-   - Native PostgreSQL pgvector; query embeddings come from the TEI service (`TEI_EMBEDDING_URL`)
+   - Native PostgreSQL pgvector; query embeddings come from the Bifrost embedding gateway (`EMBEDDING_API_BASE_URL`, fallback: TEI at `TEI_EMBEDDING_URL`)
    - Vector similarity search using HNSW index
    - Supports hybrid search (vector + full-text + filters)
 

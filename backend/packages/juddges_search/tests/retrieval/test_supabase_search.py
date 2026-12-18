@@ -95,7 +95,7 @@ class TestSearchChunksVector:
     async def test_embeds_then_forwards_to_vector_search(self, monkeypatch):
         fake = SimpleNamespace(vector_search_chunks=AsyncMock(return_value=[_chunk()]))
         monkeypatch.setattr(ss, "get_search_client", lambda: fake)
-        monkeypatch.setattr(ss, "embed_texts", lambda q: [0.1, 0.2, 0.3])
+        monkeypatch.setattr(ss, "embed_query", lambda q: [0.1, 0.2, 0.3])
 
         out = await ss.search_chunks_vector("q", max_chunks=5)
 
