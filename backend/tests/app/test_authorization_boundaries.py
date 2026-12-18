@@ -32,7 +32,6 @@ class TestUnauthenticatedAccessRejected:
         "/documents",
         "/collections",
         "/schemas",
-        "/publications",
         "/dashboard/stats",
         "/blog/posts",
         "/api/search/autocomplete?q=test",

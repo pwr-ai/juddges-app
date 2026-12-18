@@ -7,8 +7,8 @@ import {
 
 /**
  * Signed-out /publications (#762): the verified project and partner lists
- * render from lib/project-content.ts; an empty DB catalog shows nothing and
- * the unrelated reference papers are gone.
+ * render statically from lib/project-content.ts (no DB catalog, no backend
+ * call) and the unrelated reference papers are gone.
  */
 test.describe('publications page', () => {
   test.beforeEach(async ({ context, request }) => {
