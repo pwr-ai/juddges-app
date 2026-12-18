@@ -42,8 +42,6 @@ const DEEP_LINK_ONLY_ROUTES: ReadonlyMap<string, string> = new Map([
   ['/cookies', 'Entered from the privacy policy.'],
   ['/ecosystem', 'Entered from /about and the landing page.'],
   ['/legal/disclaimer', 'Entered from the AI disclaimer badge.'],
-  ['/publications/admin', 'Editor tool; entered from /publications.'],
-  ['/publications/admin/new', 'Entered from /publications/admin.'],
   ['/schema-chat', 'Entered from the dashboard and the schema pages.'],
   ['/schemas/base', 'Entered from /schemas.'],
   ['/settings', 'Entered from the user card menu.'],

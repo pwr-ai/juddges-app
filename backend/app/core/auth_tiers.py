@@ -55,7 +55,6 @@ Quick reference (as registered in server.py):
         LangServe /qa, /chat, /enhance_query
         documents_router        — /documents (search, retrieval)
         collections_router      — /collections
-        publications_router     — /publications
         extraction_router       — /extraction
         schemas_router          — /schemas
         schema_generator_router — /api/schema-generator

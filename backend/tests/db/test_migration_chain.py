@@ -247,8 +247,8 @@ def test_schema_version_trigger_still_has_its_diff_helper(conn) -> None:
 
 
 EXPECTED_FKS = [
-    # PostgREST resolves embedded resources through real foreign keys; without
-    # these the publications endpoints answer 400, not an empty list.
+    # PostgREST resolves embedded resources through real foreign keys. The
+    # publications API is gone (B8); these stay until the table-drop migration.
     ("publication_schemas", "schema_id", "extraction_schemas", "id"),
     ("publication_collections", "collection_id", "collections", "id"),
     # Deliberately targets the TEXT UNIQUE `job_id`, not the uuid primary key.
