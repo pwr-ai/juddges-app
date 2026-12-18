@@ -91,8 +91,15 @@ def _isolated_side_effects():
     from limits.storage import MemoryStorage
     from limits.strategies import MovingWindowRateLimiter
 
+    from app.mcp_rate_limit import MCP_AUTH_FAIL_BUDGET, MCP_KEY_BUDGET
+
     with (
-        patch("app.mcp_rate_limit._limiter", MovingWindowRateLimiter(MemoryStorage())),
+        patch.object(
+            MCP_KEY_BUDGET, "limiter", MovingWindowRateLimiter(MemoryStorage())
+        ),
+        patch.object(
+            MCP_AUTH_FAIL_BUDGET, "limiter", MovingWindowRateLimiter(MemoryStorage())
+        ),
         patch(
             "app.rate_limiter._fallback_limiter",
             MovingWindowRateLimiter(MemoryStorage()),
