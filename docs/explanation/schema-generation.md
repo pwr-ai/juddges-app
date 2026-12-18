@@ -52,6 +52,20 @@ unchanged (minus the wrapper keys), so `enum`, `items`, `format` and nested
 `properties` survive repeated chat turns; existing fields never get
 `x-ai-generated`.
 
+## Generation paths
+
+The backend has two schema generators, each with one route family:
+
+| Backend route | Generator | Frontend caller |
+|---|---|---|
+| `POST /schema-generator/simple` | Single LLM call (`juddges_search/chains/schema_generation.py`) | Schema Studio chat pane, via `/api/schema-generator/simple` |
+| `POST /schemas/generate`, `POST /schemas/generate/{session_id}/refine` | Agentic, interrupt-based `schematize` graph (`app/schemas_pkg/schematize_agent.py`) | `SchemaGenerator` dialog on `/extract`, via `/api/schema-generator/chat` |
+
+The frontend route `/api/schema-generator/chat` keeps its name for the UI, but
+it forwards to `/schemas/generate*`. The backend used to expose a second copy of
+the agentic generator at `POST /schema-generator/chat`; nothing called it, and
+it was removed.
+
 ## Creating a schema from `/schemas`
 
 Every "Add Schema" entry point on `/schemas` opens a chooser dialog instead of navigating directly:
