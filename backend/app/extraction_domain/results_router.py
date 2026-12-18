@@ -346,6 +346,7 @@ async def extract_with_base_schema(
 
     The extracted data can then be used for faceted filtering and search.
     """
+    from juddges_search.llms import resolve_model_name
     from langchain_openai import ChatOpenAI
 
     results: list[BaseSchemaExtractionResult] = []
@@ -353,7 +354,7 @@ async def extract_with_base_schema(
     failed = 0
 
     # Initialize extractor with specified model
-    model = ChatOpenAI(model=request.llm_name, temperature=0)
+    model = ChatOpenAI(model=resolve_model_name(request.llm_name), temperature=0)
     extractor = BaseSchemaExtractor(model=model)
 
     if not supabase:

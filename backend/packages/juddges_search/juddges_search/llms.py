@@ -27,21 +27,38 @@ from typing import Any
 
 from langchain_openai import ChatOpenAI
 
-# Backward-compat aliases (imports in other files). All point at GPT-5 now;
-# names kept to avoid churning every import site in one go.
-GPT_3 = "gpt-5-nano"
-GPT_4 = "gpt-5"
-GPT_4o = "gpt-5"
-GPT_4o_mini = "gpt-5-mini"
-GPT_5_nano = "gpt-5-nano"
-GPT_5_mini = "gpt-5-mini"
-GPT_5 = "gpt-5"
+# OpenAI retired the original GPT-5 family (404 model_not_found, #1013). The
+# old names are still accepted as API tier labels (`llm_name` literals) and
+# env values; resolve_model_name() maps them to their GPT-5.4 successors before
+# anything reaches OpenAI.
+RETIRED_MODEL_REPLACEMENTS = {
+    "gpt-5-nano": "gpt-5.4-nano",
+    "gpt-5-mini": "gpt-5.4-mini",
+    "gpt-5": "gpt-5.4",
+}
+
+
+def resolve_model_name(name: str) -> str:
+    """Map a retired model name (or its dated snapshot) to a live one."""
+    base = name.rsplit("-20", 1)[0]  # strip a dated snapshot suffix
+    return RETIRED_MODEL_REPLACEMENTS.get(base, name)
+
+
+# Backward-compat aliases (imports in other files). The names are historical;
+# they point at live GPT-5.4 models now.
+GPT_5_nano = "gpt-5.4-nano"
+GPT_5_mini = "gpt-5.4-mini"
+GPT_5 = "gpt-5.4"
+GPT_3 = GPT_5_nano
+GPT_4 = GPT_5
+GPT_4o = GPT_5
+GPT_4o_mini = GPT_5_mini
 # Mid tier of the GPT-6.2 line (above Luna/Terra, below Astra). Default for the
 # main model: chat answers and extraction. The mini model stays on GPT-5 mini.
 GPT_6_2_SOL = "gpt-6.2-sol"
 
-LLM_NAME = os.getenv("LLM_NAME") or GPT_6_2_SOL
-LLM_MINI_NAME = os.getenv("LLM_MINI_NAME") or GPT_5_mini
+LLM_NAME = resolve_model_name(os.getenv("LLM_NAME") or GPT_6_2_SOL)
+LLM_MINI_NAME = resolve_model_name(os.getenv("LLM_MINI_NAME") or GPT_5_mini)
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", default=None)
 
 # Operational defaults. Override via env vars for one-off tuning without
@@ -52,8 +69,9 @@ DEFAULT_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
 DEFAULT_MAX_COMPLETION_TOKENS = int(os.getenv("LLM_MAX_COMPLETION_TOKENS", "4000"))
 DEFAULT_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT") or None
 
-# Only the original GPT-5 family accepts reasoning_effort="minimal".
-_MINIMAL_EFFORT_MODELS = (GPT_5, GPT_5_mini, GPT_5_nano)
+# Only the original GPT-5 family accepts reasoning_effort="minimal"; GPT-5.4
+# and newer reject it.
+_MINIMAL_EFFORT_MODELS = tuple(RETIRED_MODEL_REPLACEMENTS)
 
 
 def default_reasoning_effort(model: str) -> str:
@@ -111,8 +129,7 @@ def get_default_llm(use_mini_model: bool, **kwargs: Any) -> ChatOpenAI:
 
 
 def get_llm(name: str | None = None, **kwargs: Any) -> ChatOpenAI:
-    if name is None:
-        name = LLM_NAME
+    name = LLM_NAME if name is None else resolve_model_name(name)
     resolved = {"model": name, **_apply_defaults(kwargs, name)}
     try:
         return _cached_chat_openai(_freeze_kwargs(resolved))
