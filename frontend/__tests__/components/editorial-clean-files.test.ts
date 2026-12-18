@@ -199,6 +199,9 @@ const CLEAN_FILES = [
   'lib/styles/components/collapsible-button.tsx',
   'components/ui/checkbox.tsx',
   'components/ui/tooltip.tsx',
+  // Wave 3 (MCP product) — public developer page, built clean
+  'app/developers/page.tsx',
+  'app/developers/_components/CodeSnippet.tsx',
 ];
 
 /**

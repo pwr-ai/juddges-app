@@ -479,6 +479,26 @@ function AboutProjectSection() {
             </div>
           </EditorialCard>
         </motion.div>
+
+        {/* Developers callout (wave 3, MCP product) */}
+        <div className="mt-6">
+          <EditorialCard
+            flat
+            eyebrow="Developers"
+            title="Bring the corpus into your AI tools"
+            action={
+              <EditorialButton href="/developers" variant="ghost" arrow>
+                MCP server for developers
+              </EditorialButton>
+            }
+          >
+            <p className="text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
+              Connect Claude, Cursor or any MCP client to Polish and UK
+              judgments through a read-only MCP server with checkable
+              citations.
+            </p>
+          </EditorialCard>
+        </div>
       </div>
     </Section>
   );

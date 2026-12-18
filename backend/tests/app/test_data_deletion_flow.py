@@ -481,6 +481,8 @@ OWNED = {
     "notifications": "user_id",
     "blog_likes": "user_id",
     "blog_bookmarks": "user_id",
+    "mcp_usage_daily": "user_id",
+    "mcp_user_plans": "user_id",
     "mcp_api_keys": "user_id",
     "profiles": "id",
 }

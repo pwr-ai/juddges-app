@@ -1,0 +1,18 @@
+{
+  "config": {
+    "name": "JuDDGES judgments (read-only)",
+    "description": "Search Polish and UK court judgments in the JuDDGES corpus. Read-only: search_judgments, get_judgment, get_extracted_fields.",
+    "url": "https://<BACKEND_HOST>/mcp",
+    "transport": "STREAMABLE_HTTP",
+    "secret_token": {
+      "secret_id": "<ELEVENLABS_WORKSPACE_SECRET_ID>"
+    },
+    "approval_policy": "require_approval_per_tool",
+    "pre_tool_speech": "auto",
+    "interruption_mode": "allow",
+    "tool_call_sound": "typing",
+    "tool_call_sound_behavior": "auto",
+    "execution_mode": "immediate",
+    "response_timeout_secs": 30
+  }
+}

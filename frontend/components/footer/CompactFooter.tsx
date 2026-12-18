@@ -62,6 +62,9 @@ export function CompactFooter({ className }: { className?: string }) {
             <Link href="/onboarding" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
               {t('navigation.gettingStarted')}
             </Link>
+            <Link href="/developers" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
+              {t('navigation.developers')}
+            </Link>
             {showGatedLinks && (
               <Link href="/dataset-comparison" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
                 {t('navigation.datasets')}

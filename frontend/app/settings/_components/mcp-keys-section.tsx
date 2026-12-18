@@ -14,6 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { McpUsagePanel } from "./mcp-usage-panel";
+
 interface McpKey {
   id: string;
   name: string | null;
@@ -105,7 +107,7 @@ export function McpKeysSection() {
   };
 
   return (
-    <section aria-label="MCP access" className="space-y-4">
+    <section id="mcp-access" aria-label="MCP access" className="scroll-mt-24 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 font-medium">
@@ -162,6 +164,8 @@ export function McpKeysSection() {
           ))}
         </ul>
       )}
+
+      <McpUsagePanel />
 
       <Dialog open={revealed !== null} onOpenChange={(open) => !open && setRevealed(null)}>
         <DialogContent>

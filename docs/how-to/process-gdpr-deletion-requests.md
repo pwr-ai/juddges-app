@@ -24,7 +24,10 @@ that order, before the Auth user is deleted:
   `messages`, `chats`, `collection_pairs`, `extraction_jobs`, `collections`,
   `saved_searches`, `schema_fields`, `extraction_schemas`,
   `email_alert_subscriptions`, `notifications`, `blog_likes`, `blog_bookmarks`,
-  `mcp_api_keys`, `profiles`.
+  `mcp_usage_daily`, `mcp_user_plans`, `mcp_api_keys`, `profiles`.
+  MCP usage is erased with the account: if the user is on a paid MCP plan, run
+  the invoice report in [Manage MCP plans and usage](manage-mcp-plans.md)
+  before processing the request.
 - Kept, user reference set to NULL by the FK when the Auth user goes:
   `blog_posts.author_id`, `publications.user_id`, `schema_versions.user_id`.
   Published content stays, without attribution.

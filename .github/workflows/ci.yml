@@ -56,6 +56,9 @@ jobs:
               - *ci
               - backend/**
               - supabase/**
+              # Pinned to the MCP server by tests/app/test_voice_agent_example.py
+              - examples/**
+              - docs/how-to/voice-agent.md
             frontend:
               - *ci
               - frontend/**
