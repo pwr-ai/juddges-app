@@ -1,4 +1,11 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "openai>=1.66,<3",
+#     "pydantic>=2.11.7,<3",
+# ]
+# ///
 """Generate markdown release notes from git commits using OpenAI."""
 
 from __future__ import annotations
