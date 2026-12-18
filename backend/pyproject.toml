@@ -35,6 +35,7 @@ dependencies = [
     "weaviate-client>=4.16,<5",
     "schematize==0.2.2",
     "sentry-sdk[fastapi]>=2.0.0,<3",
+    "pyjwt[crypto]>=2.10,<3",
 ]
 
 [dependency-groups]
