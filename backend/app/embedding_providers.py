@@ -235,17 +235,3 @@ async def close_active_provider() -> None:
             logger.warning(f"Error closing embedding provider client: {e}")
     _active_provider = None
     _active_model_id = None
-
-
-def set_active_model(model_id: str) -> EmbeddingModelConfig:
-    """Set the active embedding model. Returns the model config."""
-    global _active_provider, _active_model_id
-
-    config = get_model_config(model_id)
-
-    _active_provider = None
-    _active_model_id = None
-    os.environ["EMBEDDING_MODEL_ID"] = model_id
-
-    logger.info(f"Active embedding model set to: {model_id}")
-    return config
