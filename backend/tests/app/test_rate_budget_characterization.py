@@ -376,6 +376,21 @@ _REDIS_DOWN_SCRIPT = textwrap.dedent(
     out["ip"] = ip
     out["ip_retry_after"] = mcp_auth_failure_retry_after()
 
+    # One identifier through all three budgets, all at the same limit, on the
+    # one process-local fallback store: as on a shared Redis, only the bucket
+    # names keep the counters apart.
+    shared = "192.0.2.50"
+    bleed = []
+    for _ in range(2):
+        enforce_llm_rate_limit(request(shared))
+        bleed.append("llm")
+        enforce_mcp_rate_limit(shared)
+        bleed.append("mcp")
+        bleed.append(mcp_auth_failures_exhausted(shared))
+        record_mcp_auth_failure(shared)
+    bleed.append(mcp_auth_failures_exhausted(shared))
+    out["bleed"] = bleed
+
     print(json.dumps(out))
     """
 )
@@ -390,7 +405,7 @@ def test_redis_down_keeps_enforcing_the_same_limits():
         **os.environ,
         # Nothing listens on port 1: every storage call raises ConnectionError.
         "RATE_LIMIT_STORAGE_URI": "redis://127.0.0.1:1",
-        "LLM_RATE_LIMIT": "2/hour",
+        "LLM_RATE_LIMIT": "2/minute",
         "MCP_RATE_LIMIT": "2/minute",
         "MCP_IP_RATE_LIMIT": "2/minute",
         "TRUSTED_PROXY": "true",
@@ -410,3 +425,4 @@ def test_redis_down_keeps_enforcing_the_same_limits():
     assert out["mcp"] == ["ok", "ok", ["429", 60]]
     assert out["ip"] == [False, False, True]
     assert out["ip_retry_after"] == 60
+    assert out["bleed"] == ["llm", "mcp", False, "llm", "mcp", False, True]
