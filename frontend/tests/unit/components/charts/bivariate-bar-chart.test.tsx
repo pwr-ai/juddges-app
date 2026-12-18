@@ -61,9 +61,4 @@ describe('BivariateBarChart', () => {
     expect(data[0].text).toEqual(['76']);
     expect(data[1].text).toEqual(['42']);
   });
-
-  it('is still importable from the dataset-comparison private folder', async () => {
-    const legacy = await import('@/app/dataset-comparison/_components/BivariateBarChart');
-    expect(legacy.BivariateBarChart).toBe(BivariateBarChart);
-  });
 });

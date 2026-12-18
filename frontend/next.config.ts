@@ -1,6 +1,7 @@
 import path from 'path';
 import { readFileSync } from 'node:fs';
 import { sentryBuildOptions } from './lib/sentry/build-options';
+import { LEGACY_REDIRECTS } from './lib/navigation/legacy-redirects';
 
 const pkg = JSON.parse(
   readFileSync(path.join(__dirname, 'package.json'), 'utf8')
@@ -104,6 +105,10 @@ const baseConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? {
       exclude: ['error', 'warn'],
     } : false,
+  },
+  // Retired routes folded into other pages (prune plan B7).
+  async redirects() {
+    return [...LEGACY_REDIRECTS];
   },
   // PWA: Ensure service worker is served with correct headers
   async headers() {

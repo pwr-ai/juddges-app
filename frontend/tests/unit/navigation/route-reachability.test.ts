@@ -47,8 +47,6 @@ const DEEP_LINK_ONLY_ROUTES: ReadonlyMap<string, string> = new Map([
   ['/schema-chat', 'Entered from the dashboard and the schema pages.'],
   ['/schemas/base', 'Entered from /schemas.'],
   ['/settings', 'Entered from the user card menu.'],
-  ['/statistics', 'Entered from the dashboard, settings and dataset comparison.'],
-  ['/use-cases', 'Entered from /about and the login form.'],
   ['/use-cases/uk-judgments', 'Entered from /use-cases.'],
 ]);
 
@@ -63,7 +61,9 @@ const NAV_LINKED_ROUTES = [
   '/status',
   '/reasoning-lines',
   '/schemas',
-  '/dataset-comparison',
+  // B7: the dataset comparison is a section of /use-cases, linked from the
+  // footer and the command palette as `/use-cases#dataset-comparison`.
+  '/use-cases',
   '/compare',
   // AC-4 (#536): header + footer links
   '/about',

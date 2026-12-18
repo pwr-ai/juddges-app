@@ -621,15 +621,15 @@ export default function SettingsPage() {
  </CardHeader>
  <CardContent className="space-y-4">
  <Link
- href="/statistics"
+ href="/search/extractions?view=stats"
  className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent transition-colors"
  >
  <div className="flex items-center gap-3">
  <PieChart className="h-5 w-5 text-muted-foreground"/>
  <div>
- <p className="font-medium">Database Statistics</p>
+ <p className="font-medium">Corpus Statistics</p>
  <p className="text-sm text-muted-foreground">
- View metrics and analytics
+ Chart extracted fields across the corpus
  </p>
  </div>
  </div>
