@@ -57,7 +57,8 @@ current page belongs to. This page mirrors that config; a Jest test
 ## Not in the sidebar
 
 Reachable by URL or in-page link only: `/documents/[id]` (the reader — every
-result row links here), the static PL/UK comparison, `/schema-chat`,
+result row links here), the static PL/UK comparison, the Schema Studio (`/schemas/new`,
+`/schemas/[id]?view=studio`),
 `/settings`, `/statistics`, `/help`, `/about`, `/changelog`.
 
 ## Header and footer links

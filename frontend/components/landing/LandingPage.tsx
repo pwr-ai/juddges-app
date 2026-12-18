@@ -539,7 +539,7 @@ const capabilities: ReadonlyArray<{
       "Batch processing",
       "Export structured data",
     ],
-    href: "/schema-chat",
+    href: "/schemas/new",
     cta: "Create a schema",
   },
 ];

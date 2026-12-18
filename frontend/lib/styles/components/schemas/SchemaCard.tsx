@@ -24,6 +24,7 @@ import {
  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logger } from "@/lib/logger";
+import { schemaStudioHref } from "@/lib/schemas/studio-url";
 
 /**
  * Props for SchemaCard component
@@ -75,12 +76,12 @@ export function SchemaCard({
 
  const handleEdit = (e?: React.MouseEvent) => {
  e?.stopPropagation();
- router.push(`/schema-chat?schemaId=${schema.id}`);
+ router.push(schemaStudioHref(schema.id));
  };
 
  const handleDuplicate = (e?: React.MouseEvent) => {
  e?.stopPropagation();
- router.push(`/schema-chat?schemaId=${schema.id}&duplicate=true`);
+ router.push(schemaStudioHref(schema.id, { duplicate: 'true' }));
  };
 
  const handleDeleteClick = (e?: React.MouseEvent) => {
