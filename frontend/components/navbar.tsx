@@ -53,7 +53,6 @@ export function Navbar(): React.ReactElement {
   const isCollections = pathname === "/collections" || pathname.startsWith("/collections/");
   const isCollectionDetail = pathname?.startsWith("/collections/") && pathname !== "/collections" && params?.id;
   const isDocumentPage = pathname?.startsWith("/documents/") && params?.id;
-  const isSchemaChat = pathname === "/schema-chat" || pathname.startsWith("/schema-chat");
   const isSchemas = pathname === "/schemas" || pathname.startsWith("/schemas/");
   const isPrecedents = pathname === "/precedents";
   const isExtract = pathname === "/extract";
@@ -393,9 +392,6 @@ export function Navbar(): React.ReactElement {
       )}
 
       <div className="flex items-center gap-2 md:gap-3">
-        {isSchemaChat && user && (
-          <NavbarHeading>Schema Studio</NavbarHeading>
-        )}
         {isExtract && user && (
           <NavbarHeading>Configure extraction</NavbarHeading>
         )}

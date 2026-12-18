@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslation } from "@/contexts/LanguageContext";
+import { schemaStudioHref } from "@/lib/schemas/studio-url";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +21,7 @@ const optionClass =
 
 /**
  * Entry point for schema creation: both paths open Schema Studio
- * (/schema-chat); the assistant path lands with the chat input focused.
+ * (/schemas/new); the assistant path lands with the chat input focused.
  */
 export function SchemaCreateChooser({ open, onOpenChange }: SchemaCreateChooserProps) {
   const { t } = useTranslation();
@@ -33,7 +34,7 @@ export function SchemaCreateChooser({ open, onOpenChange }: SchemaCreateChooserP
           <DialogDescription>{t("extraction.schemaChooserDescription")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Link href="/schema-chat" className={optionClass}>
+          <Link href={schemaStudioHref(null)} className={optionClass}>
             <span className="block font-display text-base text-ink">
               {t("extraction.schemaChooserVisual")}
             </span>
@@ -41,7 +42,7 @@ export function SchemaCreateChooser({ open, onOpenChange }: SchemaCreateChooserP
               {t("extraction.schemaChooserVisualDescription")}
             </span>
           </Link>
-          <Link href="/schema-chat?mode=assistant" className={optionClass}>
+          <Link href={schemaStudioHref(null, { mode: "assistant" })} className={optionClass}>
             <span className="block font-display text-base text-ink">
               {t("extraction.schemaChooserAssistant")}
             </span>

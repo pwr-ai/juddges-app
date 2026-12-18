@@ -18,7 +18,7 @@ import {
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { List, Code, FileJson, Table as TableIcon, Palette, Download, Trash2, ArrowLeft, Copy, Calendar, Clock, User, Play } from 'lucide-react';
+import { List, Code, FileJson, Table as TableIcon, Palette, Download, Trash2, Copy, Calendar, Clock, User, Play } from 'lucide-react';
 import YAML from 'yaml';
 import { parseSchemaToFields, flattenSchemaFields, parseSchemaText, getFieldTypeLabel, formatSchemaFieldName } from '@/lib/schema-utils';
 import { SchemaFieldsTable } from '@/components/schemas/SchemaFieldsTable';
@@ -27,6 +27,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { PageContainer, LightCard, VariantButton, Badge, AIBadge, SubsectionHeader, SchemaStatusBadge, VerifiedBadge } from '@/lib/styles/components';
 import { cn } from '@/lib/utils';
 import { SchemaStatus } from '@/types/extraction_schemas';
+import { schemaStudioHref } from '@/lib/schemas/studio-url';
+import { SchemaPanelNav } from '@/components/schemas/SchemaPanelNav';
 
 interface SchemaDetailClientProps {
  initialSchema: ExtractionSchema;
@@ -54,12 +56,12 @@ export default function SchemaDetailClient({ initialSchema }: SchemaDetailClient
 
  const handleOpenInStudio = () => {
  if (!schema) return;
- router.push(`/schema-chat?schemaId=${schema.id}`);
+ router.push(schemaStudioHref(schema.id));
  };
 
  const handleDuplicate = () => {
  if (!schema) return;
- router.push(`/schema-chat?schemaId=${schema.id}&duplicate=true`);
+ router.push(schemaStudioHref(schema.id, { duplicate: 'true' }));
  };
 
  const handleExportSchema = () => {
@@ -124,15 +126,13 @@ export default function SchemaDetailClient({ initialSchema }: SchemaDetailClient
 
  return (
  <PageContainer fillViewport>
- {/* Back Button */}
- <div className="mb-6">
- <VariantButton intent="secondary"
- icon={ArrowLeft}
- onClick={() => router.push('/schemas')}
- >
- Back to Schemas
- </VariantButton>
- </div>
+ {/* Panel switch: overview / studio of the same schema */}
+ <SchemaPanelNav
+ schemaId={schema.id}
+ active="overview"
+ showStudio={isSchemaOwner()}
+ className="mb-6 border-b border-rule"
+ />
 
  <LightCard
  padding="lg"
