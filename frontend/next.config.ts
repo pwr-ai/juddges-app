@@ -114,6 +114,15 @@ const baseConfig = {
       exclude: ['error', 'warn'],
     } : false,
   },
+  // Retired routes. `redirects` run before the proxy, so a signed-out visitor
+  // lands on /history and is sent to login from there with the right return path.
+  async redirects() {
+    return [
+      // Saved searches are pinned on /history now (prune plan B9, #228); the
+      // saved_searches table and /api/saved-searches stay as its backing store.
+      { source: '/saved-searches', destination: '/history', permanent: true },
+    ];
+  },
   // PWA: Ensure service worker is served with correct headers
   async headers() {
     return [

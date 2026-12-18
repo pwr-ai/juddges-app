@@ -120,7 +120,6 @@ export const en: Translations = {
     statistics: 'Statistics',
     topicTrends: 'Topic Trends',
     topicModeling: 'Topic Modeling',
-    savedSearches: 'Saved Searches',
     dataExtraction: 'Data Extraction',
     extractionResults: 'Extraction Results',
     schemas: 'Schemas',

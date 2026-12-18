@@ -8,6 +8,7 @@
  */
 import type { BaseFilters, BaseFilterValue } from "@/lib/store/searchStore";
 import type { UserSearchHistoryItem } from "@/lib/api/search-history";
+import type { SavedSearch, SavedSearchConfig } from "@/types/saved-search";
 import { BASE_FILTER_FIELDS } from "@/lib/extractions/filter-fields-map";
 import { FILTER_FIELD_BY_NAME } from "@/lib/extractions/base-schema-filter-config";
 import { buildSearchHref } from "@/lib/searchHref";
@@ -237,4 +238,41 @@ export function savedSearchKey(
     [...languages].sort(),
     sortedBaseFilters(baseFilters ?? {}),
   ]);
+}
+
+/** Identity of a saved search, comparable with a history row's savedSearchKey. */
+export function savedSearchKeyOf(saved: SavedSearch): string {
+  return savedSearchKey(saved.query, saved.languages ?? [], saved.search_config?.baseFilters);
+}
+
+/**
+ * /search href that replays a saved (pinned) search. Moved verbatim from the
+ * removed /saved-searches page so searches saved through SaveSearchDialog
+ * (legacy `filters.*` params, `mode`) replay exactly as they did there.
+ */
+export function buildSavedSearchHref(saved: SavedSearch): string {
+  const config: SavedSearchConfig = saved.search_config ?? {};
+  const languages = saved.languages ?? [];
+  const params = new URLSearchParams();
+  // Saved searches are made on the curated engine (its results view holds
+  // the save dialog), so they replay there, not on the full corpus (#867).
+  params.set(ENGINE_PARAM, "curated");
+  if (saved.query) params.set("q", saved.query);
+  if (saved.search_mode) params.set("mode", saved.search_mode);
+  if (languages.length > 0) params.set("lang", languages.join(","));
+  if (config.baseFilters && Object.keys(config.baseFilters).length > 0) {
+    params.set("extracted", JSON.stringify(config.baseFilters));
+  }
+  const f = config.filters;
+  if (f) {
+    if (f.keywords?.length) params.set("keywords", f.keywords.join(","));
+    if (f.legalConcepts?.length) params.set("legalConcepts", f.legalConcepts.join(","));
+    if (f.issuingBodies?.length) params.set("issuingBodies", f.issuingBodies.join(","));
+    if (f.dateFrom) params.set("dateFrom", f.dateFrom);
+    if (f.dateTo) params.set("dateTo", f.dateTo);
+    if (f.jurisdictions?.length) params.set("jurisdictions", f.jurisdictions.join(","));
+    if (f.courtLevels?.length) params.set("courtLevels", f.courtLevels.join(","));
+    if (f.legalDomains?.length) params.set("legalDomains", f.legalDomains.join(","));
+  }
+  return `/search?${params.toString()}`;
 }
