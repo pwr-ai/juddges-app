@@ -10,13 +10,12 @@
  * - Fuzzy search across all routes and actions
  * - Keyboard navigation (arrow keys, enter, escape)
  * - Search-first navigation shortcuts
- * - Admin-only saved searches entry
+ * - Search history, where pinned (saved) searches live
  */
 
 import { useEffect, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useCommandPalette } from "@/contexts/CommandPaletteContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import {
   CommandDialog,
@@ -25,13 +24,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import {
   Search,
   FolderOpen,
   FileInput,
-  Bookmark,
+  History,
   FileSearch,
   FileJson,
   BarChart3,
@@ -46,7 +44,7 @@ interface CommandItem {
   href?: string;
   action?: () => void;
   keywords?: string[];
-  category: "navigation" | "admin";
+  category: "navigation";
 }
 
 const navigationItems: CommandItem[] = [
@@ -122,27 +120,22 @@ const navigationItems: CommandItem[] = [
     keywords: ["compare", "comparison", "pl", "uk", "jurisdiction", "coverage", "porównaj"],
     category: "navigation",
   },
-];
-
-const adminItems: CommandItem[] = [
   {
-    id: "saved-searches",
-    label: "Saved Searches",
-    description: "Review and manage saved searches",
-    icon: <Bookmark className="h-4 w-4" />,
-    href: "/saved-searches",
-    keywords: ["saved searches", "saved", "queries", "admin"],
-    category: "admin",
+    id: "history",
+    label: "Search history",
+    description: "Re-run recent searches and pin the ones you keep",
+    icon: <History className="h-4 w-4" />,
+    href: "/history",
+    keywords: ["history", "recent", "saved searches", "saved", "pinned", "queries"],
+    category: "navigation",
   },
 ];
 
 export function CommandPalette(): React.JSX.Element {
   const { isOpen, open, close, toggle } = useCommandPalette();
-  const { user } = useAuth();
   const router = useRouter();
   const requestNavigation = useNavigationGuardStore((state) => state.request);
   const pathname = usePathname();
-  const isAdmin = user?.app_metadata?.is_admin === true;
 
 
   // Keyboard shortcut to open command palette
@@ -207,32 +200,6 @@ export function CommandPalette(): React.JSX.Element {
             </CommandItem>
           ))}
         </CommandGroup>
-
-        {isAdmin && (
-          <>
-            <CommandSeparator />
-
-            <CommandGroup heading="Administration">
-              {adminItems.map((item) => (
-                <CommandItem
-                  key={item.id}
-                  value={`${item.label} ${item.description} ${item.keywords?.join(" ")}`}
-                  onSelect={() => handleSelect(item)}
-                >
-                  {item.icon}
-                  <div className="ml-2 flex-1">
-                    <div className="font-medium">{item.label}</div>
-                    {item.description && (
-                      <div className="text-xs text-muted-foreground">
-                        {item.description}
-                      </div>
-                    )}
-                  </div>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
-        )}
       </CommandList>
     </CommandDialog>
   );
