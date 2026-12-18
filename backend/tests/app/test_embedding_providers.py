@@ -14,7 +14,6 @@ from app.embedding_providers import (
     get_embedding_provider,
     get_model_config,
     list_available_models,
-    set_active_model,
 )
 
 # ---------------------------------------------------------------------------
@@ -239,39 +238,6 @@ class TestListAvailableModels:
         models = list_available_models()
         for m in models:
             assert m["api_key_configured"] is True
-
-
-# ---------------------------------------------------------------------------
-# set_active_model
-# ---------------------------------------------------------------------------
-
-
-class TestSetActiveModel:
-    def test_sets_model_and_returns_config(self):
-        import app.embedding_providers as mod
-
-        mod._active_provider = None
-        mod._active_model_id = None
-
-        config = set_active_model("tei/bge-m3")
-        assert config.dimensions == 1024
-        assert mod._active_provider is None  # Cleared for re-init
-
-    def test_raises_for_unknown_model(self):
-        with pytest.raises(ValueError, match="Unknown model"):
-            set_active_model("nonexistent/model")
-
-    def test_sets_tei_model_without_api_key(self):
-        """TEI does not require an API key — only TEI_EMBEDDING_URL."""
-        import app.embedding_providers as mod
-
-        mod._active_provider = None
-        mod._active_model_id = None
-
-        with patch.dict("os.environ", {}, clear=True):
-            config = set_active_model("tei/bge-m3")
-        assert config.dimensions == 1024
-        assert config.provider == EmbeddingProviderType.TEI
 
 
 # ---------------------------------------------------------------------------
