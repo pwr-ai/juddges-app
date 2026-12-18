@@ -99,8 +99,10 @@ check = ["lint", "format-check"]
 check-all = ["lint", "format-check", "test-unit"]
 ci = ["lint", "format-check"]
 
-# Search benchmark (live backend required — see scripts/search_benchmark.py)
+# Search latency benchmark (live backend required — see scripts/search_benchmark.py)
 bench-search = "python scripts/search_benchmark.py"
+# LLM-judged precision@K on /documents/search (live backend; SEARCH_LLM_JUDGE=1 + OPENAI_API_KEY)
+bench-search-judge = "python scripts/search_precision_judge.py"
 
 # Offline retrieval eval: recall/nDCG/MRR per search mode against the golden set
 # (live Meilisearch + TEI, never prod — see docs/how-to/evaluate-search-quality.md)
