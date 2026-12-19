@@ -29,12 +29,14 @@ from langchain_openai import ChatOpenAI
 
 # OpenAI retired the original GPT-5 family (404 model_not_found, #1013). The
 # old names are still accepted as API tier labels (`llm_name` literals) and
-# env values; resolve_model_name() maps them to their GPT-5.4 successors before
-# anything reaches OpenAI.
+# env values; resolve_model_name() maps them to live successors before anything
+# reaches the provider. The targets are deployed both on OpenAI and on the
+# Azure account behind Bifrost (which has no gpt-5.4 or gpt-5.4-nano), so the
+# mapping holds whichever LLM_BASE_URL is set.
 RETIRED_MODEL_REPLACEMENTS = {
-    "gpt-5-nano": "gpt-5.4-nano",
+    "gpt-5-nano": "gpt-5.4-mini",
     "gpt-5-mini": "gpt-5.4-mini",
-    "gpt-5": "gpt-5.4",
+    "gpt-5": "gpt-5.5",
 }
 
 
@@ -46,9 +48,9 @@ def resolve_model_name(name: str) -> str:
 
 # Backward-compat aliases (imports in other files). The names are historical;
 # they point at live GPT-5.4 models now.
-GPT_5_nano = "gpt-5.4-nano"
+GPT_5_nano = "gpt-5.4-mini"
 GPT_5_mini = "gpt-5.4-mini"
-GPT_5 = "gpt-5.4"
+GPT_5 = "gpt-5.5"
 GPT_3 = GPT_5_nano
 GPT_4 = GPT_5
 GPT_4o = GPT_5

@@ -68,9 +68,9 @@ def test_main_model_default_is_gpt_6_2_sol():
 # old names stay valid as API tier labels and env values, but must never reach
 # OpenAI.
 RETIRED = {
-    "gpt-5-nano": "gpt-5.4-nano",
+    "gpt-5-nano": "gpt-5.4-mini",
     "gpt-5-mini": "gpt-5.4-mini",
-    "gpt-5": "gpt-5.4",
+    "gpt-5": "gpt-5.5",
 }
 
 
