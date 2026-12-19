@@ -618,7 +618,6 @@ export const config = {
     "/schemas/:path*",
     "/api/schemas/:path*",
     "/blog/admin/:path*",
-    "/publications/admin/:path*",
     "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|chunk-error-handler\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|js|css|map|txt|xml|ico)$).*)",
   ],
 };

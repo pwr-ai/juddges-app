@@ -41,7 +41,6 @@ const PUBLIC_API_ROUTES = [
   '/api/contact',
   '/api/blog/categories',
   '/api/blog/posts',
-  '/api/publications',
 ] as const;
 
 const PROTECTED_REQUESTS = [
@@ -59,27 +58,6 @@ const PROTECTED_REQUESTS = [
     method: 'GET',
     url: '/blog/admin/secret.txt',
     next: '/blog/admin/secret.txt',
-  },
-  {
-    method: 'GET',
-    url: '/publications/admin',
-    next: '/publications/admin',
-  },
-  {
-    method: 'GET',
-    url: '/publications/admin/secret.txt',
-    next: '/publications/admin/secret.txt',
-  },
-  { method: 'POST', url: '/api/publications', next: '/api/publications' },
-  {
-    method: 'PUT',
-    url: '/api/publications/publication-1',
-    next: '/api/publications/publication-1',
-  },
-  {
-    method: 'DELETE',
-    url: '/api/publications/publication-1',
-    next: '/api/publications/publication-1',
   },
   {
     method: 'POST',

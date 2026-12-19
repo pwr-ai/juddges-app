@@ -44,8 +44,6 @@ const PUBLIC_READ_APIS = [
   '/api/blog/categories',
   '/api/blog/posts',
   '/api/blog/posts/published-slug',
-  '/api/publications',
-  '/api/publications/publication-1',
   `/api/chats/${CHAT_ID}/messages`,
   `/api/chats/${CHAT_ID.toUpperCase()}/messages`,
   '/api/search/documents',
@@ -71,10 +69,6 @@ const PROTECTED_PAGE_CASES = [
   '/blog/admin/new',
   '/blog/admin/secret.txt',
   '/blog/admin/nested/draft.css',
-  '/publications/admin',
-  '/publications/admin/publication-1',
-  '/publications/admin/secret.txt',
-  '/publications/admin/nested/draft.js',
 ] as const;
 
 const LOOKALIKE_CASES = [
@@ -352,11 +346,8 @@ describe('isPublicRequest', () => {
     ['POST', '/blog'],
     ['POST', '/api/dashboard/stats'],
     ['POST', '/api/blog/posts'],
-    ['POST', '/api/publications'],
-    ['PUT', '/api/publications/publication-1'],
-    ['PATCH', '/api/publications/publication-1'],
-    ['DELETE', '/api/publications/publication-1'],
-    ['OPTIONS', '/api/publications'],
+    ['OPTIONS', '/api/blog/posts'],
+    ['GET', '/api/publications'],
     ['PUT', '/api/contact'],
     ['DELETE', '/api/contact'],
     ['POST', '/api/contact/nested'],
@@ -374,6 +365,6 @@ describe('isPublicRequest', () => {
   });
 
   it('requires canonical uppercase read methods', () => {
-    expect(isPublicRequest({ pathname: '/api/publications', method: 'get' })).toBe(false);
+    expect(isPublicRequest({ pathname: '/api/blog/posts', method: 'get' })).toBe(false);
   });
 });

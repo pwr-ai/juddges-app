@@ -2,7 +2,6 @@ import React, { useEffect } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import AdminLayout from "@/app/admin/layout";
 import BlogAdminLayout from "@/app/blog/admin/layout";
-import PublicationsAdminLayout from "@/app/publications/admin/layout";
 
 const mockUseAuth = jest.fn();
 const mockUsePathname = jest.fn();
@@ -37,7 +36,6 @@ function DataChild() {
 const guardedLayouts = [
   ["admin", "/admin", AdminLayout],
   ["blog admin", "/blog/admin", BlogAdminLayout],
-  ["publications admin", "/publications/admin", PublicationsAdminLayout],
 ] as const;
 
 describe.each(guardedLayouts)("%s layout", (_name, pathname, Layout) => {

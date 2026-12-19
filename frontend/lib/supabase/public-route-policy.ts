@@ -40,7 +40,6 @@ const PUBLIC_PAGE_SUBTREES = [
 
 const PROTECTED_PAGE_SUBTREES = [
   '/blog/admin',
-  '/publications/admin',
 ] as const;
 
 const EXACT_PUBLIC_READ_APIS: ReadonlySet<string> = new Set([
@@ -59,7 +58,6 @@ const EXACT_PUBLIC_READ_APIS: ReadonlySet<string> = new Set([
 const PUBLIC_READ_API_SUBTREES = [
   '/api/health',
   '/api/blog/posts',
-  '/api/publications',
 ] as const;
 
 const CHAT_MESSAGES_PREFIX = '/api/chats/';

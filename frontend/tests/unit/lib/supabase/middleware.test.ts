@@ -40,7 +40,6 @@ describe("Supabase middleware public route policy", () => {
     ["GET", "/publications"],
     ["GET", "/use-cases/uk-judgments"],
     ["HEAD", "/twitter-image"],
-    ["GET", "/api/publications"],
     ["HEAD", "/api/blog/posts"],
     ["POST", "/api/contact"],
     ["GET", `/api/extractions?job_id=${EXTRACTION_ID}`],
@@ -87,16 +86,6 @@ describe("Supabase middleware public route policy", () => {
       "/blog/admin/secret.txt",
       "http://localhost/auth/login?next=%2Fblog%2Fadmin%2Fsecret.txt",
     ],
-    [
-      "GET",
-      "/publications/admin",
-      "http://localhost/auth/login?next=%2Fpublications%2Fadmin",
-    ],
-    [
-      "GET",
-      "/publications/admin/secret.txt",
-      "http://localhost/auth/login?next=%2Fpublications%2Fadmin%2Fsecret.txt",
-    ],
   ] as const)(
     "redirects protected page %s %s with exact next",
     async (method, pathname, expectedLocation) => {
@@ -110,10 +99,6 @@ describe("Supabase middleware public route policy", () => {
   );
 
   it.each([
-    [
-      "POST",
-      "/api/publications",
-    ],
     [
       "POST",
       "/api/health/invalidate",
