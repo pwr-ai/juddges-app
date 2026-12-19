@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
+from juddges_search.llms import LLM_MINI_NAME, default_reasoning_effort
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
@@ -137,13 +138,13 @@ def create_query_analysis_chain(
         # it consumes the entire completion budget on hidden reasoning tokens,
         # leaving nothing for the structured output (observed 500/500 reasoning
         # with a "length limit reached" parse error). For query planning we
-        # don't need deep thinking — "minimal" keeps it close to the old
-        # gpt-4o-mini latency (~2-3s vs 5-6s).
+        # don't need deep thinking — the lowest effort the model accepts keeps
+        # it close to the old gpt-4o-mini latency (~2-3s vs 5-6s).
         # max_completion_tokens > reasoning + JSON output size; 2000 is safe.
         llm = ChatOpenAI(
-            model="gpt-5-mini",
+            model=LLM_MINI_NAME,
             max_completion_tokens=2000,
-            reasoning_effort="minimal",
+            reasoning_effort=default_reasoning_effort(LLM_MINI_NAME),
         )
 
     model = llm.with_structured_output(QueryAnalysisResult)
