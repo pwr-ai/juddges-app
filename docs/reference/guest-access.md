@@ -13,6 +13,8 @@ The corpus is public court rulings, so reading it requires no identity.
 | Surface | Anonymous | Notes |
 |---|---|---|
 | `/` landing, `/about`, `/blog`, … | yes | unchanged |
+| `/changelog`, `/changelog/<version>`, `/changelog/feed.xml` | yes | release notes are public product information (#578) |
+| `/status` | yes | data comes from `GET /api/health/status`, the BFF that adds the backend API key server-side |
 | `/search` | yes | curated engine only (text and hybrid modes); metered, see below. The full-corpus engine is locked for guests |
 | `/documents/<id>` | yes | full judgment detail page |
 | `GET /api/search/documents` | yes | the metered endpoint |

@@ -1,6 +1,6 @@
 # Representative Polish legal queries used by the search benchmark + integration
-# tests. Adding or modifying entries here propagates to both scripts/search_benchmark.py
-# and tests/integration/test_search_quality.py.
+# tests. Adding or modifying entries here propagates to scripts/search_benchmark.py,
+# tests/integration/test_search_quality.py and tests/e2e_live/.
 #
 # Thresholds are upper bounds we expect a healthy backend to stay under (ms) and
 # lower bounds for recall (min_hits). Tune as corpus grows.

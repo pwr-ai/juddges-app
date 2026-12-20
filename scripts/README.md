@@ -190,35 +190,17 @@ Core dependencies are in `requirements.txt`:
 
 ### Performance Testing
 
-#### `benchmark_search.py`
-Benchmarks search performance at 6K document scale for latency and relevance testing.
+The search benchmarks live in `backend/scripts/` and run in the backend's uv
+environment:
 
-**Usage:**
-```bash
-# Direct execution
-python scripts/benchmark_search.py
+- `search_benchmark.py` (`uv run poe bench-search`): latency, routing and
+  recall floors for `POST /documents/search`; CI runs it.
+- `search_precision_judge.py` (`uv run poe bench-search-judge`): LLM-judged
+  precision@K for the same endpoint.
 
-# Docker execution (recommended)
-scripts/run_benchmark.sh
-
-# Custom configuration
-scripts/run_benchmark.sh --backend-url http://localhost:8002 \
-  --iterations 5 --output data/benchmark_results.json
-```
-
-**Environment Variables Required:**
-- `BACKEND_URL`: Backend API URL (default: http://localhost:8004)
-- `BACKEND_API_KEY`: API authentication key
-
-**Features:**
-- Tests hybrid, keyword, and vector search modes
-- 16 representative Polish and English legal queries
-- Measures P50/P95/P99 latency percentiles
-- Performance targets: keyword<150ms, vector<200ms, hybrid<300ms
-- Rich console output with pass/fail assessment
-- JSON export for detailed analysis and trending
-- Docker containerization for reproducible results
-- Custom query file support
+Relevance against a labelled golden set is `backend/evals/search/run_eval.py`
+(`uv run poe eval-search`). Which tool answers which question:
+[How to benchmark search performance](../docs/how-to/benchmark-search-performance.md).
 
 ## Docker Usage
 
