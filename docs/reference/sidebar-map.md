@@ -56,8 +56,9 @@ current page belongs to. This page mirrors that config; a Jest test
 ## Not in the sidebar
 
 Reachable by URL or in-page link only: `/documents/[id]` (the reader — every
-result row links here), `/schema-chat`, `/settings`, `/help`, `/about`,
-`/changelog`. The static PL/UK comparison is a section of `/use-cases`
+result row links here), the Schema Studio (`/schemas/new`,
+`/schemas/[id]?view=studio`), `/settings`, `/help`, `/about`, `/changelog`.
+The static PL/UK comparison is a section of `/use-cases`
 (`/use-cases#dataset-comparison`), linked from the footer and the command
 palette.
 
@@ -68,6 +69,10 @@ Retired routes answer with a permanent (308) redirect, configured in
 |---|---|
 | `/statistics` | `/search/extractions?view=stats` (query string kept) |
 | `/dataset-comparison` | `/use-cases#dataset-comparison` |
+| `/saved-searches` | `/history` (pinned searches live there) |
+
+`/schema-chat` is not in that list: its page (`frontend/app/schema-chat/page.tsx`)
+redirects to the matching Schema Studio view, keeping the schema id and mode.
 
 ## Header and footer links
 

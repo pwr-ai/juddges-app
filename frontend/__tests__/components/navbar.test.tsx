@@ -292,10 +292,11 @@ describe('Navbar', () => {
       expect(screen.getByText('Precedent Finder')).toBeInTheDocument();
     });
 
-    it('shows Schema Studio title on /schema-chat', () => {
-      mockPathname = '/schema-chat';
+    it('shows the Schemas title on the studio panel at /schemas/new', () => {
+      mockPathname = '/schemas/new';
       render(<Navbar />);
-      expect(screen.getByText('Schema Studio')).toBeInTheDocument();
+      expect(screen.getByText('Schemas')).toBeInTheDocument();
+      expect(screen.queryByText('Schema Studio')).not.toBeInTheDocument();
     });
 
     it('shows Configure extraction title on /extract', () => {
