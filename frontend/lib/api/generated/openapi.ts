@@ -2533,31 +2533,7 @@ export interface paths {
          */
         get: operations["get_active_model_embeddings_models_active_get"];
         put?: never;
-        /**
-         * Set the active embedding model
-         * @description Set the global model; requires a service API key and admin Bearer token.
-         */
-        post: operations["set_active_model_endpoint_embeddings_models_active_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/embeddings/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Test embedding generation
-         * @description Test a model without changing global state; API-key auth is sufficient.
-         */
-        post: operations["test_embedding_embeddings_test_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11537,33 +11513,6 @@ export interface components {
          * @enum {string}
          */
         ServiceStatus: "healthy" | "degraded" | "unhealthy" | "unknown";
-        /**
-         * SetActiveModelRequest
-         * @description Request to set the active embedding model.
-         */
-        SetActiveModelRequest: {
-            /**
-             * Model Id
-             * @description Model ID to activate (e.g., 'tei/bge-m3')
-             */
-            model_id: string;
-        };
-        /**
-         * SetActiveModelResponse
-         * @description Response after setting active model.
-         */
-        SetActiveModelResponse: {
-            /** Dimensions */
-            dimensions: number;
-            /** Message */
-            message: string;
-            /** Model Id */
-            model_id: string;
-            /** Model Name */
-            model_name: string;
-            /** Provider */
-            provider: string;
-        };
         /** SimilarDocumentResult */
         SimilarDocumentResult: {
             /**
@@ -11915,41 +11864,6 @@ export interface components {
          * @enum {string}
          */
         SystemStatus: "healthy" | "degraded" | "unhealthy";
-        /**
-         * TestEmbeddingRequest
-         * @description Request to test embedding generation.
-         */
-        TestEmbeddingRequest: {
-            /**
-             * Model Id
-             * @description Model to test (uses active model if not specified)
-             */
-            model_id?: string | null;
-            /**
-             * Text
-             * @description Text to generate a test embedding for
-             */
-            text: string;
-        };
-        /**
-         * TestEmbeddingResponse
-         * @description Response for test embedding generation.
-         */
-        TestEmbeddingResponse: {
-            /** Dimensions */
-            dimensions: number;
-            /**
-             * Embedding Preview
-             * @description First 10 dimensions of the embedding
-             */
-            embedding_preview: number[];
-            /** Message */
-            message: string;
-            /** Model Id */
-            model_id: string;
-            /** Success */
-            success: boolean;
-        };
         /**
          * TimePeriod
          * @description Topic prevalence in a specific time period.
@@ -16485,72 +16399,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-        };
-    };
-    set_active_model_endpoint_embeddings_models_active_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetActiveModelRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SetActiveModelResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    test_embedding_embeddings_test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TestEmbeddingRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestEmbeddingResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
