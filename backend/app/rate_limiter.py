@@ -6,9 +6,11 @@ import ipaddress
 import os
 import re
 import secrets
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from limits.storage import MemoryStorage
+from fastapi import HTTPException, status
+from limits import parse
+from limits.storage import MemoryStorage, storage_from_string
 from limits.strategies import MovingWindowRateLimiter
 from loguru import logger
 from slowapi import Limiter
@@ -19,6 +21,8 @@ from starlette.requests import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from limits import RateLimitItem
 
 
@@ -243,7 +247,7 @@ def enforce_default_rate_limits(request: Request) -> None:
 
 
 # Process-local fallback for the callers below that talk to `limits` directly
-# (LangServe LLM budget, invite-code redemption) rather than through the
+# (the ``Budget`` instances: LLM, MCP; invite-code redemption) rather than through the
 # slowapi `Limiter` above, which already has its own fallback. A single
 # module-level instance so the fallback keeps enforcing across calls within
 # a process rather than resetting its counters on every hit.
@@ -299,3 +303,92 @@ def test_with_fallback(
 # The name matches pytest's ``test_*`` pattern; without this, importing it into
 # a test module would make pytest collect it as a test.
 test_with_fallback.__test__ = False  # type: ignore[attr-defined]
+
+
+class Budget:
+    """A named moving-window budget on the app's rate-limit storage.
+
+    For the callers that cannot use ``@limiter.limit``: LangServe routes (no
+    route function to decorate), the MCP transport (a mounted ASGI app, keyed
+    on an MCP key id or on rejected keys per IP). Each budget:
+
+    - charges its own ``bucket``, so two budgets never share a counter even for
+      the same identifier;
+    - reads its limit from ``env_var`` (``default`` when unset) on every call,
+      so an env override applies without a restart;
+    - degrades to the process-local limiter on a storage error
+      (``hit_with_fallback`` / ``test_with_fallback``): a Redis outage neither
+      fails open nor closed.
+
+    ``limiter`` is a ``MovingWindowRateLimiter`` on ``RATE_LIMIT_STORAGE_URI``,
+    built once per budget at construction (import time for module-level
+    budgets), so a Redis deployment shares the counter across processes.
+    """
+
+    def __init__(self, bucket: str, env_var: str, default: str) -> None:
+        self.bucket = bucket
+        self.env_var = env_var
+        self.default = default
+        self.limiter = MovingWindowRateLimiter(
+            storage_from_string(RATE_LIMIT_STORAGE_URI)
+        )
+
+    def __repr__(self) -> str:
+        return f"Budget(bucket={self.bucket!r}, env_var={self.env_var!r})"
+
+    def configured(self) -> str:
+        """The limit string currently in force (env override or default)."""
+        return os.getenv(self.env_var, self.default)
+
+    def item(self) -> RateLimitItem:
+        """Parse the configured limit; done per call so env overrides apply."""
+        return parse(self.configured())
+
+    def hit(self, identifier: str, item: RateLimitItem | None = None) -> bool:
+        """Charge one unit to ``identifier``; False when it is over budget.
+
+        Pass ``item`` when the caller already parsed the limit (e.g. to quote it
+        in an error message), so the check and the message cannot disagree.
+        """
+        return hit_with_fallback(
+            self.limiter, item or self.item(), self.bucket, identifier
+        )
+
+    def test(self, identifier: str) -> bool:
+        """True while ``identifier`` has room; never consumes budget."""
+        return test_with_fallback(self.limiter, self.item(), self.bucket, identifier)
+
+    def retry_after(self, item: RateLimitItem | None = None) -> int:
+        """Seconds to wait: the whole window.
+
+        A deliberate conservative over-estimate. The exact remainder
+        (``get_window_stats``) is a storage call, and an error path must not
+        make a call that can throw.
+        """
+        return int((item or self.item()).get_expiry())
+
+
+def make_budget_dependency(
+    budget: Budget,
+    *,
+    detail: Any,
+    key_func: Callable[[Request], str] = get_client_ip,
+) -> Callable[[Request], None]:
+    """Build a FastAPI dependency that charges ``budget`` once per request.
+
+    The request is keyed by ``key_func`` (``get_client_ip`` by default: the
+    verified BFF identity, the verified forwarded visitor IP, the leftmost
+    ``X-Forwarded-For`` behind ``TRUSTED_PROXY``, else the socket address).
+    Over budget it raises a 429 ``HTTPException`` carrying ``detail`` and no
+    ``Retry-After`` header. The dependency is a plain ``def`` so FastAPI runs
+    its blocking storage I/O in the threadpool; it can also be called directly
+    from a handler that must charge the budget only on some code paths.
+    """
+
+    def enforce_budget(request: Request) -> None:
+        if not budget.hit(key_func(request)):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=detail
+            )
+
+    return enforce_budget
