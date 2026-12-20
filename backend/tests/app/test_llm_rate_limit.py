@@ -86,7 +86,7 @@ def test_storage_error_falls_back_instead_of_raising(monkeypatch):
     def _boom(*_args, **_kwargs):
         raise ConnectionError("redis unreachable")
 
-    monkeypatch.setattr(llm_rate_limit._limiter, "hit", _boom)
+    monkeypatch.setattr(llm_rate_limit.LLM_BUDGET.limiter, "hit", _boom)
 
     # Should not raise despite the primary storage being down.
     enforce_llm_rate_limit(_request("203.0.113.20"))
@@ -101,7 +101,7 @@ def test_storage_error_fallback_still_enforces_limit(monkeypatch):
     def _boom(*_args, **_kwargs):
         raise ConnectionError("redis unreachable")
 
-    monkeypatch.setattr(llm_rate_limit._limiter, "hit", _boom)
+    monkeypatch.setattr(llm_rate_limit.LLM_BUDGET.limiter, "hit", _boom)
 
     request = _request("203.0.113.21")
     enforce_llm_rate_limit(request)

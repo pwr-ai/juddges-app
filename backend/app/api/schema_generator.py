@@ -28,7 +28,7 @@ from juddges_search.info_extraction.schema_utils import (
     SchemaProcessingError,
     prepare_schema_from_db,
 )
-from juddges_search.llms import get_llm
+from juddges_search.llms import LLM_MINI_NAME, get_llm
 from juddges_search.models import DocumentType
 from langgraph.types import Command
 from loguru import logger
@@ -62,7 +62,7 @@ router = APIRouter(prefix="/schema-generator", tags=["schema-generator-chat"])
 
 # Each test document is one synchronous LLM call, so the batch stays small.
 MAX_SCHEMA_TEST_DOCUMENTS = 5
-_SCHEMA_TEST_LLM_NAME = "gpt-5-mini"
+_SCHEMA_TEST_LLM_NAME = LLM_MINI_NAME
 _SCHEMA_TEST_CONTEXT = (
     "Test extraction of the user's schema fields from a court judgment"
 )

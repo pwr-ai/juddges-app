@@ -103,6 +103,10 @@ let flowPolls = 0;
 let flowServed = [];
 let mcpKeyRevoked = false;
 let mcpKeyCreated = false;
+// /status is unavailable (503) by default, which the a11y spec relies on; the
+// public-pages spec flips it on through the control endpoint below.
+let healthStatusAvailable = false;
+const BACKEND_API_KEY = 'route-contract-backend-key';
 
 const MCP_KEY_IDS = {
   listed: '60000000-0000-4000-8000-000000000001',
@@ -661,6 +665,14 @@ const server = createServer((request, response) => {
     flowServed = [];
     mcpKeyRevoked = false;
     mcpKeyCreated = false;
+    healthStatusAvailable = false;
+    response.writeHead(204);
+    response.end();
+    return;
+  }
+
+  if (request.method === 'POST' && url.pathname === `${CONTROL_PREFIX}health-status`) {
+    healthStatusAvailable = true;
     response.writeHead(204);
     response.end();
     return;
@@ -718,9 +730,43 @@ const server = createServer((request, response) => {
 
   // /status in its error state: the a11y spec asserts the page keeps its h1
   // when the backend status call fails.
+  // /status in its loaded state (#578): like backend/app/health/router.py the
+  // endpoint wants the server-side API key, which only the Next BFF holds, so
+  // a 200 here proves the browser went through `/api/health/status`.
   if (request.method === 'GET' && url.pathname === '/health/status') {
     logRequest(request, url);
-    sendJson(response, 503, { detail: 'route-contract: status unavailable' });
+    if (!healthStatusAvailable) {
+      sendJson(response, 503, { detail: 'route-contract: status unavailable' });
+      return;
+    }
+    if (request.headers['x-api-key'] !== BACKEND_API_KEY) {
+      sendJson(response, 401, { detail: 'Invalid or missing API key' });
+      return;
+    }
+    const checkedAt = '2026-12-18T10:00:00+00:00';
+    sendJson(response, 200, {
+      status: 'healthy',
+      timestamp: checkedAt,
+      version: 'route-contract',
+      environment: 'route-contract',
+      response_time_ms: 12,
+      services: {
+        postgresql: {
+          name: 'postgresql',
+          status: 'healthy',
+          response_time_ms: 4,
+          message: 'route-contract: database reachable',
+          last_checked: checkedAt,
+        },
+        redis: {
+          name: 'redis',
+          status: 'healthy',
+          response_time_ms: 2,
+          message: 'route-contract: cache reachable',
+          last_checked: checkedAt,
+        },
+      },
+    });
     return;
   }
 

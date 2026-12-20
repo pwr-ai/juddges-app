@@ -561,8 +561,9 @@ export function Navbar(): React.ReactElement {
           <>
             <nav aria-label={t('navigation.publicLabel')} className="hidden md:flex items-center gap-6 mr-2">
               {/* Guests only: every link here must be on the public route
-                  policy (all four are); /changelog is auth-gated, so it is not
-                  offered. Signed-in users reach these through the footer. */}
+                  policy (all four are). The public /changelog is reached
+                  through the footer. Signed-in users reach these through the
+                  footer too. */}
               {[
                 { href: "/about", label: t('navigation.about') },
                 { href: "/publications", label: t('navigation.publications') },
