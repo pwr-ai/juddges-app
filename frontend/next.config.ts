@@ -1,6 +1,7 @@
 import path from 'path';
 import { readFileSync } from 'node:fs';
 import { sentryBuildOptions } from './lib/sentry/build-options';
+import { LEGACY_REDIRECTS } from './lib/navigation/legacy-redirects';
 
 const pkg = JSON.parse(
   readFileSync(path.join(__dirname, 'package.json'), 'utf8')
@@ -81,6 +82,15 @@ const baseConfig = {
     ],
   },
   // Production optimizations
+  turbopack: {
+    resolveAlias: {
+      // unzipper >= 0.12 (pulled in by exceljs, which we only use to write
+      // XLSX) has an S3 reader that require()s @aws-sdk/client-s3 lazily. We
+      // never install the SDK, and Turbopack fails the build on the
+      // unresolvable require, so point it at a stub that throws if reached.
+      '@aws-sdk/client-s3': './lib/stubs/aws-sdk-client-s3.js',
+    },
+  },
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,
@@ -105,14 +115,9 @@ const baseConfig = {
       exclude: ['error', 'warn'],
     } : false,
   },
-  // Retired routes. `redirects` run before the proxy, so a signed-out visitor
-  // lands on /history and is sent to login from there with the right return path.
+  // Retired routes folded into other pages (prune plan B7).
   async redirects() {
-    return [
-      // Saved searches are pinned on /history now (prune plan B9, #228); the
-      // saved_searches table and /api/saved-searches stay as its backing store.
-      { source: '/saved-searches', destination: '/history', permanent: true },
-    ];
+    return [...LEGACY_REDIRECTS];
   },
   // PWA: Ensure service worker is served with correct headers
   async headers() {

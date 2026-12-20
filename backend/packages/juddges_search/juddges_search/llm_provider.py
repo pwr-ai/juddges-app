@@ -10,7 +10,7 @@ import os
 from functools import lru_cache
 from typing import Any, Protocol, runtime_checkable
 
-from juddges_search.llms import LLM_NAME
+from juddges_search.llms import LLM_NAME, resolve_model_name
 
 
 @runtime_checkable
@@ -54,7 +54,7 @@ def get_llm_provider(
     chain factories directly.
     """
     return _build_chat_openai(
-        model or os.environ.get("LLM_NAME") or LLM_NAME,
+        resolve_model_name(model or os.environ.get("LLM_NAME") or LLM_NAME),
         base_url or os.environ.get("LLM_BASE_URL"),
         temperature,
     )

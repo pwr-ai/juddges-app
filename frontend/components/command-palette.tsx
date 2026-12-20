@@ -107,7 +107,7 @@ const navigationItems: CommandItem[] = [
     label: "Dataset Comparison",
     description: "Compare UK and Polish judgment datasets",
     icon: <BarChart3 className="h-4 w-4" />,
-    href: "/dataset-comparison",
+    href: "/use-cases#dataset-comparison",
     keywords: ["dataset", "comparison", "statistics", "analytics", "charts", "polish", "uk"],
     category: "navigation",
   },

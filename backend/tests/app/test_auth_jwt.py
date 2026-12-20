@@ -6,11 +6,15 @@ and authorization checks.
 """
 
 import os
+import time
 from unittest.mock import MagicMock, patch
 
+import jwt as pyjwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
+from jwt.algorithms import ECAlgorithm
 
 from app.core.auth_jwt import (
     AuthenticatedUser,
@@ -21,6 +25,43 @@ from app.core.auth_jwt import (
     get_user_supabase_client,
     require_admin,
 )
+
+SUPABASE_URL = "https://test.supabase.co"
+JWKS_ENV = {
+    "SUPABASE_URL": SUPABASE_URL,
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "anon-key",
+}
+
+
+def _claims(exp_offset: int = 3600) -> dict:
+    now = int(time.time())
+    return {
+        "sub": "user-abc",
+        "role": "authenticated",
+        "aud": "authenticated",
+        "exp": now + exp_offset,
+        "iat": now,
+    }
+
+
+def _hs256_token(secret: str = "unknown-secret-at-least-32-bytes-long") -> str:  # noqa: S107
+    return pyjwt.encode(_claims(), secret, algorithm="HS256")
+
+
+def _ec_jwk(private_key, kid: str) -> dict:
+    jwk = ECAlgorithm.to_jwk(private_key.public_key(), as_dict=True)
+    jwk.update({"kid": kid, "alg": "ES256", "use": "sig"})
+    return jwk
+
+
+@pytest.fixture(autouse=True)
+def _reset_jwks_clients():
+    import app.core.auth_jwt as mod
+
+    mod._jwks_clients.clear()
+    yield
+    mod._jwks_clients.clear()
+
 
 # ===== AuthenticatedUser model tests =====
 
@@ -166,9 +207,10 @@ class TestGetUserSupabaseClient:
         }
         with patch.dict(os.environ, env):
             os.environ.pop("SUPABASE_JWT_SECRET", None)
-            result = get_user_supabase_client("user-token")
+            token = _hs256_token()
+            result = get_user_supabase_client(token)
 
-        mock_client.auth.set_session.assert_called_once_with("user-token", "")
+        mock_client.auth.set_session.assert_called_once_with(token, "")
         assert result is mock_client
 
     @patch("app.core.auth_jwt.create_client")
@@ -182,9 +224,10 @@ class TestGetUserSupabaseClient:
         }
         with patch.dict(os.environ, env):
             os.environ.pop("SUPABASE_JWT_SECRET", None)
-            result = get_user_supabase_client("user-token", refresh_token="ref-tok")
+            token = _hs256_token()
+            result = get_user_supabase_client(token, refresh_token="ref-tok")
 
-        mock_client.auth.set_session.assert_called_once_with("user-token", "ref-tok")
+        mock_client.auth.set_session.assert_called_once_with(token, "ref-tok")
         assert result is mock_client
 
     def test_secret_unset_skips_verification_and_does_not_raise(self):
@@ -200,8 +243,9 @@ class TestGetUserSupabaseClient:
             patch.object(mod, "create_client", return_value=MagicMock()),
         ):
             os.environ.pop("SUPABASE_JWT_SECRET", None)
-            # A clearly fake token — must NOT raise when secret is unset
-            get_user_supabase_client("not-a-real-jwt")  # should not raise
+            # Signed with a key the backend does not know — must NOT raise
+            # when the secret is unset (HS256 is only verified with a secret).
+            get_user_supabase_client(_hs256_token())  # should not raise
 
     def test_secret_empty_string_skips_verification(self):
         """An empty-string SUPABASE_JWT_SECRET must skip verification (truthiness
@@ -218,7 +262,7 @@ class TestGetUserSupabaseClient:
             patch.object(mod, "create_client", return_value=MagicMock()),
         ):
             # Empty secret must behave like "unset" — no signature check, no raise.
-            get_user_supabase_client("not-a-real-jwt")  # should not raise
+            get_user_supabase_client(_hs256_token())  # should not raise
 
     def test_secret_set_valid_token_succeeds(self):
         """When SUPABASE_JWT_SECRET is set and token is valid, client is returned."""
@@ -319,6 +363,122 @@ class TestGetUserSupabaseClient:
 
         assert exc_info.value.status_code == 401
         assert "Invalid token signature" in exc_info.value.detail
+
+
+# ===== JWKS (asymmetric) verification tests =====
+
+
+@pytest.mark.unit
+class TestJwksVerification:
+    """ES256 tokens (Supabase JWT Signing Keys) are verified against JWKS."""
+
+    def _call(self, token: str, jwks: dict | Exception):
+        import app.core.auth_jwt as mod
+
+        fetch = (
+            patch.object(pyjwt.PyJWKClient, "fetch_data", side_effect=jwks)
+            if isinstance(jwks, Exception)
+            else patch.object(pyjwt.PyJWKClient, "fetch_data", return_value=jwks)
+        )
+        mock_client = MagicMock()
+        with (
+            patch.dict(os.environ, JWKS_ENV),
+            patch.object(mod, "create_client", return_value=mock_client),
+            fetch as mock_fetch,
+        ):
+            os.environ.pop("SUPABASE_JWT_SECRET", None)
+            return get_user_supabase_client(token), mock_client, mock_fetch
+
+    def test_valid_es256_token_succeeds(self):
+        key = ec.generate_private_key(ec.SECP256R1())
+        token = pyjwt.encode(
+            _claims(), key, algorithm="ES256", headers={"kid": "kid-1"}
+        )
+
+        result, mock_client, mock_fetch = self._call(
+            token, {"keys": [_ec_jwk(key, "kid-1")]}
+        )
+
+        assert result is mock_client
+        mock_fetch.assert_called_once()
+
+    def test_jwks_url_is_derived_from_supabase_url(self):
+        import app.core.auth_jwt as mod
+
+        client = mod._get_jwks_client(SUPABASE_URL + "/")
+        assert client.uri == f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json"
+        assert mod._get_jwks_client(SUPABASE_URL + "/") is client
+
+    def test_es256_token_signed_with_other_key_raises_401(self):
+        published = ec.generate_private_key(ec.SECP256R1())
+        attacker = ec.generate_private_key(ec.SECP256R1())
+        token = pyjwt.encode(
+            _claims(), attacker, algorithm="ES256", headers={"kid": "kid-1"}
+        )
+
+        with pytest.raises(HTTPException) as exc_info:
+            self._call(token, {"keys": [_ec_jwk(published, "kid-1")]})
+
+        assert exc_info.value.status_code == 401
+        assert exc_info.value.detail == "Invalid token signature"
+
+    def test_unknown_kid_raises_401(self):
+        key = ec.generate_private_key(ec.SECP256R1())
+        token = pyjwt.encode(
+            _claims(), key, algorithm="ES256", headers={"kid": "rotated-away"}
+        )
+
+        with pytest.raises(HTTPException) as exc_info:
+            self._call(token, {"keys": [_ec_jwk(key, "kid-1")]})
+
+        assert exc_info.value.status_code == 401
+
+    def test_expired_es256_token_raises_401(self):
+        key = ec.generate_private_key(ec.SECP256R1())
+        token = pyjwt.encode(
+            _claims(exp_offset=-3600), key, algorithm="ES256", headers={"kid": "k"}
+        )
+
+        with pytest.raises(HTTPException) as exc_info:
+            self._call(token, {"keys": [_ec_jwk(key, "k")]})
+
+        assert exc_info.value.status_code == 401
+
+    def test_wrong_audience_raises_401(self):
+        key = ec.generate_private_key(ec.SECP256R1())
+        claims = _claims() | {"aud": "anon"}
+        token = pyjwt.encode(claims, key, algorithm="ES256", headers={"kid": "k"})
+
+        with pytest.raises(HTTPException) as exc_info:
+            self._call(token, {"keys": [_ec_jwk(key, "k")]})
+
+        assert exc_info.value.status_code == 401
+
+    def test_jwks_unreachable_falls_back_to_upstream_validation(self):
+        """A JWKS outage must not become a login outage: Supabase Auth already
+        validated the token in get_current_user()."""
+        key = ec.generate_private_key(ec.SECP256R1())
+        token = pyjwt.encode(_claims(), key, algorithm="ES256", headers={"kid": "k"})
+
+        result, mock_client, _ = self._call(
+            token, pyjwt.PyJWKClientConnectionError("connection refused")
+        )
+
+        assert result is mock_client
+
+    def test_alg_none_raises_401(self):
+        token = pyjwt.encode(_claims(), None, algorithm="none")
+
+        with pytest.raises(HTTPException) as exc_info:
+            self._call(token, {"keys": []})
+
+        assert exc_info.value.status_code == 401
+
+    def test_malformed_token_raises_401(self):
+        with pytest.raises(HTTPException) as exc_info:
+            self._call("not-a-real-jwt", {"keys": []})
+
+        assert exc_info.value.status_code == 401
 
 
 # ===== get_current_user tests =====

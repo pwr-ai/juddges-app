@@ -93,7 +93,6 @@ describe('AppSidebar public navigation', () => {
     expect(container.querySelector('a[href="/extract"]')).not.toBeInTheDocument();
     expect(container.querySelector('a[href="/extractions"]')).not.toBeInTheDocument();
     expect(container.querySelector('a[href="/collections"]')).not.toBeInTheDocument();
-    expect(container.querySelector('a[href="/dataset-comparison"]')).not.toBeInTheDocument();
     expect(container.querySelector('a[href="/compare"]')).not.toBeInTheDocument();
   });
 
@@ -154,7 +153,7 @@ describe('AppSidebar public navigation', () => {
       </SidebarProvider>
     );
 
-    for (const href of [...researchTools, '/dataset-comparison', '/schemas/base']) {
+    for (const href of [...researchTools, '/schemas/base']) {
       expect(nonAdmin.querySelector(`a[href="${href}"]`)).not.toBeInTheDocument();
     }
     expect(nonAdmin.textContent).not.toContain('navigation.phaseExport');

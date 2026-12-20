@@ -28,11 +28,6 @@ describe("FLOWS inventory", () => {
     expect([...allHrefs].sort()).toEqual([...expected].sort());
   });
 
-  it("does not promote hidden routes", () => {
-    expect(allHrefs).not.toContain("/dataset-comparison");
-    expect(allHrefs).not.toContain("/statistics");
-  });
-
   it("marks judge fingerprint and argumentation analysis admin-only", () => {
     const caseFlow = FLOWS.find((f) => f.id === "case")!;
     const adminOnly = caseFlow.steps.filter((s) => s.adminOnly).map((s) => s.href);

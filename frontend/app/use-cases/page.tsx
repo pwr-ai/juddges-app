@@ -4,6 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import Link from "next/link";
 import { Header } from "@/lib/styles/components";
 import { BookOpen } from "lucide-react";
+import {
+  DATASET_COMPARISON_ANCHOR,
+  DatasetComparisonSection,
+} from "./_components/DatasetComparisonSection";
 
 export default function UseCasesPage() {
   return (
@@ -22,7 +26,20 @@ export default function UseCasesPage() {
             </CardContent>
           </Card>
         </Link>
+        <Link href={`#${DATASET_COMPARISON_ANCHOR}`}>
+          <Card className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <CardTitle>UK vs Polish Dataset Comparison</CardTitle>
+              <CardDescription>Corpus statistics for the two criminal appellate samples</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p>Compare 6,050 UK and 6,050 Polish judgments by year, length, panel size, court, judges and vocabulary.</p>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
+
+      <DatasetComparisonSection />
     </div>
   );
 }

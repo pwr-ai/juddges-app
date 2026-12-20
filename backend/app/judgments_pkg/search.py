@@ -219,13 +219,10 @@ async def _generate_search_embedding(
     if effective_alpha <= 0:
         return None, 0.0, False
 
-    from app.services.search_cache import get_cached_embedding, set_cached_embedding
-
-    # Check cache first
-    cached = await get_cached_embedding(semantic_query)
-    if cached is not None and len(cached) == JUDGMENTS_EMBEDDING_DIMENSION:
-        return cached, 0.0, False
-
+    # Repeat queries are served by app.embedding_cache inside
+    # generate_embedding(), whose key is namespaced by model and dimension.
+    # Do not add a second, text-only cache here: it would keep serving the
+    # previous model's vectors after a model switch.
     query_embedding: list[float] | None = None
     embedding_time_ms = 0.0
     vector_fallback = False
@@ -239,8 +236,6 @@ async def _generate_search_embedding(
             )
             query_embedding = None
             vector_fallback = True
-        else:
-            await set_cached_embedding(semantic_query, query_embedding)
         embedding_time_ms = (time.perf_counter() - embedding_start) * 1000
     except Exception as emb_err:
         logger.warning(
@@ -813,17 +808,17 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
     limit = request.limit_docs or 20
     offset = request.offset or 0
 
-    # Full-response Redis cache (rabbit mode only). A hit here skips embedding,
-    # RPC, rerank, payload build, estimated_total — the entire pipeline. Any
-    # cache failure is swallowed so search continues to work without Redis.
+    # Response layer of app.search_cache (rabbit mode only). A hit here skips
+    # embedding, RPC, rerank, payload build, estimated_total — the entire
+    # pipeline. Any cache failure is swallowed so search works without Redis.
     if request.mode != "thinking":
         try:
-            from app.search_cache import get_cached_search
+            from app.search_cache import PUBLIC_AUDIENCE, get_cached_search
 
-            # user_id=None: RLS is currently public-read so the cache key
-            # stays request-only. Pass a stable user/role identifier here
-            # once any non-public field or per-user filter ships.
-            cached_response = await get_cached_search(request, user_id=None)
+            # PUBLIC_AUDIENCE: every row search_judgments_hybrid returns is
+            # public-read. See the SECURITY CONTRACT in app/search_cache.py
+            # before adding any per-user or role-gated signal to this path.
+            cached_response = await get_cached_search(request, audience=PUBLIC_AUDIENCE)
             if cached_response is not None:
                 logger.debug(
                     "search_cache hit: query='{}...' offset={} limit={}",
@@ -888,19 +883,12 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
             query_type=query_type,
             ef_search=ef_search,
         )
-        from app.services.search_cache import get_cached_results, set_cached_results
+        from app.search_cache import PUBLIC_AUDIENCE, get_cached_rows, set_cached_rows
 
-        # SECURITY: cache key omits user identity. Only safe while every
-        # field returned here is public-read under RLS. See the SECURITY
-        # CONTRACT in app/services/search_cache.py before adding any
-        # per-user signal to this code path.
-        cached_results = await get_cached_results(
-            query=keyword_query,
-            filters=effective_filters,
-            alpha=effective_alpha,
-            limit=limit,
-            offset=offset,
-        )
+        # Rows layer: keyed by the exact RPC parameters (query vector
+        # included), so anything that changes the RPC call changes the key.
+        # Same audience rule as the response layer above.
+        cached_results = await get_cached_rows(rpc_params, audience=PUBLIC_AUDIENCE)
         if cached_results is not None:
             results = cached_results
             search_time_ms = 0.0
@@ -937,14 +925,7 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
                 enhanced_query_text = fallback_query
 
         if cached_results is None and results:
-            await set_cached_results(
-                query=keyword_query,
-                results=results,
-                filters=effective_filters,
-                alpha=effective_alpha,
-                limit=limit,
-                offset=offset,
-            )
+            await set_cached_rows(rpc_params, results, audience=PUBLIC_AUDIENCE)
 
         results, rerank_time_ms = await _rerank_if_enabled(query, results, top_k=limit)
         chunks, documents = _build_search_result_payload(
@@ -1048,10 +1029,10 @@ async def run_document_search(request: SearchChunksRequest) -> SearchChunksRespo
         # (we never reach here on exception).
         if request.mode != "thinking":
             try:
-                from app.search_cache import set_cached_search
+                from app.search_cache import PUBLIC_AUDIENCE, set_cached_search
 
-                # user_id=None: see matching note on get_cached_search above.
-                await set_cached_search(request, response, user_id=None)
+                # Same audience rule as get_cached_search above.
+                await set_cached_search(request, response, audience=PUBLIC_AUDIENCE)
             except Exception as cache_err:
                 logger.warning("search_cache write failed (non-fatal): {}", cache_err)
 

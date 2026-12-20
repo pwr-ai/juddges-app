@@ -89,8 +89,15 @@ def _fresh_rate_limit_state():
     from limits.storage import MemoryStorage
     from limits.strategies import MovingWindowRateLimiter
 
+    from app.mcp_rate_limit import MCP_AUTH_FAIL_BUDGET, MCP_KEY_BUDGET
+
     with (
-        patch("app.mcp_rate_limit._limiter", MovingWindowRateLimiter(MemoryStorage())),
+        patch.object(
+            MCP_KEY_BUDGET, "limiter", MovingWindowRateLimiter(MemoryStorage())
+        ),
+        patch.object(
+            MCP_AUTH_FAIL_BUDGET, "limiter", MovingWindowRateLimiter(MemoryStorage())
+        ),
         patch(
             "app.rate_limiter._fallback_limiter",
             MovingWindowRateLimiter(MemoryStorage()),
@@ -879,7 +886,7 @@ class TestMcpRateLimiting:
         keeps the request out of the 429."""
         monkeypatch.delenv("TRUSTED_PROXY", raising=False)
         principal = MagicMock(id="user-123", mcp_key_id="key-1")
-        with patch("app.mcp_rate_limit.test_with_fallback", return_value=False):
+        with patch("app.rate_limiter.test_with_fallback", return_value=False):
             responses, resolve, _ = await self._call(principal=principal, n=2)
         assert [r.status_code for r in responses] == [200, 200]
         assert resolve.call_count == 2
