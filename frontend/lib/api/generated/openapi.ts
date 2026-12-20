@@ -4541,49 +4541,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/schema-generator/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Schema Chat
-         * @description Process conversational messages for schema generation.
-         *
-         *     This endpoint provides a chat-based interface for creating and refining
-         *     extraction schemas. It maintains conversation state across requests using
-         *     session IDs scoped to the authenticated user.
-         *
-         *     Args:
-         *         params: Chat request with message and context
-         *         request: FastAPI request object
-         *         user: Authenticated user (from Bearer JWT)
-         *
-         *     Returns:
-         *         Chat response with AI message and schema state
-         *
-         *     Example:
-         *         ```
-         *         POST /api/schema-generator/chat
-         *         {
-         *             "message": "I need to extract drug information from court documents",
-         *             "collection_id": "drug-cases",
-         *             "document_type": "judgment",
-         *             "mode": "rabbit"
-         *         }
-         *         ```
-         */
-        post: operations["schema_chat_schema_generator_chat_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/schema-generator/simple": {
         parameters: {
             query?: never;
@@ -6649,29 +6606,6 @@ export interface components {
              * @default 0
              */
             total_views: number;
-        };
-        /**
-         * ConversationMessage
-         * @description Message in conversation history.
-         */
-        ConversationMessage: {
-            /**
-             * Content
-             * @description Message content
-             */
-            content: string;
-            /**
-             * Role
-             * @description Message role: 'user' or 'assistant'
-             */
-            role: string;
-            /**
-             * Schema State
-             * @description Schema state at this message
-             */
-            schema_state?: {
-                [key: string]: unknown;
-            } | null;
         };
         /**
          * ConvertGuestRequest
@@ -10724,107 +10658,6 @@ export interface components {
              * @description Dominant reasoning pattern in this case
              */
             dominant_pattern: string;
-        };
-        /**
-         * SchemaChatRequest
-         * @description Request model matching frontend schema-chat page expectations.
-         */
-        SchemaChatRequest: {
-            /**
-             * Agent Id
-             * @description Legacy agent ID (backward compatibility)
-             */
-            agent_id?: string | null;
-            /**
-             * Collection Id
-             * @description Collection ID for context
-             */
-            collection_id?: string | null;
-            /**
-             * Conversation History
-             * @description Previous messages in conversation
-             */
-            conversation_history?: components["schemas"]["ConversationMessage"][];
-            /**
-             * Current Schema
-             * @description Current schema being refined
-             */
-            current_schema?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Document Type
-             * @description Document type for schema generation
-             * @default judgment
-             */
-            document_type: string;
-            /**
-             * Message
-             * @description User's message
-             */
-            message: string;
-            /**
-             * Mode
-             * @description Agent mode: 'rabbit' or 'thinking'
-             * @default rabbit
-             */
-            mode: string;
-            /**
-             * Session Id
-             * @description Existing session ID for continuation
-             */
-            session_id?: string | null;
-        };
-        /**
-         * SchemaChatResponse
-         * @description Response model matching frontend expectations.
-         */
-        SchemaChatResponse: {
-            /**
-             * Agent Id
-             * @description Agent ID (backward compatibility)
-             */
-            agent_id?: string | null;
-            /**
-             * Confidence
-             * @description Confidence score (0.0-1.0)
-             */
-            confidence?: number | null;
-            /**
-             * Data Refinement Rounds
-             * @description Number of data refinement iterations
-             * @default 0
-             */
-            data_refinement_rounds: number;
-            /**
-             * Message
-             * @description AI's response message
-             */
-            message: string;
-            /**
-             * Needs Refinement
-             * @description Whether schema needs further refinement
-             * @default false
-             */
-            needs_refinement: boolean;
-            /**
-             * Refinement Rounds
-             * @description Number of refinement iterations
-             * @default 0
-             */
-            refinement_rounds: number;
-            /**
-             * Schema
-             * @description Generated or refined schema
-             */
-            schema?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Session Id
-             * @description Session ID for future requests
-             */
-            session_id: string;
         };
         /**
          * SchemaCompileRequest
@@ -19603,39 +19436,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReasoningLineTimeline"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    schema_chat_schema_generator_chat_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SchemaChatRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SchemaChatResponse"];
                 };
             };
             /** @description Validation Error */

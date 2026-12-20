@@ -1,20 +1,19 @@
 """
-Schema Generator Chat API - Frontend-compatible endpoints.
+Schema Generator API: single-shot generation and schema testing.
 
-This module provides chat-based endpoints that match the frontend's expectations,
-bridging the gap between the frontend schema-chat page and the backend's
-schema generation functionality.
+- ``POST /schema-generator/simple`` generates a JSON Schema from a natural
+  language description in one LLM call (Schema Studio chat pane).
+- ``POST /schema-generator/test`` runs the real ``InformationExtractor`` on a
+  few judgments to try a schema out (issue #538).
 
-Security: all endpoints require a valid Supabase Bearer JWT.  Session keys are
-namespaced by user_id so two callers with colliding session UUIDs cannot
-cross-contaminate each other's in-progress schemas.  When a request tries to
-resume a session that belongs to a different user, the endpoint returns 404
-(not 403) to avoid leaking session existence to unauthenticated or cross-user
-probing.
+The multi-turn, agentic generator lives under ``/schemas/generate`` and
+``/schemas/generate/{session_id}/refine`` (``app.schemas_pkg``), backed by the
+``schematize`` adapter in ``app.schemas_pkg.schematize_agent``.
+
+Security: all endpoints require a valid Supabase Bearer JWT.
 """
 
 import os
-import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -29,34 +28,15 @@ from juddges_search.info_extraction.schema_utils import (
     prepare_schema_from_db,
 )
 from juddges_search.llms import LLM_MINI_NAME, get_llm
-from juddges_search.models import DocumentType
-from langgraph.types import Command
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.auth_jwt import AuthenticatedUser, get_current_user
 
 # Import standardized error handling
-from app.errors import (
-    AppException,
-    DatabaseError,
-    ErrorCode,
-    GenerationTimeoutError,
-    RateLimitError,
-)
+from app.errors import AppException, ErrorCode
 from app.extraction_domain.shared import _convert_simplified_schema
 from app.llm_rate_limit import enforce_llm_rate_limit
-
-# Import from schemas module to reuse session management
-from app.schemas_pkg import _generation_sessions
-from app.schemas_pkg.schematize_agent import (
-    JuddgesSchemaGenerator,
-    build_initial_state,
-    build_schema_generator,
-    confidence_from_assessment,
-    graph_config,
-    state_to_response,
-)
 
 router = APIRouter(prefix="/schema-generator", tags=["schema-generator-chat"])
 
@@ -92,77 +72,6 @@ def _normalize_test_schema(raw: dict[str, Any]) -> dict[str, Any]:
 # ============================================================================
 # Request/Response Models for Frontend Compatibility
 # ============================================================================
-
-
-class ConversationMessage(BaseModel):
-    """Message in conversation history."""
-
-    model_config = ConfigDict(protected_namespaces=())
-
-    role: str = Field(description="Message role: 'user' or 'assistant'")
-    content: str = Field(description="Message content")
-    schema_state: dict[str, Any] | None = Field(
-        default=None, description="Schema state at this message"
-    )
-
-
-class SchemaChatRequest(BaseModel):
-    """Request model matching frontend schema-chat page expectations."""
-
-    model_config = ConfigDict(use_enum_values=True)
-
-    message: str = Field(
-        description="User's message",
-        min_length=1,
-    )
-    collection_id: str | None = Field(
-        default=None, description="Collection ID for context"
-    )
-    conversation_history: list[ConversationMessage] = Field(
-        default_factory=list, description="Previous messages in conversation"
-    )
-    current_schema: dict[str, Any] | None = Field(
-        default=None, description="Current schema being refined"
-    )
-    session_id: str | None = Field(
-        default=None, description="Existing session ID for continuation"
-    )
-    agent_id: str | None = Field(
-        default=None, description="Legacy agent ID (backward compatibility)"
-    )
-    document_type: str = Field(
-        default="judgment", description="Document type for schema generation"
-    )
-    mode: str = Field(
-        default="rabbit", description="Agent mode: 'rabbit' or 'thinking'"
-    )
-
-
-class SchemaChatResponse(BaseModel):
-    """Response model matching frontend expectations."""
-
-    model_config = ConfigDict(protected_namespaces=())
-
-    message: str = Field(description="AI's response message")
-    schema_definition: dict[str, Any] | None = Field(
-        default=None, description="Generated or refined schema", alias="schema"
-    )
-    session_id: str = Field(description="Session ID for future requests")
-    agent_id: str | None = Field(
-        default=None, description="Agent ID (backward compatibility)"
-    )
-    confidence: float | None = Field(
-        default=None, description="Confidence score (0.0-1.0)"
-    )
-    refinement_rounds: int = Field(
-        default=0, description="Number of refinement iterations"
-    )
-    data_refinement_rounds: int = Field(
-        default=0, description="Number of data refinement iterations"
-    )
-    needs_refinement: bool = Field(
-        default=False, description="Whether schema needs further refinement"
-    )
 
 
 class SchemaTestRequest(BaseModel):
@@ -263,299 +172,8 @@ class SimpleSchemaGenerationResponse(BaseModel):
 
 
 # ============================================================================
-# Helper Functions
-# ============================================================================
-
-
-def _namespaced_key(user_id: str, session_id: str) -> str:
-    """
-    Build a user-scoped session cache key.
-
-    Namespacing prevents two users with the same client-generated session UUID
-    from sharing an agent instance or checkpointer thread.
-    """
-    return f"{user_id}:{session_id}"
-
-
-def get_or_create_agent(
-    session_id: str,
-    user_id: str,
-    document_type: DocumentType,
-    request: Request,
-) -> JuddgesSchemaGenerator:
-    """
-    Get existing agent or create new one for the session.
-
-    The in-memory cache key is namespaced by user_id so two users with the same
-    session_id never share an agent.  The LangGraph thread_id passed to the
-    checkpointer uses the same namespaced key, so persistent state is also
-    fully isolated.
-
-    Args:
-        session_id: Client-supplied session identifier (may collide across users)
-        user_id: Authenticated user's ID (from JWT)
-        document_type: Type of document for schema generation
-        request: FastAPI request object (for app.state.checkpointer)
-
-    Returns:
-        JuddgesSchemaGenerator instance scoped to this user's session
-    """
-    cache_key = _namespaced_key(user_id, session_id)
-
-    if cache_key in _generation_sessions:
-        logger.info(
-            f"Reusing existing generation agent for session: {session_id} "
-            f"(user: {user_id})"
-        )
-        return _generation_sessions[cache_key][0]
-
-    logger.info(
-        f"Creating new generation agent for session: {session_id} (user: {user_id})"
-    )
-    agent = build_schema_generator(request.app.state.checkpointer)
-
-    _generation_sessions[cache_key] = (agent, datetime.now(UTC))
-    return agent
-
-
-def format_response_message(agent_state: dict[str, Any]) -> str:
-    """
-    Format the agent state into a user-friendly message.
-
-    Args:
-        agent_state: The agent state response
-
-    Returns:
-        Formatted message for the user
-    """
-    # Check for assessment results
-    if agent_state.get("merged_data_assessment"):
-        assessment = agent_state["merged_data_assessment"]
-        message_parts = []
-
-        if assessment.get("summary"):
-            message_parts.append(assessment["summary"])
-
-        if assessment.get("confidence"):
-            message_parts.append(f"Confidence: {assessment['confidence']}")
-
-        if assessment.get("main_issues"):
-            message_parts.append(
-                "\nMain issues:\n"
-                + "\n".join(f"- {s}" for s in assessment["main_issues"])
-            )
-
-        if assessment.get("priority_areas"):
-            message_parts.append(
-                "\nPriority areas:\n"
-                + "\n".join(f"- {s}" for s in assessment["priority_areas"])
-            )
-
-        if message_parts:
-            return "\n".join(message_parts)
-
-    # Check if we have a problem definition (initial response)
-    if agent_state.get("problem_definition"):
-        return agent_state["problem_definition"]
-
-    # Check for user feedback prompt
-    if agent_state.get("problem_help"):
-        return agent_state["problem_help"]
-
-    # Default message with schema info
-    if agent_state.get("current_schema"):
-        schema_fields = len(agent_state["current_schema"].get("properties", {}))
-        return f"Generated schema with {schema_fields} fields. Review the schema and provide feedback for refinement."
-
-    return "Schema generated successfully. Please review and provide feedback."
-
-
-# ============================================================================
 # API Endpoints
 # ============================================================================
-
-
-@router.post("/chat", response_model=SchemaChatResponse)
-async def schema_chat(
-    params: SchemaChatRequest,
-    request: Request,
-    user: AuthenticatedUser = Depends(get_current_user),
-) -> dict[str, Any]:
-    """
-    Process conversational messages for schema generation.
-
-    This endpoint provides a chat-based interface for creating and refining
-    extraction schemas. It maintains conversation state across requests using
-    session IDs scoped to the authenticated user.
-
-    Args:
-        params: Chat request with message and context
-        request: FastAPI request object
-        user: Authenticated user (from Bearer JWT)
-
-    Returns:
-        Chat response with AI message and schema state
-
-    Example:
-        ```
-        POST /api/schema-generator/chat
-        {
-            "message": "I need to extract drug information from court documents",
-            "collection_id": "drug-cases",
-            "document_type": "judgment",
-            "mode": "rabbit"
-        }
-        ```
-    """
-    try:
-        # Determine session ID (use existing or create new)
-        session_id = params.session_id or params.agent_id or str(uuid.uuid4())
-
-        # The cache key and LangGraph thread_id are both namespaced by user_id
-        # to prevent cross-user session access even when session UUIDs collide.
-        thread_id = _namespaced_key(user.id, session_id)
-
-        logger.info(
-            f"Processing schema chat request for session: {session_id}, "
-            f"user: {user.id}, mode: {params.mode}, "
-            f"message length: {len(params.message)}"
-        )
-
-        # Get or create agent (scoped to this user)
-        agent = get_or_create_agent(
-            session_id=session_id,
-            user_id=user.id,
-            document_type=DocumentType(params.document_type),
-            request=request,
-        )
-
-        # Determine if this is initial message or refinement
-        is_initial = params.session_id is None and params.agent_id is None
-
-        if is_initial:
-            # Initial message - create new agent state
-            logger.info(
-                f"Creating new schema generation session: {session_id} "
-                f"(user: {user.id})"
-            )
-
-            initial_state = build_initial_state(params.message, params.current_schema)
-
-            try:
-                response = state_to_response(
-                    await agent.graph.ainvoke(
-                        input=initial_state,
-                        config=graph_config(thread_id),
-                    )
-                )
-            except Exception as e:
-                logger.exception(
-                    f"Agent graph invocation failed for session {session_id} "
-                    f"(user: {user.id}): {e}"
-                )
-                # Clean up failed session from in-memory agent store.
-                _generation_sessions.pop(thread_id, None)
-
-                # Provide user-friendly error based on exception type
-                error_str = str(e).lower()
-                if "rate limit" in error_str:
-                    raise RateLimitError(
-                        "AI service rate limit reached. Please try again in a few moments."
-                    ).to_http_exception()
-                if "timeout" in error_str:
-                    raise GenerationTimeoutError(
-                        "Schema generation timed out. Please try with a shorter prompt or try again later."
-                    ).to_http_exception()
-                if "checkpointer" in error_str or "database" in error_str:
-                    raise DatabaseError(
-                        "Session storage service temporarily unavailable. Please try again later."
-                    ).to_http_exception()
-                raise AppException(
-                    message=f"Failed to generate schema: {e!s}",
-                    code=ErrorCode.INTERNAL_ERROR,
-                    status_code=500,
-                ).to_http_exception()
-        else:
-            # Continuation - use existing session with user feedback
-            logger.info(f"Refining existing session: {session_id} (user: {user.id})")
-
-            try:
-                response = state_to_response(
-                    await agent.graph.ainvoke(
-                        Command(resume=params.message),
-                        config=graph_config(thread_id),
-                    )
-                )
-            except Exception as e:
-                logger.exception(
-                    f"Agent graph refinement failed for session {session_id} "
-                    f"(user: {user.id}): {e}"
-                )
-
-                # Provide user-friendly error based on exception type
-                error_str = str(e).lower()
-                if "rate limit" in error_str:
-                    raise RateLimitError(
-                        "AI service rate limit reached. Please try again in a few moments."
-                    ).to_http_exception()
-                if "timeout" in error_str:
-                    raise GenerationTimeoutError(
-                        "Schema refinement timed out. Please try with a shorter message or try again later."
-                    ).to_http_exception()
-                if "checkpointer" in error_str or "database" in error_str:
-                    raise DatabaseError(
-                        "Session storage service temporarily unavailable. Please try again later."
-                    ).to_http_exception()
-                raise AppException(
-                    message=f"Failed to refine schema: {e!s}",
-                    code=ErrorCode.INTERNAL_ERROR,
-                    status_code=500,
-                ).to_http_exception()
-
-        # Extract response data
-        confidence = confidence_from_assessment(response.get("merged_data_assessment"))
-
-        refinement_rounds = response.get("refinement_rounds", 0)
-        data_refinement_rounds = response.get("data_refinement_rounds", 0)
-        current_schema = response.get("current_schema")
-
-        # Check if schema needs refinement
-        needs_refinement = bool(
-            (response.get("merged_data_assessment") or {}).get("needs_refinement")
-        )
-
-        # Format response message
-        message = format_response_message(response)
-
-        logger.info(
-            f"Schema chat response generated - session: {session_id}, "
-            f"user: {user.id}, confidence: {confidence}, "
-            f"refinement_rounds: {refinement_rounds}"
-        )
-
-        return {
-            "message": message,
-            "schema": current_schema,
-            "session_id": session_id,
-            "agent_id": session_id,  # Backward compatibility
-            "confidence": confidence,
-            "refinement_rounds": refinement_rounds,
-            "data_refinement_rounds": data_refinement_rounds,
-            "needs_refinement": needs_refinement,
-        }
-
-    except HTTPException:
-        # Re-raise HTTP exceptions (properly formatted errors from above)
-        raise
-    except AppException as e:
-        # Re-raise our standardized exceptions
-        raise e.to_http_exception()
-    except Exception as e:
-        logger.exception(f"Unexpected error in schema chat request: {e}")
-        raise AppException(
-            message="An unexpected error occurred. Please try again or contact support if the problem persists.",
-            code=ErrorCode.INTERNAL_ERROR,
-        ).to_http_exception()
 
 
 @router.post("/test", response_model=SchemaTestResponse)
