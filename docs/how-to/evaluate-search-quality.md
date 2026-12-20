@@ -185,8 +185,10 @@ out crediting a same-signature judgment from another court.
 ## Related
 
 - [Benchmark search performance](benchmark-search-performance.md) covers
-  latency only, through the HTTP API.
-- `backend/scripts/search_benchmark.py` (`poe bench-search`) covers query
-  routing and `min_hits` thresholds, with no relevance labels.
+  `backend/scripts/search_benchmark.py` (`poe bench-search`): latency, query
+  routing and `min_hits` thresholds of `/documents/search` through the HTTP
+  API, with no relevance labels. It also has the table of which search tool
+  answers which question, including the LLM-judged
+  `backend/scripts/search_precision_judge.py`.
 - [Re-enable hybrid search](re-enable-hybrid-search.md) covers the Meili
   embedder the semantic modes depend on.

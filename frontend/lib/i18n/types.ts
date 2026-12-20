@@ -164,7 +164,6 @@ export interface NavigationTranslations {
   statistics: string;
   topicTrends: string;
   topicModeling: string;
-  savedSearches: string;
   dataExtraction: string;
   extractionResults: string;
   schemas: string;

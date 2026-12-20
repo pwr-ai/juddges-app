@@ -614,10 +614,11 @@ class TestCreateQueryAnalysisChain:
 
             chain = create_query_analysis_chain()
             assert chain is not None
+            # gpt-5-mini is retired (404) and gpt-5.4-mini rejects "minimal" (#1013).
             mock_cls.assert_called_once_with(
-                model="gpt-5-mini",
+                model="gpt-5.4-mini",
                 max_completion_tokens=2000,
-                reasoning_effort="minimal",
+                reasoning_effort="low",
             )
 
     def test_creates_chain_with_provided_llm(self):

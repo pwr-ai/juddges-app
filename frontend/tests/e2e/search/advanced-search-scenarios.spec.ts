@@ -277,21 +277,16 @@ test.describe('Advanced Search Scenarios', () => {
       });
     });
 
-    // Navigate to saved searches
-    const savedLink = page.getByRole('link', { name: /saved.*search/i });
-    if (await savedLink.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await savedLink.click();
-      await page.waitForTimeout(1000);
+    // Saved searches are listed as pinned searches on /history (the old
+    // /saved-searches page redirects there).
+    await page.goto('/history');
+    const savedItem = page.getByRole('link', { name: 'Property Rights UK' });
+    if (await savedItem.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await savedItem.click();
+      await page.waitForTimeout(1500);
 
-      // Load a saved search
-      const savedItem = page.getByText('Property Rights UK');
-      if (await savedItem.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await savedItem.click();
-        await page.waitForTimeout(1500);
-
-        // Verify search is restored
-        await expect(searchPage.searchInput).toHaveValue(/property rights/i);
-      }
+      // Verify search is restored
+      await expect(searchPage.searchInput).toHaveValue(/property rights/i);
     }
   });
 });

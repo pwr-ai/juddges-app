@@ -1,13 +1,23 @@
-"""Search quality + latency benchmark for Juddges App.
+"""Search latency + routing benchmark for ``POST /documents/search``.
 
 Runs a fixture set of representative Polish legal queries against a live
 backend (defaults to http://localhost:8004), records per-query timing and
 hit count, and exits non-zero on any recall / latency threshold breach.
 
+This is the one latency benchmark for the curated search API: CI's
+`search-integration` workflow and the `bench-search` poe task both run it.
+Relevance is measured elsewhere: `evals/search/run_eval.py` (labelled golden
+set, recall/nDCG/MRR) and `scripts/search_precision_judge.py` (LLM-judged
+precision@K). See docs/how-to/benchmark-search-performance.md.
+
 Usage:
     uv run python scripts/search_benchmark.py
     uv run python scripts/search_benchmark.py --api-url https://prod.example
     uv run python scripts/search_benchmark.py --output results.json --runs 5
+    # compare search variants (one run each):
+    uv run python scripts/search_benchmark.py --alpha 0.0              # keyword
+    uv run python scripts/search_benchmark.py --alpha 1.0              # vector
+    uv run python scripts/search_benchmark.py --mode thinking --alpha 0.5
 
 The fixture file lives at tests/fixtures/search_queries.yaml so the same
 queries power pytest integration tests and this script.
@@ -27,6 +37,12 @@ from typing import Any
 
 import httpx
 import yaml
+from rich.console import Console
+
+console = Console(highlight=False)
+err_console = Console(stderr=True, highlight=False)
+
+SEARCH_MODES = ("rabbit", "thinking")
 
 FIXTURES_PATH = (
     Path(__file__).resolve().parent.parent
@@ -53,15 +69,47 @@ class QueryResult:
     def wall_ms_median(self) -> float:
         return statistics.median(self.wall_ms_runs) if self.wall_ms_runs else 0.0
 
+    @property
+    def wall_ms_p95(self) -> float:
+        return percentile(self.wall_ms_runs, 95)
+
+
+def percentile(values: list[float], pct: float) -> float:
+    """Linear-interpolated percentile (numpy's default); 0.0 for no values."""
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    rank = (len(ordered) - 1) * pct / 100
+    low = int(rank)
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (ordered[high] - ordered[low]) * (rank - low)
+
+
+def build_request_body(
+    query: str, limit: int, mode: str | None = None, alpha: float | None = None
+) -> dict[str, Any]:
+    """Request body for ``POST /documents/search``.
+
+    ``mode`` and ``alpha`` are sent only when set, so a plain run measures the
+    server defaults (``SearchChunksRequest``), exactly as before they existed.
+    ``limit`` is not a ``SearchChunksRequest`` field and is ignored server-side;
+    it stays in the body only so recorded runs keep their shape.
+    """
+    body: dict[str, Any] = {"query": query, "limit": limit}
+    if mode is not None:
+        body["mode"] = mode
+    if alpha is not None:
+        body["alpha"] = alpha
+    return body
+
 
 def load_fixtures(path: Path) -> list[dict[str, Any]]:
     return yaml.safe_load(path.read_text())["queries"]
 
 
 def call_search(
-    client: httpx.Client, query: str, api_key: str, limit: int, thinking_mode: bool
+    client: httpx.Client, body: dict[str, Any], api_key: str
 ) -> tuple[float, int, dict[str, Any], str | None]:
-    body = {"query": query, "limit": limit, "thinking_mode": thinking_mode}
     t0 = time.perf_counter()
     try:
         resp = client.post(
@@ -132,12 +180,25 @@ def evaluate(fixture: dict[str, Any], result: QueryResult, runs: int) -> list[st
 
 def print_row(r: QueryResult) -> None:
     status = "ERR" if r.error else "OK"
-    print(
+    console.print(
         f"  [{status}] {r.id:<22} chars={r.chars:>5} hits={r.hits:>3} "
         f"type={r.query_type!s:<20} "
-        f"wall={r.wall_ms_median:>6.0f}ms emb={r.embedding_ms:>5.0f}ms "
-        f"search={r.search_ms:>6.0f}ms fallback={r.vector_fallback}"
+        f"wall={r.wall_ms_median:>6.0f}ms p95={r.wall_ms_p95:>6.0f}ms "
+        f"emb={r.embedding_ms:>5.0f}ms "
+        f"search={r.search_ms:>6.0f}ms fallback={r.vector_fallback}",
+        markup=False,
     )
+
+
+def summarize(results: list[QueryResult]) -> dict[str, float | int]:
+    """Latency percentiles over every timed run of every query."""
+    walls = [ms for r in results for ms in r.wall_ms_runs]
+    return {
+        "samples": len(walls),
+        "wall_ms_p50": round(percentile(walls, 50), 1),
+        "wall_ms_p95": round(percentile(walls, 95), 1),
+        "wall_ms_p99": round(percentile(walls, 99), 1),
+    }
 
 
 def main() -> int:
@@ -152,10 +213,27 @@ def main() -> int:
         default=os.getenv("BACKEND_API_KEY", ""),
         help="BACKEND_API_KEY value (defaults to env var)",
     )
-    parser.add_argument("--limit", type=int, default=50, help="result_limit per query")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=50,
+        help="sent as `limit`, which the endpoint ignores (kept for compatibility)",
+    )
     parser.add_argument("--runs", type=int, default=3, help="runs per query (median)")
     parser.add_argument(
-        "--thinking", action="store_true", help="call with thinking_mode=true"
+        "--mode",
+        choices=SEARCH_MODES,
+        default=None,
+        help="search mode to request (default: the server's, rabbit)",
+    )
+    parser.add_argument(
+        "--alpha",
+        type=float,
+        default=None,
+        help="hybrid balance 0.0=keyword .. 1.0=vector (default: the server's)",
+    )
+    parser.add_argument(
+        "--thinking", action="store_true", help="shorthand for --mode thinking"
     )
     parser.add_argument("--output", help="optional path to write full results as JSON")
     parser.add_argument(
@@ -164,22 +242,31 @@ def main() -> int:
     parser.add_argument("--no-warmup", action="store_true", help="skip warmup query")
     args = parser.parse_args()
 
+    if args.thinking:
+        if args.mode not in (None, "thinking"):
+            parser.error("--thinking conflicts with --mode " + args.mode)
+        args.mode = "thinking"
+    if args.alpha is not None and not 0.0 <= args.alpha <= 1.0:
+        parser.error("--alpha must be between 0.0 and 1.0")
+
     if not args.api_key:
-        print(
+        err_console.print(
             "ERROR: BACKEND_API_KEY env var or --api-key flag is required",
-            file=sys.stderr,
+            markup=False,
         )
         return 2
 
     fixtures = load_fixtures(Path(args.fixtures))
-    print(
-        f"Benchmark: {args.api_url}  runs={args.runs}  thinking={args.thinking}  "
-        f"queries={len(fixtures)}"
+    console.print(
+        f"Benchmark: {args.api_url}  runs={args.runs}  mode={args.mode or 'default'}  "
+        f"alpha={'default' if args.alpha is None else args.alpha}  "
+        f"queries={len(fixtures)}",
+        markup=False,
     )
 
     with httpx.Client(base_url=args.api_url) as client:
         if not args.no_warmup:
-            call_search(client, "warmup", args.api_key, 1, False)
+            call_search(client, build_request_body("warmup", 1), args.api_key)
 
         results: list[QueryResult] = []
         all_violations: list[str] = []
@@ -189,10 +276,9 @@ def main() -> int:
                 id=fixture["id"], chars=len(q), query_type=None, hits=0
             )
             last_data: dict[str, Any] = {}
+            body = build_request_body(q, args.limit, args.mode, args.alpha)
             for _ in range(args.runs):
-                wall_ms, _status, data, err = call_search(
-                    client, q, args.api_key, args.limit, args.thinking
-                )
+                wall_ms, _status, data, err = call_search(client, body, args.api_key)
                 if err:
                     result.error = err
                     break
@@ -212,24 +298,34 @@ def main() -> int:
             print_row(result)
             all_violations.extend(evaluate(fixture, result, args.runs))
 
-    print()
+    summary = summarize(results)
+    console.print(
+        f"\nLatency over {summary['samples']} runs: "
+        f"p50={summary['wall_ms_p50']:.0f}ms p95={summary['wall_ms_p95']:.0f}ms "
+        f"p99={summary['wall_ms_p99']:.0f}ms",
+        markup=False,
+    )
+    console.print()
     if all_violations:
-        print("VIOLATIONS:")
+        console.print("VIOLATIONS:")
         for v in all_violations:
-            print(f"  - {v}")
+            console.print(f"  - {v}", markup=False)
     else:
-        print("All queries met their thresholds.")
+        console.print("All queries met their thresholds.")
 
     if args.output:
         payload = {
             "api_url": args.api_url,
             "runs": args.runs,
-            "thinking": args.thinking,
+            "thinking": args.mode == "thinking",
+            "mode": args.mode,
+            "alpha": args.alpha,
+            "summary": summary,
             "results": [asdict(r) for r in results],
             "violations": all_violations,
         }
         Path(args.output).write_text(json.dumps(payload, indent=2))
-        print(f"Wrote {args.output}")
+        console.print(f"Wrote {args.output}", markup=False)
 
     return 1 if all_violations else 0
 

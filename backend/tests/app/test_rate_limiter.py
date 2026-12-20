@@ -420,3 +420,95 @@ class TestTestWithFallback:
             fallback.hit(item, "b")
             fallback.hit(item, "b")
             assert rl_module.test_with_fallback(limiter, item, "b") is False
+
+
+@pytest.mark.unit
+class TestBudgetFactory:
+    """Budget and make_budget_dependency: the shared helper behind the LLM and
+    MCP budgets (app/llm_rate_limit.py, app/mcp_rate_limit.py)."""
+
+    def _budget(self, monkeypatch, limit: str = "2/minute"):
+        import uuid
+
+        from limits.storage import MemoryStorage
+        from limits.strategies import MovingWindowRateLimiter
+
+        from app.rate_limiter import Budget
+
+        env_var = f"TEST_BUDGET_{uuid.uuid4().hex.upper()}"
+        monkeypatch.setenv(env_var, limit)
+        budget = Budget(bucket="test-bucket", env_var=env_var, default="99/hour")
+        budget.limiter = MovingWindowRateLimiter(MemoryStorage())
+        return budget
+
+    def test_limit_is_read_from_env_per_call_with_default(self, monkeypatch):
+        budget = self._budget(monkeypatch, "2/minute")
+        assert budget.configured() == "2/minute"
+        assert budget.retry_after() == 60
+        monkeypatch.delenv(budget.env_var)
+        assert budget.configured() == "99/hour"
+        assert budget.retry_after() == 3600
+
+    def test_hit_and_test_share_one_bucket_per_identifier(self, monkeypatch):
+        budget = self._budget(monkeypatch, "2/minute")
+        assert budget.test("a") is True
+        assert budget.hit("a") is True
+        assert budget.hit("a") is True
+        assert budget.test("a") is False
+        assert budget.hit("a") is False
+        assert budget.hit("b") is True
+
+    def test_charges_the_budgets_bucket_name(self, monkeypatch):
+        budget = self._budget(monkeypatch)
+        with patch("app.rate_limiter.hit_with_fallback", return_value=True) as hit:
+            budget.hit("ident")
+        assert hit.call_args[0][0] is budget.limiter
+        assert hit.call_args[0][2:] == ("test-bucket", "ident")
+
+    def test_two_budgets_on_one_storage_never_bleed(self, monkeypatch):
+        from limits.storage import MemoryStorage
+        from limits.strategies import MovingWindowRateLimiter
+
+        from app.rate_limiter import Budget
+
+        monkeypatch.setenv("TEST_BUDGET_SHARED", "1/minute")
+        shared = MovingWindowRateLimiter(MemoryStorage())
+        first = Budget(bucket="one", env_var="TEST_BUDGET_SHARED", default="1/minute")
+        second = Budget(bucket="two", env_var="TEST_BUDGET_SHARED", default="1/minute")
+        first.limiter = second.limiter = shared
+        assert first.hit("x") is True
+        assert second.hit("x") is True
+        assert first.hit("x") is False
+
+    def test_dependency_raises_429_with_detail_and_custom_key(self, monkeypatch):
+        from fastapi import HTTPException
+
+        from app.rate_limiter import make_budget_dependency
+
+        budget = self._budget(monkeypatch, "1/minute")
+        detail = {"code": "X", "message": "y"}
+        enforce = make_budget_dependency(
+            budget, detail=detail, key_func=lambda request: request.user_key
+        )
+        enforce(MagicMock(user_key="u1"))
+        enforce(MagicMock(user_key="u2"))
+        with pytest.raises(HTTPException) as exc:
+            enforce(MagicMock(user_key="u1"))
+        assert exc.value.status_code == 429
+        assert exc.value.detail == detail
+        assert exc.value.headers is None
+
+    def test_dependency_keys_on_get_client_ip_by_default(self, monkeypatch):
+        from app.rate_limiter import make_budget_dependency
+
+        budget = self._budget(monkeypatch)
+        enforce = make_budget_dependency(budget, detail="x")
+        with (
+            patch("app.rate_limiter.get_client_ip", return_value="ip-1") as key,
+            patch.object(budget, "hit", return_value=True) as hit,
+        ):
+            # The default is bound at definition time, so patching the module
+            # name has no effect: the real get_client_ip runs.
+            enforce(_make_request(client_host="10.9.9.9"))
+        key.assert_not_called()
+        hit.assert_called_once_with("10.9.9.9")

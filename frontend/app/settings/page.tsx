@@ -404,7 +404,6 @@ function DigestSubscriptionsSection() {
 
 export default function SettingsPage() {
  const { user } = useAuth();
- const isAdmin = user?.app_metadata?.is_admin === true || user?.role === "service_role";
 
  return (
  <div className="container mx-auto px-6 py-8 max-w-6xl">
@@ -519,11 +518,11 @@ export default function SettingsPage() {
  Embedding Models
  </CardTitle>
  <CardDescription>
- Configure which embedding model is used for document search and similarity. Different models offer trade-offs between quality, speed, and cost.
+ The embedding model behind semantic search and similarity. It is fixed at deploy time.
  </CardDescription>
  </CardHeader>
  <CardContent>
- <EmbeddingModelsSection isAdmin={isAdmin} />
+ <EmbeddingModelsSection />
  </CardContent>
  </Card>
 
@@ -536,13 +535,13 @@ export default function SettingsPage() {
  <CardContent className="space-y-2">
  <p className="text-sm text-ink-soft">
  Embedding models convert text into numerical vectors used for semantic search.
- Switching models affects how new searches are performed but does not re-embed existing documents.
+ The platform uses <strong>BAAI/bge-m3</strong> (1024 dimensions), a multilingual model that performs
+ well on Polish legal texts.
  </p>
  <p className="text-sm text-ink-soft">
- The platform currently uses <strong>BAAI/bge-m3</strong> — a multilingual model that performs
- well on Polish legal texts. Other providers (<strong>OpenAI</strong>, <strong>Cohere</strong>,
- alternative <strong>local</strong> models) are listed for reference and will be evaluated in
- future experiments comparing embedding quality on our corpus.
+ The model cannot be switched here: stored judgment vectors come from the same model, so a
+ different query model would make search results meaningless. Changing it means re-embedding
+ the whole corpus.
  </p>
  </CardContent>
  </Card>
@@ -621,15 +620,15 @@ export default function SettingsPage() {
  </CardHeader>
  <CardContent className="space-y-4">
  <Link
- href="/statistics"
+ href="/search/extractions?view=stats"
  className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent transition-colors"
  >
  <div className="flex items-center gap-3">
  <PieChart className="h-5 w-5 text-muted-foreground"/>
  <div>
- <p className="font-medium">Database Statistics</p>
+ <p className="font-medium">Corpus Statistics</p>
  <p className="text-sm text-muted-foreground">
- View metrics and analytics
+ Chart extracted fields across the corpus
  </p>
  </div>
  </div>

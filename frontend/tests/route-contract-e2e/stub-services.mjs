@@ -103,6 +103,64 @@ let flowPolls = 0;
 let flowServed = [];
 let mcpKeyRevoked = false;
 let mcpKeyCreated = false;
+let savedSearchRows = [];
+let savedSearchSeq = 0;
+
+/**
+ * `/history` pin toggle (prune plan B9). Two curated history rows, shaped like
+ * backend `GET /api/search/analytics/history`; pins are rows of the
+ * `saved_searches` PostgREST table, kept in memory until the next reset.
+ */
+const HISTORY_ROWS = [
+  {
+    query: 'route contract pin query',
+    hit_count: 3,
+    topic_hits_count: null,
+    processing_ms: 12,
+    filters: '(jurisdiction = "PL")',
+    created_at: '2026-08-06T10:00:00.000Z',
+  },
+  {
+    query: 'route contract other query',
+    hit_count: 10,
+    topic_hits_count: null,
+    processing_ms: 8,
+    filters: null,
+    created_at: '2026-08-06T09:00:00.000Z',
+  },
+];
+
+/** PostgREST answers `.single()` (this Accept header) with an object, else an array. */
+function wantsSingleObject(request) {
+  return (request.headers.accept ?? '').includes('application/vnd.pgrst.object+json');
+}
+
+function savedSearchRow(body) {
+  savedSearchSeq += 1;
+  const now = '2026-08-06T11:00:00.000Z';
+  return {
+    id: `70000000-0000-4000-8000-${String(savedSearchSeq).padStart(12, '0')}`,
+    user_id: body.user_id ?? USER_ID,
+    name: body.name,
+    description: body.description ?? null,
+    folder: body.folder ?? null,
+    query: body.query ?? '',
+    search_config: body.search_config ?? {},
+    document_types: body.document_types ?? [],
+    languages: body.languages ?? [],
+    search_mode: body.search_mode ?? 'thinking',
+    is_shared: body.is_shared ?? false,
+    shared_with: [],
+    last_used_at: null,
+    use_count: 0,
+    created_at: now,
+    updated_at: now,
+  };
+}
+// /status is unavailable (503) by default, which the a11y spec relies on; the
+// public-pages spec flips it on through the control endpoint below.
+let healthStatusAvailable = false;
+const BACKEND_API_KEY = 'route-contract-backend-key';
 
 const MCP_KEY_IDS = {
   listed: '60000000-0000-4000-8000-000000000001',
@@ -661,6 +719,16 @@ const server = createServer((request, response) => {
     flowServed = [];
     mcpKeyRevoked = false;
     mcpKeyCreated = false;
+    savedSearchRows = [];
+    savedSearchSeq = 0;
+    healthStatusAvailable = false;
+    response.writeHead(204);
+    response.end();
+    return;
+  }
+
+  if (request.method === 'POST' && url.pathname === `${CONTROL_PREFIX}health-status`) {
+    healthStatusAvailable = true;
     response.writeHead(204);
     response.end();
     return;
@@ -718,9 +786,43 @@ const server = createServer((request, response) => {
 
   // /status in its error state: the a11y spec asserts the page keeps its h1
   // when the backend status call fails.
+  // /status in its loaded state (#578): like backend/app/health/router.py the
+  // endpoint wants the server-side API key, which only the Next BFF holds, so
+  // a 200 here proves the browser went through `/api/health/status`.
   if (request.method === 'GET' && url.pathname === '/health/status') {
     logRequest(request, url);
-    sendJson(response, 503, { detail: 'route-contract: status unavailable' });
+    if (!healthStatusAvailable) {
+      sendJson(response, 503, { detail: 'route-contract: status unavailable' });
+      return;
+    }
+    if (request.headers['x-api-key'] !== BACKEND_API_KEY) {
+      sendJson(response, 401, { detail: 'Invalid or missing API key' });
+      return;
+    }
+    const checkedAt = '2026-12-18T10:00:00+00:00';
+    sendJson(response, 200, {
+      status: 'healthy',
+      timestamp: checkedAt,
+      version: 'route-contract',
+      environment: 'route-contract',
+      response_time_ms: 12,
+      services: {
+        postgresql: {
+          name: 'postgresql',
+          status: 'healthy',
+          response_time_ms: 4,
+          message: 'route-contract: database reachable',
+          last_checked: checkedAt,
+        },
+        redis: {
+          name: 'redis',
+          status: 'healthy',
+          response_time_ms: 2,
+          message: 'route-contract: cache reachable',
+          last_checked: checkedAt,
+        },
+      },
+    });
     return;
   }
 
@@ -829,6 +931,38 @@ const server = createServer((request, response) => {
     logRequest(request, url);
     collectionListResponse(response);
     return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/search/analytics/history') {
+    logRequest(request, url);
+    sendJson(response, 200, HISTORY_ROWS);
+    return;
+  }
+
+  if (url.pathname === '/rest/v1/saved_searches') {
+    logRequest(request, url);
+    if (request.method === 'GET') {
+      sendJson(response, 200, savedSearchRows);
+      return;
+    }
+    if (request.method === 'POST') {
+      readJsonBody(request).then((body) => {
+        const row = savedSearchRow(body);
+        savedSearchRows = [row, ...savedSearchRows];
+        sendJson(response, 201, wantsSingleObject(request) ? row : [row]);
+      });
+      return;
+    }
+    if (request.method === 'DELETE') {
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+      const userId = url.searchParams.get('user_id')?.replace(/^eq\./, '');
+      savedSearchRows = savedSearchRows.filter(
+        (row) => !(row.id === id && row.user_id === userId),
+      );
+      response.writeHead(204);
+      response.end();
+      return;
+    }
   }
 
   if (request.method === 'GET' && url.pathname === '/mcp/keys') {
