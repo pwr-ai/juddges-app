@@ -10,6 +10,8 @@ from typing import Any
 
 import yaml
 from langchain_openai import ChatOpenAI
+
+from juddges_search.llms import GPT_5_mini, resolve_model_name
 from loguru import logger
 
 from .extractor import InformationExtractor
@@ -36,7 +38,7 @@ class BaseSchemaExtractor:
     def __init__(
         self,
         model: ChatOpenAI | None = None,
-        model_name: str = "gpt-5-mini",
+        model_name: str = GPT_5_mini,
     ):
         """Initialize the base schema extractor.
 
@@ -56,7 +58,7 @@ class BaseSchemaExtractor:
     def _get_model(self) -> ChatOpenAI:
         """Get or lazily initialize the LLM model."""
         if self.model is None:
-            self.model = ChatOpenAI(model=self.model_name, temperature=0)
+            self.model = ChatOpenAI(model=resolve_model_name(self.model_name), temperature=0)
         return self.model
 
     def _load_schema(self, schema_file: Path) -> dict[str, Any]:

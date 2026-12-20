@@ -64,4 +64,4 @@ result row links here), the static PL/UK comparison, `/schema-chat`,
 
 - Guest header (`navbar.tsx`, from the `md` breakpoint up): About, Publications, Blog, Getting started. Every link is on the public route policy.
 - Signed-in header: no link row (avatar only, to keep the title bar clear). Signed-in users reach these pages through the footer.
-- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Datasets, Help and Changelog are auth-gated, so guests do not see them.
+- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Datasets and Help are auth-gated, so guests do not see them. Changelog is public (#578) and shown to everyone.

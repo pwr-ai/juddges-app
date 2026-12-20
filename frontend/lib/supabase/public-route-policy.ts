@@ -34,6 +34,9 @@ const PUBLIC_PAGE_SUBTREES = [
   '/auth',
   '/legal',
   '/blog',
+  // #578 — release notes are public product information, and the RSS feed
+  // (`/changelog/feed.xml`) is useless if a feed reader gets the login wall.
+  '/changelog',
   '/publications',
   '/use-cases',
 ] as const;

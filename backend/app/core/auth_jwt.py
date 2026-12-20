@@ -60,6 +60,101 @@ def get_admin_supabase_client() -> Client:
     return _admin_supabase_client
 
 
+# Asymmetric algorithms Supabase uses for JWT Signing Keys. The public keys
+# are published at <SUPABASE_URL>/auth/v1/.well-known/jwks.json.
+_ASYMMETRIC_ALGORITHMS = frozenset({"ES256", "RS256"})
+_JWKS_CACHE_SECONDS = 600
+_JWKS_TIMEOUT_SECONDS = 5
+
+_jwks_clients: dict[str, jwt.PyJWKClient] = {}
+
+
+def _get_jwks_client(supabase_url: str) -> jwt.PyJWKClient:
+    """Return a cached JWKS client for the project's Auth signing keys.
+
+    PyJWKClient caches the key set and refetches it once when a token carries
+    an unknown ``kid``, so a key rotation is picked up without a restart.
+    """
+    jwks_url = f"{supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
+    client = _jwks_clients.get(jwks_url)
+    if client is None:
+        client = jwt.PyJWKClient(
+            jwks_url,
+            cache_jwk_set=True,
+            lifespan=_JWKS_CACHE_SECONDS,
+            timeout=_JWKS_TIMEOUT_SECONDS,
+        )
+        _jwks_clients[jwks_url] = client
+    return client
+
+
+def _invalid_token(reason: str) -> HTTPException:
+    logger.warning(f"JWT signature verification failed: {reason}")
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid token signature",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _verify_access_token_signature(access_token: str, supabase_url: str) -> None:
+    """Verify the access token's signature locally.
+
+    The algorithm in the token header picks the key source, and each path only
+    accepts its own algorithms, so a token cannot switch between them:
+
+    * ES256 / RS256 (Supabase JWT Signing Keys): public key from the project's
+      JWKS endpoint, matched by ``kid``.
+    * HS256 (legacy shared secret): ``SUPABASE_JWT_SECRET``; skipped when the
+      secret is not set.
+    * Anything else (including ``none``): rejected.
+
+    If the JWKS endpoint cannot be reached, verification is skipped with a
+    warning: the token was already validated by Supabase Auth in
+    get_current_user(), and failing closed here would turn a JWKS outage into
+    a login outage.
+
+    Raises:
+        HTTPException: 401 if the token is malformed or its signature, expiry
+            or audience is invalid.
+    """
+    try:
+        algorithm = jwt.get_unverified_header(access_token).get("alg")
+    except jwt.PyJWTError as exc:
+        raise _invalid_token(str(exc)) from exc
+
+    if algorithm == "HS256":
+        # Truthiness (not ``is not None``): an empty-string secret (a realistic
+        # misconfiguration) must skip verification rather than reject every
+        # valid token with an empty signing key — that would 401 all
+        # authenticated calls.
+        secret = os.getenv("SUPABASE_JWT_SECRET")
+        if not secret:
+            return
+        key: Any = secret
+    elif algorithm in _ASYMMETRIC_ALGORITHMS:
+        try:
+            key = _get_jwks_client(supabase_url).get_signing_key_from_jwt(access_token)
+        except jwt.PyJWKClientConnectionError as exc:
+            logger.warning(f"JWKS fetch failed, skipping local JWT verification: {exc}")
+            return
+        except jwt.PyJWTError as exc:
+            raise _invalid_token(str(exc)) from exc
+    else:
+        raise _invalid_token(f"unsupported algorithm {algorithm!r}")
+
+    try:
+        jwt.decode(
+            access_token,
+            key,
+            algorithms=[algorithm],
+            audience="authenticated",
+            leeway=10,
+        )
+    except jwt.PyJWTError as exc:
+        raise _invalid_token(str(exc)) from exc
+
+
 def get_user_supabase_client(access_token: str, refresh_token: str = "") -> Client:
     """
     Create a Supabase client with user's JWT token.
@@ -67,11 +162,11 @@ def get_user_supabase_client(access_token: str, refresh_token: str = "") -> Clie
     This client respects Row Level Security (RLS) policies and operates
     with the permissions of the authenticated user.
 
-    When SUPABASE_JWT_SECRET is configured, the JWT signature is verified
-    locally (HS256, audience="authenticated") before the client is constructed.
-    If the secret is not set, local verification is skipped and a warning is
-    logged — the token will still be validated by Supabase Auth upstream via
-    get_current_user().
+    The JWT signature is verified locally before the client is constructed
+    (see _verify_access_token_signature): asymmetric tokens (ES256/RS256)
+    against the project's JWKS, legacy HS256 tokens against
+    SUPABASE_JWT_SECRET when it is set. The token is also validated by
+    Supabase Auth upstream via get_current_user().
 
     Args:
         access_token: User's JWT access token from Supabase
@@ -82,30 +177,8 @@ def get_user_supabase_client(access_token: str, refresh_token: str = "") -> Clie
 
     Raises:
         ValueError: If required environment variables are not set
-        HTTPException: 401 if SUPABASE_JWT_SECRET is set and signature is invalid
+        HTTPException: 401 if the token is malformed or its signature is invalid
     """
-    supabase_jwt_secret = os.getenv("SUPABASE_JWT_SECRET")
-
-    # Truthiness (not ``is not None``): an empty-string secret (a realistic
-    # misconfiguration) must skip verification rather than reject every valid
-    # token with an empty signing key — that would 401 all authenticated calls.
-    if supabase_jwt_secret:
-        try:
-            jwt.decode(
-                access_token,
-                supabase_jwt_secret,
-                algorithms=["HS256"],
-                audience="authenticated",
-                leeway=10,
-            )
-        except jwt.PyJWTError as exc:
-            logger.warning(f"JWT signature verification failed: {exc}")
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token signature",
-                headers={"WWW-Authenticate": "Bearer"},
-            ) from exc
-
     url = os.getenv("SUPABASE_URL")
     anon_key = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
 
@@ -113,6 +186,8 @@ def get_user_supabase_client(access_token: str, refresh_token: str = "") -> Clie
         raise ValueError(
             "SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables required"
         )
+
+    _verify_access_token_signature(access_token, url)
 
     # Create client with anon key and user's access token
     # This ensures RLS policies are enforced
@@ -350,8 +425,8 @@ def get_user_db_client(user: AuthenticatedUser) -> Client:
 
 
 if not os.getenv("SUPABASE_JWT_SECRET"):
-    logger.warning(
-        "SUPABASE_JWT_SECRET is not set — local JWT signature verification is disabled. "
-        "Token integrity relies on Supabase Auth upstream validation only."
+    logger.debug(
+        "SUPABASE_JWT_SECRET is not set — legacy HS256 tokens are not verified "
+        "locally; ES256/RS256 tokens are verified against the project's JWKS."
     )
 logger.info("JWT authentication module initialized")
