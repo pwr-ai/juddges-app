@@ -76,6 +76,8 @@ Agentic schema generation (`/schemas/generate*`, `/schema-generator/chat`) is no
 
 The curated set uses **Supabase pgvector** (`vector(1024)` columns on `judgments` and `document_chunks`, HNSW index — BGE-M3 dimension; the `document_chunks` index is over `embedding::halfvec(1024)`, so chunk queries must `ORDER BY` that same cast to hit it; `EMBEDDER_DIMENSIONS` in `backend/app/services/meilisearch_embeddings.py` is the single source of truth, guarded by `backend/tests/app/test_embedding_dimension_contract.py`). Query embeddings come from the TEI service at `TEI_EMBEDDING_URL` (`juddges_search.embeddings`). The model is fixed at deploy time (`EMBEDDING_MODEL_ID`): `/embeddings/*` is read-only and there is deliberately no set-active or test endpoint, because a different query model against the stored BGE-M3 vectors breaks similarity silently. Changing models means re-embedding the corpus.
 
+Curated search caching: query vectors are cached only in `app.embedding_cache` (keyed by model; do not stack a text-only cache on it). Result caches live only in `app.search_cache`: two layers (`response`, `rows`), one key function (`make_key`, which always adds engine, embedding model and `audience`). Search passes `PUBLIC_AUDIENCE` because every row is public-read; anything per-user or role-gated must pass `user:<uid>` / `role:<role>` before it ships. See [`docs/explanation/search-caching.md`](docs/explanation/search-caching.md).
+
 ### FastAPI server (`backend/app/server.py`)
 Router-per-domain (`documents.py`, `collections.py`, `analytics.py`, `feedback.py`, …) registered with URL prefixes. LangServe exposes LangChain chains as HTTP endpoints. Celery handles async work; tasks live in `backend/app/workers.py`.
 

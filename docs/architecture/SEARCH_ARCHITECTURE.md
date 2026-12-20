@@ -451,7 +451,7 @@ HuggingFace Datasets
 - **HNSW index:** Sublinear ANN search — scales well to millions of documents
 - **BM25:** GIN indexes provide fast full-text lookup
 - **Connection pooling:** `AsyncConnectionPool` with configurable min/max
-- **Embedding cache:** LLM cache backed by PostgreSQL
+- **Caches:** query embeddings in `app.embedding_cache` (Redis, keyed by model); result caches in `app.search_cache` (see [search caching](../explanation/search-caching.md))
 - **Meilisearch:** Separate service handles autocomplete load independently
 
 ---
