@@ -57,11 +57,21 @@ current page belongs to. This page mirrors that config; a Jest test
 ## Not in the sidebar
 
 Reachable by URL or in-page link only: `/documents/[id]` (the reader — every
-result row links here), the static PL/UK comparison, `/schema-chat`,
-`/settings`, `/statistics`, `/help`, `/about`, `/changelog`.
+result row links here), `/schema-chat`, `/settings`, `/help`, `/about`,
+`/changelog`. The static PL/UK comparison is a section of `/use-cases`
+(`/use-cases#dataset-comparison`), linked from the footer and the command
+palette.
+
+Retired routes answer with a permanent (308) redirect, configured in
+`frontend/lib/navigation/legacy-redirects.ts`:
+
+| Old URL | Redirects to |
+|---|---|
+| `/statistics` | `/search/extractions?view=stats` (query string kept) |
+| `/dataset-comparison` | `/use-cases#dataset-comparison` |
 
 ## Header and footer links
 
 - Guest header (`navbar.tsx`, from the `md` breakpoint up): About, Publications, Blog, Getting started. Every link is on the public route policy.
 - Signed-in header: no link row (avatar only, to keep the title bar clear). Signed-in users reach these pages through the footer.
-- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Datasets and Help are auth-gated, so guests do not see them. Changelog is public (#578) and shown to everyone.
+- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Help is auth-gated, so guests do not see it. Changelog is public (#578), and Datasets points at the public `/use-cases#dataset-comparison` section, so guests see both.

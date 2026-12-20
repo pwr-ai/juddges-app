@@ -19,7 +19,7 @@ jest.mock('@/contexts/LanguageContext', () => {
 
 import { CompactFooter } from '@/components/footer/CompactFooter';
 
-const GATED = ['/help', '/dataset-comparison'];
+const GATED = ['/help'];
 
 describe('CompactFooter', () => {
   it('hides auth-gated links for guests', () => {
@@ -31,6 +31,18 @@ describe('CompactFooter', () => {
     }
     expect(container.querySelector('a[href="/about"]')).toBeInTheDocument();
     expect(container.querySelector('a[href="/privacy"]')).toBeInTheDocument();
+  });
+
+  // B7: the comparison moved from the gated /dataset-comparison route to a
+  // section of the public /use-cases page, so guests get the link too.
+  it('links the dataset comparison section for guests', () => {
+    mockUseAuth.mockReturnValue({ user: null, loading: false });
+    const { container } = render(<CompactFooter />);
+
+    expect(
+      container.querySelector('a[href="/use-cases#dataset-comparison"]'),
+    ).toBeInTheDocument();
+    expect(container.querySelector('a[href="/dataset-comparison"]')).not.toBeInTheDocument();
   });
 
   // #578: /changelog is on the public route policy, so guests get the link.

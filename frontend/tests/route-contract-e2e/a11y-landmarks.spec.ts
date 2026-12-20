@@ -96,7 +96,10 @@ test.describe('shell landmarks and contrast', () => {
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Terms' })).toBeVisible();
     await expect(footer.locator('a[href="/help"]')).toHaveCount(0);
+    // B7: the dataset comparison moved from the gated /dataset-comparison
+    // route into the public /use-cases page, so guests now get its link.
     await expect(footer.locator('a[href="/dataset-comparison"]')).toHaveCount(0);
+    await expect(footer.locator('a[href="/use-cases#dataset-comparison"]')).toBeVisible();
     // #578: /changelog is public now, so guests are offered it.
     await expect(footer.locator('a[href="/changelog"]')).toHaveCount(1);
 

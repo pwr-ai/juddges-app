@@ -11,8 +11,8 @@ const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
 export function CompactFooter({ className }: { className?: string }) {
   const { user, loading } = useAuth();
   const { t } = useTranslation();
-  // /help and /dataset-comparison are auth-gated (public-route-policy.ts): a
-  // guest clicking them is bounced to /auth/login, so hide them for guests.
+  // /help is auth-gated (public-route-policy.ts): a
+  // guest clicking it is bounced to /auth/login, so hide it for guests.
   // While auth is still loading they stay visible: the common case is a
   // signed-in user, for whom hiding-then-showing would shift the link row on
   // every page load. A guest only sees them during the loading window.
@@ -65,11 +65,10 @@ export function CompactFooter({ className }: { className?: string }) {
             <Link href="/developers" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
               {t('navigation.developers')}
             </Link>
-            {showGatedLinks && (
-              <Link href="/dataset-comparison" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
-                {t('navigation.datasets')}
-              </Link>
-            )}
+            {/* Public since B7: the comparison is a section of /use-cases. */}
+            <Link href="/use-cases#dataset-comparison" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
+              {t('navigation.datasets')}
+            </Link>
             {showGatedLinks && (
               <Link href="/help" className="inline-flex min-h-6 items-center hover:text-oxblood transition-colors">
                 {t('navigation.help')}

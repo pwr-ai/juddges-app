@@ -2,13 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
+import { BivariateBarChart } from '@/components/charts/BivariateBarChart';
+import { HorizontalBarChart } from '@/components/charts/HorizontalBarChart';
 import {
   ChartFigure,
   DualStatCard,
   Headline,
   Masthead,
-  PaperBackground,
   Section,
 } from '@/components/editorial';
 import {
@@ -18,8 +18,9 @@ import {
   editorialSeries,
 } from '@/lib/charts/editorial-plot';
 import stats from '@/lib/stats/dataset-comparison-stats.json';
-import { BivariateBarChart } from './_components/BivariateBarChart';
-import { HorizontalBarChart } from './_components/HorizontalBarChart';
+
+/** Anchor the legacy `/dataset-comparison` URL redirects to (B7). */
+export const DATASET_COMPARISON_ANCHOR = 'dataset-comparison';
 
 const Plot = dynamic(
   async () => {
@@ -78,7 +79,15 @@ function RankedList({ items, color }: {
   );
 }
 
-export default function DatasetComparisonPage() {
+/**
+ * Static UK vs PL corpus comparison, rendered as a section of `/use-cases`.
+ *
+ * It used to be its own auth-gated route, `/dataset-comparison`; the prune
+ * plan (Batch B, item B7) folded it in here. Every figure comes from the
+ * bundled `dataset-comparison-stats.json`, so the section makes no request.
+ * `next.config.ts` redirects the old URL to `/use-cases#dataset-comparison`.
+ */
+export function DatasetComparisonSection(): React.JSX.Element {
   // Year distribution (aligned across both corpora)
   const allYears = Array.from(new Set([
     ...Object.keys(stats.uk.year_distribution),
@@ -169,19 +178,14 @@ export default function DatasetComparisonPage() {
   const plDecades = Object.values(stats.pl.decade_distribution);
 
   return (
-    <PaperBackground grain className="min-h-screen">
-      <div className="container mx-auto px-6 py-10 max-w-[1400px] text-foreground">
-        <Breadcrumb
-          items={[
-            { label: 'Statistics', href: '/statistics' },
-            { label: 'Dataset Comparison' },
-          ]}
-          className="mb-6"
-        />
-
+    <section
+      id={DATASET_COMPARISON_ANCHOR}
+      aria-labelledby="dataset-comparison-heading"
+      className="mt-16 scroll-mt-24 text-foreground"
+    >
         <header className="mb-14">
           <Masthead badge="Comparative Law · Wroc&#322;aw" meta="VOL I · NO 1" ruled />
-          <Headline as="h1" size="lg" className="mt-8 max-w-4xl">
+          <Headline as="h2" id="dataset-comparison-heading" size="lg" className="mt-8 max-w-4xl">
             Cross-jurisdictional <em>dataset comparison</em>
           </Headline>
           <p className="mt-5 max-w-3xl text-lg leading-[1.65] text-[color:var(--ink-soft)]">
@@ -559,7 +563,6 @@ export default function DatasetComparisonPage() {
           </p>
         </div>
       </Section>
-      </div>
-    </PaperBackground>
+    </section>
   );
 }
