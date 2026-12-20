@@ -20,7 +20,7 @@ from loguru import logger
 from supabase import Client, create_client
 from supabase.client import ClientOptions
 
-from juddges_search.embeddings import embed_texts
+from juddges_search.embeddings import embed_query
 from juddges_search.models import DocumentChunk
 from juddges_search.retrieval.aggregation import reciprocal_rank_fusion
 
@@ -211,7 +211,7 @@ class SupabaseSearchClient:
         """
         try:
             # Generate embedding for the query
-            query_embedding = embed_texts(query)
+            query_embedding = embed_query(query)
 
             # A failing vector RPC must not discard the full-text results;
             # fall back to text-only ranking and keep the error in the logs.
@@ -365,7 +365,7 @@ async def search_chunks_vector(
         List of DocumentChunk objects ranked by vector similarity
     """
     client = get_search_client()
-    query_embedding = embed_texts(query)
+    query_embedding = embed_query(query)
 
     return await client.vector_search_chunks(
         query_embedding=query_embedding,
@@ -425,7 +425,7 @@ async def search_documents(
     """
     try:
         client = get_search_client()
-        embed_texts(query)
+        embed_query(query)
 
         # Search using the judgments table directly
         query_builder = client.client.table("judgments").select(

@@ -166,7 +166,7 @@ class TestDocumentsSearchFusion:
             )
 
         with (
-            patch("app.services.search.embed_texts", return_value=fake_vec),
+            patch("app.services.search.embed_query", return_value=fake_vec),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await service.documents_search(
@@ -208,7 +208,7 @@ class TestDocumentsSearchFusion:
             return _resp(200, {"hits": KEYWORD_HITS, "estimatedTotalHits": 30})
 
         with (
-            patch("app.services.search.embed_texts", return_value=[0.1] * 1024),
+            patch("app.services.search.embed_query", return_value=[0.1] * 1024),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await service.documents_search(
@@ -230,7 +230,7 @@ class TestDocumentsSearchFusion:
             return _resp(200, {"hits": KEYWORD_HITS, "estimatedTotalHits": 30})
 
         with (
-            patch("app.services.search.embed_texts", side_effect=RuntimeError("TEI")),
+            patch("app.services.search.embed_query", side_effect=RuntimeError("TEI")),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await service.documents_search(
@@ -299,7 +299,7 @@ class TestHybridPaginationStability:
         served: list[str] = []
         offset = 0
         with (
-            patch("app.services.search.embed_texts", return_value=[0.1] * 1024),
+            patch("app.services.search.embed_query", return_value=[0.1] * 1024),
             patch(
                 "httpx.AsyncClient.post",
                 new=_paging_fake_post(keyword_all, semantic_all, calls),
@@ -337,7 +337,7 @@ class TestHybridPaginationStability:
         keyword_all, semantic_all = _overlapping_legs()
         calls: list[dict] = []
         with (
-            patch("app.services.search.embed_texts", return_value=[0.1] * 1024),
+            patch("app.services.search.embed_query", return_value=[0.1] * 1024),
             patch(
                 "httpx.AsyncClient.post",
                 new=_paging_fake_post(keyword_all, semantic_all, calls),
@@ -364,7 +364,7 @@ class TestHybridPaginationStability:
 
         offset = HYBRID_CANDIDATE_DEPTH + 5
         with (
-            patch("app.services.search.embed_texts", side_effect=RuntimeError("TEI")),
+            patch("app.services.search.embed_query", side_effect=RuntimeError("TEI")),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await service.documents_search(

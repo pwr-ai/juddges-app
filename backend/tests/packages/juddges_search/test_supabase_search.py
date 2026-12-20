@@ -386,7 +386,7 @@ class TestSupabaseSearchClient:
                 return_value=mock_client,
             ),
             patch(
-                "juddges_search.retrieval.supabase_search.embed_texts",
+                "juddges_search.retrieval.supabase_search.embed_query",
                 return_value=[0.1] * 1024,
             ),
         ):
@@ -509,7 +509,7 @@ class TestPublicAPI:
             patch(
                 "juddges_search.retrieval.supabase_search.SupabaseSearchClient"
             ) as MockClient,
-            patch("juddges_search.retrieval.supabase_search.embed_texts") as mock_embed,
+            patch("juddges_search.retrieval.supabase_search.embed_query") as mock_embed,
         ):
             mock_embed.return_value = [0.1] * 1536
             mock_instance = MockClient.return_value
@@ -577,7 +577,7 @@ class TestPublicAPI:
                 "juddges_search.retrieval.supabase_search.create_client",
                 return_value=mock_client,
             ),
-            patch("juddges_search.retrieval.supabase_search.embed_texts") as mock_embed,
+            patch("juddges_search.retrieval.supabase_search.embed_query") as mock_embed,
         ):
             mock_embed.return_value = [0.1] * 1536
 

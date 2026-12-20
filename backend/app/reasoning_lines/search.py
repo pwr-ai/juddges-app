@@ -77,7 +77,7 @@ async def search_reasoning_lines(
     try:
         from app.judgments_pkg.utils import generate_embedding
 
-        embedding_list = await generate_embedding(body.query)
+        embedding_list = await generate_embedding(body.query, is_query=True)
         query_embedding = np.array(embedding_list, dtype=np.float32)
         use_embedding = True
         logger.debug("Using embedding-based semantic search")

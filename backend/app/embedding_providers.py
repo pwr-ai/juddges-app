@@ -6,12 +6,33 @@ Text Embeddings Inference (TEI) server. All other providers (OpenAI,
 Cohere, local FlagEmbedding, SentenceTransformer) have been removed so
 the backend container stays light and search queries always share the
 same vector space as the ingested corpus in Supabase.
+
+Two transports reach the TEI server:
+
+* Gateway (preferred): when EMBEDDING_API_BASE_URL is set, requests go to an
+  OpenAI-compatible ``/embeddings`` endpoint (the homelab Bifrost gateway)
+  with ``model=EMBEDDING_MODEL`` (e.g. ``tei/BAAI/bge-m3``) and
+  ``Authorization: Bearer $EMBEDDING_API_KEY``. Switching the model is one
+  env change, but a model with a different vector space needs the corpus
+  re-embedded first.
+* Direct TEI (fallback): native ``/embed`` on TEI_EMBEDDING_URL.
+
+Every request first checks the configured model against the model the index
+was built with (juddges_search.embedding_guard) and raises
+EmbeddingModelMismatchError on a mismatch. Gateway requests carry
+``x-bf-disable-content-logging: true`` so Bifrost keeps texts and vectors out
+of its log store.
 """
 
 import os
 from abc import ABC, abstractmethod
 from enum import Enum
 
+from juddges_search.embedding_guard import (
+    EmbeddingModelMismatchError,
+    ensure_index_model_matches,
+)
+from juddges_search.embeddings import GATEWAY_HEADERS
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -65,6 +86,24 @@ class BaseEmbeddingProvider(ABC):
         """Generate embeddings for multiple texts."""
         ...
 
+    @property
+    def effective_model(self) -> str:
+        """Identifier of the model that actually produces the vectors.
+
+        Used as the embedding-cache namespace so a model switch never
+        serves vectors from the previous model.
+        """
+        return self.config.model_name
+
+    async def embed_query(self, text: str) -> list[float]:
+        """Embed a search query, prepending EMBEDDING_QUERY_PREFIX.
+
+        Instruction-tuned embedders (e.g. harrier-oss-v1) expect an
+        instruction before queries but not before documents. Empty by
+        default, which is right for BGE-M3.
+        """
+        return await self.embed_text(query_prefix() + text)
+
     def _truncate_text(self, text: str) -> str:
         """Truncate text to max input length (character-based)."""
         if len(text) > self.config.max_input_length:
@@ -77,6 +116,44 @@ class BaseEmbeddingProvider(ABC):
         return text
 
 
+DEFAULT_GATEWAY_MODEL = "tei/BAAI/bge-m3"
+
+
+def gateway_base_url() -> str:
+    """OpenAI-compatible embeddings base URL (e.g. Bifrost ``.../v1``), or ''."""
+    return (os.getenv("EMBEDDING_API_BASE_URL") or "").strip().rstrip("/")
+
+
+LEGACY_MODEL_NAME = "BAAI/bge-m3"
+
+
+def gateway_model() -> str:
+    """Gateway model id with provider prefix, e.g. ``tei/BAAI/bge-m3``.
+
+    The bare legacy value ``BAAI/bge-m3`` (EMBEDDING_MODEL before the gateway
+    existed) maps to ``tei/BAAI/bge-m3`` so an old .env keeps working.
+    """
+    model = (os.getenv("EMBEDDING_MODEL") or "").strip() or DEFAULT_GATEWAY_MODEL
+    if model == LEGACY_MODEL_NAME:
+        logger.warning(
+            f"EMBEDDING_MODEL={LEGACY_MODEL_NAME} has no gateway provider prefix; "
+            f"using {DEFAULT_GATEWAY_MODEL}"
+        )
+        return DEFAULT_GATEWAY_MODEL
+    return model
+
+
+def query_prefix() -> str:
+    """Instruction prepended to search queries only (EMBEDDING_QUERY_PREFIX)."""
+    return os.getenv("EMBEDDING_QUERY_PREFIX", "")
+
+
+def parse_openai_embeddings(body: dict) -> list[list[float]]:
+    """Return vectors from an OpenAI ``/embeddings`` response in input order."""
+    rows = sorted(body.get("data") or [], key=lambda row: row["index"])
+    return [row["embedding"] for row in rows]
+
+
 class TEIEmbeddingProvider(BaseEmbeddingProvider):
     """HTTP client for a remote Text Embeddings Inference (TEI) server.
 
@@ -85,22 +162,29 @@ class TEIEmbeddingProvider(BaseEmbeddingProvider):
     lightweight (no local model, no FlagEmbedding) and lets several services
     share one warm GPU-backed embedder.
 
-    URL comes from TEI_EMBEDDING_URL (primary) or TRANSFORMERS_INFERENCE_URL
-    (legacy fallback). TLS verification is controlled by TEI_VERIFY_SSL
+    URL comes from EMBEDDING_API_BASE_URL (OpenAI-compatible gateway such as
+    Bifrost, preferred), else TEI_EMBEDDING_URL (direct TEI) or
+    TRANSFORMERS_INFERENCE_URL (legacy fallback). TLS verification is controlled by TEI_VERIFY_SSL
     (default true; set to false for internal CAs / self-signed dev hosts).
     """
 
     def __init__(self, config: EmbeddingModelConfig):
         super().__init__(config)
+        self._model_id = "tei/bge-m3"
+        self._gateway_url = gateway_base_url()
+        self._api_key = os.getenv("EMBEDDING_API_KEY", "")
+        self._gateway_model = gateway_model()
         self._base_url = (
-            os.getenv("TEI_EMBEDDING_URL")
+            self._gateway_url
+            or os.getenv("TEI_EMBEDDING_URL")
             or os.getenv("TRANSFORMERS_INFERENCE_URL")
             or ""
         ).rstrip("/")
         if not self._base_url:
             raise ValueError(
-                "TEI_EMBEDDING_URL (or legacy TRANSFORMERS_INFERENCE_URL) "
-                "must be set to use the TEI embedding provider"
+                "EMBEDDING_API_BASE_URL (gateway) or TEI_EMBEDDING_URL "
+                "(or legacy TRANSFORMERS_INFERENCE_URL) must be set to use "
+                "the TEI embedding provider"
             )
         self._timeout = float(os.getenv("TEI_TIMEOUT_SECONDS", "10"))
         self._verify_ssl = os.getenv("TEI_VERIFY_SSL", "true").lower() not in (
@@ -109,19 +193,38 @@ class TEIEmbeddingProvider(BaseEmbeddingProvider):
             "no",
         )
         self._client = None
-        logger.info(
-            f"TEI provider configured: {self._base_url} "
-            f"(dim={config.dimensions}, verify_ssl={self._verify_ssl})"
+        transport = (
+            f"gateway model={self._gateway_model}"
+            if self.uses_gateway
+            else "direct TEI"
         )
+        logger.info(
+            f"TEI provider configured: {self._base_url} ({transport}, "
+            f"dim={config.dimensions}, verify_ssl={self._verify_ssl})"
+        )
+
+    @property
+    def uses_gateway(self) -> bool:
+        return bool(self._gateway_url)
+
+    @property
+    def effective_model(self) -> str:
+        return self._gateway_model if self.uses_gateway else self._model_id
 
     def _get_client(self):
         import httpx
 
         if self._client is None:
+            headers = {}
+            if self.uses_gateway:
+                headers.update(GATEWAY_HEADERS)
+                if self._api_key:
+                    headers["Authorization"] = f"Bearer {self._api_key}"
             self._client = httpx.AsyncClient(
                 base_url=self._base_url,
                 timeout=self._timeout,
                 verify=self._verify_ssl,
+                headers=headers,
             )
         return self._client
 
@@ -136,15 +239,28 @@ class TEIEmbeddingProvider(BaseEmbeddingProvider):
         return result[0]
 
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        ensure_index_model_matches(self.effective_model)
         texts = [self._truncate_text(t) for t in texts]
-        payload = {"inputs": texts if len(texts) > 1 else texts[0]}
         client = self._get_client()
-        response = await client.post("/embed", json=payload)
-        response.raise_for_status()
-        data = response.json()
-        # TEI returns [[...]] for both single and batch; normalize defensively.
-        if data and isinstance(data[0], float):
-            data = [data]
+        if self.uses_gateway:
+            response = await client.post(
+                "/embeddings",
+                json={
+                    "model": self._gateway_model,
+                    "input": texts,
+                    "encoding_format": "float",
+                },
+            )
+            response.raise_for_status()
+            data = parse_openai_embeddings(response.json())
+        else:
+            payload = {"inputs": texts if len(texts) > 1 else texts[0]}
+            response = await client.post("/embed", json=payload)
+            response.raise_for_status()
+            data = response.json()
+            # TEI returns [[...]] for both single and batch; normalize defensively.
+            if data and isinstance(data[0], float):
+                data = [data]
         for row in data:
             if len(row) != self.config.dimensions:
                 raise ValueError(
@@ -215,8 +331,10 @@ def list_available_models() -> list[dict]:
         model_dict = config.model_dump()
         model_dict["id"] = model_id
         model_dict["is_active"] = model_id == default_model_id
-        # TEI/BGE-M3 needs no API key — only TEI_EMBEDDING_URL.
-        model_dict["api_key_configured"] = True
+        # Direct TEI needs no key; the gateway needs EMBEDDING_API_KEY.
+        model_dict["api_key_configured"] = not gateway_base_url() or bool(
+            os.getenv("EMBEDDING_API_KEY")
+        )
         models.append(model_dict)
     return models
 
@@ -249,3 +367,18 @@ def set_active_model(model_id: str) -> EmbeddingModelConfig:
 
     logger.info(f"Active embedding model set to: {model_id}")
     return config
+
+
+async def embedding_model_mismatch_handler(request, exc: EmbeddingModelMismatchError):
+    """Answer 503 with the reason when the embedding model does not match the index.
+
+    Registered on the FastAPI app. A wrong model is a deployment error: the
+    caller gets an explicit failure instead of keyword-only results that look
+    like a working semantic search.
+    """
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        status_code=503,
+        content={"error": "embedding_model_mismatch", "detail": str(exc)},
+    )

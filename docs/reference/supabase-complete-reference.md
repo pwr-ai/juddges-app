@@ -675,10 +675,11 @@ CREATE TABLE documents (
 
 | Model | Dimensions | Column Type |
 |-------|-----------|-------------|
-| `text-embedding-3-small` | 1536 | `halfvec(1536)` |
-| `text-embedding-3-large` | 3072 | `halfvec(3072)` |
-| `text-embedding-ada-002` | 1536 | `halfvec(1536)` |
+| `BAAI/bge-m3` (used by Juddges, via TEI + Bifrost) | 1024 | `vector(1024)` |
+| `microsoft/harrier-oss-v1-0.6b` (TEI + Bifrost) | 1024 | `vector(1024)` |
 | Supabase `gte-small` | 384 | `halfvec(384)` |
+
+Juddges does not use OpenAI embedding models. Same dimension does not mean same vector space: switching between the two 1024d models needs a full re-embed (see `docs/how-to/switch-embedding-model.md`).
 
 ### 8.4 Indexes
 
@@ -787,13 +788,12 @@ $$;
 ### 8.9 Calling from Python
 
 ```python
-import openai
+from juddges_search.embeddings import embed_query, embed_texts
 
-def generate_embedding(text: str, model: str = "text-embedding-3-small") -> list[float]:
-    client = openai.OpenAI()
-    text = text.replace("\n", " ").strip()
-    response = client.embeddings.create(model=model, input=text)
-    return response.data[0].embedding
+# Bifrost gateway (EMBEDDING_API_BASE_URL, EMBEDDING_API_KEY, EMBEDDING_MODEL=tei/BAAI/bge-m3).
+# embed_query() adds EMBEDDING_QUERY_PREFIX for instruction-tuned models.
+def generate_embedding(text: str) -> list[float]:
+    return embed_query(text)
 
 def semantic_search(query: str, match_count: int = 10) -> list:
     embedding = generate_embedding(query)
@@ -806,56 +806,53 @@ def semantic_search(query: str, match_count: int = 10) -> list:
     return result.data
 
 def batch_upsert_documents(documents: list[dict], batch_size: int = 100):
-    """Batch embed + upsert with rate-limit handling."""
-    import time
-    client = openai.OpenAI()
+    """Batch embed + upsert. Documents are embedded without the query prefix."""
     supabase = get_admin_client()
 
     for i in range(0, len(documents), batch_size):
         batch = documents[i:i + batch_size]
-        texts = [doc["content"].replace("\n", " ") for doc in batch]
-        response = client.embeddings.create(model="text-embedding-3-small", input=texts)
-        embeddings = [item.embedding for item in response.data]
+        texts = [doc["content"] for doc in batch]
+        embeddings = embed_texts(texts)
         rows = [{
             "content": doc["content"],
             "metadata": doc.get("metadata", {}),
             "embedding": emb,
         } for doc, emb in zip(batch, embeddings)]
         supabase.table("documents").upsert(rows).execute()
-        if i + batch_size < len(documents):
-            time.sleep(0.5)  # Respect OpenAI rate limits
 ```
 
 ### 8.10 Calling from Next.js
 
-```typescript
-import { createClient } from "@/lib/supabase/server";
-import OpenAI from "openai";
+The frontend never embeds queries itself: the query vector must come from the same model as the corpus, which only the backend knows and enforces. Call the backend search API instead:
 
+```typescript
 export async function semanticSearch(query: string) {
-  const openai = new OpenAI();
-  const { data } = await openai.embeddings.create({
-    model: "text-embedding-3-small",
-    input: query,
+  const res = await fetch(`${process.env.API_BASE_URL}/documents/search`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, limit: 10 }),
   });
-  const supabase = await createClient();
-  const { data: results, error } = await supabase.rpc("match_documents", {
-    query_embedding: data[0].embedding,
-    match_threshold: 0.78,
-    match_count: 10,
-  });
-  if (error) throw error;
-  return results;
+  if (!res.ok) throw new Error(`search failed: ${res.status}`);
+  return res.json();
 }
 ```
 
 ### 8.11 LangChain Integration
 
 ```python
+import os
+
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import SupabaseVectorStore
 
-embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+# OpenAI-compatible client pointed at the Bifrost gateway; the model is bge-m3 on TEI.
+embeddings = OpenAIEmbeddings(
+    model=os.environ["EMBEDDING_MODEL"],  # tei/BAAI/bge-m3
+    base_url=os.environ["EMBEDDING_API_BASE_URL"],
+    api_key=os.environ["EMBEDDING_API_KEY"],
+    default_headers={"x-bf-disable-content-logging": "true"},
+    check_embedding_ctx_length=False,  # no tiktoken pre-chunking for non-OpenAI models
+)
 vector_store = SupabaseVectorStore(
     client=get_admin_client(),
     embedding=embeddings,

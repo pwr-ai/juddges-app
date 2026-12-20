@@ -77,7 +77,7 @@ Juddges App integrates with several third-party services. Vulnerabilities
 in those services should be reported to their respective vendors, not to
 this project:
 
-- **OpenAI** (LLM and embeddings APIs) — https://openai.com/security/
+- **OpenAI** (LLM API; embeddings are self-hosted) — https://openai.com/security/
 - **Supabase** (PostgreSQL, pgvector, Auth, Storage) — https://supabase.com/.well-known/security.txt
 - **Meilisearch** (full-text search engine) — https://github.com/meilisearch/meilisearch/security
 - **Langfuse** (LLM observability, optional) — report via their GitHub Security Advisories

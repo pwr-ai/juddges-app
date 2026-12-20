@@ -614,7 +614,7 @@ class TestDocumentsSearch:
             return _mock_response(200, {"hits": [], "estimatedTotalHits": 0})
 
         with (
-            patch("app.services.search.embed_texts", return_value=fake_vec),
+            patch("app.services.search.embed_query", return_value=fake_vec),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             await service.documents_search("drugs", semantic_ratio=1.0)
@@ -648,7 +648,7 @@ class TestDocumentsSearch:
             )
 
         with (
-            patch("app.services.search.embed_texts", return_value=fake_vec),
+            patch("app.services.search.embed_query", return_value=fake_vec),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await service.documents_search("drugs", semantic_ratio=1.0)
@@ -681,7 +681,7 @@ class TestDocumentsSearch:
             return _mock_response(200, {"hits": [], "estimatedTotalHits": 0})
 
         with (
-            patch("app.services.search.embed_texts", return_value=fake_vec),
+            patch("app.services.search.embed_query", return_value=fake_vec),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await service.documents_search("contract", semantic_ratio=0.5)
@@ -718,7 +718,7 @@ class TestDocumentsSearch:
             return _mock_response(503, {"message": "Service Unavailable"})
 
         with (
-            patch("app.services.search.embed_texts", return_value=fake_vec),
+            patch("app.services.search.embed_query", return_value=fake_vec),
             patch("httpx.AsyncClient.post", new=fake_post),
             pytest.raises(SearchServiceError),
         ):
@@ -772,7 +772,7 @@ class TestHybridFallbackSignal:
             )
 
         with (
-            patch("app.services.search.embed_texts", return_value=fake_vec),
+            patch("app.services.search.embed_query", return_value=fake_vec),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await svc.documents_search("narkotyki", semantic_ratio=1.0)
@@ -809,7 +809,7 @@ class TestHybridFallbackSignal:
         sink_id = logger.add(_capture_sink, level="WARNING")
         try:
             with (
-                patch("app.services.search.embed_texts", return_value=fake_vec),
+                patch("app.services.search.embed_query", return_value=fake_vec),
                 patch("httpx.AsyncClient.post", new=fake_post),
             ):
                 await svc.documents_search("narkotyki", semantic_ratio=0.5)
@@ -839,7 +839,7 @@ class TestHybridFallbackSignal:
             return _mock_response(200, {"hits": [], "estimatedTotalHits": 0})
 
         with (
-            patch("app.services.search.embed_texts", return_value=fake_vec),
+            patch("app.services.search.embed_query", return_value=fake_vec),
             patch("httpx.AsyncClient.post", new=fake_post),
         ):
             result = await svc.documents_search("test", semantic_ratio=0.5)

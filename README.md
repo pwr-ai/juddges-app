@@ -46,7 +46,7 @@ The backend is organized as a monorepo with reusable packages, members of one uv
 - Python 3.12+ (only needed if running the backend outside Docker)
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.13.1 (same condition; the version pinned in `backend/Dockerfile` and CI)
 - A Supabase project (URL and anon key)
-- An OpenAI API key (for embeddings and chat)
+- An OpenAI API key (for chat and extraction; embeddings come from the self-hosted BAAI/bge-m3 behind a Bifrost gateway, see `docs/how-to/switch-embedding-model.md`)
 
 ### Local development with Docker
 

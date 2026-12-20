@@ -54,6 +54,23 @@ sys.path.insert(0, str(packages_dir / "juddges_search" / "juddges_search"))
 logger.remove()
 
 
+@pytest.fixture(autouse=True)
+def _stub_embedding_index_guard(monkeypatch):
+    """Keep the embedding index-model guard off the network in tests.
+
+    The guard reads the corpus model from Supabase on the first embedding call.
+    With a real SUPABASE_URL in `.env` every test that embeds would query it.
+    Unknown index model = not blocking; tests/packages/juddges_search/
+    test_embedding_guard.py restores the real fetch to test the guard itself.
+    """
+    from juddges_search import embedding_guard
+
+    embedding_guard.reset_cache()
+    monkeypatch.setattr(embedding_guard, "fetch_index_model", lambda: None)
+    yield
+    embedding_guard.reset_cache()
+
+
 # Removed custom event_loop fixture - pytest-asyncio handles this automatically
 # If you need a session-scoped event loop, use: pytest.mark.asyncio(scope="session")
 

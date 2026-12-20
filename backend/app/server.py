@@ -11,6 +11,7 @@ from juddges_mcp.http import mcp_mount
 from juddges_search.chains.chat import chat_chain
 from juddges_search.chains.enhance_query import enhance_query_chain
 from juddges_search.chains.qa import chain
+from juddges_search.embedding_guard import EmbeddingModelMismatchError
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langserve import add_routes
@@ -43,6 +44,7 @@ from app.collections_from_filter import router as collections_from_filter_router
 from app.compare.router import router as compare_router
 from app.core.private_database import PRIVATE_DATABASE_OPTIONS
 from app.dashboard import router as dashboard_router
+from app.embedding_providers import embedding_model_mismatch_handler
 from app.embeddings_api import router as embeddings_router
 from app.example_questions import router as example_questions_router
 from app.extraction import router as extraction_router
@@ -340,6 +342,16 @@ async def _app_lifespan(app: FastAPI):
         logger.warning(
             f"Embedding provider init failed (search will fall back to BM25): {e}"
         )
+    else:
+        # The model must match the one the index was built with. A mismatch
+        # does not stop the app (non-search features keep working), but every
+        # embedding call then raises and the search API answers 503.
+        from juddges_search.embedding_guard import ensure_index_model_matches
+
+        try:
+            ensure_index_model_matches(provider.effective_model)
+        except EmbeddingModelMismatchError as e:
+            logger.error(f"Vector search disabled: {e}")
 
     logger.info("Application startup completed successfully")
 
@@ -482,6 +494,7 @@ app.openapi = custom_openapi
 logger.info("Configuring rate limiting...")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(EmbeddingModelMismatchError, embedding_model_mismatch_handler)
 register_llm_error_handlers(app)
 logger.info(
     f"Rate limiting enabled: {', '.join(DEFAULT_RATE_LIMITS)} (storage: {RATE_LIMIT_STORAGE_URI})"

@@ -74,7 +74,7 @@ Agentic schema generation (`/schemas/generate*`, `/schema-generator/chat`) is no
 - **Full corpus (`full`, default for signed-in users)** — Weaviate v2, ~2.69M Polish judgments (pl-court + NSA), ~30.7M chunks; hybrid on `JudgmentChunks` + MaxP. `backend/app/search_v2/` serves `POST /search/v2` (filters: `court_type`, `date_from`/`date_to`; no `source` — it is not on the chunk collection) and `GET /search/v2/judgments/{judgment_id:path}` (full text; NSA ids contain `/`). Configured by `WEAVIATE_V2_*` (503 when unset), signed-in users only; results without a `judgments` row open `/judgments/full/[judgmentId]` (auth-gated). Its embeddings (`mmlw-retrieval-e5-large`, own TEI) are separate from the pgvector path below. Ops: [`docs/how-to/enable-search-v2.md`](docs/how-to/enable-search-v2.md).
 - **Curated set (`curated`, guests and curated-only features)** — the ~6k PL + ~6k EN judgments with LLM extractions, collections and facets, served by Supabase + Meilisearch as described below.
 
-The curated set uses **Supabase pgvector** (`vector(1024)` columns on `judgments` and `document_chunks`, HNSW index — BGE-M3 dimension; the `document_chunks` index is over `embedding::halfvec(1024)`, so chunk queries must `ORDER BY` that same cast to hit it; `EMBEDDER_DIMENSIONS` in `backend/app/services/meilisearch_embeddings.py` is the single source of truth, guarded by `backend/tests/app/test_embedding_dimension_contract.py`). Query embeddings come from the TEI service at `TEI_EMBEDDING_URL` (`juddges_search.embeddings`).
+The curated set uses **Supabase pgvector** (`vector(1024)` columns on `judgments` and `document_chunks`, HNSW index — BGE-M3 dimension; the `document_chunks` index is over `embedding::halfvec(1024)`, so chunk queries must `ORDER BY` that same cast to hit it; `EMBEDDER_DIMENSIONS` in `backend/app/services/meilisearch_embeddings.py` is the single source of truth, guarded by `backend/tests/app/test_embedding_dimension_contract.py`). Query embeddings come from the Bifrost gateway (`EMBEDDING_API_BASE_URL`, model `EMBEDDING_MODEL`, e.g. `tei/BAAI/bge-m3`) or, as fallback, directly from TEI at `TEI_EMBEDDING_URL` (`juddges_search.embeddings`, `app.embedding_providers`); see `docs/how-to/switch-embedding-model.md`.
 
 ### FastAPI server (`backend/app/server.py`)
 Router-per-domain (`documents.py`, `collections.py`, `analytics.py`, `feedback.py`, …) registered with URL prefixes. LangServe exposes LangChain chains as HTTP endpoints. Celery handles async work; tasks live in `backend/app/workers.py`.
@@ -162,7 +162,7 @@ Required `.env` keys:
 - `OPENAI_API_KEY`, `BACKEND_API_KEY`
 - `DATABASE_URL` (PostgreSQL — used by the persistent checkpointer)
 
-Optional: `LANGFUSE_*` (observability), `REDIS_*` (Celery + guest sessions), `TEI_EMBEDDING_URL` (BGE-M3 query embeddings; semantic search fails without it).
+Optional: `LANGFUSE_*` (observability), `REDIS_*` (Celery + guest sessions), `EMBEDDING_API_BASE_URL` + `EMBEDDING_API_KEY` + `EMBEDDING_MODEL` (Bifrost gateway) or `TEI_EMBEDDING_URL` (direct TEI) for BGE-M3 embeddings; semantic search fails without one of them.
 
 ## Testing
 
