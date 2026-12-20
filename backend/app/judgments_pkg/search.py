@@ -219,7 +219,22 @@ async def _generate_search_embedding(
     if effective_alpha <= 0:
         return None, 0.0, False
 
+    from juddges_search.embedding_guard import (
+        EmbeddingModelMismatchError,
+        ensure_index_model_matches,
+    )
+
+    from app.embedding_providers import get_embedding_provider
     from app.services.search_cache import get_cached_embedding, set_cached_embedding
+
+    # search_cache is keyed by query text only: check the model before it answers.
+    # A missing or broken embedder config is left to the text-only fallback below.
+    try:
+        configured_model = get_embedding_provider().effective_model
+    except Exception:
+        configured_model = None
+    if configured_model is not None:
+        ensure_index_model_matches(configured_model)
 
     # Check cache first
     cached = await get_cached_embedding(semantic_query)
@@ -242,6 +257,9 @@ async def _generate_search_embedding(
         else:
             await set_cached_embedding(semantic_query, query_embedding)
         embedding_time_ms = (time.perf_counter() - embedding_start) * 1000
+    except EmbeddingModelMismatchError:
+        # Text-only fallback is for a broken embedder, not for a wrong model.
+        raise
     except Exception as emb_err:
         logger.warning(
             f"Embedding generation failed, falling back to text-only search: {emb_err}"

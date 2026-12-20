@@ -25,6 +25,12 @@ Configuration:
     TEI_VERIFY_SSL          — default "true"; "false" for self-signed dev
     TEI_TIMEOUT_SECONDS     — per-request timeout, default 10
     EMBEDDING_DIMENSION     — expected dim, default 1024 (BGE-M3)
+    EMBEDDING_ALLOW_MODEL_MISMATCH — see juddges_search.embedding_guard
+
+Every call checks the configured model against the model the index was built
+with (juddges_search.embedding_guard) and raises EmbeddingModelMismatchError
+on a mismatch. Gateway requests carry ``x-bf-disable-content-logging: true`` so
+Bifrost keeps the texts and vectors out of its log store.
 """
 
 from __future__ import annotations
@@ -34,6 +40,8 @@ from functools import lru_cache
 
 import httpx
 from loguru import logger
+
+from juddges_search.embedding_guard import ensure_index_model_matches
 
 
 class VectorName:
@@ -55,6 +63,9 @@ EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "1024"))
 
 
 DEFAULT_GATEWAY_MODEL = "tei/BAAI/bge-m3"
+
+# Bifrost: keep request/response content (texts, vectors) out of its log store.
+GATEWAY_HEADERS = {"x-bf-disable-content-logging": "true"}
 
 
 def _gateway_url() -> str:
@@ -93,6 +104,7 @@ def _client() -> httpx.Client:
     url = _base_url()
     headers = {}
     if _gateway_url():
+        headers.update(GATEWAY_HEADERS)
         transport = f"gateway model={_gateway_model()}"
         api_key = os.getenv("EMBEDDING_API_KEY", "")
         if api_key:
@@ -113,6 +125,7 @@ def embed_texts(docs: str | list[str]) -> list[float] | list[list[float]]:
         For a single str: a 1024-dim list[float].
         For a list: list[list[float]] in input order.
     """
+    ensure_index_model_matches(_gateway_model() if _gateway_url() else os.getenv("EMBEDDING_MODEL", EMBEDDING_MODEL))
     client = _client()
     is_single = isinstance(docs, str)
     texts = [docs] if is_single else list(docs)

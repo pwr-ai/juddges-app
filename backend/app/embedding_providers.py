@@ -16,12 +16,23 @@ Two transports reach the TEI server:
   env change, but a model with a different vector space needs the corpus
   re-embedded first.
 * Direct TEI (fallback): native ``/embed`` on TEI_EMBEDDING_URL.
+
+Every request first checks the configured model against the model the index
+was built with (juddges_search.embedding_guard) and raises
+EmbeddingModelMismatchError on a mismatch. Gateway requests carry
+``x-bf-disable-content-logging: true`` so Bifrost keeps texts and vectors out
+of its log store.
 """
 
 import os
 from abc import ABC, abstractmethod
 from enum import Enum
 
+from juddges_search.embedding_guard import (
+    EmbeddingModelMismatchError,
+    ensure_index_model_matches,
+)
+from juddges_search.embeddings import GATEWAY_HEADERS
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -205,8 +216,10 @@ class TEIEmbeddingProvider(BaseEmbeddingProvider):
 
         if self._client is None:
             headers = {}
-            if self.uses_gateway and self._api_key:
-                headers["Authorization"] = f"Bearer {self._api_key}"
+            if self.uses_gateway:
+                headers.update(GATEWAY_HEADERS)
+                if self._api_key:
+                    headers["Authorization"] = f"Bearer {self._api_key}"
             self._client = httpx.AsyncClient(
                 base_url=self._base_url,
                 timeout=self._timeout,
@@ -226,6 +239,7 @@ class TEIEmbeddingProvider(BaseEmbeddingProvider):
         return result[0]
 
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        ensure_index_model_matches(self.effective_model)
         texts = [self._truncate_text(t) for t in texts]
         client = self._get_client()
         if self.uses_gateway:
@@ -353,3 +367,18 @@ def set_active_model(model_id: str) -> EmbeddingModelConfig:
 
     logger.info(f"Active embedding model set to: {model_id}")
     return config
+
+
+async def embedding_model_mismatch_handler(request, exc: EmbeddingModelMismatchError):
+    """Answer 503 with the reason when the embedding model does not match the index.
+
+    Registered on the FastAPI app. A wrong model is a deployment error: the
+    caller gets an explicit failure instead of keyword-only results that look
+    like a working semantic search.
+    """
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        status_code=503,
+        content={"error": "embedding_model_mismatch", "detail": str(exc)},
+    )

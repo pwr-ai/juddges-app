@@ -13,7 +13,8 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
 import httpx
-from juddges_search.embeddings import embed_texts
+from juddges_search.embedding_guard import EmbeddingModelMismatchError
+from juddges_search.embeddings import embed_query
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -768,9 +769,15 @@ class MeiliSearchService:
 
     @staticmethod
     async def _embed_query(query: str) -> list[float] | None:
-        """Embed ``query`` via TEI; ``None`` (logged) when the embedder fails."""
+        """Embed ``query`` via TEI; ``None`` (logged) when the embedder fails.
+
+        A model mismatch with the index is not an embedder failure: it is
+        re-raised instead of silently degrading to keyword search.
+        """
         try:
-            return await asyncio.to_thread(embed_texts, query)
+            return await asyncio.to_thread(embed_query, query)
+        except EmbeddingModelMismatchError:
+            raise
         except Exception:
             logger.opt(exception=True).warning(
                 "TEI embedding failed for documents_search — falling back to keyword"

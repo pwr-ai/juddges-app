@@ -50,7 +50,7 @@ SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key-here
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here
 
-# OpenAI Configuration
+# OpenAI Configuration (chat/extraction LLM only; embeddings never use OpenAI)
 OPENAI_API_KEY=sk-your-openai-api-key-here
 
 # Backend Configuration
@@ -204,7 +204,8 @@ juddges-app/
 - **Vector Search**: Supabase pgvector for semantic search
 - **AI/ML**:
   - LangChain/LangGraph for AI chains
-  - OpenAI API (GPT-4 for chat, text-embedding-3-small for embeddings)
+  - OpenAI API (chat and extraction LLM)
+  - BAAI/bge-m3 embeddings (1024d), self-hosted TEI behind the Bifrost gateway
   - Langfuse for observability (optional)
 - **Background Tasks**: Celery with Redis broker
 - **Authentication**: Supabase Auth (JWT-based)

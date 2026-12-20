@@ -23,8 +23,8 @@ _cache_lock = asyncio.Lock()
 async def generate_embedding(text: str, *, is_query: bool = False) -> list[float]:
     """Generate embedding for text using the active embedding provider.
 
-    Uses the configured embedding provider (OpenAI, Cohere, TEI, local)
-    based on the EMBEDDING_MODEL_ID environment variable. A Redis cache
+    Uses the configured embedding provider (BAAI/bge-m3 via the Bifrost
+    gateway or direct TEI; see app.embedding_providers). A Redis cache
     (see app.embedding_cache) short-circuits repeat queries — search
     over a small user base has very high repeat rate.
 
@@ -35,10 +35,14 @@ async def generate_embedding(text: str, *, is_query: bool = False) -> list[float
     Returns:
         Embedding vector (dimensions depend on the active model)
     """
+    from juddges_search.embedding_guard import ensure_index_model_matches
+
     from app import embedding_cache
     from app.embedding_providers import get_embedding_provider
 
     provider = get_embedding_provider()
+    # Before the cache: a cached vector must not bypass the index-model check.
+    ensure_index_model_matches(provider.effective_model)
     # Namespace the cache by the model that really produces the vectors, and
     # keep queries apart from documents: queries may carry an instruction
     # prefix (EMBEDDING_QUERY_PREFIX), which changes the vector.

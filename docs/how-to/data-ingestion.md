@@ -116,20 +116,19 @@ The ingestion script transforms raw HuggingFace data into our unified schema:
 
 ### Embedding Generation
 
-For each judgment, we generate a vector embedding using OpenAI's `text-embedding-3-small` model (768 dimensions by default):
+For each judgment, we generate a 1024-dimensional vector with `BAAI/bge-m3`, served by the self-hosted TEI server behind the homelab Bifrost gateway (OpenAI-compatible `/v1/embeddings`, model `tei/BAAI/bge-m3`). OpenAI embedding models are not used. The ingestion code goes through `app.embedding_providers`, which also refuses to embed with a model other than the one recorded in `public.embedding_index_metadata`:
 
 ```python
-# Example embedding generation
-embedding = openai.embeddings.create(
-    model="text-embedding-3-small",
-    input=full_text[:32000]  # Truncate to ~8k tokens
-)
+from app.embedding_providers import get_embedding_provider
+
+provider = get_embedding_provider()
+vectors = await provider.embed_texts([full_text])  # EMBEDDING_MODEL, e.g. tei/BAAI/bge-m3
 ```
 
 **Why Embeddings?**
 - Enable semantic search: "Find similar cases about tax liability"
 - Better than keyword matching for legal concepts
-- ~$0.0001 per 1K tokens (100 judgments ≈ $0.50)
+- No per-token cost: the model runs on the homelab GPU
 
 ## 🚀 Running the Ingestion
 
@@ -206,13 +205,11 @@ python ingest_judgments.py --polish 3000 --uk 3000
 | Metadata | ~100 KB | ~1 MB |
 | **Total** | **~2-3 MB** | **~17-27 MB** |
 
-### API Costs (OpenAI)
+### Embedding Cost
 
-- **Embedding model**: text-embedding-3-small
-- **Cost**: $0.00002 per 1K tokens
+- **Embedding model**: `BAAI/bge-m3` (1024d), self-hosted TEI behind Bifrost
+- **Cost**: no API fee; throughput on one RTX A5000 is ~90 chunks/s at ~512 tokens
 - **Average judgment**: 2K-5K tokens
-- **100 judgments**: ~$0.30-$0.50
-- **1,000 judgments**: ~$3-$5
 - **3,000 judgments**: ~$9-$15
 - **6,000 judgments**: ~$18-$30 (full target dataset)
 

@@ -155,9 +155,9 @@ PostgreSQL full-text search with:
 
 - **Index type:** HNSW (Hierarchical Navigable Small World)
 - **Distance metric:** Cosine similarity
-- **Dimensions:** 768 (configurable via `EMBEDDING_DIMENSION`)
+- **Dimensions:** 1024 (configurable via `EMBEDDING_DIMENSION`)
 - **HNSW parameters:** m=16, ef_construction=64
-- **Default model:** `text-embedding-3-small` (OpenAI)
+- **Model:** `BAAI/bge-m3`, served by TEI behind the homelab Bifrost gateway (`tei/BAAI/bge-m3`). The model the index was built with is recorded in `public.embedding_index_metadata` and enforced by `juddges_search.embedding_guard`. OpenAI embedding models are not used.
 
 ### Reciprocal Rank Fusion
 
@@ -325,10 +325,10 @@ CREATE TABLE judgments (
 
 | Provider | Model | Dimensions | Config |
 |----------|-------|------------|--------|
-| OpenAI | `text-embedding-3-small` | 768 | `EMBEDDING_MODEL_ID`, `OPENAI_API_KEY` |
-| Cohere | `embed-multilingual-v3.0` | 768 | `COHERE_API_KEY` |
-| TEI (self-hosted) | `BAAI/bge-m3` | 1024 | `TEI_EMBEDDING_URL` (legacy fallback: `TRANSFORMERS_INFERENCE_URL`) |
 | TEI via Bifrost gateway (preferred) | `tei/BAAI/bge-m3` | 1024 | `EMBEDDING_API_BASE_URL`, `EMBEDDING_API_KEY`, `EMBEDDING_MODEL`, `EMBEDDING_QUERY_PREFIX` |
+| TEI direct (self-hosted) | `BAAI/bge-m3` | 1024 | `TEI_EMBEDDING_URL` (legacy fallback: `TRANSFORMERS_INFERENCE_URL`) |
+
+Hosted embedding APIs (OpenAI, Cohere) were removed: the corpus and the queries must come from the same self-hosted model. Switching models is described in [Switch the embedding model](../how-to/switch-embedding-model.md).
 
 ### Ingestion Pipeline
 
@@ -463,9 +463,10 @@ HuggingFace Datasets
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `EMBEDDING_MODEL_ID` | `text-embedding-3-small` | Embedding model identifier |
-| `EMBEDDING_DIMENSION` | `768` | Embedding vector dimensions |
-| `OPENAI_API_KEY` | (required) | OpenAI API key for embeddings and LLM |
+| `EMBEDDING_MODEL` | `tei/BAAI/bge-m3` | Gateway model id; must match `embedding_index_metadata` |
+| `EMBEDDING_DIMENSION` | `1024` | Embedding vector dimensions |
+| `EMBEDDING_ALLOW_MODEL_MISMATCH` | unset | `true` only while re-embedding the corpus with a new model |
+| `OPENAI_API_KEY` | (required) | OpenAI API key for the chat/extraction LLM (not used for embeddings) |
 | `COHERE_API_KEY` | (optional) | Enables cross-encoder reranking |
 | `MEILISEARCH_URL` | `http://meilisearch:7700` | Meilisearch service URL |
 | `MEILI_MASTER_KEY` | (required in prod) | Meilisearch authentication |
