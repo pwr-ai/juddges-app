@@ -12,7 +12,6 @@
 
 import {
  Search,
- Bookmark,
  Layers,
  LogIn,
  UserPlus,
@@ -290,17 +289,6 @@ export function AppSidebar(): React.JSX.Element {
  <SidebarGroupLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('navigation.administration')}</SidebarGroupLabel>
  <SidebarGroupContent className="px-0">
  <SidebarMenu className="space-y-1">
- <SidebarMenuItem>
- <ConditionalTooltip content={t('navigation.savedSearches')} isIconMode={isIconMode}>
- <SidebarMenuButton asChild isActive={pathname === "/saved-searches"}>
- <Link href="/saved-searches">
- <Bookmark />
- <span>{t('navigation.savedSearches')}</span>
- </Link>
- </SidebarMenuButton>
- </ConditionalTooltip>
- </SidebarMenuItem>
-
  <SidebarMenuItem>
  <ConditionalTooltip content={t('navigation.topicModeling')} isIconMode={isIconMode}>
  <SidebarMenuButton asChild isActive={pathname === "/topic-modeling"}>

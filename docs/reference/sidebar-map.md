@@ -17,7 +17,7 @@ current page belongs to. This page mirrors that config; a Jest test
 |---|---|---|
 | 1. Search Judgments | `/search` | Keyword (Meilisearch) and semantic (pgvector) search over the corpus; anonymous. |
 | 2. Chat | `/chat` | RAG chat over retrieved judgments, with citations. |
-| 3. Search History | `/history` | Your last 50 executed curated searches (keystroke autocomplete rows hidden; full-corpus searches are not recorded). Open one in search with its jurisdiction and extracted-field filters restored, pin it to Saved Searches (admins), or clear the history. |
+| 3. Search History | `/history` | Your last 50 executed curated searches (keystroke autocomplete rows hidden; full-corpus searches are not recorded). Open one in search with its jurisdiction and extracted-field filters restored, or clear the history. A **Pin** toggle (any signed-in user) saves a search as a row of `saved_searches`; pinned searches, plus searches other users shared, are listed above the history. The retired Saved Searches page redirects here (prune plan B9). |
 
 ## Explore — cohorts and statistics
 
@@ -50,7 +50,6 @@ current page belongs to. This page mirrors that config; a Jest test
 
 | Item | Route | What it does |
 |---|---|---|
-| Saved Searches | `/saved-searches` | Persisted queries and filters. |
 | Topic Modeling | `/topic-modeling` | UMAP topic map (empty until `judgments.umap_x` is populated). |
 | Admin Panel | `/admin` | Users, stats, system, content. |
 

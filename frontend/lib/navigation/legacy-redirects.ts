@@ -1,6 +1,6 @@
 /**
  * Permanent redirects for routes folded into other pages (prune plan,
- * Batch B, item B7). `next.config.ts` serves them from `redirects()`, which
+ * Batch B, items B7 and B9). `next.config.ts` serves them from `redirects()`, which
  * runs before middleware, so the auth gate applies to the destination, not
  * to the retired URL.
  *
@@ -29,6 +29,13 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     // The static UK vs PL comparison now lives as a section of /use-cases.
     source: '/dataset-comparison',
     destination: '/use-cases#dataset-comparison',
+    permanent: true,
+  },
+  {
+    // Saved searches are pinned on /history now (prune plan B9, #228); the
+    // saved_searches table and /api/saved-searches stay as its backing store.
+    source: '/saved-searches',
+    destination: '/history',
     permanent: true,
   },
 ];

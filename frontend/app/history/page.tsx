@@ -13,7 +13,6 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
-  Pin,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -33,7 +32,11 @@ import {
   isNlFilterRow,
   parseHistoryFilters,
   savedSearchKey,
+  savedSearchKeyOf,
 } from "@/lib/search-history/restore";
+import type { SavedSearch } from "@/types/saved-search";
+import { PinToggle } from "./_components/PinToggle";
+import { PinnedSearches } from "./_components/PinnedSearches";
 
 export default function SearchHistoryPage(): React.JSX.Element {
   const { user, loading: authLoading } = useAuth();
@@ -45,12 +48,9 @@ export default function SearchHistoryPage(): React.JSX.Element {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [justPinned, setJustPinned] = useState<Set<string>>(new Set());
-  const [pinningKey, setPinningKey] = useState<string | null>(null);
+  // Busy marker for an in-flight pin/unpin: a history key or a saved-search id.
+  const [busyPin, setBusyPin] = useState<string | null>(null);
   const savedSearches = useSavedSearchStore((s) => s.searches);
-  // Saved Searches nav is admin-only; the pin action mirrors that gate.
-  const canPin =
-    (user as { app_metadata?: { is_admin?: boolean } } | null)?.app_metadata?.is_admin === true;
 
   // isLoading starts true, so the effect does not reset it; a manual retry
   // resets loading/error in the click handler and re-runs the effect.
@@ -83,26 +83,44 @@ export default function SearchHistoryPage(): React.JSX.Element {
       }
     };
     void fetchHistory();
-    if (canPin) void useSavedSearchStore.getState().fetchSearches();
+    // Pins are rows of saved_searches (owner-scoped RLS): any signed-in user.
+    void useSavedSearchStore.getState().fetchSearches();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, router, canPin, retryKey]);
+  }, [user, authLoading, router, retryKey]);
 
-  const pinnedKeys = new Set<string>(justPinned);
-  for (const saved of savedSearches) {
-    if (saved.user_id !== user?.id) continue; // GET also returns others' shared rows
-    pinnedKeys.add(
-      savedSearchKey(saved.query, saved.languages ?? [], saved.search_config?.baseFilters)
-    );
+  // GET /api/saved-searches also returns other users' is_shared rows: those
+  // are listed read-only and never mark a history row as pinned.
+  const ownPinned = savedSearches.filter((s) => s.user_id === user?.id);
+  const sharedPinned = savedSearches.filter((s) => s.user_id !== user?.id);
+  const pinnedByKey = new Map<string, SavedSearch>();
+  for (const saved of ownPinned) {
+    const key = savedSearchKeyOf(saved);
+    if (!pinnedByKey.has(key)) pinnedByKey.set(key, saved);
   }
 
-  const handlePin = async (item: UserSearchHistoryItem) => {
+  const unpin = async (saved: SavedSearch, busyMarker: string) => {
+    setBusyPin(busyMarker);
+    try {
+      const ok = await useSavedSearchStore.getState().deleteSearch(saved.id);
+      if (!ok) setError("Failed to unpin search.");
+    } finally {
+      setBusyPin(null);
+    }
+  };
+
+  const handleTogglePin = async (item: UserSearchHistoryItem) => {
     const parsed = parseHistoryFilters(item.filters);
     const languages = historyLanguages(parsed);
     const key = savedSearchKey(item.query, languages, parsed.baseFilters);
-    setPinningKey(key);
+    const existing = pinnedByKey.get(key);
+    if (existing) {
+      await unpin(existing, key);
+      return;
+    }
+    setBusyPin(key);
     try {
       const created = await useSavedSearchStore.getState().createSearch({
         name: item.query.trim().slice(0, 200),
@@ -111,15 +129,16 @@ export default function SearchHistoryPage(): React.JSX.Element {
         search_config: { baseFilters: parsed.baseFilters },
         search_mode: "thinking",
       });
-      if (created) {
-        setJustPinned((prev) => new Set(prev).add(key));
-      } else {
-        setError("Failed to pin search to Saved Searches.");
-      }
+      if (!created) setError("Failed to pin search.");
     } finally {
-      setPinningKey(null);
+      setBusyPin(null);
     }
   };
+
+  const filterText = searchFilter.toLowerCase();
+  const matchesFilter = (saved: SavedSearch) =>
+    saved.name.toLowerCase().includes(filterText) ||
+    saved.query.toLowerCase().includes(filterText);
 
   const handleClearHistory = async () => {
     setIsClearing(true);
@@ -179,7 +198,7 @@ export default function SearchHistoryPage(): React.JSX.Element {
             </h1>
           </div>
           <p className="text-sm text-muted-foreground mt-1 ml-11">
-            Your last {HISTORY_DISPLAY_LIMIT} executed searches. Open one to restore its filters, or pin it to Saved Searches.
+            Your last {HISTORY_DISPLAY_LIMIT} executed searches. Open one to restore its filters, or pin it to keep it at the top.
           </p>
         </div>
 
@@ -259,6 +278,14 @@ export default function SearchHistoryPage(): React.JSX.Element {
         </div>
       )}
 
+      <PinnedSearches
+        pinned={ownPinned.filter(matchesFilter)}
+        shared={sharedPinned.filter(matchesFilter)}
+        busyId={busyPin}
+        onUnpin={(saved) => void unpin(saved, saved.id)}
+        onOpen={(saved) => void useSavedSearchStore.getState().recordUsage(saved.id)}
+      />
+
       {/* History List */}
       {isLoading ? (
         <div className="space-y-3">
@@ -296,7 +323,7 @@ export default function SearchHistoryPage(): React.JSX.Element {
             const chips = nl ? [] : describeHistoryFilters(parsed);
             const hitLabel = nl ? null : formatHistoryHitCount(item.hit_count);
             const key = savedSearchKey(item.query, historyLanguages(parsed), parsed.baseFilters);
-            const pinned = pinnedKeys.has(key);
+            const pinned = pinnedByKey.has(key);
             return (
             <div
               key={`${item.created_at}-${idx}`}
@@ -354,24 +381,14 @@ export default function SearchHistoryPage(): React.JSX.Element {
               </div>
 
               <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                {canPin && !nl &&
-                  (pinned ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                      <Pin className="h-3.5 w-3.5" />
-                      Pinned
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-label={`Pin "${item.query}" to Saved Searches`}
-                      onClick={() => handlePin(item)}
-                      disabled={pinningKey === key}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-rule hover:border-oxblood hover:text-oxblood rounded-md transition-colors disabled:opacity-50"
-                    >
-                      <Pin className="h-3.5 w-3.5" />
-                      <span>Pin</span>
-                    </button>
-                  ))}
+                {!nl && (
+                  <PinToggle
+                    label={item.query}
+                    pressed={pinned}
+                    busy={busyPin === key}
+                    onToggle={() => void handleTogglePin(item)}
+                  />
+                )}
                 {rerunHref && (
                   <Link
                     href={rerunHref}
