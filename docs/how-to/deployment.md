@@ -541,6 +541,9 @@ The release script (`scripts/build_and_push_prod.sh`) uses the same key for
 release notes. If that call fails it prints a warning pointing here and falls
 back to notes built from commit subjects (`generate_release_notes.py --no-llm`)
 rather than aborting the release.
+The generator runs through `uv run --script`, which installs its inline
+dependencies (`openai`, `pydantic`), so the release host needs `uv` on `PATH`;
+the script checks for it before bumping any version file.
 
 ---
 
@@ -695,3 +698,33 @@ project label means Watchtower recreated it), then run
 - [Search Architecture](../architecture/SEARCH_ARCHITECTURE.md)
 - [Developer Onboarding](../getting-started/DEVELOPER_ONBOARDING.md)
 - [API Reference](../api/API_REFERENCE.md)
+
+## LLM provider (Bifrost)
+
+Production reaches OpenAI models through the Bifrost gateway (`data_stack`
+repo, `docs/how-to/bifrost-gateway.md`), which serves them from the Azure
+EU data-zone deployments. The backend needs no code for it: the OpenAI SDK and
+`ChatOpenAI` read the gateway from the environment.
+
+| Variable | Value |
+|---|---|
+| `OPENAI_BASE_URL` | `https://bifrost.lab.augustyniak.ai/v1` (`get_llm()` and every direct `ChatOpenAI`) |
+| `LLM_BASE_URL` | the same (`get_default_llm()`, the extraction worker) |
+| `OPENAI_API_KEY` | the Bifrost virtual key `juddges-prod` (`BIFROST_VK_JUDDGES_PROD` in the `data_stack` `.env`) |
+
+The key allows only the Azure `DataZoneStandard` OpenAI deployments
+(`gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna`, `gpt-5.5`,
+`gpt-5.4-mini`, `gpt-5-mini`) and has a 300 USD monthly budget on team
+`juddges`. Once the budget is spent, Bifrost rejects every LLM call until the
+monthly reset. A model name outside that list fails with
+`could not auto resolve a provider`; `resolve_model_name()` already maps the
+retired `gpt-5`, `gpt-5-mini` and `gpt-5-nano` names to deployed models. Add a
+new model to the key's `allowed_models` in `data_stack` before setting it in
+`LLM_NAME` or `LLM_MINI_NAME`.
+
+The prod `.env` keeps the direct OpenAI key as `OPENAI_DIRECT_API_KEY`, which
+no code reads. To roll back, put that key back in `OPENAI_API_KEY`, remove both
+base URLs, and recreate `backend`, `backend-worker`, `backend-beat` and
+`backend-worker-maintenance`. Check the switch with `/health/status`: in
+`services.llm.metadata.targets` the endpoint must be
+`https://bifrost.lab.augustyniak.ai`.

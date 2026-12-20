@@ -7,13 +7,12 @@ import { rateLimitIdentity } from "@/app/api/utils/rate-limit-identity";
 
 const routeLogger = logger.child("embeddings-api");
 const REQUEST_TIMEOUT_MS = 10_000;
+// Read-only: the embedding model is fixed at deploy time (EMBEDDING_MODEL_ID).
+// There is no switch or test action -- stored vectors are vector(1024) BGE-M3,
+// so a runtime model change would silently break semantic search.
 const GET_ENDPOINTS = {
   models: "/embeddings/models",
   "models/active": "/embeddings/models/active",
-} as const;
-const POST_ACTIONS = {
-  "set-active": "/embeddings/models/active",
-  test: "/embeddings/test",
 } as const;
 const FORWARDED_RESPONSE_HEADERS = [
   "content-type",
@@ -28,7 +27,6 @@ const FORWARDED_RESPONSE_HEADERS = [
 type VerifiedCaller = {
   accessToken: string;
   userId: string;
-  isAdmin: boolean;
 };
 
 async function verifyCaller(): Promise<VerifiedCaller | NextResponse> {
@@ -54,18 +52,12 @@ async function verifyCaller(): Promise<VerifiedCaller | NextResponse> {
     );
   }
 
-  return {
-    accessToken,
-    userId: userData.user.id,
-    isAdmin:
-      userData.user.role === "service_role" ||
-      userData.user.app_metadata?.is_admin === true,
-  };
+  return { accessToken, userId: userData.user.id };
 }
 
-function invalidSelector(name: "endpoint" | "action"): NextResponse {
+function invalidSelector(): NextResponse {
   return NextResponse.json(
-    { detail: `Invalid embeddings ${name}` },
+    { detail: "Invalid embeddings endpoint" },
     { status: 400, headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -91,19 +83,13 @@ async function proxyRequest(
       "X-API-Key": apiKey,
       "X-RateLimit-Identity": rateLimitIdentity(caller.userId),
     };
-    const contentType = request.headers.get("content-type");
-    if (contentType) requestHeaders["Content-Type"] = contentType;
-
-    const init: RequestInit = {
-      method: request.method,
+    const backendUrl = getBackendUrl().replace(/\/$/, "");
+    const upstream = await fetch(`${backendUrl}${backendPath}`, {
+      method: "GET",
       headers: requestHeaders,
       cache: "no-store",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    };
-    if (request.method === "POST") init.body = await request.arrayBuffer();
-
-    const backendUrl = getBackendUrl().replace(/\/$/, "");
-    const upstream = await fetch(`${backendUrl}${backendPath}`, init);
+    });
     const responseHeaders = new Headers({ "Cache-Control": "no-store" });
     for (const header of FORWARDED_RESPONSE_HEADERS) {
       const value = upstream.headers.get(header);
@@ -128,7 +114,7 @@ async function proxyRequest(
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const endpoint = request.nextUrl.searchParams.get("endpoint");
   if (!endpoint || !Object.hasOwn(GET_ENDPOINTS, endpoint)) {
-    return invalidSelector("endpoint");
+    return invalidSelector();
   }
 
   const caller = await verifyCaller();
@@ -137,28 +123,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   return proxyRequest(
     request,
     GET_ENDPOINTS[endpoint as keyof typeof GET_ENDPOINTS],
-    caller,
-  );
-}
-
-export async function POST(request: NextRequest): Promise<NextResponse> {
-  const action = request.nextUrl.searchParams.get("action");
-  if (!action || !Object.hasOwn(POST_ACTIONS, action)) {
-    return invalidSelector("action");
-  }
-
-  const caller = await verifyCaller();
-  if (caller instanceof NextResponse) return caller;
-  if (action === "set-active" && !caller.isAdmin) {
-    return NextResponse.json(
-      { detail: "Admin privileges required" },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  return proxyRequest(
-    request,
-    POST_ACTIONS[action as keyof typeof POST_ACTIONS],
     caller,
   );
 }

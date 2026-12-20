@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
-from juddges_search.llms import get_llm
+from juddges_search.llms import LLM_MINI_NAME, get_llm
 from langchain_core.messages import HumanMessage
 from loguru import logger
 
@@ -116,7 +116,7 @@ def generate_highlights(
     if not judgments:
         return ""
 
-    llm = get_llm(name="gpt-5-mini")
+    llm = get_llm(name=LLM_MINI_NAME)
 
     items_text = "\n\n".join(
         f"- [{j.get('case_number', 'N/A')}] {j.get('title', '')} "

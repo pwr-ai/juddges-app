@@ -100,7 +100,8 @@ test.describe('shell landmarks and contrast', () => {
     // route into the public /use-cases page, so guests now get its link.
     await expect(footer.locator('a[href="/dataset-comparison"]')).toHaveCount(0);
     await expect(footer.locator('a[href="/use-cases#dataset-comparison"]')).toBeVisible();
-    await expect(footer.locator('a[href="/changelog"]')).toHaveCount(0);
+    // #578: /changelog is public now, so guests are offered it.
+    await expect(footer.locator('a[href="/changelog"]')).toHaveCount(1);
 
     for (const link of await footer.getByRole('link').all()) {
       const box = await link.boundingBox();
@@ -119,7 +120,7 @@ test.describe('shell landmarks and contrast', () => {
     await expect(nav.getByRole('link', { name: 'Publications' })).toHaveAttribute('href', '/publications');
     await expect(nav.getByRole('link', { name: 'Blog' })).toHaveAttribute('href', '/blog');
     await expect(nav.getByRole('link', { name: 'Getting started' })).toHaveAttribute('href', '/onboarding');
-    // /changelog is auth-gated: a guest following it would hit the login wall.
+    // /changelog is public (#578) but lives in the footer, not this nav.
     await expect(nav.locator('a[href="/changelog"]')).toHaveCount(0);
   });
 

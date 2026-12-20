@@ -1,180 +1,104 @@
-# Search Benchmark Methodology
+# Search benchmark methodology
 
-This document explains the approach and rationale behind the Juddges search performance benchmark.
+This explains how the search tooling measures the curated search stack, why
+latency and relevance are measured by different tools, and where the numbers
+it checks against come from. To run it, see
+[How to benchmark search performance](../how-to/benchmark-search-performance.md).
 
-## Background
+## Three questions, three tools
 
-The Juddges App serves as a legal research platform handling 6,000+ court judgments from Polish and UK jurisdictions. Search performance directly impacts user experience and system scalability. The benchmark provides:
+Search can regress in two independent ways: it gets slower, or it returns
+worse judgments. One tool cannot answer both well.
 
-1. **Performance validation** against defined latency targets
-2. **Regression detection** when changes affect search speed
-3. **Capacity planning** data for scaling decisions
-4. **Quality assurance** for search relevance and reliability
+- **Latency and routing**: `backend/scripts/search_benchmark.py` calls
+  `POST /documents/search` over HTTP, as the frontend does, so it includes
+  auth, serialization, the query embedding and the database RPC. It knows
+  nothing about which judgments are right.
+- **Ranking quality**: `backend/evals/search/run_eval.py` scores the
+  Meilisearch search behind `GET /api/search/documents` against a labelled
+  golden set (recall@k, nDCG@k, MRR@k). It calls the service in-process, so
+  its latency numbers exclude HTTP and auth. See
+  [Evaluate search quality offline](../how-to/evaluate-search-quality.md).
+- **Topical precision**: `backend/scripts/search_precision_judge.py` has an
+  LLM judge whether each of the top-K excerpts of `/documents/search` matches
+  the query's intent (#318). It needs no labels but costs OpenAI calls and
+  inherits the judge's errors.
 
-## Search Architecture Overview
+Until late 2026 the repository also had `scripts/benchmark_search.py`, a
+standalone latency benchmark with its own query list and a Docker wrapper.
+It duplicated the first tool with queries that no test shared, so it was
+removed. Its variant comparison lives on as the `--mode`/`--alpha` flags.
 
-### Search Variants Tested
+## Query selection
 
-The benchmark tests three core search configurations representing different user scenarios:
+The latency benchmark reads `backend/tests/fixtures/search_queries.yaml`.
+The same file drives the integration suite
+(`tests/integration/test_search_quality.py`) and the live e2e verifier, so a
+query added for one is measured by all three.
 
-#### 1. Hybrid Search (thinking mode, α=0.5)
-- **Use case**: Best relevance for complex legal queries
-- **Implementation**: AI query enhancement + vector/keyword fusion
-- **Target**: < 300ms P95 (allows for LLM query processing)
-- **Alpha parameter**: 0.5 balances semantic and keyword matching
+The queries are chosen to exercise the **routing** of the endpoint as much
+as its speed: a short two-word keyword query, a multi-term conceptual phrase,
+a natural-language question, a long paragraph that cites a case signature
+(and must not be routed as a case-number lookup), and a near-limit
+excerpt of a cassation appeal close to the 2000-character cap. Each carries the
+`query_type` it should be classified as, because a misrouted query can be
+fast and still wrong.
 
-#### 2. Keyword Search (rabbit mode, α=0.0)
-- **Use case**: Fast exact-term matching, known legal phrases
-- **Implementation**: Pure BM25 full-text search on PostgreSQL
-- **Target**: < 150ms P95 (database-only, fastest option)
-- **Alpha parameter**: 0.0 disables vector search completely
+## What is measured
 
-#### 3. Vector Search (rabbit mode, α=1.0)
-- **Use case**: Semantic similarity, conceptual legal research
-- **Implementation**: Pure embedding similarity with pgvector
-- **Target**: < 200ms P95 (vector operations + database retrieval)
-- **Alpha parameter**: 1.0 disables keyword search completely
+Per query, the script makes one untimed warm-up call for the whole run, then
+`--runs` timed calls (default 3), and records:
 
-### Search Modes
+- the **client-side wall clock** of each call, which is what a user waits for;
+- the server's own `timing_breakdown` (`embedding_ms`, `search_ms`,
+  `query_type`, `vector_fallback`), which says where the time went and which
+  path ran;
+- the **hit count**, as a recall floor.
 
-**Rabbit Mode**: Fast path with minimal processing
-- Direct query-to-search pipeline
-- No AI query enhancement
-- Optimized for latency
+It reports the per-query median and p95, and p50/p95/p99 pooled over every
+timed call. The median is what is checked: with three runs, one slow call
+(a cold cache, a GC pause) should not fail a query. p95 and p99 are reported
+for trend-watching, since one sample per query and run is too few to gate on.
 
-**Thinking Mode**: Enhanced quality with AI processing
-- LLM-powered query analysis and expansion
-- Intelligent term extraction and rewriting
-- Optimized for relevance over pure speed
+## Thresholds
 
-## Query Selection Methodology
+Each fixture entry sets its own ceilings and floors:
 
-### Representative Query Set
+- `max_wall_ms`: median latency ceiling. The values (2 to 3.5 seconds)
+  are deliberately loose. They are set to catch an order-of-magnitude
+  regression (a lost index, an embedding call timing out) on a shared
+  non-production backend, not to hold a tight SLA.
+- `min_hits`: recall floor. Zero hits from a query that has matches in any
+  realistic corpus means search is broken, whatever the latency.
+- `expected_query_type` / `forbidden_query_type`: routing assertions.
+- `vector_fallback` is always a violation: when the embedding call fails, the
+  endpoint quietly answers with keyword search, and that run measured a
+  different system.
 
-The benchmark uses 16 carefully selected queries representing real legal research patterns:
+### Variant targets
 
-#### Polish Legal Queries (8 queries)
-- **Financial law**: "kredyty frankowe" (Swiss franc loans)
-- **Criminal law**: "wymiar kary" (sentencing)
-- **Labor law**: "prawo pracy zwolnienie" (employment termination)
-- **Civil law**: "odszkodowanie za wypadek" (accident compensation)
-- **Administrative**: "zamówienia publiczne" (public procurement)
-- **Tax law**: "podatek dochodowy odliczenia" (income tax deductions)
-- **Property**: "umowa dzierżawy rozwiązanie" (lease termination)
-- **Criminal**: "kara pozbawienia wolności" (imprisonment)
+The benchmark can request three variants of the endpoint, and these are the
+targets they were designed against (p95, server-side search on the ~6k-per-
+jurisdiction curated corpus):
 
-#### English Legal Queries (8 queries)
-- **IP law**: "intellectual property infringement"
-- **Administrative**: "judicial review administrative decision"
-- **Employment**: "employment discrimination"
-- **Contract**: "contract breach damages"
-- **Criminal**: "criminal sentencing guidelines"
-- **Commercial**: "corporate liability negligence"
-- **Constitutional**: "human rights violation"
-- **Family**: "family law custody"
+| Variant | Request | Target | Reasoning |
+|---|---|---|---|
+| Keyword | `--alpha 0.0` | < 150 ms | PostgreSQL full-text on GIN indexes, no embedding call. |
+| Vector | `--alpha 1.0` | < 200 ms | One TEI embedding plus a pgvector HNSW lookup. |
+| Hybrid, thinking | `--mode thinking --alpha 0.5` | < 300 ms | An LLM query rewrite, both searches and fusion. |
 
-### Query Characteristics
+They are guidance for comparing variant runs, not checks the script enforces:
+the enforced ceiling is the per-query `max_wall_ms`. The figures follow the
+usual rule of thumb that ~100 ms feels instant and ~300 ms still feels
+responsive, with more room for the variants that do more work.
 
-**Language diversity**: Balanced Polish/English split reflects user base
-**Legal domain coverage**: Spans major areas of law (criminal, civil, commercial, etc.)
-**Query complexity**: Mix of simple terms and complex legal phrases
-**Real-world relevance**: Based on actual user search patterns and legal concepts
+## Limitations
 
-## Performance Measurement
-
-### Metrics Collected
-
-#### Latency Percentiles
-- **P50 (median)**: Typical user experience
-- **P95**: Service level target (95% of users see this performance or better)
-- **P99**: Outlier detection (helps identify system stress)
-
-#### Additional Metrics
-- **Min/max latency**: Range analysis
-- **Mean latency**: Overall system performance
-- **Result counts**: Search effectiveness (documents returned)
-- **Error rates**: System reliability
-
-### Statistical Approach
-
-#### Multiple Iterations
-- Default: 3 iterations per query/variant combination
-- Production: 5+ iterations recommended for stable measurements
-- Eliminates single-request outliers and caching effects
-
-#### Warmup Phase
-- 2 warmup queries before measurement
-- Primes database query cache and connection pools
-- Ensures steady-state performance measurement
-
-#### Percentile-Based Targets
-- P95 latency used for pass/fail criteria
-- More realistic than mean (not skewed by outliers)
-- Industry standard for web service SLAs
-
-## Target Justification
-
-### Performance Targets Rationale
-
-#### Keyword Search: < 150ms P95
-- **Basis**: Database-only operation using PostgreSQL GIN indexes
-- **Expectation**: Users expect instant text search response
-- **Technical**: Full-text search with minimal computational overhead
-
-#### Vector Search: < 200ms P95
-- **Basis**: Vector similarity computation + database retrieval
-- **Expectation**: Slight delay acceptable for semantic understanding
-- **Technical**: pgvector HNSW index + embedding lookup overhead
-
-#### Hybrid Search: < 300ms P95
-- **Basis**: AI query enhancement + dual search + result fusion
-- **Expectation**: Enhanced quality justifies moderate latency increase
-- **Technical**: LLM API call + parallel search + RRF ranking
-
-### Benchmark Standards
-
-Targets based on:
-- **User experience research**: 100ms feels instant, 300ms feels responsive
-- **Legal domain context**: Research queries tolerate higher latency than simple lookups
-- **Technical capabilities**: Realistic given current architecture and infrastructure
-- **Industry comparison**: Competitive with legal research platforms
-
-## Benchmark Limitations
-
-### What the Benchmark Measures
-✅ **Search API latency**: End-to-end request processing time
-✅ **System consistency**: Performance variation across queries
-✅ **Configuration impact**: Effect of different search modes
-✅ **Scale validation**: Performance at 6K document corpus size
-
-### What the Benchmark Doesn't Measure
-❌ **Search relevance**: Quality of returned results (separate evaluation needed)
-❌ **Concurrent load**: Single-threaded benchmark (use load testing for concurrency)
-❌ **Memory usage**: Resource consumption not measured
-❌ **Database performance**: Underlying database metrics not captured
-
-### Environmental Factors
-
-**Network latency**: Assumes local/low-latency backend connection
-**System load**: Best run on idle system for consistent results
-**Cache state**: Warmup attempts to normalize but results may vary
-**Data distribution**: Performance may differ with different document sets
-
-## Benchmark Evolution
-
-### Future Enhancements
-
-**Relevance integration**: Combine performance with result quality metrics
-**Load testing**: Multi-user concurrent scenario benchmarks
-**Geographic distribution**: Test latency across different regions
-**Query complexity analysis**: Correlate performance with query characteristics
-**Resource monitoring**: CPU, memory, I/O utilization during benchmarks
-
-### Continuous Improvement
-
-**Baseline establishment**: Regular benchmarks to establish performance trends
-**Regression detection**: Automated performance testing in CI/CD pipeline
-**Capacity planning**: Use benchmark data to guide infrastructure decisions
-**Algorithm optimization**: Identify optimization opportunities from benchmark results
-
-This methodology ensures the benchmark provides actionable insights for maintaining and improving Juddges search performance as the system scales.
+- **No relevance.** A run that returns the wrong judgments quickly passes.
+  Pair it with the eval harness for any ranking change.
+- **Single client, sequential.** It measures latency at no load, not
+  throughput or behaviour under concurrency.
+- **Environment-bound.** Network distance, backend load and cache state all
+  move the numbers. Compare runs made against the same backend, back to back.
+- **Curated engine only.** The full-corpus Weaviate engine
+  (`POST /search/v2`) is not covered.

@@ -74,4 +74,4 @@ Retired routes answer with a permanent (308) redirect, configured in
 
 - Guest header (`navbar.tsx`, from the `md` breakpoint up): About, Publications, Blog, Getting started. Every link is on the public route policy.
 - Signed-in header: no link row (avatar only, to keep the title bar clear). Signed-in users reach these pages through the footer.
-- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Help and Changelog are auth-gated, so guests do not see them. Datasets points at the public `/use-cases#dataset-comparison` section, so guests see it.
+- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Help is auth-gated, so guests do not see it. Changelog is public (#578), and Datasets points at the public `/use-cases#dataset-comparison` section, so guests see both.
