@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Search, FolderOpen, FileJson } from "lucide-react";
-import {
-  EditorialCard,
-  EditorialButton,
-  Rule,
-} from "@/components/editorial";
-import { PageContainer } from "@/lib/styles/components";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Get started",
   description:
-    "A tour of JUDDGES for legal researchers: search the corpus, build a collection, and read the base coding schema.",
+    "A tour of JuDDGES for legal researchers: search the corpus, build a collection, and read the base coding schema.",
 };
 
 interface Step {
@@ -20,173 +16,136 @@ interface Step {
   summary: string;
   bullets: string[];
   cta: { href: string; label: string };
-  icon: React.ComponentType<{ className?: string }>;
   screenshot: { src: string; alt: string } | null;
 }
 
 const STEPS: Step[] = [
   {
-    index: "01",
+    index: "1",
     title: "Search the corpus",
     summary:
-      "Hybrid semantic + full-text search across Polish and England & Wales judgments. Combine natural-language questions with jurisdiction, court, and date filters.",
+      "Search Polish and England & Wales judgments by meaning and by keyword at once. Combine a question in plain language with filters for jurisdiction, court and date.",
     bullets: [
-      "Phrase queries as you would ask a colleague — semantic ranking surfaces concept matches, not just keyword hits.",
-      "Filter by jurisdiction (PL · UK), language, date range, and issuing body using the right-hand panel.",
-      "Each result shows jurisdiction and document-type badges; open one to read the full judgment, or save the entire search via the Save Search button.",
+      "Write the query as you would ask a colleague. Semantic ranking finds judgments about the same concept, not only the same words.",
+      "Filter by jurisdiction (PL or UK), language, date range and issuing body in the panel on the right.",
+      "Each result shows its jurisdiction and document type. Open one to read the full judgment, or keep the whole search with Save search.",
     ],
-    cta: { href: "/search?engine=curated&q=unfair+dismissal", label: "Try the example search" },
-    icon: Search,
+    cta: { href: "/search?engine=curated&q=unfair+dismissal", label: "Try an example search" },
     screenshot: {
       src: "/docs/onboarding/step-1-search.png",
-      alt: "Search page showing results for the query 'unfair dismissal' — a UK Court of Appeal judgment with jurisdiction badges, alongside the filters panel for date, language, and issuing bodies.",
+      alt: "Search page with results for 'unfair dismissal': a UK Court of Appeal judgment with its jurisdiction badges, next to the filters for date, language and issuing body.",
     },
   },
   {
-    index: "02",
+    index: "2",
     title: "Build a collection",
     summary:
-      "Group judgments into reusable research sets. Collections persist across sessions, support inline name and description editing, and feed into extraction pipelines later on.",
+      "A collection is a named set of judgments for one research question. It stays between sessions, its name and description can be edited in place, and extraction jobs run on it later.",
     bullets: [
-      "Click + New Collection to create one; name and description can be edited inline afterwards.",
-      "Add judgments from the search results list, from the document view, or import a batch of IDs.",
-      "Re-order, rename, and delete from the Collections list; each collection has its own detail page with sortable columns and bulk actions.",
+      "Click New collection to create one. You can change the name and description afterwards.",
+      "Add judgments from the search results, from a judgment page, or by importing a list of IDs.",
+      "Rename and delete collections from the list. Each collection has its own page with sortable columns and bulk actions.",
     ],
     cta: { href: "/collections", label: "Open collections" },
-    icon: FolderOpen,
     screenshot: {
       src: "/docs/onboarding/step-2-collections.png",
-      alt: "Collections list page with the heading, search box, sort dropdown, an existing collection card, and the + New Collection button.",
+      alt: "Collections list with the page title, search box, sort menu, one collection card and the New collection button.",
     },
   },
   {
-    index: "03",
+    index: "3",
     title: "Read the base coding schema",
     summary:
-      "The canonical extraction template used across JUDDGES pipelines — 51 fields covering case identifiers, parties, court hierarchy, dates, legal grounds, and outcomes. Reviewing it before designing your own coding scheme is the fastest way to avoid reinventing fields that already exist.",
+      "The base schema is the extraction template every JuDDGES pipeline uses: 51 fields for case identifiers, parties, court hierarchy, dates, legal grounds and outcomes. Read it before you design your own coding scheme, so you reuse the fields that already exist.",
     bullets: [
-      "Toggle between Table and JSON views; the Table view is searchable across all 51 fields.",
-      "Switch between English and Polish field definitions using the Schema language selector.",
-      "Copy or download the schema as JSON to seed your own extraction project or to feed into a coding-schema agent.",
+      "Switch between the table and JSON views. The table can be searched across all 51 fields.",
+      "Show the field definitions in English or Polish with the schema language selector.",
+      "Copy or download the schema as JSON to start your own extraction project or to give to a coding-schema agent.",
     ],
-    cta: { href: "/schemas/base", label: "Open base schema" },
-    icon: FileJson,
+    cta: { href: "/schemas/base", label: "Open the base schema" },
     screenshot: {
       src: "/docs/onboarding/step-4-base-schema.png",
-      alt: "Base Judgment Extraction Schema page showing the schema_key, the English/Polish language switcher, '51 fields · 51 required' summary, Table / JSON view tabs, the fields search bar, and the first few fields (Keywords, Neutral citation number, Case number, Date of appeal court judgment, Appeal court judges names) with type and description columns.",
+      alt: "Base judgment extraction schema page with the schema key, the English and Polish switch, a '51 fields, 51 required' summary, table and JSON tabs, the field search, and the first fields with their types and descriptions.",
     },
   },
 ];
 
 export default function OnboardingPage(): React.JSX.Element {
   return (
-    <PageContainer width="standard" className="py-8">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 pb-10 text-center">
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-ink-soft">
-          First 30 minutes
+    <div className="w-full max-w-page-medium px-4 py-8 sm:px-6 lg:px-8">
+      <header className="mb-8 space-y-2">
+        <p className="text-sm font-medium text-ink-soft">First 30 minutes</p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="font-display text-3xl font-normal leading-9 tracking-tight text-foreground">
+            Get started with JuDDGES
+          </h1>
+          <Button variant="outline" asChild className="self-start sm:order-none sm:self-auto max-sm:order-last">
+            <a
+              href="https://github.com/pwr-ai/juddges-app/blob/main/docs/tutorials/first-30-minutes.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Read the full tutorial
+              <ArrowUpRight aria-hidden />
+            </a>
+          </Button>
+        </div>
+        <p className="max-w-2xl text-sm leading-6 text-ink-soft">
+          Three steps for legal researchers: search the corpus, build a collection and read the
+          base coding schema.
         </p>
-        <h1 className="font-serif text-4xl leading-tight text-ink sm:text-5xl">
-          Get started with JUDDGES
-        </h1>
-        <p className="font-serif text-lg leading-snug text-ink-soft">
-          A three-step tour for legal researchers — search the corpus, build a
-          collection, and read the base coding schema.
-        </p>
-        <Rule weight="ink" className="mt-2" />
-      </div>
+      </header>
 
       <ol className="flex flex-col gap-6">
-        {STEPS.map((step) => {
-          const Icon = step.icon;
-          return (
-            <li key={step.index}>
-              <EditorialCard className="overflow-hidden">
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  <div className="flex flex-col gap-3 lg:col-span-5">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-ink-soft">
-                        Step {step.index}
-                      </span>
-                      <Icon className="size-4 text-ink-soft" aria-hidden />
-                    </div>
-                    <h2 className="font-serif text-2xl leading-snug text-ink">
-                      {step.title}
-                    </h2>
-                    <p className="text-sm leading-relaxed text-ink">
-                      {step.summary}
-                    </p>
-                    <ul className="mt-1 flex flex-col gap-2">
-                      {step.bullets.map((b, i) => (
-                        <li
-                          key={i}
-                          className="flex gap-2 text-sm leading-relaxed text-ink-soft"
-                        >
-                          <span
-                            aria-hidden
-                            className="mt-1 inline-block size-1.5 shrink-0 rounded-full bg-oxblood"
-                          />
-                          <span>{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-auto pt-3">
-                      <EditorialButton
-                        variant="primary"
-                        size="sm"
-                        href={step.cta.href}
-                        arrow
-                      >
-                        {step.cta.label}
-                      </EditorialButton>
-                    </div>
-                  </div>
+        {STEPS.map((step) => (
+          <li
+            key={step.index}
+            className="grid grid-cols-1 gap-6 rounded-lg border border-border bg-card p-5 sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8"
+          >
+            <div className="flex flex-col">
+              <p className="text-sm text-ink-muted">Step {step.index} of {STEPS.length}</p>
+              <h2 className="mt-1 font-sans text-xl font-medium leading-7 tracking-normal text-foreground">
+                {step.title}
+              </h2>
+              <p className="mt-3 text-sm leading-6 text-foreground">{step.summary}</p>
+              <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-ink-soft marker:text-ink-muted">
+                {step.bullets.map((b, i) => (
+                  <li key={i}>{b}</li>
+                ))}
+              </ul>
+              <div className="mt-6 lg:mt-auto lg:pt-6">
+                <Button variant="outline" asChild>
+                  <Link href={step.cta.href}>
+                    {step.cta.label}
+                    <ArrowRight aria-hidden />
+                  </Link>
+                </Button>
+              </div>
+            </div>
 
-                  <div className="lg:col-span-7">
-                    {step.screenshot ? (
-                      <figure className="border border-rule bg-parchment-deep/30">
-                        <Image
-                          src={step.screenshot.src}
-                          alt={step.screenshot.alt}
-                          width={1440}
-                          height={900}
-                          className="h-auto w-full"
-                          priority={step.index === "01"}
-                        />
-                      </figure>
-                    ) : (
-                      <div className="flex h-full min-h-[260px] items-center justify-center border border-dashed border-rule bg-parchment-deep/20 p-6 text-center">
-                        <p className="font-serif text-sm text-ink-soft">
-                          Screenshot coming next — run{" "}
-                          <code className="font-mono text-xs text-ink">
-                            npm run docs:screens
-                          </code>{" "}
-                          to regenerate.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </EditorialCard>
-            </li>
-          );
-        })}
+            {step.screenshot ? (
+              <figure className="overflow-hidden rounded-md border border-border bg-muted lg:self-start">
+                <Image
+                  src={step.screenshot.src}
+                  alt={step.screenshot.alt}
+                  width={1440}
+                  height={900}
+                  className="h-auto w-full"
+                  priority={step.index === "1"}
+                />
+              </figure>
+            ) : (
+              <div className="flex aspect-[16/10] items-center justify-center rounded-md border border-dashed border-border p-6 text-center">
+                <p className="text-sm text-ink-soft">
+                  No screenshot yet. Run{" "}
+                  <code className="font-mono text-xs text-foreground">npm run docs:screens</code>{" "}
+                  to make one.
+                </p>
+              </div>
+            )}
+          </li>
+        ))}
       </ol>
-
-      <div className="mx-auto mt-12 flex max-w-2xl flex-col items-center gap-3 text-center">
-        <Rule weight="hairline" />
-        <p className="text-sm text-ink-soft">
-          Want the long form with deeper walk-throughs?
-        </p>
-        <EditorialButton
-          variant="ghost"
-          size="sm"
-          href="https://github.com/pwr-ai/juddges-app/blob/main/docs/tutorials/first-30-minutes.md"
-          external
-          arrow
-        >
-          Read the full tutorial
-        </EditorialButton>
-      </div>
-    </PageContainer>
+    </div>
   );
 }

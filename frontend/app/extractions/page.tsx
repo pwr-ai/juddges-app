@@ -6,39 +6,27 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
  LoadingIndicator,
  EmptyState,
- Badge,
- VariantButton,
  PageContainer,
 } from "@/lib/styles/components";
+import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/editorial";
 import { Input } from "@/components/ui/input";
-import {
- Popover,
- PopoverTrigger,
- PopoverContent,
-} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
  CheckCircle2,
  XCircle,
  RefreshCw,
- Clock,
  FileText,
- FolderOpen,
  Plus,
- Eye,
  Trash2,
  Search,
  X,
- Info,
- Calendar,
- User,
  Filter,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DocumentExtractionResult } from "@/types/search";
 import { DeleteConfirmationDialog } from "@/lib/styles/components/delete-confirmation-dialog";
-import { EditorialCard, EditorialPagination, Headline } from "@/components/editorial";
+import { EditorialPagination, Headline } from "@/components/editorial";
 import { logger } from "@/lib/logger";
 
 export const dynamic = 'force-dynamic';
@@ -47,11 +35,6 @@ export const dynamic = 'force-dynamic';
 type StatusFilter = 'all' | 'completed' | 'in_progress' | 'failed';
 type SortOption = 'newest' | 'oldest';
 
-// Shared control styling — sharp edges, hairline rules, mono labels
-const TOOLBAR_BUTTON = "inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors";
-const TOOLBAR_BUTTON_IDLE = "border-rule bg-transparent text-ink-soft hover:border-ink hover:text-ink";
-const TOOLBAR_BUTTON_ACTIVE = "border-ink bg-ink text-parchment";
-const TOOLBAR_BUTTON_DISABLED = "border-rule text-ink-soft opacity-50 cursor-not-allowed";
 interface ExtractionJob {
  job_id: string;
  collection_id?: string;
@@ -118,7 +101,7 @@ function getStatusDisplayText(status: string): string {
  case 'completed': return 'Completed';
  case 'failed': return 'Failed';
  case 'pending': return 'Pending';
- default: return 'In Progress';
+ default: return 'Running';
  }
 }
 
@@ -129,7 +112,7 @@ const ITEMS_PER_PAGE = 12;
 const FILTER_OPTIONS: { value: StatusFilter; label: string; icon: React.ElementType }[] = [
  { value: 'all', label: 'All', icon: Filter },
  { value: 'completed', label: 'Completed', icon: CheckCircle2 },
- { value: 'in_progress', label: 'In Progress', icon: RefreshCw },
+ { value: 'in_progress', label: 'Running', icon: RefreshCw },
  { value: 'failed', label: 'Failed', icon: XCircle },
 ];
 
@@ -393,179 +376,142 @@ function ExtractionsContent() {
 
  if (loading) {
  return (
- <div className="flex items-center justify-center min-h-[calc(100vh-200px)]">
- <LoadingIndicator size="lg"message="Loading extraction jobs..."/>
+ <div className="flex min-h-[calc(100vh-200px)] items-center justify-center">
+ <LoadingIndicator size="lg" message="Loading extraction jobs"/>
  </div>
  );
  }
 
- return (
- <PageContainer fillViewport={true}>
- {jobs.length === 0 ? (
- <EmptyState
- title="No Extractions Yet"
- description="You haven't extracted any data from your documents yet. Start by selecting a collection and schema to extract structured information."
- icon={FileText}
- variant="default"
- primaryAction={{
- label: "Start Extraction",
- onClick: () => router.push("/extract"),
- icon: Plus,
- }}
- secondaryAction={{
- label: "Browse Schemas",
- onClick: () => router.push("/schemas"),
- icon: FolderOpen,
- }}
- />
- ) : (
- <>
- {/* Header Section */}
- <div className="mb-6">
- <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
- <div className="flex items-center gap-3">
- <Headline as="h1" size="xs">
- Browse your <em>extraction jobs</em>
- </Headline>
- <Popover>
- <PopoverTrigger asChild>
- <button
- type="button"
- className="inline-flex items-center justify-center w-5 h-5 text-ink-soft hover:text-ink transition-colors"
- aria-label="What is an extraction? "
- >
- <Info className="h-4 w-4"/>
- </button>
- </PopoverTrigger>
- <PopoverContent
- className="w-80 rounded-none border border-rule bg-parchment p-5 shadow-none"
- align="start"
- >
- <div className="space-y-3">
- <h4 className="font-semibold text-sm text-ink">What is an extraction job?</h4>
- <p className="text-sm text-ink-soft leading-relaxed">
- An extraction job processes documents from a collection using a schema to extract structured data.
- Each job tracks progress and stores results for all processed documents.
+ const header = (
+ <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+ <div className="flex max-w-2xl flex-col gap-2">
+ <Headline as="h1">Extraction jobs</Headline>
+ <p className="text-[15px] leading-6 text-ink-soft">
+ Each job runs one schema over the judgments in a collection and keeps the results.
  </p>
  </div>
- </PopoverContent>
- </Popover>
- </div>
- <VariantButton intent="primary"
- icon={Plus}
- onClick={() => router.push('/extract')}
- >
- New Extraction
- </VariantButton>
- </div>
+ {jobs.length > 0 && (
+ <Button className="shrink-0" onClick={() => router.push('/extract')}>
+ <Plus aria-hidden />
+ New extraction
+ </Button>
+ )}
+ </header>
+ );
 
- {/* Search Bar */}
- <div className="space-y-3">
- <div className="relative w-full">
- <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
+ return (
+ <PageContainer width="standard" fillViewport={true}>
+ {header}
+ {jobs.length === 0 ? (
+ <section className="rounded-lg border border-border bg-card px-6 py-12 sm:px-12">
+ <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+ <FileText className="size-5 text-ink-muted" aria-hidden />
+ <h2 className="mt-4 text-lg font-medium text-foreground">No extraction jobs yet</h2>
+ <p className="mt-2 text-[15px] leading-6 text-ink-soft">
+ Pick a collection and a schema, and the job will fill in the schema for every judgment in it.
+ </p>
+ <div className="mt-6 flex flex-wrap justify-center gap-2">
+ <Button size="lg" onClick={() => router.push("/extract")}>
+ <Plus aria-hidden />
+ New extraction
+ </Button>
+ <Button size="lg" variant="outline" onClick={() => router.push("/schemas")}>
+ Browse schemas
+ </Button>
+ </div>
+ </div>
+ </section>
+ ) : (
+ <>
+ <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+ <div className="relative w-full lg:max-w-sm">
+ <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden/>
  <Input
  type="search"
- placeholder="Search by schema, collection, or job ID..."
+ placeholder="Search schema, collection or job ID"
  value={searchQuery}
  onChange={(e) => setSearchQuery(e.target.value)}
- className={cn(
-"w-full pl-10 pr-10 h-12",
-"rounded-none border-rule bg-parchment",
-"focus:border-ink focus-visible:ring-0"
- )}
+ className="h-9 w-full bg-card pl-9 pr-9"
  />
  {searchQuery && (
  <button
  onClick={() => setSearchQuery('')}
- className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-ink-soft hover:text-ink transition-colors"
+ className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-muted hover:text-foreground"
  aria-label="Clear search"
  >
- <X className="h-4 w-4 text-muted-foreground hover:text-foreground"/>
+ <X className="size-4"/>
  </button>
  )}
  </div>
 
- {/* Filter Tabs and Sort */}
- <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
- {/* Filter Tabs */}
- <div className="flex flex-wrap gap-2">
- {FILTER_OPTIONS.map(({ value, label, icon: Icon }) => (
+ <div className="flex flex-wrap items-center gap-1 rounded-md border border-border bg-card p-0.5" role="group" aria-label="Filter by status">
+ {FILTER_OPTIONS.map(({ value, label }) => (
  <button
  key={value}
  onClick={() => setStatusFilter(value)}
  className={cn(
-TOOLBAR_BUTTON,
- statusFilter === value ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_IDLE
+ "inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm transition-colors duration-150 active:scale-[0.98]",
+ statusFilter === value
+ ? "bg-selection text-foreground"
+ : "text-ink-soft hover:bg-muted hover:text-foreground"
  )}
  aria-pressed={statusFilter === value}
  >
- <Icon className="h-3.5 w-3.5"/>
  {label}
- <span className="ml-1 tabular-nums opacity-70">
- {statusCounts[value]}
- </span>
+ <span className="tabular-nums text-ink-muted">{statusCounts[value]}</span>
  </button>
  ))}
  </div>
 
- {/* Sort Dropdown */}
- <div className="flex items-center gap-2">
- <span className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">Sort by</span>
+ <div className="flex items-center gap-2 lg:ml-auto">
+ <label htmlFor="extractions-sort" className="text-sm text-ink-muted">Sort by</label>
  <select
+ id="extractions-sort"
  value={sortOption}
  onChange={(e) => setSortOption(e.target.value as SortOption)}
- className="border border-rule bg-parchment px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-ink"
+ className="h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground transition-colors hover:bg-muted"
  >
- <option value="newest">Newest First</option>
- <option value="oldest">Oldest First</option>
+ <option value="newest">Newest first</option>
+ <option value="oldest">Oldest first</option>
  </select>
  </div>
  </div>
 
- {/* Results count */}
- <div className="text-sm text-ink-soft">
- {searchQuery || statusFilter !== 'all' ? (
- <>
- Found <span className="font-mono tabular-nums text-ink">{sortedJobs.length}</span> extraction{sortedJobs.length !== 1 ? 's' : ''}
- </>
- ) : (
- <>
- <span className="font-mono tabular-nums text-ink">{jobs.length}</span> extraction{jobs.length !== 1 ? 's' : ''} total
- </>
- )}
- </div>
- </div>
- </div>
-
- {/* Empty filtered state */}
  {sortedJobs.length === 0 ? (
  <EmptyState
- title="No Matching Extractions"
- description={searchQuery ? `No extractions found matching"${searchQuery}".` : "No extractions match the selected filter."}
+ title="No matching jobs"
+ titleAs="h2"
+ description={searchQuery ? `Nothing matches "${searchQuery}".` : "No jobs have this status."}
  icon={Search}
  variant="default"
- primaryAction={{
- label: "Clear Filters",
+ secondaryAction={{
+ label: "Clear filters",
  onClick: () => {
  setSearchQuery('');
  setStatusFilter('all');
  },
- icon: X,
  }}
  />
  ) : (
  <>
- {/* Extraction Cards Grid */}
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
+ <div className="overflow-hidden rounded-lg border border-border bg-card">
+ <div className="hidden border-b border-border px-5 py-2.5 text-sm text-ink-muted md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_7.5rem_6rem_6.5rem_6rem] md:gap-4">
+ <span>Schema</span>
+ <span>Collection</span>
+ <span>Status</span>
+ <span className="text-right">Judgments</span>
+ <span>Started</span>
+ <span className="sr-only">Actions</span>
+ </div>
+ <ul className="divide-y divide-border">
  {paginatedJobs.map((job) => {
  const status = normalizeStatus(job.status);
  const username = getUsernameFromEmail(job.user?.email);
  const isRetrying = retryingJobs.has(job.job_id);
 
  return (
- <EditorialCard
+ <li
  key={job.job_id}
- clickable
  onClick={() => router.push(`/extractions/${job.job_id}`)}
  onKeyDown={(e) => {
  if (e.key === 'Enter' || e.key === ' ') {
@@ -575,112 +521,58 @@ TOOLBAR_BUTTON,
  }}
  role="button"
  tabIndex={0}
- className={cn(
- "group min-h-[280px]",
- "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
- )}
+ className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 px-5 py-4 transition-colors duration-150 hover:bg-muted/60 active:bg-muted focus-visible:bg-muted focus-visible:outline-none md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_7.5rem_6rem_6.5rem_6rem] md:items-center md:gap-4 md:py-3"
  aria-label={`Extraction: ${job.schema_name || 'Unnamed'}. Status: ${getStatusDisplayText(job.status)}. Click to view details.`}
  >
- {/* Header */}
- <div className="flex flex-col gap-2 mb-3">
- <h3 className="editorial-display text-lg leading-tight line-clamp-2 text-ink">
- {job.schema_name || 'Extraction Job'}
- </h3>
- <div className="flex gap-2 flex-wrap items-center">
+ <div className="min-w-0">
+ <span className="block truncate text-sm font-medium leading-5 text-foreground">{job.schema_name || 'Extraction job'}</span>
+ <span className="block truncate text-sm leading-5 text-ink-muted md:hidden">{job.collection_name || 'Unknown collection'}</span>
+ <span className="hidden truncate text-sm leading-5 text-ink-muted md:block">by {username}</span>
+ </div>
+ <span className="hidden truncate text-sm text-ink-soft md:block">{job.collection_name || 'Unknown collection'}</span>
+ <span className="row-start-1 col-start-2 md:col-auto md:row-auto">
  <StatusBadge status={status} label={getStatusDisplayText(job.status)} size="sm" />
- <Badge variant="outline" className="font-mono text-xs px-2 py-0.5 tabular-nums">
- {job.completed_documents || 0}/{job.total_documents || 0} docs
- </Badge>
- </div>
- </div>
-
- {/* Collection */}
- <div className="flex-1 min-h-0 mb-4">
- <div className="flex items-center gap-2 text-sm text-ink-soft mb-2">
- <FolderOpen className="h-4 w-4 shrink-0"/>
- <span className="truncate">
- {job.collection_name || 'Unknown Collection'}
  </span>
- </div>
- </div>
-
- {/* Metadata Footer */}
- <div className="flex flex-col gap-3 mt-auto">
- {/* Metadata */}
- <div className="flex flex-col gap-1.5 text-xs text-ink-soft">
- <div className="flex items-center gap-2">
- <Calendar className="h-3.5 w-3.5 shrink-0"/>
- <span>Created: {formatDateCompact(job.created_at)}</span>
- </div>
- {job.updated_at && job.updated_at !== job.created_at && (
- <div className="flex items-center gap-2">
- <Clock className="h-3.5 w-3.5 shrink-0"/>
- <span>Updated: {formatDateCompact(job.updated_at)}</span>
- </div>
- )}
- <div className="flex items-center gap-2">
- <User className="h-3.5 w-3.5 shrink-0"/>
- <span className="truncate">By: {username}</span>
- </div>
- </div>
-
- {/* Action Buttons - Revealed on hover */}
- <div className="flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 pt-2 border-t border-rule">
- <button
- onClick={(e) => {
- e.stopPropagation();
- router.push(`/extractions/${job.job_id}`);
- }}
- className={cn(
-"flex-1 justify-center",
- TOOLBAR_BUTTON,
- TOOLBAR_BUTTON_IDLE
- )}
- aria-label="View results"
- >
- <Eye className="h-3.5 w-3.5"/>
- View
- </button>
+ <span className="text-sm tabular-nums text-ink-soft md:text-right">
+ {job.completed_documents || 0} of {job.total_documents || 0}
+ <span className="md:hidden"> judgments · {formatDateCompact(job.created_at)}</span>
+ </span>
+ <span className="hidden text-sm tabular-nums text-ink-soft md:block">{formatDateCompact(job.created_at)}</span>
+ <div className="col-start-2 row-start-2 flex items-center justify-end gap-1 md:col-auto md:row-auto">
  {status === 'failed' && (
- <button
+ <Button
+ variant="ghost"
+ size="icon"
+ className="size-8 text-ink-muted hover:text-foreground"
  onClick={(e) => {
  e.stopPropagation();
  handleRetry(job);
  }}
  disabled={isRetrying}
- className={cn(
-"justify-center",
- TOOLBAR_BUTTON,
- isRetrying ? TOOLBAR_BUTTON_DISABLED : TOOLBAR_BUTTON_IDLE
- )}
  aria-label="Retry extraction"
  >
- <RefreshCw className={cn("h-3.5 w-3.5", isRetrying &&"animate-spin")} />
- {isRetrying ? '...' : 'Retry'}
- </button>
+ <RefreshCw className={cn(isRetrying && "animate-spin")} aria-hidden />
+ </Button>
  )}
- <button
+ <Button
+ variant="ghost"
+ size="icon"
+ className="size-8 text-ink-muted hover:text-destructive"
  onClick={(e) => {
  e.stopPropagation();
  handleDeleteClick(job);
  }}
- className={cn(
-"justify-center",
- TOOLBAR_BUTTON,
-"border-rule text-oxblood hover:border-oxblood"
- )}
  aria-label="Delete extraction"
  >
- <Trash2 className="h-3.5 w-3.5"/>
- </button>
+ <Trash2 aria-hidden />
+ </Button>
  </div>
- </div>
- </EditorialCard>
+ </li>
  );
  })}
+ </ul>
  </div>
 
- {/* Pagination Controls */}
  <EditorialPagination
  currentPage={currentPage}
  totalPages={totalPages}
@@ -688,19 +580,17 @@ TOOLBAR_BUTTON,
  totalItems={sortedJobs.length}
  itemsPerPage={ITEMS_PER_PAGE}
  itemLabel="extractions"
- className="mt-8"
  />
  </>
  )}
  </>
  )}
 
- {/* Delete Confirmation Dialog */}
  <DeleteConfirmationDialog
  open={deleteDialogOpen}
  onOpenChange={setDeleteDialogOpen}
- title="Delete Extraction Job"
- description="Are you sure you want to delete this extraction job? This action cannot be undone and all results will be permanently removed."
+ title="Delete extraction job"
+ description="The job and all its results will be removed. This can't be undone."
  itemName="extraction job"
  isDeleting={isDeleting}
  onConfirm={handleDeleteConfirm}
@@ -712,7 +602,7 @@ TOOLBAR_BUTTON,
 function ExtractionsLoading() {
  return (
  <div className="flex items-center justify-center min-h-[calc(100vh-200px)]">
- <LoadingIndicator size="lg"message="Loading extraction jobs..."/>
+ <LoadingIndicator size="lg" message="Loading extraction jobs"/>
  </div>
  );
 }

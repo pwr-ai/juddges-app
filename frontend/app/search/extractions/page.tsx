@@ -9,7 +9,7 @@ import { NlFilterDialog } from "@/components/search/NlFilterDialog";
 import { QuickFilters } from "@/components/search/QuickFilters";
 import { SaveAsCollectionDialog } from "@/components/search/SaveAsCollectionDialog";
 import { ScopeFilters } from "@/components/search/ScopeFilters";
-import { Eyebrow, Headline } from "@/components/editorial";
+import { Headline } from "@/components/editorial";
 import { Pagination } from "@/lib/styles/components";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,15 +113,15 @@ function ResultRow({
   return (
     <Link
       href={buildDocumentHref(row.id, urlState)}
-      className="block border border-[color:var(--rule)] bg-white p-4 transition-colors hover:bg-[color:var(--parchment-deep)]"
+      className="block rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold leading-tight truncate">
+          <h2 className="truncate text-[15px] font-medium leading-6 text-foreground">
             {row.title ?? row.case_number ?? row.id}
           </h2>
           {row.case_number && row.title && (
-            <p className="mt-0.5 font-mono text-[11px] text-[color:var(--ink-soft)]">
+            <p className="mt-0.5 font-mono text-[13px] text-ink-soft">
               {row.case_number}
             </p>
           )}
@@ -133,7 +133,7 @@ function ResultRow({
             </Badge>
           )}
           {date && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[13px] tabular-nums text-ink-muted">
               {date.toISOString().slice(0, 10)}
             </span>
           )}
@@ -170,7 +170,7 @@ export function ResultList({
       <div className="rounded-lg border border-dashed p-8 text-center">
         <p className="text-sm text-muted-foreground">
           {hasActiveFilters
-            ? "No judgment in the corpus matches every filter at once. Extraction coverage is uneven, so combining several fields narrows results quickly — drop the most specific filter, or clear them all and add them back one at a time."
+            ? "No judgment in the corpus matches every filter at once. Extraction coverage is uneven, so combining several fields narrows results quickly. Drop the most specific filter, or clear them all and add them back one at a time."
             : "No extracted judgments are available yet. Once documents have been through structured extraction they become searchable here."}
         </p>
         {hasActiveFilters ? (
@@ -300,12 +300,11 @@ function ExtractionSearchPage() {
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-6 space-y-4">
-      <header className="flex flex-col gap-2">
-        <Eyebrow tone="oxblood">Search</Eyebrow>
-        <Headline as="h1" size="xs">Search by extracted data</Headline>
-        <p className="max-w-2xl text-sm text-[color:var(--ink-soft)]">
-          Filter judgments across the full extracted base schema. Combine
-          structured filters with free-text search.
+      <header className="flex max-w-2xl flex-col gap-2 pb-2">
+        <Headline as="h1">Search by extracted data</Headline>
+        <p className="text-[15px] leading-6 text-ink-soft">
+          Filter judgments by the fields extracted from them, such as court, judges or charges,
+          and combine the filters with a text query.
         </p>
       </header>
 
@@ -353,13 +352,13 @@ function ExtractionSearchPage() {
         that scroll container (see AppLayoutWrapper), not inside it, so it
         never overlaps this bar — no top-* offset needed.
       */}
-      <div className="sticky top-0 z-10 border-b border-[color:var(--rule)] bg-[color:var(--parchment)] py-2">
+      <div className="sticky top-0 z-10 border-b border-border bg-background py-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ViewToggle view={view} onChange={setView} />
             {/* In the statistics view the cohort line replaces this count. */}
             {view === "list" && (
-              <p className="text-sm text-[color:var(--ink-soft)]">
+              <p className="text-sm text-ink-soft">
                 {isLoading
                   ? "Searching…"
                   : total === 0
@@ -405,7 +404,7 @@ function ExtractionSearchPage() {
         <div role="alert">
         <ErrorCard
           title="Results could not be loaded"
-          message="The extraction search did not return results. Your filters are still applied and nothing was lost. An unusual filter combination is the most common cause — reset the filters and add them back one at a time."
+          message="The extraction search did not return results. Your filters are still applied and nothing was lost. An unusual filter combination is the most common cause. Reset the filters and add them back one at a time."
           onRetry={() => { void refetch(); }}
           retryLabel="Try again"
           secondaryAction={{ label: "Reset filters", onClick: () => clearAll() }}

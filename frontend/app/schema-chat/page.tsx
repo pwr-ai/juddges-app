@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SchemaStudioLayout } from "@/components/schema-studio/SchemaStudioLayout";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, X, Edit2, Check, FileCode, RefreshCw, Plus, Upload, CheckCircle2, Copy } from "lucide-react";
+import { Loader2, X, Pencil, Check, FileCode, RefreshCw, Plus, Upload, CheckCircle2, Circle, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useSchemaEditorStore } from "@/hooks/schema-editor/useSchemaEditorStore";
 import {
@@ -20,7 +20,8 @@ import {
  PopoverContent,
  PopoverTrigger,
 } from "@/components/ui/popover";
-import { VariantButton, VerifiedBadge } from "@/lib/styles/components";
+import { VerifiedBadge } from "@/lib/styles/components";
+import { Button } from "@/components/ui/button";
 import { SchemaStatusSelector } from "@/lib/styles/components/schema-status-selector";
 import type { SchemaStatus } from "@/types/extraction_schemas";
 import { Label } from "@/components/ui/label";
@@ -37,6 +38,18 @@ import { useSchemaLoad } from "@/hooks/schema-chat/useSchemaLoad";
 import { useSchemaSave } from "@/hooks/schema-chat/useSchemaSave";
 import { useSchemaMetadataOps } from "@/hooks/schema-chat/useSchemaMetadataOps";
 import { logger } from "@/lib/logger";
+
+const IMPORT_PLACEHOLDER = `{
+  "name": "Contract schema",
+  "type": "object",
+  "properties": {
+    "party_name": {
+      "type": "string",
+      "description": "Name of the party"
+    }
+  },
+  "required": ["party_name"]
+}`;
 
 interface Collection {
  id: string;
@@ -70,7 +83,7 @@ function SchemaStudioPageContent(): React.JSX.Element {
  setError,
  } = useSchemaEditorStore();
 
- const schemaName = metadata?.name || "Untitled Schema Project";
+ const schemaName = metadata?.name || "Untitled schema";
  const displayName = schemaName;
 
  // --- Extracted hooks ---
@@ -138,7 +151,7 @@ function SchemaStudioPageContent(): React.JSX.Element {
  // Prevent page reload when there are unsaved changes
  useUnsavedChangesWarning(
  isDirty,
-"You have unsaved changes to your schema. Are you sure you want to leave? "
+"You have unsaved changes to your schema. Are you sure you want to leave?"
  );
 
  const {
@@ -208,7 +221,7 @@ function SchemaStudioPageContent(): React.JSX.Element {
  if (!user) {
  return (
     <div className="container mx-auto px-6 py-16 text-center">
-      <h2 className="font-display text-2xl font-semibold text-ink mb-4">Authentication Required</h2>
+      <h2 className="font-medium text-2xl  text-foreground mb-4">Authentication Required</h2>
       <p className="text-ink-soft">Please sign in to access the Schema Studio.</p>
     </div>
     );
@@ -217,7 +230,7 @@ function SchemaStudioPageContent(): React.JSX.Element {
   if (isInitializing) {
     return (
       <div className="container mx-auto px-6 py-16 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-ink" />
+        <Loader2 className="h-8 w-8 animate-spin text-foreground" />
       </div>
     );
   }
@@ -226,30 +239,143 @@ function SchemaStudioPageContent(): React.JSX.Element {
 
   return (
     <>
-      <div className="relative w-full bg-parchment h-[calc(100vh-4rem)] flex flex-col">
+      <div className="relative flex h-[calc(100vh-4rem)] w-full flex-col bg-card">
         <div className="w-full max-w-page-wide mx-auto px-0 py-0 flex flex-col flex-1 min-h-0">
           <div className="w-full flex flex-col flex-1 min-h-0">
             {/* Toolbar */}
-            <div className="flex-shrink-0 border-b border-rule bg-parchment px-4 sm:px-6 lg:px-8 py-3">
-              <div className="flex items-center justify-between gap-4">
-                {/* Left side - New, Duplicate, Schema Name, Status */}
-                <div className="flex items-center gap-3">
+            <div className="flex-shrink-0 border-b border-border bg-card px-4 py-3 sm:px-6">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div className="flex min-w-0 flex-col gap-0.5 md:flex-1">
+                  {metadataOps.isEditingSchemaName ? (
+                    <div className="flex items-center gap-1">
+                      <Input
+                        value={metadataOps.tempSchemaName}
+                        onChange={(e) => metadataOps.setTempSchemaName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            if (metadataOps.tempSchemaName.trim()) {
+                              metadataOps.handleSaveName(metadataOps.tempSchemaName);
+                            } else {
+                              metadataOps.setTempSchemaName(schemaName);
+                            }
+                            metadataOps.setIsEditingSchemaName(false);
+                          }
+                          if (e.key === "Escape") {
+                            metadataOps.setTempSchemaName(schemaName);
+                            metadataOps.setIsEditingSchemaName(false);
+                          }
+                        }}
+                        onBlur={() => { if (metadataOps.tempSchemaName.trim()) metadataOps.handleSaveName(metadataOps.tempSchemaName); else metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(false); }}
+                        autoFocus
+                        aria-label="Schema name"
+                        className="h-8 w-56 text-sm font-medium"
+                      />
+                      <Button variant="ghost" size="icon" className="size-8 text-ink-muted" onClick={() => { if (metadataOps.tempSchemaName.trim()) metadataOps.handleSaveName(metadataOps.tempSchemaName); else metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(false); }} aria-label="Save schema name">
+                        <Check aria-hidden />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="size-8 text-ink-muted" onClick={() => { metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(false); }} aria-label="Cancel editing">
+                        <X aria-hidden />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        className="group -mx-2 flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-left transition-colors duration-150 hover:bg-muted active:bg-muted"
+                        onClick={() => { metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(true); }}
+                        aria-label="Rename schema"
+                      >
+                        <span className="truncate text-base font-medium text-foreground">{displayName}</span>
+                        <Pencil className="size-4 shrink-0 text-ink-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
+                      </button>
+                      {metadataOps.schemaStatus && (
+                        <SchemaStatusSelector
+                          status={metadataOps.schemaStatus}
+                          isOwner={metadataOps.isOwner}
+                          onStatusChange={metadataOps.handleStatusChange}
+                          isLoading={metadataOps.isUpdatingStatus}
+                          disabled={isSaving}
+                          size="sm"
+                        />
+                      )}
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              onClick={metadataOps.handleToggleVerification}
+                              disabled={isSaving || !!(schemaId && metadataOps.schemaOwnerId && metadataOps.schemaOwnerId !== user?.id)}
+                              className={cn(
+                                "flex h-7 items-center gap-1.5 rounded-md px-2 text-sm transition-colors duration-150 hover:bg-muted active:scale-[0.98]",
+                                metadataOps.isVerified ? "text-foreground" : "text-ink-muted",
+                                "disabled:cursor-not-allowed disabled:opacity-50"
+                              )}
+                              aria-label={metadataOps.isVerified ? "Remove verification" : "Mark as verified"}
+                            >
+                              {metadataOps.isVerified ? (
+                                <><CheckCircle2 className="size-4 text-primary" aria-hidden />Verified</>
+                              ) : (
+                                <><Circle className="size-4" aria-hidden />Not verified</>
+                              )}
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>
+                              {schemaId && metadataOps.schemaOwnerId && metadataOps.schemaOwnerId !== user?.id
+                                ? "Only the owner can verify a schema. Duplicate it to get your own copy."
+                                : metadataOps.isVerified ? "Remove verification" : "Mark as verified"}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+                  )}
+
+                  {metadataOps.isEditingSchemaDescription ? (
+                    <div className="flex items-center gap-1">
+                      <Input
+                        value={metadataOps.tempSchemaDescription}
+                        onChange={(e) => metadataOps.setTempSchemaDescription(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") { metadataOps.handleSaveDescription(metadataOps.tempSchemaDescription); metadataOps.setIsEditingSchemaDescription(false); }
+                          if (e.key === "Escape") { metadataOps.setTempSchemaDescription(metadata?.description || ""); metadataOps.setIsEditingSchemaDescription(false); }
+                        }}
+                        onBlur={() => { metadataOps.handleSaveDescription(metadataOps.tempSchemaDescription); metadataOps.setIsEditingSchemaDescription(false); }}
+                        placeholder="What this schema is for"
+                        aria-label="Schema description"
+                        autoFocus
+                        className="h-8 w-72 text-sm"
+                      />
+                      <Button variant="ghost" size="icon" className="size-8 text-ink-muted" onClick={() => { metadataOps.handleSaveDescription(metadataOps.tempSchemaDescription); metadataOps.setIsEditingSchemaDescription(false); }} aria-label="Save schema description">
+                        <Check aria-hidden />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="size-8 text-ink-muted" onClick={() => { metadataOps.setTempSchemaDescription(metadata?.description || ""); metadataOps.setIsEditingSchemaDescription(false); }} aria-label="Cancel editing">
+                        <X aria-hidden />
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="-mx-2 flex h-7 w-fit max-w-full items-center rounded-md px-2 text-left text-sm text-ink-muted transition-colors duration-150 hover:bg-muted hover:text-ink-soft"
+                      onClick={() => { metadataOps.setTempSchemaDescription(metadata?.description || ""); metadataOps.setIsEditingSchemaDescription(true); }}
+                    >
+                      <span className="truncate">{metadata?.description || "Add a description"}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2 md:flex-nowrap">
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <VariantButton intent="icon"
-                          icon={Plus}
-                          size="lg"
-                          variant="primary"
-                          onClick={handleNewSession}
-                          aria-label="New Schema"
-                          enhancedHover={true}
-                          disabled={fields.length === 0}
-                          className="bg-primary/10 border border-primary/30 disabled:opacity-50 disabled:cursor-not-allowed"
-                        />
+                        <span tabIndex={fields.length === 0 ? 0 : undefined}>
+                          <Button variant="ghost" size="icon" className="size-8 text-ink-soft" onClick={handleNewSession} aria-label="New Schema" disabled={fields.length === 0}>
+                            <Plus aria-hidden />
+                          </Button>
+                        </span>
                       </TooltipTrigger>
-                      <TooltipContent className="bg-parchment border border-rule text-ink shadow-md font-mono text-xs">
-                        <p>{fields.length === 0 ? "Add at least one field to create a new schema" : "New Schema"}</p>
+                      <TooltipContent>
+                        <p>{fields.length === 0 ? "Add a field before starting a new schema" : "New schema"}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -257,273 +383,140 @@ function SchemaStudioPageContent(): React.JSX.Element {
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <VariantButton intent="icon"
-                          icon={Copy}
-                          size="lg"
-                          variant="muted"
-                          onClick={metadataOps.handleDuplicateSchema}
-                          aria-label="Duplicate Schema"
-                          enhancedHover={true}
-                          disabled={fields.length === 0}
-                          className="disabled:opacity-50 disabled:cursor-not-allowed"
-                        />
+                        <span tabIndex={fields.length === 0 ? 0 : undefined}>
+                          <Button variant="ghost" size="icon" className="size-8 text-ink-soft" onClick={metadataOps.handleDuplicateSchema} aria-label="Duplicate Schema" disabled={fields.length === 0}>
+                            <Copy aria-hidden />
+                          </Button>
+                        </span>
                       </TooltipTrigger>
-                      <TooltipContent className="bg-parchment border border-rule text-ink shadow-md font-mono text-xs">
-                        <p>{fields.length === 0 ? "Add fields first to duplicate" : "Duplicate Schema (create your own draft copy)"}</p>
+                      <TooltipContent>
+                        <p>{fields.length === 0 ? "Add fields before duplicating" : "Duplicate as your own draft"}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
 
- {/* Schema Name and Description */}
- <div className="flex flex-col gap-1">
- {metadataOps.isEditingSchemaName ? (
- <div className="flex items-center gap-2">
- <Input
- value={metadataOps.tempSchemaName}
- onChange={(e) => metadataOps.setTempSchemaName(e.target.value)}
- onKeyDown={(e) => {
- if (e.key === "Enter") {
- if (metadataOps.tempSchemaName.trim()) {
- metadataOps.handleSaveName(metadataOps.tempSchemaName);
- } else {
- metadataOps.setTempSchemaName(schemaName);
- }
- metadataOps.setIsEditingSchemaName(false);
- }
- if (e.key === "Escape") {
- metadataOps.setTempSchemaName(schemaName);
- metadataOps.setIsEditingSchemaName(false);
- }
- }}
- onBlur={() => {
- if (metadataOps.tempSchemaName.trim()) {
- metadataOps.handleSaveName(metadataOps.tempSchemaName);
- } else {
- metadataOps.setTempSchemaName(schemaName);
- }
- metadataOps.setIsEditingSchemaName(false);
- }}
- autoFocus
- className="h-8 w-48 text-sm font-semibold"
- />
- <VariantButton intent="icon" icon={Check} size="sm"variant="muted"onClick={() => { if (metadataOps.tempSchemaName.trim()) metadataOps.handleSaveName(metadataOps.tempSchemaName); else metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(false); }} aria-label="Save schema name"/>
- <VariantButton intent="icon" icon={X} size="sm"variant="muted"onClick={() => { metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(false); }} aria-label="Cancel editing"/>
- </div>
- ) : (
- <div className="flex items-center gap-2">
- <div
- className="group flex items-center gap-2 cursor-pointer hover:bg-muted/50 rounded-md px-2 py-1 -mx-2 transition-colors"
- onClick={() => { metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(true); }}
- >
- <span className="text-sm font-semibold text-foreground">{displayName}</span>
- <Edit2 className="h-3.5 w-3.5 text-muted-foreground"/>
- </div>
- {metadataOps.schemaStatus && (
- <SchemaStatusSelector
- status={metadataOps.schemaStatus}
- isOwner={metadataOps.isOwner}
- onStatusChange={metadataOps.handleStatusChange}
- isLoading={metadataOps.isUpdatingStatus}
- disabled={isSaving}
- size="sm"
- />
- )}
- <TooltipProvider>
- <Tooltip>
- <TooltipTrigger asChild>
- <button
- type="button"
- onClick={metadataOps.handleToggleVerification}
- disabled={isSaving || !!(schemaId && metadataOps.schemaOwnerId && metadataOps.schemaOwnerId !== user?.id)}
- className={cn(
- "flex items-center gap-1.5 h-7 px-2 border font-mono text-xs uppercase tracking-wider transition-colors",
- metadataOps.isVerified
- ? "border-pwr-red text-pwr-red bg-transparent"
- : "border-rule text-ink-soft bg-transparent",
- "disabled:opacity-50 disabled:cursor-not-allowed"
- )}
- aria-label={metadataOps.isVerified ? "Remove verification": "Mark as verified"}
- >
- {metadataOps.isVerified ? (
- <><CheckCircle2 className="h-3.5 w-3.5"/><span className="text-xs font-medium">Verified</span></>
- ) : (
- <><X className="h-3.5 w-3.5"/><span className="text-xs font-medium">Not Verified</span></>
- )}
- </button>
- </TooltipTrigger>
- <TooltipContent className="bg-parchment border border-rule text-ink shadow-md font-mono text-xs">
- <p>
- {schemaId && metadataOps.schemaOwnerId && metadataOps.schemaOwnerId !== user?.id
- ? "You can only verify schemas you own. Duplicate this schema to create your own copy."
- : metadataOps.isVerified ? "Click to remove verification": "Click to mark as verified"}
- </p>
- </TooltipContent>
- </Tooltip>
- </TooltipProvider>
- </div>
- )}
+                  <span aria-hidden className="mx-1 h-5 w-px bg-border" />
 
- {/* Description */}
- {metadataOps.isEditingSchemaDescription ? (
- <div className="flex items-center gap-2">
- <Input
- value={metadataOps.tempSchemaDescription}
- onChange={(e) => metadataOps.setTempSchemaDescription(e.target.value)}
- onKeyDown={(e) => {
- if (e.key === "Enter") { metadataOps.handleSaveDescription(metadataOps.tempSchemaDescription); metadataOps.setIsEditingSchemaDescription(false); }
- if (e.key === "Escape") { metadataOps.setTempSchemaDescription(metadata?.description || ""); metadataOps.setIsEditingSchemaDescription(false); }
- }}
- onBlur={() => { metadataOps.handleSaveDescription(metadataOps.tempSchemaDescription); metadataOps.setIsEditingSchemaDescription(false); }}
- placeholder="Add description..."
- autoFocus
- className="h-8 w-64 text-sm text-muted-foreground"
- />
- <VariantButton intent="icon" icon={Check} size="sm"variant="muted"onClick={() => { metadataOps.handleSaveDescription(metadataOps.tempSchemaDescription); metadataOps.setIsEditingSchemaDescription(false); }} aria-label="Save schema description"/>
- <VariantButton intent="icon" icon={X} size="sm"variant="muted"onClick={() => { metadataOps.setTempSchemaDescription(metadata?.description || ""); metadataOps.setIsEditingSchemaDescription(false); }} aria-label="Cancel editing"/>
- </div>
- ) : (
- <div
- className="group flex items-center gap-2 cursor-pointer hover:bg-muted/50 rounded-md px-2 py-1 -mx-2 transition-colors"
- onClick={() => { metadataOps.setTempSchemaDescription(metadata?.description || ""); metadataOps.setIsEditingSchemaDescription(true); }}
- >
- <span className="text-xs text-muted-foreground">{metadata?.description || "Add description..."}</span>
- </div>
- )}
- </div>
- </div>
+                  <Popover open={schemaLoad.showSchemaPopover} onOpenChange={schemaLoad.setShowSchemaPopover}>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" aria-label="Import Schema">
+                        <Upload aria-hidden />
+                        Open
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="z-[100] w-80 p-4" align="end" side="bottom" sideOffset={8}>
+                      <TabSelector
+                        value={schemaLoad.importTab}
+                        onValueChange={(v) => schemaLoad.setImportTab(v as "load" | "import")}
+                        tabs={[
+                          { value: "load", label: "Saved schemas" },
+                          { value: "import", label: "Paste JSON" },
+                        ]}
+                        className="w-full"
+                      >
+                        <TabsContent value="load" className="mt-0 flex flex-col gap-3">
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="text"
+                              placeholder="Search schemas"
+                              value={schemaLoad.schemaSearchQuery}
+                              onChange={(e) => schemaLoad.setSchemaSearchQuery(e.target.value)}
+                              className="h-9 text-sm"
+                              aria-label="Search saved schemas"
+                            />
+                            <Button variant="ghost" size="icon" className="size-9 shrink-0 text-ink-muted" onClick={schemaLoad.fetchSavedSchemas} disabled={schemaLoad.isLoadingSchemas} aria-label="Refresh schemas">
+                              {schemaLoad.isLoadingSchemas ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
+                            </Button>
+                          </div>
+                          <ScrollArea className="h-[200px] w-full">
+                            {schemaLoad.isLoadingSchemas ? (
+                              <div className="flex items-center justify-center gap-2 py-8 text-sm text-ink-muted">
+                                <Loader2 className="size-4 animate-spin" aria-hidden />
+                                Loading schemas
+                              </div>
+                            ) : schemaLoad.savedSchemas.length === 0 ? (
+                              <p className="py-8 text-center text-sm text-ink-muted">No saved schemas yet</p>
+                            ) : (
+                              <div className="flex flex-col gap-0.5 pr-3">
+                                {schemaLoad.savedSchemas
+                                  .filter((schema) => {
+                                    if (!schemaLoad.schemaSearchQuery.trim()) return true;
+                                    const query = schemaLoad.schemaSearchQuery.toLowerCase();
+                                    return schema.name.toLowerCase().includes(query) || (schema.category ?? "").toLowerCase().includes(query);
+                                  })
+                                  .sort((a, b) => {
+                                    if (a.is_verified && !b.is_verified) return -1;
+                                    if (!a.is_verified && b.is_verified) return 1;
+                                    return 0;
+                                  })
+                                  .map((schema) => (
+                                    <button
+                                      key={schema.id}
+                                      type="button"
+                                      onClick={() => { schemaLoad.setSelectedSchemaId(schema.id); schemaLoad.handleLoadSchema(schema.id); schemaLoad.setShowSchemaPopover(false); }}
+                                      className={cn(
+                                        "flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors duration-150 hover:bg-muted active:bg-muted",
+                                        schemaLoad.selectedSchemaId === schema.id && "bg-selection hover:bg-selection"
+                                      )}
+                                    >
+                                      <FileCode className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
+                                      <span className="flex min-w-0 flex-1 flex-col">
+                                        <span className="flex items-center gap-1.5">
+                                          <span className="truncate font-medium text-foreground">{schema.name}</span>
+                                          {schema.is_verified && <VerifiedBadge size="sm" />}
+                                        </span>
+                                        <span className="text-ink-muted">
+                                          {schema.category ? schema.category + ", " : ""}updated {new Date(schema.updatedAt).toLocaleDateString()}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  ))}
+                              </div>
+                            )}
+                          </ScrollArea>
+                          {schemaId && (
+                            <p className="text-sm text-ink-muted">
+                              Open now: {schemaLoad.savedSchemas.find((s) => s.id === schemaId)?.name || "unsaved schema"}
+                            </p>
+                          )}
+                        </TabsContent>
 
- {/* Right side - Import, Save/Export */}
- <div className="flex items-center gap-3">
- <Popover open={schemaLoad.showSchemaPopover} onOpenChange={schemaLoad.setShowSchemaPopover}>
- <PopoverTrigger asChild>
- <button
- type="button"
- aria-label="Import Schema"
- className="text-xs font-mono uppercase tracking-wider rounded-none border border-rule bg-parchment text-ink hover:bg-muted/40 h-8 px-3 inline-flex items-center justify-center font-medium"
- >
- <Upload className="h-4 w-4 mr-2"/>
- Import
- </button>
- </PopoverTrigger>
- <PopoverContent
- className="w-80 p-4 z-[100] bg-parchment border border-rule shadow-md rounded-none"
- align="end"
- side="bottom"
- sideOffset={8}
- >
- <TabSelector
- value={schemaLoad.importTab}
- onValueChange={(v) => schemaLoad.setImportTab(v as"load"|"import")}
- tabs={[
- { value: "load", label: "Load"},
- { value: "import", label: "Import"},
- ]}
- className="w-full"
- >
- <TabsContent value="load"className="space-y-3 mt-0">
- <div className="flex items-center justify-between">
- <h4 className="text-sm font-semibold text-foreground">Load Schema</h4>
- <VariantButton intent="icon" icon={schemaLoad.isLoadingSchemas ? Loader2 : RefreshCw} onClick={schemaLoad.fetchSavedSchemas} disabled={schemaLoad.isLoadingSchemas} size="sm"variant="muted"aria-label="Refresh schemas"/>
- </div>
- <div className="space-y-2">
- <Input type="text"placeholder="Search schemas..."value={schemaLoad.schemaSearchQuery} onChange={(e) => schemaLoad.setSchemaSearchQuery(e.target.value)} className="h-9 text-sm"/>
- <ScrollArea className="h-[200px] w-full">
- {schemaLoad.isLoadingSchemas ? (
- <div className="flex items-center justify-center py-8">
- <Loader2 className="h-4 w-4 animate-spin text-muted-foreground"/>
- <span className="ml-2 text-sm text-muted-foreground">Loading schemas...</span>
- </div>
- ) : schemaLoad.savedSchemas.length === 0 ? (
- <div className="text-sm text-muted-foreground py-8 text-center">No saved schemas found</div>
- ) : (
- <div className="space-y-1 pr-4">
- {schemaLoad.savedSchemas
- .filter((schema) => {
- if (!schemaLoad.schemaSearchQuery.trim()) return true;
- const query = schemaLoad.schemaSearchQuery.toLowerCase();
- return schema.name.toLowerCase().includes(query) || (schema.category ?? "").toLowerCase().includes(query);
- })
- .sort((a, b) => {
- if (a.is_verified && !b.is_verified) return -1;
- if (!a.is_verified && b.is_verified) return 1;
- return 0;
- })
- .map((schema) => (
- <button
- key={schema.id}
- type="button"
- onClick={() => { schemaLoad.setSelectedSchemaId(schema.id); schemaLoad.handleLoadSchema(schema.id); schemaLoad.setShowSchemaPopover(false); }}
- className={cn(
-"w-full text-left px-3 py-2 rounded-md text-sm transition-colors hover:bg-primary/10 border border-transparent hover:border-primary/30",
- schemaLoad.selectedSchemaId === schema.id &&"bg-primary/10 border-primary/30"
- )}
- >
- <div className="flex items-center gap-2">
- <FileCode className="h-4 w-4 text-primary shrink-0"/>
- <div className="flex-1 min-w-0">
- <div className="flex items-center gap-1.5 flex-wrap">
- <div className="font-medium text-foreground truncate">{schema.name}</div>
- {schema.is_verified && <VerifiedBadge size="sm"/>}
- </div>
- <div className="text-xs text-muted-foreground">{schema.category} • Updated {new Date(schema.updatedAt).toLocaleDateString()}</div>
- </div>
- </div>
- </button>
- ))}
- </div>
- )}
- </ScrollArea>
- {schemaId && (
- <p className="text-xs text-muted-foreground pt-1">
- Current: {schemaLoad.savedSchemas.find((s) => s.id === schemaId)?.name || "Unsaved schema"}
- </p>
- )}
- </div>
- </TabsContent>
+                        <TabsContent value="import" className="mt-0 flex flex-col gap-3">
+                          <Label htmlFor="import-text" className="text-sm font-normal leading-5 text-ink-soft">
+                            Paste a JSON Schema with a &quot;properties&quot; object. &quot;name&quot;, &quot;description&quot; and &quot;required&quot; are optional.
+                          </Label>
+                          <Textarea
+                            id="import-text"
+                            className="min-h-60 font-mono text-xs"
+                            value={schemaLoad.importText}
+                            onChange={(e) => schemaLoad.setImportText(e.target.value)}
+                            placeholder={IMPORT_PLACEHOLDER}
+                          />
+                          <div className="flex justify-end gap-2">
+                            <Button variant="ghost" size="sm" onClick={() => { schemaLoad.setImportText(""); schemaLoad.setImportTab("load"); }}>
+                              Cancel
+                            </Button>
+                            <Button size="sm" onClick={schemaLoad.handleImportFromJSON} disabled={!schemaLoad.importText.trim()}>
+                              Import
+                            </Button>
+                          </div>
+                        </TabsContent>
+                      </TabSelector>
+                    </PopoverContent>
+                  </Popover>
 
- <TabsContent value="import"className="space-y-3 mt-0">
- <div className="space-y-3">
- <div>
- <h4 className="text-sm font-semibold text-foreground mb-2">Import from JSON</h4>
- <Label htmlFor="import-text"className="text-xs text-muted-foreground">Paste your schema JSON below</Label>
- </div>
- <Textarea
- id="import-text"
- className="font-mono text-xs min-h-[250px]"
- value={schemaLoad.importText}
- onChange={(e) => schemaLoad.setImportText(e.target.value)}
- placeholder={`Paste your schema JSON here, e.g.:\n{\n"name": "Contract Schema",\n"description": "Schema for contracts",\n"type": "object",\n"properties": {\n"party_name": {\n"type": "string",\n"description": "Name of party"\n }\n },\n"required": ["party_name"]\n}`}
- />
- <div className="text-xs text-muted-foreground">
- <p className="mb-2">Expected format:</p>
- <ul className="list-disc list-inside space-y-1">
- <li>JSON Schema with &quot;properties&quot; field</li>
- <li>Or schema object with nested &quot;schema.properties&quot;</li>
- <li>Optional: &quot;name&quot;, &quot;description&quot;, &quot;required&quot; fields</li>
- </ul>
- </div>
- <div className="flex justify-end gap-2 pt-2">
- <VariantButton intent="secondary" onClick={() => { schemaLoad.setImportText(""); schemaLoad.setImportTab("load"); }} size="sm">Cancel</VariantButton>
- <VariantButton intent="primary" onClick={schemaLoad.handleImportFromJSON} icon={Upload} size="sm"disabled={!schemaLoad.importText.trim()}>Import Schema</VariantButton>
- </div>
- </div>
- </TabsContent>
- </TabSelector>
- </PopoverContent>
- </Popover>
+                  <SaveActions
+                    onSave={schemaSave.handleOpenSaveDialog}
+                    onExport={schemaSave.handleExport}
+                    onDiscard={schemaSave.handleDiscard}
+                    isDirty={isDirty}
+                    isSaving={isSaving}
+                  />
+                </div>
+              </div>
+            </div>
 
- <SaveActions
- onSave={schemaSave.handleOpenSaveDialog}
- onExport={schemaSave.handleExport}
- onDiscard={schemaSave.handleDiscard}
- isDirty={isDirty}
- isSaving={isSaving}
- />
- </div>
- </div>
- </div>
-
- {/* Main split-pane layout */}
+            {/* Main split-pane layout */}
  <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
  <SchemaStudioLayout
  sessionId={sessionId}

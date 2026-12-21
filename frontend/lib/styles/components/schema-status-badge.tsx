@@ -72,9 +72,9 @@ export function SchemaStatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 font-mono border border-rule rounded-full bg-transparent',
+        'inline-flex items-center gap-1 whitespace-nowrap border border-border rounded-full bg-transparent leading-5',
         toneStyles.text,
-        size === 'sm' && 'text-xs px-2 py-0.5',
+        size === 'sm' && 'text-xs px-2',
         size === 'md' && 'text-sm px-2.5 py-1',
         className
       )}
@@ -116,7 +116,7 @@ export function VerifiedBadge({
           className={cn(
             'inline-flex items-center justify-center',
             'rounded-full',
-            'border border-rule bg-transparent',
+            'border border-border bg-transparent',
             'text-ink',
             'transition-colors hover:border-ink',
             size === 'sm' && 'h-5 w-5',

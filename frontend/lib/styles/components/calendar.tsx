@@ -385,9 +385,9 @@ export function Calendar({
  type="button"
  onClick={handleYearViewClick}
  className={cn(
-"h-8 px-3 text-xs font-mono font-medium rounded-none transition-colors",
-"bg-parchment-deep text-ink border border-rule",
-"hover:bg-parchment",
+"h-8 px-3 text-xs font-mono font-medium rounded-md transition-colors",
+"bg-muted text-ink border border-border",
+"hover:bg-card",
 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
  )}
  >
@@ -423,14 +423,14 @@ export function Calendar({
  }}
  disabled={monthDisabled}
  className={cn(
-"px-3 py-2 text-xs font-mono rounded-none transition-colors",
-"bg-parchment text-ink border border-rule",
-"hover:bg-parchment-deep",
+"px-3 py-2 text-xs font-mono rounded-md transition-colors",
+"bg-card text-ink border border-border",
+"hover:bg-muted",
 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
 "disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed",
  monthDisabled &&"opacity-40 cursor-not-allowed",
  currentMonth === idx &&
-"bg-ink text-parchment font-semibold border-ink hover:bg-ink hover:text-parchment"
+"bg-ink text-parchment font-medium border-ink hover:bg-ink hover:text-parchment"
  )}
  aria-label={`Select ${monthName}${monthDisabled ? " (disabled)": ""}`}
  aria-disabled={monthDisabled}
@@ -506,14 +506,14 @@ export function Calendar({
  }}
  disabled={yearDisabled}
  className={cn(
-"px-3 py-2 text-xs font-mono rounded-none transition-colors",
-"bg-parchment text-ink border border-rule",
-"hover:bg-parchment-deep",
+"px-3 py-2 text-xs font-mono rounded-md transition-colors",
+"bg-card text-ink border border-border",
+"hover:bg-muted",
 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
 "disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed",
  yearDisabled &&"opacity-40 cursor-not-allowed",
  currentYear === year &&
-"bg-ink text-parchment font-semibold border-ink hover:bg-ink hover:text-parchment"
+"bg-ink text-parchment font-medium border-ink hover:bg-ink hover:text-parchment"
  )}
  aria-label={`Select year ${year}${yearDisabled ? " (disabled)": ""}`}
  aria-disabled={yearDisabled}
@@ -561,9 +561,9 @@ export function Calendar({
  <div
  key={monthIndex}
  className={cn(
-"relative rounded-none p-4",
-"bg-parchment",
-"border border-rule"
+"relative rounded-md p-4",
+"bg-card",
+"border border-border"
  )}
  >
  {precision === "day"? (
@@ -572,9 +572,9 @@ export function Calendar({
  <div
  ref={pickerRef}
  className={cn(
-"absolute top-full left-0 right-0 z-50 mt-2 rounded-none shadow-sm p-4",
-"bg-parchment",
-"border border-rule"
+"absolute top-full left-0 right-0 z-50 mt-2 rounded-md shadow-sm p-4",
+"bg-card",
+"border border-border"
  )}
  role="dialog"
  aria-label="Month and year picker"
@@ -593,9 +593,9 @@ export function Calendar({
  type="button"
  onClick={handleHeaderClick}
  className={cn(
-"text-xs font-mono font-semibold px-3 py-1.5 rounded-none transition-colors",
-"bg-parchment-deep text-ink border border-rule",
-"hover:bg-parchment",
+"text-xs font-mono font-medium px-3 py-1.5 rounded-md transition-colors",
+"bg-muted text-ink border border-border",
+"hover:bg-card",
 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
  )}
  aria-label={`Select month and year. Current: ${format(displayMonth,"LLLL yyyy", { locale: enUS })}`}
@@ -642,7 +642,7 @@ export function Calendar({
  key={i}
  className={cn(
 "h-9 flex items-center justify-center",
- inRange && !rangeStart && !rangeEnd &&"bg-gold-soft/30 text-ink"
+ inRange && !rangeStart && !rangeEnd &&"bg-muted text-ink"
  )}
  onMouseEnter={() => mode === "range"&& setHoveredDate(date)}
  onMouseLeave={() => mode === "range"&& setHoveredDate(null)}
@@ -652,29 +652,29 @@ export function Calendar({
  onClick={() => handleDateClick(date)}
  disabled={disabled}
  className={cn(
-"size-9 flex items-center justify-center rounded-none font-mono text-xs transition-colors",
-"bg-parchment text-ink",
+"size-9 flex items-center justify-center rounded-md font-mono text-xs transition-colors",
+"bg-card text-ink",
 "border border-transparent",
-"hover:bg-parchment-deep hover:border-rule",
+"hover:bg-muted hover:border-border",
 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
 "disabled:pointer-events-none disabled:opacity-40",
  // Selected state
  selected &&
-"bg-ink text-parchment font-semibold border-ink hover:bg-ink hover:text-parchment",
+"bg-ink text-parchment font-medium border-ink hover:bg-ink hover:text-parchment",
  // Today state (when not selected)
  today && !selected &&
-"border-b-2 border-b-oxblood font-semibold text-ink",
+"border-b-2 border-b-oxblood font-medium text-ink",
  // Outside month
  isOutside &&"text-muted-foreground/40",
  // Range start
  rangeStart &&
-"bg-ink text-parchment font-semibold border-ink hover:bg-ink hover:text-parchment",
+"bg-ink text-parchment font-medium border-ink hover:bg-ink hover:text-parchment",
  // Range end
  rangeEnd &&
-"bg-ink text-parchment font-semibold border-ink hover:bg-ink hover:text-parchment",
+"bg-ink text-parchment font-medium border-ink hover:bg-ink hover:text-parchment",
  // In range (but not start/end)
  inRange && !rangeStart && !rangeEnd && !selected &&
-"bg-gold-soft/30 text-ink"
+"bg-muted text-ink"
  )}
  aria-label={`${format(date,"EEEE, MMMM d, yyyy")}${selected ? " (selected)": ""}${today ? " (today)": ""}`}
  aria-disabled={disabled}

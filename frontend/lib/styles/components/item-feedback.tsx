@@ -321,12 +321,12 @@ export function ItemFeedback({
         <button
           onClick={() => handleFeedback('liked')}
           className={cn(
-            'group relative inline-flex items-center justify-center p-1.5 rounded-none',
+            'group relative inline-flex items-center justify-center p-1.5 rounded-md',
             'transition-colors duration-150',
-            'border border-rule bg-parchment',
-            'text-ink-soft hover:text-ink hover:bg-parchment-deep',
+            'border border-border bg-card',
+            'text-ink-soft hover:text-ink hover:bg-muted',
             'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink',
-            feedbackState === 'liked' && 'border-ink bg-parchment-deep text-ink font-semibold'
+            feedbackState === 'liked' && 'border-ink bg-muted text-ink font-medium'
           )}
           title="This was helpful"
           aria-label="This was helpful"
@@ -344,12 +344,12 @@ export function ItemFeedback({
         <button
           onClick={() => handleFeedback('disliked')}
           className={cn(
-            'group relative inline-flex items-center justify-center p-1.5 rounded-none',
+            'group relative inline-flex items-center justify-center p-1.5 rounded-md',
             'transition-colors duration-150',
-            'border border-rule bg-parchment',
-            'text-ink-soft hover:text-oxblood hover:bg-parchment-deep',
+            'border border-border bg-card',
+            'text-ink-soft hover:text-destructive hover:bg-muted',
             'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-oxblood',
-            feedbackState === 'disliked' && 'border-oxblood bg-parchment-deep text-oxblood font-semibold'
+            feedbackState === 'disliked' && 'border-destructive/40 bg-muted text-destructive font-medium'
           )}
           title="This wasn't helpful"
           aria-label="This wasn't helpful"
@@ -358,7 +358,7 @@ export function ItemFeedback({
             size={14}
             className={cn(
               'transition-colors',
-              feedbackState === 'disliked' && 'text-oxblood fill-oxblood'
+              feedbackState === 'disliked' && 'text-destructive fill-destructive'
             )}
           />
         </button>

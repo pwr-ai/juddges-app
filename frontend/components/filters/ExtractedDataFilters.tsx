@@ -310,7 +310,7 @@ export function ExtractedDataFilterPanel({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Filter className="h-5 w-5" />
-            <h3 className="font-semibold">Filters</h3>
+            <h3 className="font-medium">Filters</h3>
             {activeFilterCount > 0 && (
               <Badge variant="secondary">{activeFilterCount}</Badge>
             )}
@@ -334,7 +334,7 @@ export function ExtractedDataFilterPanel({
           {/* Boolean Filters */}
           {booleanFilters.length > 0 && (
             <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              <h4 className="text-[13px] font-medium text-muted-foreground mb-2">
                 Toggles
               </h4>
               {booleanFilters.map((config) => (
@@ -353,7 +353,7 @@ export function ExtractedDataFilterPanel({
           {/* Enum Facet Filters */}
           {enumFilters.length > 0 && (
             <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              <h4 className="text-[13px] font-medium text-muted-foreground mb-2">
                 Categories
               </h4>
               {enumFilters.map((config) => (
@@ -374,7 +374,7 @@ export function ExtractedDataFilterPanel({
           {/* Array Filters */}
           {arrayFilters.length > 0 && (
             <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              <h4 className="text-[13px] font-medium text-muted-foreground mb-2">
                 Multi-select
               </h4>
               {arrayFilters.map((config) => (
@@ -397,7 +397,7 @@ export function ExtractedDataFilterPanel({
           {/* Text Search Filters */}
           {textFilters.length > 0 && (
             <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              <h4 className="text-[13px] font-medium text-muted-foreground mb-2">
                 Text Search
               </h4>
               {textFilters.slice(0, 5).map((config) => (
@@ -451,7 +451,7 @@ export function ExtractedDataFilterSheet({
           filterConfigs={filterConfigs}
           facetCounts={facetCounts}
           isLoading={isLoading}
-          className="border-0 rounded-none"
+          className="border-0 rounded-md"
         />
       </SheetContent>
     </Sheet>

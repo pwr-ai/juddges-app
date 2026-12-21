@@ -229,12 +229,12 @@ export function SearchResultFeedback({
         }}
         disabled={isSubmitting}
         className={cn(
-          'group relative inline-flex items-center justify-center p-1.5 rounded-none',
+          'group relative inline-flex items-center justify-center p-1.5 rounded-md',
           'transition-colors',
           'border border-transparent',
-          'hover:bg-parchment-deep hover:text-ink hover:border-rule',
+          'hover:bg-muted hover:text-ink hover:border-border',
           'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink',
-          feedbackState === 'relevant' && 'bg-parchment-deep border-rule text-ink',
+          feedbackState === 'relevant' && 'bg-muted border-border text-ink',
           isSubmitting && 'opacity-50 cursor-not-allowed'
         )}
         title="Helpful"
@@ -257,12 +257,12 @@ export function SearchResultFeedback({
         }}
         disabled={isSubmitting}
         className={cn(
-          'group relative inline-flex items-center justify-center p-1.5 rounded-none',
+          'group relative inline-flex items-center justify-center p-1.5 rounded-md',
           'transition-colors',
           'border border-transparent',
-          'hover:bg-parchment-deep hover:text-oxblood hover:border-rule',
+          'hover:bg-muted hover:text-destructive hover:border-border',
           'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink',
-          feedbackState === 'not_relevant' && 'bg-parchment-deep border-rule text-oxblood',
+          feedbackState === 'not_relevant' && 'bg-muted border-border text-destructive',
           isSubmitting && 'opacity-50 cursor-not-allowed'
         )}
         title="Not helpful"
@@ -272,7 +272,7 @@ export function SearchResultFeedback({
           size={14}
           className={cn(
             'transition-colors',
-            feedbackState === 'not_relevant' ? 'text-oxblood fill-oxblood' : 'text-muted-foreground'
+            feedbackState === 'not_relevant' ? 'text-destructive fill-destructive' : 'text-muted-foreground'
           )}
         />
       </button>

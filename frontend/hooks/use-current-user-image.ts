@@ -8,14 +8,10 @@ export default function useCurrentUserImage() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user || !user.email) {
-      setImageSrc(null);
-      return;
-    }
-
-    // Use the user's email to generate a random avatar
-    const hash = encodeURIComponent(user.email);
-    setImageSrc(`https://api.dicebear.com/7.x/identicon/svg?seed=${hash}`);
+    // Only a real profile picture from the auth provider; otherwise the avatar
+    // shows initials. Generated identicons added random colour to the chrome.
+    const url = user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture;
+    setImageSrc(typeof url === "string" && url ? url : null);
   }, [user]);
 
   return imageSrc;

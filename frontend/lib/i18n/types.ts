@@ -193,6 +193,7 @@ export interface NavigationTranslations {
   publicLabel: string;
   /** aria-label of the stepper <nav> */
   flowLabel: string;
+  language: string;
   searchHistory: string;
   runExtraction: string;
   extractionJobs: string;
@@ -250,6 +251,20 @@ export interface ChatTranslations {
  */
 export interface SearchTranslations {
   // Search UI
+  pageTitle: string;
+  pageDescription: string;
+  back: string;
+  filterLanguages: string;
+  filterSearchMode: string;
+  filterDecisionDate: string;
+  filterExtractedFields: string;
+  filterActive: string;
+  modeText: string;
+  modeHybrid: string;
+  modeVector: string;
+  modeTextHint: string;
+  modeHybridHint: string;
+  modeVectorHint: string;
   searchPlaceholder: string;
   searchDocuments: string;
   searchResults: string;
@@ -661,6 +676,17 @@ export interface ReasoningLinesTranslations {
   eventInfluences: string;
   eventLinesAnalyzed: string;
   eventProcessingTime: string;
+  dagLegendNodes: string;
+  dagLegendEdges: string;
+  dagNodeActive: string;
+  dagNodeMerged: string;
+  dagNodeSuperseded: string;
+  dagNodeDormant: string;
+  dagEdgeBranch: string;
+  dagEdgeMerge: string;
+  dagEdgeInfluence: string;
+  dagEdgeDrift: string;
+  dagCenter: string;
   dagLoading: string;
   dagErrorTitle: string;
   dagErrorMessage: string;

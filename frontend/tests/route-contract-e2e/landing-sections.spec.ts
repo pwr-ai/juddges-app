@@ -25,7 +25,7 @@ test.describe('landing sections', () => {
 
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: /international consortium/i })).toBeVisible();
-    await expect(main.getByRole('heading', { name: /what we delivered/i })).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Datasets, software and code', exact: true })).toBeVisible();
     await expect(main.getByRole('heading', { name: 'Publications', exact: true })).toBeVisible();
     await expect(main.getByRole('heading', { name: 'The team', exact: true })).toBeVisible();
 
@@ -37,7 +37,7 @@ test.describe('landing sections', () => {
     await expect(page.locator('#team')).toContainText('Kamil Tagowski');
     await expect(page.locator('#publications')).toContainText('Schematize');
 
-    await expect(page.getByRole('link', { name: 'Sign In' }).first()).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Sign in' }).first()).toHaveAttribute(
       'href',
       '/auth/login',
     );

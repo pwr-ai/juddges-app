@@ -24,13 +24,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { getPublications } from "@/lib/api/publications";
 import { logger } from "@/lib/logger";
-import {
- EditorialButton,
- Eyebrow,
- Headline,
- PaperBackground,
- Rule,
-} from "@/components/editorial";
+import { EditorialButton } from "@/components/editorial";
+import { ContentPage, PageHeader } from "@/components/landing/content-page";
 
 type FilterYear = number |"all";
 type FilterType = PublicationType |"all";
@@ -39,22 +34,20 @@ type CatalogStatus = "loading" | "success" | "error";
 
 function VerifiedPublications() {
  return (
- <section aria-labelledby="project-publications-heading">
- <Headline id="project-publications-heading" as="h2" size="sm" className="mb-2">
+ <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+ <section aria-labelledby="project-publications-heading" className="flex flex-col gap-2">
+ <h2 id="project-publications-heading" className="text-lg font-medium leading-7 text-foreground">
  Project publications
- </Headline>
+ </h2>
  <PublicationList publications={projectPublications} />
-
- <Headline
- id="partner-publications-heading"
- as="h2"
- size="sm"
- className="mb-2 mt-14"
- >
+ </section>
+ <section aria-labelledby="partner-publications-heading" className="flex flex-col gap-2">
+ <h2 id="partner-publications-heading" className="text-lg font-medium leading-7 text-foreground">
  Partner publications
- </Headline>
+ </h2>
  <PublicationList publications={partnerPublications} />
  </section>
+ </div>
  );
 }
 
@@ -115,25 +108,19 @@ export default function PublicationsPage() {
  const hasActiveFilters = filterYear !=="all"|| filterType !=="all";
 
   return (
- <PaperBackground className="min-h-screen">
- <div className="container mx-auto max-w-[1200px] px-6 py-10 md:px-8 lg:px-12">
- {/* Header */}
- <header className="mb-10">
- <div className="mb-4 flex items-start justify-between gap-6">
- <div>
- <Eyebrow as="p" tone="oxblood" className="mb-3">Research archive</Eyebrow>
- <Headline as="h1" size="md">Publications</Headline>
- </div>
- {isAdmin && (
+ <ContentPage width="wide">
+ <PageHeader
+ eyebrow="Research"
+ title="Publications"
+ description="Papers and software from the JuDDGES project on court judgment analysis and extraction."
+ actions={
+ isAdmin ? (
  <EditorialButton href="/publications/admin" variant="secondary" size="sm">
- Manage Publications
+ Manage publications
  </EditorialButton>
- )}
- </div>
- <p className="max-w-3xl text-lg leading-relaxed text-[color:var(--ink-soft)]">
- Research publications from the JuDDGES project for court judgment analysis and extraction.
- </p>
- </header>
+ ) : undefined
+ }
+ />
 
  <VerifiedPublications />
 
@@ -142,10 +129,10 @@ export default function PublicationsPage() {
  role="status"
  aria-live="polite"
  aria-label="Loading publications"
- className="mt-16 flex items-center justify-center py-8"
+ className="flex min-h-32 items-center justify-center"
  >
  <Loader2
- className="h-6 w-6 animate-spin text-[color:var(--oxblood)]"
+ className="size-5 animate-spin text-ink-muted"
  aria-hidden="true"
  />
  </div>
@@ -155,39 +142,39 @@ export default function PublicationsPage() {
  !isAdmin ? null : (
  <section
  role="alert"
- className="border-y border-[color:var(--rule-strong)] bg-[color:var(--parchment-deep)] px-6 py-12 text-center"
+ className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-center"
  >
- <AlertTriangle className="mx-auto mb-4 h-9 w-9 text-[color:var(--oxblood)]" />
- <Headline as="h2" size="xs" className="mb-3">
+ <AlertTriangle className="size-5 text-destructive" aria-hidden />
+ <h2 className="mt-2 text-lg font-medium text-foreground">
  Publications are temporarily unavailable
- </Headline>
- <p className="mx-auto mb-6 max-w-xl text-[color:var(--ink-soft)]">
- We could not load the publications catalog. The catalog has not been replaced with sample records.
+ </h2>
+ <p className="mb-4 max-w-xl text-[15px] leading-6 text-ink-soft">
+ The publications catalog could not be loaded. Nothing has been replaced with sample records.
  </p>
  <EditorialButton onClick={fetchPublications}>Try again</EditorialButton>
  </section>
  )
  ) : catalogStatus === "loading" ? null : publications.length === 0 ? (
  !isAdmin ? null : (
- <section className="border-y border-[color:var(--rule)] px-6 py-14 text-center">
- <BookOpen className="mx-auto mb-4 h-10 w-10 text-[color:var(--gold)]" />
- <Headline as="h2" size="xs" className="mb-3">No publications available</Headline>
- <p className="mx-auto max-w-xl text-[color:var(--ink-soft)]">
- The research catalog is currently empty. Published work will appear here when it is added.
+ <section className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-center">
+ <BookOpen className="size-5 text-ink-muted" aria-hidden />
+ <h2 className="mt-2 text-lg font-medium text-foreground">No publications available</h2>
+ <p className="max-w-xl text-[15px] leading-6 text-ink-soft">
+ The catalog has no entries yet. Publications added under Manage publications appear here.
  </p>
  </section>
  )
  ) : (
- <section className="mt-16" aria-labelledby="catalog-heading">
- <Headline id="catalog-heading" as="h2" size="sm" className="mb-6">
+ <section className="flex flex-col gap-4" aria-labelledby="catalog-heading">
+ <h2 id="catalog-heading" className="text-lg font-medium leading-7 text-foreground">
  Publications catalog
- </Headline>
+ </h2>
 
  {/* Filters */}
- <section className="mb-8 border border-[color:var(--rule)] bg-[color:var(--parchment-deep)] p-6">
- <div className="flex items-center gap-2 mb-4">
- <Filter className="h-4 w-4 text-[color:var(--oxblood)]"/>
- <span className="font-semibold text-[color:var(--ink)]">Filter & Sort</span>
+ <section className="rounded-lg border border-border bg-card p-5">
+ <div className="mb-4 flex min-h-8 items-center gap-2">
+ <Filter className="size-4 text-ink-muted" aria-hidden />
+ <span className="text-sm font-medium text-foreground">Filter and sort</span>
  {hasActiveFilters && (
  <EditorialButton variant="ghost" size="sm"
  onClick={resetFilters}
@@ -201,10 +188,10 @@ export default function PublicationsPage() {
  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
  {/* Year Filter */}
  <div>
- <label className="text-sm font-semibold mb-2 block text-foreground">Year</label>
+ <label className="mb-2 block text-sm font-medium text-ink-soft">Year</label>
  <DropdownButton
  ariaLabel={`Year filter: ${filterYear === "all" ? "All years" : filterYear}`}
- icon={<Calendar size={16} />}
+ icon={<Calendar className="size-4" />}
  label="All years"
  value={String(filterYear)}
  options={[
@@ -218,14 +205,14 @@ export default function PublicationsPage() {
 
  {/* Type Filter */}
  <div>
- <label className="text-sm font-semibold mb-2 block text-foreground">Type</label>
+ <label className="mb-2 block text-sm font-medium text-ink-soft">Type</label>
  <DropdownButton
  ariaLabel={`Type filter: ${
  filterType === "all"
  ? "All types"
  : filterType.charAt(0).toUpperCase() + filterType.slice(1)
  }`}
- icon={<FileType size={16} />}
+ icon={<FileType className="size-4" />}
  label="All types"
  value={filterType}
  options={[
@@ -242,12 +229,12 @@ export default function PublicationsPage() {
 
  {/* Sort */}
  <div>
- <label className="text-sm font-semibold mb-2 block text-foreground">Sort by</label>
+ <label className="mb-2 block text-sm font-medium text-ink-soft">Sort by</label>
  <DropdownButton
  ariaLabel={`Sort publications: ${
  sortBy === "date" ? "Date (newest first)" : "Title (A-Z)"
  }`}
- icon={<ArrowUpDown size={16} />}
+ icon={<ArrowUpDown className="size-4" />}
  label="Sort by"
  value={sortBy}
  options={[
@@ -262,25 +249,22 @@ export default function PublicationsPage() {
  </section>
 
  {/* Results count */}
- <div className="mb-4 font-mono text-xs uppercase tracking-[0.14em] text-[color:var(--ink-soft)]">
+ <div className="text-sm tabular-nums text-ink-muted">
  Showing {filteredPublications.length} {filteredPublications.length === 1 ? 'publication' : 'publications'}
  {hasActiveFilters && ' (filtered)'}
  </div>
 
- <Rule className="mb-6" />
-
  {/* Publications list */}
- <div className="space-y-6">
+ <div className="flex flex-col gap-4">
  {filteredPublications.length > 0 ? (
  filteredPublications.map(publication => (
  <PublicationCard key={publication.id} publication={publication} currentUserId={user?.id} />
  ))
  ) : (
- <div className="border-y border-[color:var(--rule)] py-12 text-center">
- <BookOpen className="mx-auto mb-4 h-10 w-10 text-[color:var(--gold)]"/>
- <Headline as="h2" size="xs" className="mb-2">No publications match your filters</Headline>
- <p className="mb-4 text-[color:var(--ink-soft)]">
- Try adjusting your filters to see more results.
+ <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-center">
+ <h3 className="text-base font-medium text-foreground">No publications match these filters</h3>
+ <p className="mb-2 text-sm text-ink-soft">
+ Change or clear the filters to see more.
  </p>
  <EditorialButton variant="secondary" onClick={resetFilters}>
  Clear all filters
@@ -292,12 +276,9 @@ export default function PublicationsPage() {
  )}
 
  {/* Footer note */}
- <div className="mt-12 border-t border-[color:var(--rule)] pt-6 text-center text-sm text-[color:var(--ink-soft)]">
- <p>
- For citations, please refer to the publication venue or contact the authors directly.
+ <p className="border-t border-border pt-6 text-sm text-ink-muted">
+ To cite a publication, use the reference from its venue or contact the authors.
  </p>
- </div>
- </div>
- </PaperBackground>
+ </ContentPage>
  );
 }

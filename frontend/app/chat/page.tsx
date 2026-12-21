@@ -6,12 +6,11 @@ import { useChatContext } from "@/contexts/ChatContext";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import logger from "@/lib/logger";
-import { MessageSquare, FileText, Scale, BarChart, Gavel, BookOpen } from "lucide-react";
+import { FileText } from "lucide-react";
 import { ChatInterface, ChatInput, LoadingIndicator, PageContainer } from "@/lib/styles/components";
 import { getExampleQuestions } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { Eyebrow, Headline } from "@/components/editorial";
+import { Headline } from "@/components/editorial";
 
 export default function ChatPage(): React.JSX.Element {
  const pageLogger = logger.child('ChatPage');
@@ -33,10 +32,10 @@ export default function ChatPage(): React.JSX.Element {
 
  // Fallback questions if API fails
  const fallbackQuestions = useMemo(() => [
-"Jakie są przesłanki odpowiedzialności kontraktowej za nienależyte wykonanie umowy? ",
-"Czy umowa o dzieło podlega obowiązkowi ubezpieczenia społecznego? ",
-"Kiedy sąd może zasądzić zadośćuczynienie za naruszenie dóbr osobistych? ",
-"Jakie znaczenie ma utrwalona linia orzecznicza w sprawach cywilnych? "
+"Jakie są przesłanki odpowiedzialności kontraktowej za nienależyte wykonanie umowy?",
+"Czy umowa o dzieło podlega obowiązkowi ubezpieczenia społecznego?",
+"Kiedy sąd może zasądzić zadośćuczynienie za naruszenie dóbr osobistych?",
+"Jakie znaczenie ma utrwalona linia orzecznicza w sprawach cywilnych?"
  ], []);
 
  // Log mount only once
@@ -284,32 +283,10 @@ export default function ChatPage(): React.JSX.Element {
  }
  }, [pathname, messages.length]);
 
- // Memoize example questions mapping to avoid re-computation on every render
- // Categorize questions based on keywords
- // Note: Icon backgrounds removed - using tinted glass squircle instead (bg-current/10)
- const currentExamples = useMemo(() => {
- const questions = exampleQuestions.length > 0 ? exampleQuestions : fallbackQuestions;
- const icons = [BarChart, Scale, Gavel, BookOpen];
-
- return questions.map((q, idx) => {
- const lowerQ = q.toLowerCase();
- let category = "General";
-
- if (lowerQ.includes("vat") || lowerQ.includes("podatk") || lowerQ.includes("tax") || lowerQ.includes("ip box") || lowerQ.includes("ubezpieczen")) {
- category = "Tax Law";
- } else if (lowerQ.includes("sąd") || lowerQ.includes("court") || lowerQ.includes("judgment") || lowerQ.includes("orzeczen") || lowerQ.includes("wyrok")) {
- category = "Court Judgments";
- } else if (lowerQ.includes("umowa") || lowerQ.includes("contract") || lowerQ.includes("legal")) {
- category = "Legal Regulations";
- }
-
- return {
- query: q,
- category,
- icon: icons[idx % icons.length],
- };
- });
- }, [exampleQuestions, fallbackQuestions]);
+ const currentExamples = useMemo(
+ () => (exampleQuestions.length > 0 ? exampleQuestions : fallbackQuestions).slice(0, 4),
+ [exampleQuestions, fallbackQuestions]
+ );
 
  const chatInputComponent = (
  <ChatInput
@@ -327,19 +304,19 @@ export default function ChatPage(): React.JSX.Element {
  }}
  onStopGeneration={stopGeneration}
  isLoading={isLoading}
- placeholder="Ask JuDDGES about tax law, court judgments, or legal regulations..."
+ placeholder="Ask a legal question"
  tools={[
  {
  id: "responseFormat",
  icon: <FileText size={16} />,
- label: "Response Format",
+ label: "Answer length",
  type: "dropdown",
  value: formatValue,
  onChange: handleResponseFormatChange,
  options: [
- { value: "adaptive", label: "Adaptive (AI decides)"},
- { value: "short", label: "Short Answer"},
- { value: "detailed", label: "Detailed Answer"},
+ { value: "adaptive", label: "Fit to question"},
+ { value: "short", label: "Short"},
+ { value: "detailed", label: "Detailed"},
  ],
  },
  ]}
@@ -362,13 +339,7 @@ export default function ChatPage(): React.JSX.Element {
  <div className="flex flex-col h-full relative overflow-hidden">
  {/* Loading indicator */}
  <div className="flex-1 flex items-center justify-center">
- <LoadingIndicator
- message="Loading JuDDGES chat..."
- subtitle="Preparing your AI legal assistant"
- subtitleIcon={MessageSquare}
- variant="centered"
- size="lg"
- />
+ <LoadingIndicator message="Loading chat" variant="centered" size="lg" />
  </div>
  </div>
  );
@@ -378,13 +349,13 @@ export default function ChatPage(): React.JSX.Element {
  if (!user) {
  return (
  <div className="flex items-center justify-center h-screen">
- <LoadingIndicator message="Loading..."variant="centered"/>
+ <LoadingIndicator message="Loading" variant="centered"/>
  </div>
  );
  }
 
  return (
- <div className="flex flex-col h-full relative overflow-hidden bg-parchment">
+ <div className="flex flex-col h-full relative overflow-hidden bg-card">
  {/* Content container with AnimatePresence */}
  <AnimatePresence mode="wait">
  {!isTransitioning && (
@@ -405,64 +376,38 @@ export default function ChatPage(): React.JSX.Element {
  1. New Chat button: pathname === '/chat' → always show welcome page
  2. Card click: creates chat → redirects to /chat/${chatId} → shows ChatInterface */}
  {pathname === '/chat' || !chatId || messages.length === 0 ? (
- <PageContainer width="narrow" fillViewport className="flex items-center justify-center">
- {/* Content area - centered with proper spacing, max-width 48rem (768px) or 56rem (896px) */}
- <div className="w-full max-w-[56rem] space-y-8">
- {/* Chat Header */}
- <div className="w-full space-y-2">
- <Eyebrow>Judicial AI Assistant</Eyebrow>
- <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-ink">
- What legal question can JuDDGES help you with?
- </h2>
- </div>
-
- {/* Chat Input - centered */}
- <div className="w-full">
- {chatInputComponent}
- </div>
-
- {/* Suggested Queries - Below Chat Input */}
- <div className="w-full space-y-4">
- <div>
- <h3 className="font-serif text-base font-semibold text-ink">
- Example Questions
- </h3>
- </div>
- <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
- {isLoadingExamples ? (
- // Show skeleton cards while loading
- Array.from({ length: 4 }).map((_, index) => (
- <div
- key={index}
- className="h-28 bg-parchment-deep border border-rule rounded-none animate-pulse"
- />
- ))
- ) : (
- currentExamples.slice(0, 4).map((example) => (
- <button
- key={example.query}
- onClick={() => handleExampleClick(example.query)}
- className="p-4 text-left border border-rule bg-parchment hover:bg-parchment-deep hover:border-oxblood rounded-none transition-colors group flex flex-col justify-between"
- >
- <div className="space-y-2">
- <div className="flex items-center gap-2">
- <div className="p-1.5 rounded-none bg-parchment-deep text-oxblood border border-rule">
- <example.icon className="size-4 stroke-current" />
- </div>
- <span className="font-mono text-xs uppercase tracking-wider text-ink-soft group-hover:text-oxblood transition-colors font-medium">
- {example.category}
- </span>
- </div>
- <p className="font-mono text-xs text-ink leading-relaxed">
- {example.query}
+ <PageContainer width="narrow" fillViewport className="pt-6 sm:pt-16">
+ <header className="flex flex-col gap-2">
+ <Headline as="h1">Ask about case law</Headline>
+ <p className="text-[15px] leading-6 text-ink-soft">
+ It searches Polish and England and Wales judgments and cites the ones it uses.
  </p>
- </div>
- </button>
+ </header>
+
+ {chatInputComponent}
+
+ <section aria-labelledby="chat-examples-title" className="flex flex-col gap-3">
+ <h2 id="chat-examples-title" className="text-sm font-medium text-ink-soft">
+ Try a question
+ </h2>
+ <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+ {isLoadingExamples
+ ? Array.from({ length: 4 }).map((_, index) => (
+ <li key={index} aria-hidden className="h-20 animate-pulse rounded-lg border border-border bg-muted motion-reduce:animate-none" />
  ))
- )}
- </div>
- </div>
- </div>
+ : currentExamples.map((question) => (
+ <li key={question}>
+ <button
+ type="button"
+ onClick={() => handleExampleClick(question)}
+ className="flex h-full min-h-20 w-full items-start rounded-lg border border-border bg-card px-4 py-3 text-left text-sm leading-5 text-foreground transition-[background-color,border-color,transform] duration-150 ease-out-editorial hover:border-rule-strong hover:bg-muted/60 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+ >
+ <span className="line-clamp-3">{question}</span>
+ </button>
+ </li>
+ ))}
+ </ul>
+ </section>
  </PageContainer>
  ) : (
  // Render ChatInterface when there are messages AND we have a chatId (or are on a chat detail page)

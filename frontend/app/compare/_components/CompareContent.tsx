@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo } from "react";
 
-import { EditorialButton, Eyebrow, Headline, PaperBackground, Rule } from "@/components/editorial";
+import { Headline } from "@/components/editorial";
+import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/contexts/LanguageContext";
 import { useCompare } from "@/lib/compare/api";
 import { buildComparePermalink } from "@/lib/compare/permalink";
@@ -10,7 +11,8 @@ import type { CompareField, CompareRequest, CompareResponse, Tier } from "@/lib/
 import { applyDrawerChange, toDrawerFilters } from "@/lib/extractions/drawer-adapter";
 import { countActive, useExtractedDataFilters } from "@/lib/extractions/use-extracted-data-filters";
 import logger from "@/lib/logger";
-import { ErrorCard } from "@/lib/styles/components";
+import { ErrorCard, PageContainer } from "@/lib/styles/components";
+import { cn } from "@/lib/utils";
 
 import { CompareFilterBar } from "./CompareFilterBar";
 import { CompareTotals } from "./CompareTotals";
@@ -23,10 +25,10 @@ const pageLogger = logger.child("ComparePage");
 /** Exported for reuse by PairContent's extension-schema section (Task 18). */
 export function TierSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} role="region" className="space-y-6">
-      <Eyebrow id={id} as="p">
+    <section aria-labelledby={id} role="region" className="flex flex-col gap-4">
+      <h2 id={id} className="text-base font-medium text-foreground">
         {title}
-      </Eyebrow>
+      </h2>
       {children}
     </section>
   );
@@ -38,9 +40,9 @@ function IgnoredFiltersNotice({ keys }: { keys: string[] }) {
   const hasJurisdiction = keys.includes("jurisdiction");
   const others = keys.filter((k) => k !== "jurisdiction");
   return (
-    <p role="status" className="border border-rule bg-parchment-deep px-3 py-2 text-xs text-ink">
+    <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
       {hasJurisdiction ? t("compare.jurisdictionIgnored") : t("compare.filterKeysIgnored")}
-      {others.length > 0 && <span className="ml-2 font-mono text-ink-soft">({others.join(", ")})</span>}
+      {others.length > 0 && <span className="ml-2 font-mono text-[13px] text-ink-soft">({others.join(", ")})</span>}
     </p>
   );
 }
@@ -75,7 +77,7 @@ export function CompareView({ data, request, onSavePair, permalink: permalinkOve
   let figure = 0;
 
   return (
-    <div className="space-y-12">
+    <div className="flex flex-col gap-12">
       <IgnoredFiltersNotice keys={data.ignored_filter_keys} />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -83,19 +85,15 @@ export function CompareView({ data, request, onSavePair, permalink: permalinkOve
         <div className="flex flex-wrap items-center gap-3">
           <ExportMenu request={request} permalink={permalink} />
           {onSavePair && !nothing && (
-            <EditorialButton size="sm" onClick={onSavePair}>
-              {t("compare.savePair")}
-            </EditorialButton>
+            <Button onClick={onSavePair}>{t("compare.savePair")}</Button>
           )}
         </div>
       </div>
 
       {nothing ? (
-        <div className="border border-rule p-6">
-          <Headline as="h2" size="xs">
-            {t("compare.noMatchesTitle")}
-          </Headline>
-          <p className="mt-2 text-sm text-ink-soft">{t("compare.noMatchesBody")}</p>
+        <div className="rounded-lg border border-border bg-card p-6">
+          <h2 className="text-lg font-medium text-foreground">{t("compare.noMatchesTitle")}</h2>
+          <p className="mt-1 text-sm leading-6 text-ink-soft">{t("compare.noMatchesBody")}</p>
         </div>
       ) : (
         <>
@@ -125,8 +123,7 @@ export function CompareView({ data, request, onSavePair, permalink: permalinkOve
         </>
       )}
 
-      <Rule spaced />
-      <p className="text-xs text-ink-soft">{t("compare.dataNote")}</p>
+      <p className="max-w-[68ch] border-t border-border pt-6 text-[13px] leading-5 text-ink-muted">{t("compare.dataNote")}</p>
     </div>
   );
 }
@@ -160,14 +157,10 @@ export function CompareContent({ onSavePair }: { onSavePair?: (request: CompareR
   };
 
   return (
-    <PaperBackground>
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6">
-        <header className="flex flex-col gap-2">
-          <Eyebrow tone="oxblood">PL · UK</Eyebrow>
-          <Headline as="h1" size="sm">
-            {t("compare.pageTitle")}
-          </Headline>
-          <p className="max-w-2xl text-sm text-ink-soft">{t("compare.pageSubtitle")}</p>
+    <PageContainer width="medium">
+        <header className="flex max-w-2xl flex-col gap-2">
+          <Headline as="h1">{t("compare.pageTitle")}</Headline>
+          <p className="text-[15px] leading-6 text-ink-soft">{t("compare.pageSubtitle")}</p>
         </header>
 
         <CompareFilterBar
@@ -183,16 +176,14 @@ export function CompareContent({ onSavePair }: { onSavePair?: (request: CompareR
         />
 
         {!active && (
-          <div className="border border-rule p-8 text-center">
-            <Headline as="h2" size="xs">
-              {t("compare.emptyTitle")}
-            </Headline>
-            <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">{t("compare.emptyBody")}</p>
+          <div className="flex flex-col items-center gap-1 rounded-lg border border-border bg-card px-6 py-12 text-center">
+            <h2 className="text-lg font-medium text-foreground">{t("compare.emptyTitle")}</h2>
+            <p className="max-w-md text-sm leading-6 text-ink-soft">{t("compare.emptyBody")}</p>
           </div>
         )}
 
         {active && query.isPending && (
-          <p role="status" aria-busy className="font-mono text-xs uppercase tracking-[0.18em] text-ink-soft">
+          <p role="status" aria-busy className="text-sm text-ink-soft">
             {t("compare.loading")}
           </p>
         )}
@@ -211,7 +202,7 @@ export function CompareContent({ onSavePair }: { onSavePair?: (request: CompareR
         )}
 
         {active && query.data && (
-          <div aria-busy={query.isFetching} className={query.isFetching ? "opacity-60" : undefined}>
+          <div aria-busy={query.isFetching} className={cn("transition-opacity duration-200", query.isFetching && "opacity-60")}>
             <CompareView
               data={query.data}
               request={request}
@@ -219,7 +210,6 @@ export function CompareContent({ onSavePair }: { onSavePair?: (request: CompareR
             />
           </div>
         )}
-      </div>
-    </PaperBackground>
+    </PageContainer>
   );
 }

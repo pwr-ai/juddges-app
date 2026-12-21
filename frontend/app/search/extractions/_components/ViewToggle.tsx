@@ -16,7 +16,7 @@ export function ViewToggle({ view, onChange }: ViewToggleProps) {
     { value: "stats", label: t("extraction.statsView") },
   ];
   return (
-    <div role="radiogroup" aria-label={t("extraction.statsView")} className="inline-flex border border-[color:var(--rule)] font-mono text-xs">
+    <div role="radiogroup" aria-label={t("extraction.statsView")} className="inline-flex h-8 items-center rounded-md bg-muted p-0.5 text-[13px]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -26,8 +26,8 @@ export function ViewToggle({ view, onChange }: ViewToggleProps) {
           onClick={() => onChange(o.value)}
           className={
             view === o.value
-              ? "bg-[color:var(--ink)] px-3 py-1 text-[color:var(--parchment)]"
-              : "px-3 py-1 text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]"
+              ? "inline-flex h-7 items-center rounded-sm bg-card px-2.5 font-medium text-foreground shadow-xs"
+              : "inline-flex h-7 items-center rounded-sm px-2.5 text-ink-soft transition-colors hover:text-foreground"
           }
         >
           {o.label}

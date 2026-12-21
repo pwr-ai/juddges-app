@@ -78,11 +78,11 @@ export function SearchEngineSelector({
   };
 
   return (
-    <div className="w-full space-y-2">
+    <div className="flex w-full flex-col gap-2">
       <div
         role="radiogroup"
         aria-label={t("search.engineSwitchLabel")}
-        className="grid w-full grid-cols-1 border border-[color:var(--rule-strong)] sm:grid-cols-2"
+        className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2"
       >
         {ENGINE_OPTIONS.map((option, index) => {
           const selected = option.value === value;
@@ -114,35 +114,37 @@ export function SearchEngineSelector({
                 }
               }}
               className={cn(
-                "flex flex-col gap-1 px-4 py-3 text-left transition-colors",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--oxblood)]",
-                index > 0 && "border-t border-[color:var(--rule-strong)] sm:border-t-0 sm:border-l",
+                "group flex items-start gap-3 rounded-lg border p-4 text-left",
+                "transition-[background-color,border-color,transform] duration-150 active:scale-[0.99]",
+                "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                 selected
-                  ? "bg-[color:var(--ink)] text-[color:var(--parchment)]"
-                  : "bg-[color:var(--parchment)] text-[color:var(--ink)] hover:bg-[color:var(--parchment-deep)]",
-                optionDisabled && !selected && "cursor-not-allowed opacity-60 hover:bg-[color:var(--parchment)]"
+                  ? "border-primary bg-selection"
+                  : "border-border bg-card hover:border-input hover:bg-muted",
+                optionDisabled && !selected && "cursor-not-allowed opacity-60 hover:border-border hover:bg-card active:scale-100"
               )}
             >
-              <span className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-serif text-lg leading-tight">{mode}</span>
-                {corpus && (
-                <span
-                  className={cn(
-                    "font-mono text-[11px] uppercase tracking-[0.14em] tabular-nums",
-                    selected ? "text-[color:var(--gold-soft)]" : "text-[color:var(--oxblood)]"
-                  )}
-                >
-                  · {corpus}
-                </span>
-                )}
-              </span>
               <span
+                aria-hidden
                 className={cn(
-                  "text-xs leading-snug",
-                  selected ? "text-[color:var(--parchment)]/80" : "text-[color:var(--ink-soft)]"
+                  "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
+                  selected ? "border-primary" : "border-input"
                 )}
               >
-                {unavailable ?? t(option.descriptionKey)}
+                <span
+                  className={cn(
+                    "size-2 rounded-full bg-primary transition-transform duration-150",
+                    selected ? "scale-100" : "scale-0"
+                  )}
+                />
+              </span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-sm leading-5">
+                  <span className="font-medium text-foreground">{mode}</span>
+                  {corpus && <span className="text-ink-muted"> · {corpus}</span>}
+                </span>
+                <span className="text-[13px] leading-5 text-ink-soft">
+                  {unavailable ?? t(option.descriptionKey)}
+                </span>
               </span>
             </button>
           );
@@ -151,7 +153,7 @@ export function SearchEngineSelector({
       {hint && (
         <div
           role="status"
-          className="border-l-2 border-[color:var(--gold)] bg-[color:var(--parchment-deep)] px-3 py-2 text-sm text-[color:var(--ink)]"
+          className="rounded-md bg-muted px-3 py-2 text-sm leading-6 text-foreground"
         >
           {hint}
         </div>

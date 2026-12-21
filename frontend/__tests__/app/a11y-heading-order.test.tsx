@@ -33,7 +33,7 @@ describe('/help quick links', () => {
   it('are real links, not role=button cards', () => {
     const { container } = render(<HelpPage />);
     expect(container.querySelectorAll('[role="button"]')).toHaveLength(0);
-    for (const name of ['Contact Support', 'About the Project', 'Documentation']) {
+    for (const name of ['Contact support', 'About the project', 'Documentation']) {
       const link = Array.from(container.querySelectorAll('h2 a')).find((a) => a.textContent === name);
       expect(link).toBeDefined();
     }

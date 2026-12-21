@@ -20,6 +20,7 @@ import {
 import type { OutcomeKey, ReasoningLineTimeline, TimelinePoint } from '@/types/reasoning-lines';
 import { ChartFigure } from '@/components/editorial';
 import { OUTCOME_SERIES, rechartsTheme } from '@/lib/charts/reasoning-palette';
+import { chartFrameClassName } from '@/components/charts/layout';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -51,22 +52,22 @@ function formatShare(count: number, classified: number): string {
  *  `color` is the text tone on a rule-bordered pill */
 const TREND_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string }> = {
   emerging_consensus: {
-    label: 'Ksztaltujacy sie konsensus',
+    label: 'Kształtujący się konsensus',
     icon: TrendingUp,
-    color: 'text-ink',
+    color: 'text-foreground',
   },
   stable_split: {
-    label: 'Stabilny podzial',
+    label: 'Stabilny podział',
     icon: Minus,
-    color: 'text-gold-text',
+    color: 'text-ink-soft',
   },
   shifting: {
     label: 'Zmiana kierunku',
     icon: TrendingDown,
-    color: 'text-oxblood',
+    color: 'text-foreground',
   },
   insufficient_data: {
-    label: 'Niewystarczajace dane',
+    label: 'Niewystarczające dane',
     icon: AlertTriangle,
     color: 'text-ink-soft',
   },
@@ -114,7 +115,7 @@ export function OutcomeTimeline({ data, height = 320 }: OutcomeTimelineProps) {
   if (data.points.length === 0) {
     return (
       <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-        Brak danych do wyswietlenia. Sklasyfikuj orzeczenia, aby zobaczyc os czasu.
+        Brak danych do wyświetlenia. Sklasyfikuj orzeczenia, aby zobaczyć oś czasu.
       </div>
     );
   }
@@ -125,9 +126,9 @@ export function OutcomeTimeline({ data, height = 320 }: OutcomeTimelineProps) {
         {/* Trend badge */}
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 border border-rule px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider ${trendInfo.color}`}
+            className={`inline-flex h-7 items-center gap-1.5 rounded-sm border border-border px-2.5 text-xs ${trendInfo.color}`}
           >
-            <TrendIcon className="h-3.5 w-3.5" />
+            <TrendIcon className="size-4 text-ink-muted" aria-hidden />
             {trendInfo.label}
           </span>
           {data.trend_slope !== 0 && (
@@ -139,7 +140,7 @@ export function OutcomeTimeline({ data, height = 320 }: OutcomeTimelineProps) {
         </div>
 
         {/* Chart */}
-        <div style={{ width: '100%', height }}>
+        <div className={chartFrameClassName} style={{ width: '100%', height }}>
           <ResponsiveContainer width="100%" height="100%">
             {/* stackOffset="expand": every period is a 100% bar, so years with
                 few judgments compare on share, not on volume. */}

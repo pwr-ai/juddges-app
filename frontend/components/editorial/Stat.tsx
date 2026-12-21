@@ -100,9 +100,9 @@ export function Stat({
   }, [inView, value, isStatic]);
 
   const figureSize = {
-    sm: "text-3xl sm:text-4xl",
-    md: "text-4xl sm:text-5xl lg:text-6xl",
-    lg: "text-5xl sm:text-6xl lg:text-7xl",
+    sm: "text-2xl sm:text-[28px]",
+    md: "text-[28px] sm:text-[32px]",
+    lg: "text-4xl sm:text-5xl",
   }[size];
 
   return (
@@ -116,7 +116,7 @@ export function Stat({
       <span
         ref={ref}
         className={cn(
-          "editorial-numeral leading-[0.95]",
+          "editorial-numeral font-medium leading-none",
           figureSize,
         )}
       >
@@ -126,11 +126,11 @@ export function Stat({
           <>
             {marker && <sup className="editorial-citation mr-1">{marker}</sup>}
             {display}
-            {suffix && <span className="text-[color:var(--oxblood)]">{suffix}</span>}
+            {suffix && <span className="text-ink-soft">{suffix}</span>}
           </>
         )}
       </span>
-      <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
+      <span className="text-sm text-ink-soft">
         {label}
       </span>
       {detail && (

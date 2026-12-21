@@ -78,8 +78,8 @@ export function UserCard({
 
   // Menu item base classes following Editorial pattern
   const menuItemClasses = cn(
-    "group relative flex items-center gap-2.5 px-3 py-2 rounded-none",
-    "text-xs font-mono text-ink-soft hover:text-ink hover:bg-parchment-deep",
+    "group relative flex items-center gap-2.5 px-3 py-2 rounded-md",
+    "text-xs font-mono text-ink-soft hover:text-ink hover:bg-muted",
     "transition-colors duration-150",
     "cursor-pointer",
     "overflow-hidden",
@@ -90,8 +90,8 @@ export function UserCard({
     <div
       className={cn(
         "w-56 p-1",
-        "bg-parchment",
-        "border border-rule rounded-none",
+        "bg-card",
+        "border border-border rounded-md",
         "shadow-md",
         className
       )}
@@ -108,7 +108,7 @@ export function UserCard({
         </div>
       </div>
 
-      <Separator className="my-1 border-rule" />
+      <Separator className="my-1 border-border" />
 
       {/* Settings Link */}
       <Link
@@ -122,11 +122,11 @@ export function UserCard({
         </div>
       </Link>
 
-      <Separator className="my-1 border-rule" />
+      <Separator className="my-1 border-border" />
 
       {/* Help Section */}
       <div className="px-3 py-1.5">
-        <div className="text-[10px] font-mono uppercase tracking-wider text-ink-soft">
+        <div className="text-[10px] font-mono  text-ink-soft">
           Help
         </div>
       </div>
@@ -164,16 +164,16 @@ export function UserCard({
         </div>
       </Link>
 
-      <Separator className="my-1 border-rule" />
+      <Separator className="my-1 border-border" />
 
       {/* Logout Button */}
       <button
         onClick={handleLogout}
-        className={cn(menuItemClasses, "w-full text-ink-soft hover:text-oxblood")}
+        className={cn(menuItemClasses, "w-full text-ink-soft hover:text-destructive")}
         aria-label="Logout"
       >
         <div className="relative z-10 flex items-center gap-2.5">
-          <LogOut className="h-4 w-4 transition-colors text-ink-soft group-hover:text-oxblood" />
+          <LogOut className="h-4 w-4 transition-colors text-ink-soft group-hover:text-primary" />
           <span>Logout</span>
         </div>
       </button>

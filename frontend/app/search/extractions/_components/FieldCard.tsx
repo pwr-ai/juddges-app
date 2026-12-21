@@ -5,8 +5,8 @@ import { useTranslation } from "@/contexts/LanguageContext";
 import { aggregateFieldLabel } from "@/lib/extractions/aggregate-fields";
 import type { FieldAggregate } from "@/types/base-schema-filter";
 
-const BAR = "#9A342D"; // --pwr-red
-const MUTED = "#5A5A5A"; // --pwr-grey — other / missing
+const BAR = "#2E5A4B"; // --pwr-red (accent)
+const MUTED = "#A1A1AA"; // other / missing
 
 export interface FieldCardProps {
   field: string;
@@ -49,17 +49,17 @@ export function FieldCard({ field, aggregate, sampleN, yAxis, onBarClick, onRemo
   const byName = new Map(rows.map((r) => [r.name, r]));
   const isModelScore = field.startsWith("deep_");
   return (
-    <section className="border border-[color:var(--rule)] bg-[color:var(--parchment)] p-4" aria-label={aggregateFieldLabel(field)}>
+    <section className="rounded-lg border border-border bg-card p-4" aria-label={aggregateFieldLabel(field)}>
       <header className="mb-2 flex items-start justify-between gap-2">
         <div>
-          <Heading className="font-serif text-base text-[color:var(--ink)]">{aggregateFieldLabel(field)}</Heading>
-          <p className="font-mono text-[11px] text-[color:var(--ink-soft)]">
+          <Heading className="text-[15px] font-medium text-foreground">{aggregateFieldLabel(field)}</Heading>
+          <p className="text-[13px] tabular-nums text-ink-muted">
             {aggregate.covered.toLocaleString("en-US")} / {sampleN.toLocaleString("en-US")}
             {isModelScore && ` · ${t("extraction.statsModelScore")}`}
           </p>
         </div>
         {onRemove && (
-          <button type="button" onClick={() => onRemove(field)} className="font-mono text-[11px] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]">
+          <button type="button" onClick={() => onRemove(field)} className="inline-flex h-8 items-center rounded-md px-2 text-[13px] text-ink-soft transition-colors hover:bg-muted hover:text-foreground">
             {t("extraction.statsRemoveField")}
           </button>
         )}
@@ -88,7 +88,7 @@ export function FieldCard({ field, aggregate, sampleN, yAxis, onBarClick, onRemo
                 <button
                   type="button"
                   onClick={() => onBarClick(field, r.value as string)}
-                  className="font-mono text-[11px] text-[color:var(--ink-soft)] underline hover:text-[color:var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--pwr-red)]"
+                  className="text-[13px] text-ink-soft underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {r.name}: {items[i].count}{yAxis === "percent" ? "%" : ""}
                 </button>
@@ -98,7 +98,7 @@ export function FieldCard({ field, aggregate, sampleN, yAxis, onBarClick, onRemo
         </ul>
       )}
       {aggregate.kind === "categorical" && aggregate.multi && (
-        <p className="mt-1 font-mono text-[11px] text-[color:var(--ink-soft)]">{t("extraction.statsMultiNote")}</p>
+        <p className="mt-1 text-[13px] text-ink-muted">{t("extraction.statsMultiNote")}</p>
       )}
     </section>
   );

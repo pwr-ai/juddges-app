@@ -1,17 +1,16 @@
 'use client';
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Fingerprint, Users } from 'lucide-react';
+import { Fingerprint } from 'lucide-react';
 import { useQueries } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   PageContainer,
-  BaseCard,
   AIDisclaimerBadge,
   LoadingIndicator,
-  EmptyState,
   ErrorCard,
 } from '@/lib/styles/components';
+import { PageHeader, Panel } from '@/components/charts/layout';
 import { getJudgeProfile } from '@/lib/api/judge-fingerprint';
 import { JudgeSearch } from '@/components/judge-fingerprint/JudgeSearch';
 import { JudgeRadarChart } from '@/components/judge-fingerprint/JudgeRadarChart';
@@ -76,42 +75,30 @@ export default function JudgeFingerprintPage() {
 
   const showComparison = loadedProfiles.length >= 2;
 
+  const reasoningStyles = [
+    { name: t('judgeFingerprint.reasoningTextual'), text: t('judgeFingerprint.reasoningTextualDescription') },
+    { name: t('judgeFingerprint.reasoningDeductive'), text: t('judgeFingerprint.reasoningDeductiveDescription') },
+    { name: t('judgeFingerprint.reasoningAnalogical'), text: t('judgeFingerprint.reasoningAnalogicalDescription') },
+    { name: t('judgeFingerprint.reasoningPurposive'), text: t('judgeFingerprint.reasoningPurposiveDescription') },
+    { name: t('judgeFingerprint.reasoningTeleological'), text: t('judgeFingerprint.reasoningTeleologicalDescription') },
+  ];
+
   return (
-    <PageContainer width="medium" fillViewport>
-      {/* Header */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-none bg-parchment-deep border border-rule">
-            <Fingerprint className="h-6 w-6 text-oxblood" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-ink font-display">
-              {t('judgeFingerprint.pageTitle')}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {t('judgeFingerprint.pageSubtitle')}
-            </p>
-          </div>
-        </div>
+    <PageContainer width="standard" fillViewport>
+      <div className="flex flex-col gap-4">
+        <PageHeader title={t('judgeFingerprint.pageTitle')} description={t('judgeFingerprint.pageSubtitle')} />
         <AIDisclaimerBadge />
       </div>
 
-      {/* Search section */}
-      <BaseCard clickable={false} variant="light">
-        <div className="space-y-3">
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-            {t('judgeFingerprint.searchLabel')}
-          </label>
-          <JudgeSearch
-            selectedJudges={selectedJudges}
-            onSelectJudge={handleSelectJudge}
-            onRemoveJudge={handleRemoveJudge}
-            maxSelections={3}
-          />
-        </div>
-      </BaseCard>
+      <Panel title={t('judgeFingerprint.searchLabel')} titleAs="h2">
+        <JudgeSearch
+          selectedJudges={selectedJudges}
+          onSelectJudge={handleSelectJudge}
+          onRemoveJudge={handleRemoveJudge}
+          maxSelections={3}
+        />
+      </Panel>
 
-      {/* Loading state */}
       {isLoading && (
         <LoadingIndicator
           variant="centered"
@@ -121,7 +108,6 @@ export default function JudgeFingerprintPage() {
         />
       )}
 
-      {/* Error state */}
       {hasError && !isLoading && (
         <ErrorCard
           title={t('judgeFingerprint.errorLoadingTitle')}
@@ -129,98 +115,47 @@ export default function JudgeFingerprintPage() {
         />
       )}
 
-      {/* Comparison radar chart (shown when 2+ profiles loaded) */}
       {showComparison && !isLoading && (
-        <BaseCard clickable={false} variant="light">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-primary" />
-              <h2 className="font-semibold text-base text-foreground">
-                {t('judgeFingerprint.comparisonHeading')}
-              </h2>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t('judgeFingerprint.comparisonDescription')}
-            </p>
-            <JudgeRadarChart profiles={loadedProfiles} height={400} />
-          </div>
-        </BaseCard>
+        <Panel title={t('judgeFingerprint.comparisonHeading')} description={t('judgeFingerprint.comparisonDescription')}>
+          <JudgeRadarChart profiles={loadedProfiles} height={400} />
+        </Panel>
       )}
 
-      {/* Individual profile cards */}
       {loadedProfiles.length > 0 && !isLoading && (
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold text-foreground">
-            {t('judgeFingerprint.profilesHeading')} ({loadedProfiles.length})
+        <section className="flex flex-col gap-4">
+          <h2 className="text-base font-medium text-foreground">
+            {t('judgeFingerprint.profilesHeading')}{' '}
+            <span className="font-normal tabular-nums text-ink-muted">{loadedProfiles.length}</span>
           </h2>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] gap-4">
             {loadedProfiles.map((profile) => (
               <JudgeProfileCard key={profile.judge_name} profile={profile} />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Empty state */}
       {selectedJudges.length === 0 && !isLoading && (
-        <div className="space-y-6">
-          <EmptyState
-            title={t('judgeFingerprint.emptyTitle')}
-            description={t('judgeFingerprint.emptyDescription')}
-            icon={Fingerprint}
-          />
-
-          {/* How it works */}
-          <BaseCard clickable={false} variant="light">
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium text-foreground">
-                {t('judgeFingerprint.howItWorks')}
-              </h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-primary">
-                    {t('judgeFingerprint.reasoningTextual')}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('judgeFingerprint.reasoningTextualDescription')}
-                  </p>
+        <section aria-labelledby="judge-empty-title" className="rounded-lg border border-border bg-card px-6 py-12 sm:px-12">
+          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+            <Fingerprint className="size-5 text-ink-muted" aria-hidden />
+            <h2 id="judge-empty-title" className="mt-4 text-lg font-medium text-foreground">
+              {t('judgeFingerprint.emptyTitle')}
+            </h2>
+            <p className="mt-2 text-[15px] leading-6 text-ink-soft">{t('judgeFingerprint.emptyDescription')}</p>
+          </div>
+          <div className="mx-auto mt-12 max-w-4xl border-t border-border pt-8">
+            <h3 className="text-sm font-medium text-foreground">{t('judgeFingerprint.howItWorks')}</h3>
+            <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+              {reasoningStyles.map((style) => (
+                <div key={style.name} className="flex flex-col gap-1">
+                  <dt className="text-sm font-medium text-foreground">{style.name}</dt>
+                  <dd className="text-sm leading-5 text-ink-soft">{style.text}</dd>
                 </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-primary">
-                    {t('judgeFingerprint.reasoningDeductive')}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('judgeFingerprint.reasoningDeductiveDescription')}
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-primary">
-                    {t('judgeFingerprint.reasoningAnalogical')}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('judgeFingerprint.reasoningAnalogicalDescription')}
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-primary">
-                    {t('judgeFingerprint.reasoningPurposive')}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('judgeFingerprint.reasoningPurposiveDescription')}
-                  </p>
-                </div>
-                <div className="space-y-1 sm:col-span-2">
-                  <div className="text-xs font-medium text-primary">
-                    {t('judgeFingerprint.reasoningTeleological')}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('judgeFingerprint.reasoningTeleologicalDescription')}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </BaseCard>
-        </div>
+              ))}
+            </dl>
+          </div>
+        </section>
       )}
     </PageContainer>
   );

@@ -210,7 +210,7 @@ const renderBadgeOrSpan = (content: string, key: string | number, isLegalReferen
     return (
       <div
         key={key}
-        className="block rounded-none border border-rule px-2 py-0.5 font-mono text-xs break-words bg-parchment-deep text-ink"
+        className="block rounded-md border border-border px-2 py-0.5 font-mono text-xs break-words bg-muted text-foreground"
         style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
       >
         {content}
@@ -218,7 +218,7 @@ const renderBadgeOrSpan = (content: string, key: string | number, isLegalReferen
     );
   }
   return (
-    <span key={key} className="inline-block px-2 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink">
+    <span key={key} className="inline-block rounded-md bg-muted px-2 py-0.5 text-xs text-foreground">
       {content}
     </span>
   );
@@ -275,12 +275,12 @@ const renderFieldValue = (value: any, fieldKey?: string): React.ReactNode => {
  if (entries.length === 0) return null;
 
  return (
- <div key={idx} className="text-xs bg-parchment-deep border border-rule p-2 rounded-none space-y-1">
+ <div key={idx} className="text-xs bg-muted border border-border p-2 rounded-md space-y-1">
  {entries.map(([k, v]) => {
  const cleanValue = typeof v === 'string' ? v.replace(/<[^>]*>/g, '') : String(v);
  return (
  <div key={k} className="flex gap-2">
- <span className="font-semibold">{k}:</span>
+ <span className="font-medium">{k}:</span>
  <span>{cleanValue}</span>
  </div>
  );
@@ -365,7 +365,7 @@ const renderFieldValue = (value: any, fieldKey?: string): React.ReactNode => {
 
   // If no string values found, show as JSON
   return (
-    <div className="text-xs bg-parchment-deep border border-rule p-2 rounded-none font-mono">
+    <div className="text-xs bg-muted border border-border p-2 rounded-md font-mono">
       {JSON.stringify(value, null, 2)}
     </div>
   );
@@ -379,7 +379,7 @@ const renderFieldValue = (value: any, fieldKey?: string): React.ReactNode => {
         href={cleanUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-oxblood hover:underline flex items-center gap-1 font-mono text-xs"
+        className="flex items-center gap-1 break-all text-sm text-primary underline-offset-4 hover:underline"
       >
         {cleanUrl}
         <LinkIcon className="w-3 h-3"/>
@@ -415,7 +415,7 @@ const renderFieldValue = (value: any, fieldKey?: string): React.ReactNode => {
  }
  if (isObject(parsed)) {
  return (
- <div className="text-xs bg-parchment-deep border border-rule p-2 rounded-none font-mono">
+ <div className="text-xs bg-muted border border-border p-2 rounded-md font-mono">
  {JSON.stringify(parsed, null, 2)}
  </div>
  );
@@ -592,7 +592,7 @@ export function DocumentMetadataView({ metadata }: DocumentMetadataViewProps) {
 
  return (
  <div key={key} className="space-y-2 py-2">
- <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+ <div className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
  {getFieldIcon(key)}
  <span>{formatFieldName(key)}</span>
  </div>
@@ -613,9 +613,9 @@ export function DocumentMetadataView({ metadata }: DocumentMetadataViewProps) {
  return (
     <EditorialCard
       flat
-      className="p-5 border-rule bg-parchment"
+      className="p-5 border-border bg-card"
     >
-      <h3 className="font-serif text-lg font-semibold text-ink mb-4 pb-3 border-b border-rule">Document Metadata</h3>
+      <h3 className="mb-4 border-b border-border pb-3 text-base font-medium text-foreground">Document metadata</h3>
       <div className="space-y-4">
         {/* Document Status & Validation */}
         {statusFields.some(key => shouldDisplayField(key, safeMetadata[key]) || (key === 'status' && shouldDisplayField('interpretation_status', safeMetadata.interpretation_status))) && (

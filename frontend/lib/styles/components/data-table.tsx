@@ -109,7 +109,7 @@ export const DataTable = memo(function DataTable<T = any>({
  <div className={cn("p-6", className)}>
  {title && (
  <div className="mb-4">
- <h3 className="text-lg font-semibold text-ink mb-1">{title}</h3>
+ <h3 className="text-lg font-medium text-ink mb-1">{title}</h3>
  {description && (
  <p className="text-sm text-ink-soft">{description}</p>
  )}
@@ -130,7 +130,7 @@ export const DataTable = memo(function DataTable<T = any>({
  {(title || description) && (
  <div className="mb-6 px-6 pt-6">
  {title && (
- <h3 className="text-lg font-semibold text-ink mb-1">{title}</h3>
+ <h3 className="text-lg font-medium text-ink mb-1">{title}</h3>
  )}
  {description && (
  <p className="text-sm text-ink-soft">{description}</p>
@@ -142,7 +142,7 @@ export const DataTable = memo(function DataTable<T = any>({
  <div className="inline-block min-w-full align-middle">
  <table className="w-full border-collapse">
  <thead>
- <tr className="border-b border-rule bg-parchment-deep">
+ <tr className="border-b border-border bg-muted">
  {columns.map((column) => {
  const isIdColumn = column.width?.includes('w-16') || /^id$|_id$|_number$|question_number/i.test(column.key);
 
@@ -151,7 +151,7 @@ export const DataTable = memo(function DataTable<T = any>({
  key={column.key}
  className={cn(
  isIdColumn ? "px-2 py-3": "px-4 py-3",
-"text-left text-xs font-semibold uppercase tracking-wider",
+"text-left text-xs font-medium ",
 "text-ink-soft",
  isIdColumn &&"w-16 text-center",
  column.width
@@ -177,8 +177,8 @@ export const DataTable = memo(function DataTable<T = any>({
 "transition-colors duration-150",
  isInteractive && [
 "cursor-pointer",
-"hover:bg-parchment-deep",
-"focus-within:bg-parchment-deep",
+"hover:bg-muted",
+"focus-within:bg-muted",
 "focus-within:outline-none focus-within:ring-1 focus-within:ring-ink focus-within:ring-inset",
  ]
  )}

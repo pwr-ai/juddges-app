@@ -39,7 +39,7 @@ interface SaveAsCollectionDialogProps {
 }
 
 function fallbackName(): string {
-  return `Filtered judgments — ${new Date().toISOString().slice(0, 10)}`;
+  return `Filtered judgments, ${new Date().toISOString().slice(0, 10)}`;
 }
 
 export function SaveAsCollectionDialog({

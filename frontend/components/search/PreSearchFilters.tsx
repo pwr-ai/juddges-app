@@ -4,6 +4,7 @@ import React from "react";
 
 import { ChevronDown } from "lucide-react";
 
+import { useOptionalTranslation } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
 import { SearchModeToggle } from "@/components/search/SearchModeToggle";
 import { BaseFiltersDrawer } from "@/components/search/BaseFiltersDrawer";
@@ -79,21 +80,22 @@ export function PreSearchFilters({
   ).length;
 
   const onlyOneLanguage = selectedLanguages.size === 1;
+  const { t } = useOptionalTranslation();
 
   return (
     <div
       className={cn(
-        "rounded-md border border-[color:var(--rule)] bg-[color:var(--parchment)]/60 p-3",
+        "rounded-lg border border-border bg-card p-4",
         className
       )}
     >
       <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
         {/* Languages */}
-        <div className="min-w-[160px]">
-          <div className="mb-1 font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
-            Languages
+        <div className="shrink-0">
+          <div className="mb-1.5 text-[13px] font-medium text-ink-soft">
+            {t("search.filterLanguages")}
           </div>
-          <div role="group" aria-label="Languages" className="flex gap-1">
+          <div role="group" aria-label={t("search.filterLanguages")} className="flex gap-1">
             {LANGUAGE_OPTIONS.map((opt) => {
               const selected = selectedLanguages.has(opt.value);
               const lockedLast = selected && onlyOneLanguage;
@@ -108,12 +110,13 @@ export function PreSearchFilters({
                   disabled={disabled || lockedLast}
                   onClick={() => onToggleLanguage(opt.value)}
                   className={cn(
-                    "rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--oxblood)]",
+                    "h-9 min-w-12 rounded-md border px-3 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]",
+                    "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                     selected
-                      ? "border-[color:var(--ink)] bg-[color:var(--ink)] text-[color:var(--parchment)]"
-                      : "border-[color:var(--rule)] bg-white text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]",
-                    (disabled || lockedLast) && "cursor-not-allowed opacity-60"
+                      ? "border-primary bg-selection text-foreground"
+                      : "border-input bg-card text-ink-soft hover:bg-muted hover:text-foreground",
+                    lockedLast && "cursor-default active:scale-100",
+                    disabled && !lockedLast && "cursor-not-allowed opacity-60"
                   )}
                 >
                   {opt.label}
@@ -124,9 +127,9 @@ export function PreSearchFilters({
         </div>
 
         {/* Search mode */}
-        <div className="min-w-[260px] flex-1">
-          <div className="mb-1 font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
-            Search mode
+        <div className="min-w-64 flex-1">
+          <div className="mb-1.5 text-[13px] font-medium text-ink-soft">
+            {t("search.filterSearchMode")}
           </div>
           <SearchModeToggle
             mode={searchMode}
@@ -136,9 +139,9 @@ export function PreSearchFilters({
         </div>
 
         {/* Date range */}
-        <div className="min-w-[260px]">
-          <div className="mb-1 font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
-            Decision date
+        <div className="min-w-64">
+          <div className="mb-1.5 text-[13px] font-medium text-ink-soft">
+            {t("search.filterDecisionDate")}
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -147,16 +150,16 @@ export function PreSearchFilters({
               disabled={disabled}
               onChange={(e) => onChangeDate("dateFrom", inputValueToDate(e.target.value))}
               aria-label="From date"
-              className="w-full rounded border border-[color:var(--rule)] bg-white px-2 py-1 text-xs text-[color:var(--ink)] focus:outline-none focus:ring-1 focus:ring-[color:var(--oxblood)] disabled:opacity-50"
+              className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
             />
-            <span className="text-[color:var(--ink-soft)]">–</span>
+            <span className="text-ink-muted" aria-hidden>–</span>
             <input
               type="date"
               value={dateToInputValue(dateTo)}
               disabled={disabled}
               onChange={(e) => onChangeDate("dateTo", inputValueToDate(e.target.value))}
               aria-label="To date"
-              className="w-full rounded border border-[color:var(--rule)] bg-white px-2 py-1 text-xs text-[color:var(--ink)] focus:outline-none focus:ring-1 focus:ring-[color:var(--oxblood)] disabled:opacity-50"
+              className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
             />
           </div>
         </div>
@@ -164,29 +167,30 @@ export function PreSearchFilters({
 
       {/* Extracted fields (text mode only) — drawer trigger */}
       {searchMode === "text" && (
-        <div className="mt-3">
+        <div className="mt-4 border-t border-border pt-4">
           <button
             type="button"
             onClick={() => setIsDrawerOpen((prev) => !prev)}
             disabled={disabled}
             aria-expanded={isDrawerOpen}
-            className="flex w-full cursor-pointer list-none items-center justify-between rounded-md border border-[color:var(--rule)] bg-white px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--oxblood)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="-mx-2 flex h-9 w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span>
-              Extracted fields
+              {t("search.filterExtractedFields")}
               {extractedActiveCount > 0 && (
-                <span className="ml-2 rounded-full bg-[color:var(--oxblood)]/10 px-2 py-0.5 text-[10px] text-[color:var(--oxblood)]">
-                  {extractedActiveCount} active
+                <span className="ml-2 text-[13px] font-normal tabular-nums text-ink-muted">
+                  {t("search.filterActive", { count: extractedActiveCount })}
                 </span>
               )}
             </span>
             <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${isDrawerOpen ? "rotate-180" : ""}`}
+              className={cn("size-4 text-ink-muted transition-transform duration-200 motion-reduce:transition-none", isDrawerOpen && "rotate-180")}
+              aria-hidden
             />
           </button>
 
           {isDrawerOpen && (
-            <div className="mt-2">
+            <div className="mt-3">
               <BaseFiltersDrawer
                 filters={baseFilters}
                 onChange={(field, value) => onChangeBaseFilter(field, value)}

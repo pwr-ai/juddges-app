@@ -39,8 +39,8 @@ describe("PairContent", () => {
     render(<PairContent pairId="p1" />);
 
     expect(screen.getByRole("heading", { name: "Fraud" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Fraud — PL/ })).toHaveAttribute("href", "/collections/c-pl");
-    expect(screen.getByRole("link", { name: /Fraud — UK/ })).toHaveAttribute("href", "/collections/c-uk");
+    expect(screen.getByRole("link", { name: /Fraud, PL/ })).toHaveAttribute("href", "/collections/c-pl");
+    expect(screen.getByRole("link", { name: /Fraud, UK/ })).toHaveAttribute("href", "/collections/c-uk");
     expect(screen.getByText("compare.pairNoSchema")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /extractOnBoth.*PL/ })).toHaveAttribute(
       "href",

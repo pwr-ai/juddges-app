@@ -54,7 +54,7 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 	};
 
 	return (
-		<Card className="group border border-rule bg-parchment rounded-none hover:border-oxblood transition-colors">
+		<Card className="group rounded-lg border border-border bg-card transition-colors hover:border-input">
 			<CardHeader className="space-y-3">
 				{/* Status */}
 				<div className="flex items-center gap-2 flex-wrap">
@@ -63,43 +63,43 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 						label={statusLabelConfig[publication.status] ?? publication.status}
 					/>
 					{publication.manuscriptNumber && (
-						<Badge variant="outline" className="text-xs font-mono text-ink-soft border-rule rounded-none">
+						<Badge variant="outline" className="rounded-sm border-border font-mono text-xs text-ink-soft">
 							{publication.manuscriptNumber}
 						</Badge>
 					)}
 					{canEdit && (
 						<Link
 							href={`/publications/admin/${publication.id}`}
-							className="ml-auto p-1.5 text-ink-soft hover:text-oxblood hover:bg-parchment-deep rounded-none transition-colors border border-transparent hover:border-rule"
+							className="ml-auto inline-flex size-8 items-center justify-center rounded-md text-ink-muted transition-[background-color,color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-[0.97] active:bg-muted"
 							title="Edit publication"
 						>
-							<Pencil className="h-4 w-4" />
+							<Pencil className="size-4" aria-hidden />
 						</Link>
 					)}
 				</div>
 
 				{/* Title */}
-				<h3 className="font-serif text-xl font-bold leading-tight text-ink group-hover:text-oxblood transition-colors">
+				<h3 className="text-base font-medium leading-6 text-foreground">
 					{publication.title}
 				</h3>
 
 				{/* Authors */}
 				<div className="flex items-start gap-2 text-sm text-ink-soft">
-					<Users className="h-4 w-4 mt-0.5 shrink-0 text-ink-soft" />
+					<Users className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
 					<span>{formatAuthors()}</span>
 				</div>
 
 				{/* Venue and Date */}
 				<div className="flex flex-col gap-2 text-sm">
 					<div className="flex items-start gap-2 text-ink-soft">
-						<BookOpen className="h-4 w-4 mt-0.5 shrink-0 text-ink-soft" />
-						<span className="font-medium text-ink">{publication.venue}</span>
+						<BookOpen className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
+						<span className="text-foreground">{publication.venue}</span>
 					</div>
-					<div className="flex items-center gap-2 text-xs font-mono text-ink-soft">
-						<Calendar className="h-4 w-4 shrink-0 text-ink-soft" />
+					<div className="flex items-center gap-2 text-sm tabular-nums text-ink-soft">
+						<Calendar className="size-4 shrink-0 text-ink-muted" aria-hidden />
 						<span>{formatDate()}</span>
 						{publication.acceptanceDate && (
-							<span className="text-ink-soft">
+							<span className="text-ink-muted">
 								(Accepted: {new Date(publication.acceptanceDate).toLocaleDateString()})
 							</span>
 						)}
@@ -118,9 +118,9 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 					</p>
 					<button
 						onClick={() => setIsExpanded(!isExpanded)}
-						className="mt-2 text-xs font-mono text-ink-soft hover:text-oxblood flex items-center gap-1 transition-colors"
+						className="mt-1 -ml-2 inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm text-ink-soft transition-[background-color,color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-[0.97] active:bg-muted"
 					>
-						{isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+						{isExpanded ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
 						{isExpanded ? "Show less" : "Read more"}
 					</button>
 				</div>
@@ -129,7 +129,7 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 				{publication.tags && publication.tags.length > 0 && (
 					<div className="flex flex-wrap gap-1.5">
 						{publication.tags.map((tag, index) => (
-							<Badge key={index} variant="secondary" className="text-xs font-mono bg-parchment-deep border-rule text-ink-soft rounded-none">
+							<Badge key={index} variant="secondary" className="rounded-sm border-transparent bg-muted text-xs text-ink-soft">
 								{tag}
 							</Badge>
 						))}
@@ -140,9 +140,9 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 				{((publication.schemas && publication.schemas.length > 0) ||
 					(publication.collections && publication.collections.length > 0) ||
 					(publication.extractionJobs || (publication as any).extraction_jobs)?.length > 0) && (
-					<div className="pt-3 border-t border-rule">
-						<div className="flex items-center gap-1.5 mb-2 text-xs font-mono font-medium text-ink-soft">
-							<Link2 className="h-3 w-3" />
+					<div className="border-t border-border pt-3">
+						<div className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-ink-soft">
+							<Link2 className="size-4 text-ink-muted" aria-hidden />
 							Research Resources
 						</div>
 						<div className="flex flex-wrap gap-2">
@@ -155,10 +155,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 									<Link
 										key={schemaId}
 										href={`/schemas/${schemaId}`}
-										className="inline-flex items-center gap-1 px-2 py-1 text-xs font-mono rounded-none bg-parchment-deep text-ink hover:text-oxblood border border-rule transition-colors"
+										className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.97] active:bg-muted"
 										title={schema.description || "Extraction Schema"}
 									>
-										<FileText className="h-3 w-3" />
+										<FileText className="size-4 text-ink-muted" aria-hidden />
 										{schemaName || "Schema"}
 									</Link>
 								);
@@ -172,10 +172,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 									<Link
 										key={collectionId}
 										href={`/collections/${collectionId}`}
-										className="inline-flex items-center gap-1 px-2 py-1 text-xs font-mono rounded-none bg-parchment-deep text-ink hover:text-oxblood border border-rule transition-colors"
+										className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.97] active:bg-muted"
 										title={collection.description || "Document Collection"}
 									>
-										<Database className="h-3 w-3" />
+										<Database className="size-4 text-ink-muted" aria-hidden />
 										{collectionName || "Collection"}
 									</Link>
 								);
@@ -189,10 +189,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 									<Link
 										key={jobId}
 										href={`/extractions/${jobId}`}
-										className="inline-flex items-center gap-1 px-2 py-1 text-xs font-mono rounded-none bg-parchment-deep text-ink hover:text-oxblood border border-rule transition-colors"
+										className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.97] active:bg-muted"
 										title={job.description || `Extraction Job (${jobStatus || "unknown"})`}
 									>
-										<Briefcase className="h-3 w-3" />
+										<Briefcase className="size-4 text-ink-muted" aria-hidden />
 										{jobStatus ? `Job (${jobStatus})` : "Extraction Job"}
 									</Link>
 								);
@@ -208,10 +208,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 					{publication.links.pdf && (
 						<Button
 							size="sm"
-							className="rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep font-mono text-xs"
+							className=""
 							onClick={() => window.open(publication.links.pdf, '_blank', 'noopener,noreferrer')}
 						>
-							<FileText className="mr-1.5 h-3.5 w-3.5" />
+							<FileText className="size-4" />
 							PDF
 						</Button>
 					)}
@@ -219,10 +219,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 						<Button
 							size="sm"
 							variant="outline"
-							className="rounded-none border-rule text-ink hover:bg-parchment-deep hover:border-oxblood hover:text-oxblood font-mono text-xs"
+							className=""
 							onClick={() => window.open(publication.links.arxiv, '_blank', 'noopener,noreferrer')}
 						>
-							<ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+							<ExternalLink className="size-4" />
 							arXiv
 						</Button>
 					)}
@@ -230,10 +230,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 						<Button
 							size="sm"
 							variant="outline"
-							className="rounded-none border-rule text-ink hover:bg-parchment-deep hover:border-oxblood hover:text-oxblood font-mono text-xs"
+							className=""
 							onClick={() => window.open(publication.links.code, '_blank', 'noopener,noreferrer')}
 						>
-							<Code className="mr-1.5 h-3.5 w-3.5" />
+							<Code className="size-4" />
 							Code
 						</Button>
 					)}
@@ -241,14 +241,14 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 						<Button
 							size="sm"
 							variant="outline"
-							className="rounded-none border-rule text-ink hover:bg-parchment-deep hover:border-oxblood hover:text-oxblood font-mono text-xs"
+							className=""
 							onClick={() => window.open(
 								publication.links.doi?.startsWith('http') ? publication.links.doi : `https://doi.org/${publication.links.doi}`,
 								'_blank',
 								'noopener,noreferrer'
 							)}
 						>
-							<ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+							<ExternalLink className="size-4" />
 							DOI
 						</Button>
 					)}
@@ -256,10 +256,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 						<Button
 							size="sm"
 							variant="outline"
-							className="rounded-none border-rule text-ink hover:bg-parchment-deep hover:border-oxblood hover:text-oxblood font-mono text-xs"
+							className=""
 							onClick={() => window.open(publication.links.website, '_blank', 'noopener,noreferrer')}
 						>
-							<ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+							<ExternalLink className="size-4" />
 							Website
 						</Button>
 					)}
@@ -267,10 +267,10 @@ export const PublicationCard: FC<PublicationCardProps> = ({ publication, current
 						<Button
 							size="sm"
 							variant="outline"
-							className="rounded-none border-rule text-ink hover:bg-parchment-deep hover:border-oxblood hover:text-oxblood font-mono text-xs"
+							className=""
 							onClick={() => window.open(publication.links.video, '_blank', 'noopener,noreferrer')}
 						>
-							<ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+							<ExternalLink className="size-4" />
 							Video
 						</Button>
 					)}

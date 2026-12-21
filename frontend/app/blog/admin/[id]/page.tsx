@@ -127,7 +127,7 @@ export default function EditPostPage(): React.JSX.Element {
       <PageContainer width="standard" className="py-12">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <h1 className="text-2xl font-bold mb-4">Post Not Found</h1>
+            <h1 className="mb-4 text-lg font-medium text-foreground">Post not found</h1>
             <VariantButton intent="secondary" onClick={() => router.push("/blog/admin")} icon={ArrowLeft}>
               Back to Admin
             </VariantButton>
@@ -152,7 +152,7 @@ export default function EditPostPage(): React.JSX.Element {
             />
             <div>
               <div className="flex items-center gap-3">
-                <Header title="Edit Post" size="2xl" />
+                <Header title="Edit post" size="2xl" />
                 <StatusBadge status={post.status} />
               </div>
               {lastSaved && (

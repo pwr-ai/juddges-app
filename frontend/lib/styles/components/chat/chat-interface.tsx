@@ -165,13 +165,13 @@ export function ChatInterface(): React.JSX.Element {
  }, [messages, isLoading, isLoadingChat]);
 
  	return (
-		<div className="relative flex flex-col h-full bg-parchment">
+		<div className="relative flex flex-col h-full bg-card">
 			{/* Export button - top right of chat area */}
 			{chatId && messages.length > 0 && !isLoading && (
 				<div className="absolute top-2 right-4 z-10">
 					<button
 						onClick={() => setShowExportDialog(true)}
-						className="flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-mono font-medium transition-colors text-ink-soft hover:text-ink hover:bg-parchment-deep border border-rule"
+						className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors text-ink-soft hover:text-ink hover:bg-muted border border-border"
 						title="Export conversation"
 						data-testid="export-chat-button"
 					>
@@ -232,7 +232,7 @@ export function ChatInterface(): React.JSX.Element {
  </div>
 
  {/* Chat Input - fixed at bottom */}
- <div className="w-full px-4 md:px-6 flex-shrink-0 border-t border-rule py-4 bg-parchment">
+ <div className="w-full px-4 md:px-6 flex-shrink-0 border-t border-border py-4 bg-card">
  <div className="container mx-auto max-w-3xl">
  <ChatInput
  onSend={handleSendMessage}
@@ -243,7 +243,7 @@ export function ChatInterface(): React.JSX.Element {
  {
  id: 'responseFormat',
  icon: <FileText size={16} />,
- label: 'Response Format',
+ label: 'Answer length',
  type: 'dropdown',
  value: formatValue,
  onChange: (value) => {
@@ -253,8 +253,8 @@ export function ChatInterface(): React.JSX.Element {
  },
  options: [
  { value: 'adaptive', label: 'Adaptive (AI decides)' },
- { value: 'short', label: 'Short Answer' },
- { value: 'detailed', label: 'Detailed Answer' },
+ { value: 'short', label: 'Short' },
+ { value: 'detailed', label: 'Detailed' },
  ],
  },
  ]}

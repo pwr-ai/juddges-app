@@ -33,7 +33,7 @@ test.describe('precedents cohort contract', () => {
     await page.goto('/precedents');
 
     await page
-      .getByPlaceholder(/describe the fact pattern/i)
+      .getByRole('textbox', { name: 'Fact pattern or legal question' })
       .fill('a juvenile drug appeal with three co-defendants');
     await page.getByRole('button', { name: /search for precedents/i }).click();
 
@@ -90,7 +90,7 @@ test.describe('precedents cohort contract', () => {
 
     await page.goto('/precedents');
     await page
-      .getByPlaceholder(/describe the fact pattern/i)
+      .getByRole('textbox', { name: 'Fact pattern or legal question' })
       .fill('a juvenile drug appeal with three co-defendants');
     await page.getByRole('button', { name: /search for precedents/i }).click();
 

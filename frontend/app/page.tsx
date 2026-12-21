@@ -9,17 +9,13 @@ import {
   useDashboardStats,
 } from "@/lib/api/dashboard";
 import { formatLastUpdated } from "@/lib/date-utils";
-import { Check, Copy, Database, FileJson, FolderOpen, Search } from "lucide-react";
+import { Check, Copy, Database, FileJson, FolderOpen, Network, Search, X } from "lucide-react";
 import { PageContainer } from "@/lib/styles/components";
 import { formatStatNumber } from "@/lib/format-stats";
 import { LandingPage } from "@/components/landing/LandingPage";
-import { SearchModesOverview } from "@/components/search-modes/SearchModes";
-import {
-  EditorialCard,
-  EditorialButton,
-  Rule,
-  Stat,
-} from "@/components/editorial";
+import { SearchModeCards } from "@/components/landing/SearchModeCards";
+import { EditorialButton } from "@/components/editorial";
+import { cn } from "@/lib/utils";
 import React from "react";
 
 const BIBTEX = `@software{juddges_app_2026,
@@ -32,13 +28,59 @@ const BIBTEX = `@software{juddges_app_2026,
   license = {Apache-2.0}
 }`;
 
-// ---------- "View all" header action ----------------------------------------
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+const rowLinkClass = cn(
+  "group -mx-2 flex min-h-12 items-center justify-between gap-4 rounded-md px-2 py-2.5 transition-colors hover:bg-muted active:bg-muted",
+  focusRing,
+);
+
+function Card({
+  title,
+  action,
+  className,
+  children,
+  labelledBy,
+}: {
+  title?: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+  labelledBy?: string;
+}): React.JSX.Element {
+  return (
+    <section
+      aria-labelledby={labelledBy}
+      className={cn("flex flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:p-6", className)}
+    >
+      {(title || action) && (
+        <div className="flex min-h-8 items-center justify-between gap-4">
+          {title && (
+            <h3 id={labelledBy} className="text-base font-medium leading-6 text-foreground">
+              {title}
+            </h3>
+          )}
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
 
 function ViewAllAction({ href, label }: { href: string; label: string }): React.JSX.Element {
   return (
-    <EditorialButton variant="ghost" size="sm" href={href} arrow>
+    <Link
+      href={href}
+      className={cn(
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-foreground active:bg-muted",
+        focusRing,
+      )}
+    >
       {label}
-    </EditorialButton>
+      <span aria-hidden>→</span>
+    </Link>
   );
 }
 
@@ -66,29 +108,31 @@ function OnboardingBanner(): React.JSX.Element | null {
   if (!visible) return null;
 
   return (
-    <div className="mb-6 flex items-center justify-between gap-4 border border-rule bg-parchment-deep/40 px-4 py-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-soft">
-          New here?
-        </span>
-        <span className="truncate text-sm text-ink">
-          Take the 30-minute tour for legal researchers.
-        </span>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card py-2 pl-4 pr-2">
+      <p className="min-w-0 text-sm text-ink-soft">
+        <span className="font-medium text-foreground">New here?</span> Take the
+        30-minute tour for legal researchers.
+      </p>
+      <div className="flex shrink-0 items-center gap-1">
         <Link
           href="/onboarding"
-          className="font-mono text-[11px] uppercase tracking-[0.22em] text-oxblood transition-colors hover:text-oxblood-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={cn(
+            "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium text-primary transition-colors hover:bg-selection active:bg-selection",
+            focusRing,
+          )}
         >
-          Start tour →
+          Start tour
         </Link>
         <button
           type="button"
           onClick={dismiss}
           aria-label="Dismiss onboarding banner"
-          className="text-ink-soft transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={cn(
+            "inline-flex size-8 items-center justify-center rounded-md text-ink-muted transition-[color,background-color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-[0.96]",
+            focusRing,
+          )}
         >
-          ×
+          <X className="size-4" aria-hidden />
         </button>
       </div>
     </div>
@@ -124,21 +168,64 @@ function CitationCopyAction(): React.JSX.Element {
         : "Copy JUDDGES citation";
 
   return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      aria-label={label}
-      className="group flex w-full items-center justify-between gap-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
-      <span className="flex items-center gap-3 text-sm font-medium text-ink group-hover:text-oxblood">
-        {state === "copied" ? (
-          <Check className="size-4 text-ink-soft" aria-hidden />
-        ) : (
-          <Copy className="size-4 text-ink-soft" aria-hidden />
-        )}
-        {label}
-      </span>
-    </button>
+    <li>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={label}
+        className={cn(rowLinkClass, "w-[calc(100%+1rem)] text-left")}
+      >
+        <span className="flex items-center gap-3 text-sm font-medium text-foreground">
+          {state === "copied" ? (
+            <Check className="size-4 text-ink-muted" aria-hidden />
+          ) : (
+            <Copy className="size-4 text-ink-muted" aria-hidden />
+          )}
+          <span aria-live="polite">{label}</span>
+        </span>
+        <span className="text-[13px] text-ink-muted">BibTeX</span>
+      </button>
+    </li>
+  );
+}
+
+function ResourceLink({
+  href,
+  icon: Icon,
+  children,
+}: {
+  href: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <li>
+      <Link href={href} className={rowLinkClass}>
+        <span className="flex items-center gap-3 text-sm font-medium text-foreground">
+          <Icon className="size-4 text-ink-muted" aria-hidden />
+          {children}
+        </span>
+        <span aria-hidden className="text-ink-muted transition-colors group-hover:text-foreground">→</span>
+      </Link>
+    </li>
+  );
+}
+
+function ActivityEmpty({ title, text }: { title: string; text: string }): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-1 rounded-md bg-muted px-4 py-3">
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      <p className="text-sm text-ink-soft">{text}</p>
+    </div>
+  );
+}
+
+function RowSkeleton(): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-1.5 py-2.5" aria-hidden>
+      <div className="h-5 w-3/5 animate-pulse rounded-sm bg-muted" />
+      <div className="h-4 w-2/5 animate-pulse rounded-sm bg-muted" />
+    </div>
   );
 }
 
@@ -200,328 +287,267 @@ export default function HomePage(): React.JSX.Element {
   };
 
   return (
-    <PageContainer width="standard" className="py-6">
-      <OnboardingBanner />
+    <PageContainer width="standard" className="py-8">
+      <div className="flex flex-col gap-6">
+        <OnboardingBanner />
 
-      <section className="mb-6 border-y border-ink bg-parchment-deep/30 px-5 py-6 sm:flex sm:items-end sm:justify-between sm:gap-8 sm:px-6">
-        <div className="max-w-3xl">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-oxblood">
-            Research workspace
-          </p>
-          <h2 className="mt-2 font-serif text-3xl leading-tight text-ink sm:text-4xl">
-            Move from a legal question to structured, reviewable evidence.
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft sm:text-base">
-            Search the full Polish corpus, or compare Polish and English
-            judgments in the curated set, organise the relevant decisions, then
-            extract comparable facts with a shared coding schema.
-          </p>
-        </div>
-        <div className="mt-5 flex shrink-0 flex-col gap-2 sm:mt-0 sm:min-w-48">
-          <EditorialButton href="/search?engine=full" size="md" arrow>
-            Search judgments
-          </EditorialButton>
-          <EditorialButton href="/collections" variant="secondary" size="md">
-            Open collections
-          </EditorialButton>
-        </div>
-      </section>
+        <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <div className="flex max-w-2xl flex-col gap-2">
+            <p className="text-[13px] font-medium leading-5 text-ink-soft">Research workspace</p>
+            <h2 className="text-2xl font-medium leading-8 text-foreground sm:text-[28px] sm:leading-9">
+              Move from a legal question to structured, reviewable evidence
+            </h2>
+            <p className="text-[15px] leading-6 text-ink-soft">
+              Search the full Polish corpus, or compare Polish and English
+              judgments in the curated set. Organise the relevant decisions, then
+              extract comparable facts with a shared coding schema.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <EditorialButton href="/search?engine=full" size="md" arrow>
+              Search judgments
+            </EditorialButton>
+            <EditorialButton href="/collections" variant="secondary" size="md">
+              Open collections
+            </EditorialButton>
+          </div>
+        </section>
 
-      <SearchModesOverview
-        compact
-        curatedCount={totalJudgments || null}
-        className="mb-6"
-      />
+        <SearchModeCards compact curatedCount={totalJudgments || null} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-12">
-          <EditorialCard
-            featured
-            eyebrow="Research workflow"
-            title="Plan, search, then analyze"
-            className="h-full"
-          >
-            <ol className="grid grid-cols-1 border-y border-rule sm:grid-cols-3">
-              <li className="p-4 sm:pr-6">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-oxblood">
-                  01 · Plan
-                </p>
-                <h4 className="mt-2 text-base font-medium text-ink">Build an evidence set</h4>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                  Create a research collection for the question, jurisdiction, and
-                  judgments you need to compare.
-                </p>
-                <Link
-                  href="/collections"
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-oxblood focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <FolderOpen className="size-4" aria-hidden />
-                  Open collections →
-                </Link>
-              </li>
-              <li className="border-y border-rule bg-parchment-deep/35 p-4 sm:border-x sm:border-y-0 sm:px-6">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-oxblood">
-                  02 · Search
-                </p>
-                <h4 className="mt-2 text-base font-medium text-ink">Find and review judgments</h4>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                  Combine semantic and full-text search, refine the result set, and
-                  save authoritative decisions.
-                </p>
-                <Link
-                  href="/search"
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-oxblood transition-colors hover:text-oxblood-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <Search className="size-4" aria-hidden />
-                  Search judgments →
-                </Link>
-              </li>
-              <li className="p-4 sm:pl-6">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-oxblood">
-                  03 · Analyze
-                </p>
-                <h4 className="mt-2 text-base font-medium text-ink">Extract comparable facts</h4>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                  Choose a coding schema, run extraction on the collection, and
-                  inspect the structured results.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
-                  <Link
-                    href="/schemas"
-                    className="text-ink transition-colors hover:text-oxblood focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    Choose schema →
-                  </Link>
-                  <Link
-                    href="/extract"
-                    className="text-ink transition-colors hover:text-oxblood focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    Run extraction →
-                  </Link>
+        <Card title="Plan, search, then analyze" labelledBy="workflow-heading">
+          <ol className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border">
+            {[
+              {
+                step: "Step 1 · Plan",
+                title: "Build an evidence set",
+                text: "Create a research collection for the question, jurisdiction and judgments you need to compare.",
+                links: [{ href: "/collections", label: "Open collections", icon: FolderOpen }],
+              },
+              {
+                step: "Step 2 · Search",
+                title: "Find and review judgments",
+                text: "Combine semantic and full-text search, refine the result set and save the decisions you rely on.",
+                links: [{ href: "/search", label: "Search judgments", icon: Search }],
+              },
+              {
+                step: "Step 3 · Analyze",
+                title: "Extract comparable facts",
+                text: "Choose a coding schema, run extraction on the collection and inspect the structured results.",
+                links: [
+                  { href: "/schemas", label: "Choose schema" },
+                  { href: "/extract", label: "Run extraction" },
+                ],
+              },
+            ].map((item, index) => (
+              <li
+                key={item.step}
+                className={cn(
+                  "flex flex-col gap-2",
+                  index > 0 && "border-t border-border pt-6 md:border-t-0 md:pt-0",
+                  index === 0 ? "md:pr-6" : index === 1 ? "md:px-6" : "md:pl-6",
+                )}
+              >
+                <p className="text-[13px] tabular-nums text-ink-muted">{item.step}</p>
+                <h4 className="text-[15px] font-medium text-foreground">{item.title}</h4>
+                <p className="flex-1 text-sm leading-5 text-ink-soft">{item.text}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {item.links.map((link) => {
+                    const Icon = "icon" in link ? link.icon : null;
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-[background-color,border-color,transform] duration-150 hover:border-input hover:bg-muted active:scale-[0.98]",
+                          focusRing,
+                        )}
+                      >
+                        {Icon && <Icon className="size-4 text-ink-muted" aria-hidden />}
+                        {link.label}
+                      </Link>
+                    );
+                  })}
                 </div>
               </li>
-            </ol>
-          </EditorialCard>
-        </div>
+            ))}
+          </ol>
+        </Card>
 
-        <div className="lg:col-span-12">
-          <EditorialCard
-            eyebrow="Your work"
-            title="Continue your research"
-            className="h-full"
+        <Card title="Continue your research" labelledBy="continue-heading">
+          <div className="grid gap-6 md:grid-cols-2 md:gap-0 md:divide-x md:divide-border">
+            <section className="flex flex-col gap-2 md:pr-6" aria-labelledby="recent-searches-heading">
+              <div className="flex min-h-8 items-center justify-between gap-4">
+                <h4 id="recent-searches-heading" className="text-sm font-medium text-ink-soft">
+                  Recent searches
+                </h4>
+                <ViewAllAction href="/history" label="View history" />
+              </div>
+              {activityLoading ? (
+                <div className="flex flex-col divide-y divide-border">
+                  <RowSkeleton />
+                  <RowSkeleton />
+                  <RowSkeleton />
+                </div>
+              ) : activityError || researchActivity?.searchesUnavailable ? (
+                <ActivityEmpty
+                  title="Search history is temporarily unavailable"
+                  text="You can still start a new search."
+                />
+              ) : researchActivity?.recentSearches.length ? (
+                <ul className="flex flex-col divide-y divide-border">
+                  {researchActivity.recentSearches.map((search, index) => (
+                    <li key={`${search.created_at}-${index}`}>
+                      <Link href={buildSearchHref({ q: search.query })} className={rowLinkClass}>
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="truncate text-sm font-medium text-foreground">{search.query}</span>
+                          <span className="text-[13px] tabular-nums text-ink-muted">
+                            {search.hit_count == null
+                              ? "Previous query"
+                              : `${formatStatNumber(search.hit_count)} results`}
+                            <span aria-hidden className="mx-1.5">·</span>
+                            {formatActivityDate(search.created_at)}
+                          </span>
+                        </span>
+                        <span aria-hidden className="text-ink-muted transition-colors group-hover:text-foreground">→</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ActivityEmpty
+                  title="No searches yet"
+                  text="Start with a legal question. Your recent queries will appear here."
+                />
+              )}
+            </section>
+
+            <section
+              className="flex flex-col gap-2 border-t border-border pt-6 md:border-t-0 md:pl-6 md:pt-0"
+              aria-labelledby="recent-collections-heading"
+            >
+              <div className="flex min-h-8 items-center justify-between gap-4">
+                <h4 id="recent-collections-heading" className="text-sm font-medium text-ink-soft">
+                  Latest collections
+                  {researchActivity && !researchActivity.collectionsUnavailable && (
+                    <span className="ml-2 font-normal tabular-nums text-ink-muted">
+                      {formatStatNumber(researchActivity.collectionCount)} collections,{" "}
+                      {formatStatNumber(researchActivity.documentCount)} judgments
+                    </span>
+                  )}
+                </h4>
+                <ViewAllAction href="/collections" label="View all" />
+              </div>
+              {activityLoading ? (
+                <div className="flex flex-col divide-y divide-border">
+                  <RowSkeleton />
+                  <RowSkeleton />
+                  <RowSkeleton />
+                </div>
+              ) : activityError || researchActivity?.collectionsUnavailable ? (
+                <ActivityEmpty
+                  title="Collections are temporarily unavailable"
+                  text="Try opening the library directly."
+                />
+              ) : researchActivity?.recentCollections.length ? (
+                <ul className="flex flex-col divide-y divide-border">
+                  {researchActivity.recentCollections.map((collection) => (
+                    <li key={collection.id}>
+                      <Link href={`/collections/${collection.id}`} className={rowLinkClass}>
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="truncate text-sm font-medium text-foreground">{collection.name}</span>
+                          <span className="text-[13px] tabular-nums text-ink-muted">
+                            {formatStatNumber(collection.documentCount)} judgments
+                            <span aria-hidden className="mx-1.5">·</span>
+                            Updated {formatActivityDate(collection.updatedAt)}
+                          </span>
+                        </span>
+                        <span aria-hidden className="text-ink-muted transition-colors group-hover:text-foreground">→</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ActivityEmpty
+                  title="No collections yet"
+                  text="Create one to keep relevant judgments together for analysis."
+                />
+              )}
+            </section>
+          </div>
+        </Card>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Card
+            title={
+              <>
+                <span className="block text-[13px] font-medium leading-5 text-ink-soft">
+                  {t("dashboard.databaseOverview")}
+                </span>
+                Corpus coverage
+              </>
+            }
+            labelledBy="coverage-heading"
+            action={<ViewAllAction href="/statistics" label={t("dashboard.viewAll")} />}
+            className="lg:col-span-7"
           >
-            {activityLoading ? (
-              <div className="grid gap-6 md:grid-cols-2">
-                {[0, 1].map((column) => (
-                  <div key={column} className="space-y-3" aria-hidden>
-                    <div className="h-3 w-28 animate-pulse bg-rule/60" />
-                    <div className="h-12 animate-pulse bg-rule/35" />
-                    <div className="h-12 animate-pulse bg-rule/35" />
+            {statsLoading ? (
+              <div className="grid grid-cols-3 gap-6" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex flex-col gap-1">
+                    <div className="h-8 w-20 animate-pulse rounded-sm bg-muted" />
+                    <div className="h-5 w-16 animate-pulse rounded-sm bg-muted" />
                   </div>
                 ))}
               </div>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2 md:gap-0">
-                <section className="md:pr-6" aria-labelledby="recent-searches-heading">
-                  <div className="flex items-center justify-between gap-4">
-                    <h4
-                      id="recent-searches-heading"
-                      className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft"
-                    >
-                      Recent searches
-                    </h4>
-                    <ViewAllAction href="/history" label="View history" />
-                  </div>
-                  {activityError || researchActivity?.searchesUnavailable ? (
-                    <p className="mt-4 text-sm text-ink-soft">
-                      Search history is temporarily unavailable. You can still start a new search.
-                    </p>
-                  ) : researchActivity?.recentSearches.length ? (
-                    <ul className="mt-2 divide-y divide-rule">
-                      {researchActivity.recentSearches.map((search, index) => (
-                        <li key={`${search.created_at}-${index}`}>
-                          <Link
-                            href={buildSearchHref({ q: search.query })}
-                            className="group flex items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                          >
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-medium text-ink group-hover:text-oxblood">
-                                {search.query}
-                              </span>
-                              <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-                                {search.hit_count == null
-                                  ? "Previous query"
-                                  : `${formatStatNumber(search.hit_count)} results`}
-                                <span className="mx-2 text-rule-strong">·</span>
-                                {formatActivityDate(search.created_at)}
-                              </span>
-                            </span>
-                            <span aria-hidden className="text-ink-soft group-hover:text-oxblood">→</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="mt-4 border-l-2 border-gold pl-4">
-                      <p className="text-sm text-ink">No searches yet.</p>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                        Start with a legal question; your recent queries will appear here.
-                      </p>
-                    </div>
-                  )}
-                </section>
-
-                <section
-                  className="border-t border-rule pt-6 md:border-l md:border-t-0 md:pl-6 md:pt-0"
-                  aria-labelledby="recent-collections-heading"
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <h4
-                        id="recent-collections-heading"
-                        className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft"
-                      >
-                        Latest collections
-                      </h4>
-                      {researchActivity && !researchActivity.collectionsUnavailable && (
-                        <p className="mt-1 text-xs text-ink-soft">
-                          {formatStatNumber(researchActivity.collectionCount)} collections
-                          <span className="mx-2 text-rule-strong">·</span>
-                          {formatStatNumber(researchActivity.documentCount)} judgments
-                        </p>
-                      )}
-                    </div>
-                    <ViewAllAction href="/collections" label="View all" />
-                  </div>
-                  {activityError || researchActivity?.collectionsUnavailable ? (
-                    <p className="mt-4 text-sm text-ink-soft">
-                      Collections are temporarily unavailable. Try opening the library directly.
-                    </p>
-                  ) : researchActivity?.recentCollections.length ? (
-                    <ul className="mt-2 divide-y divide-rule">
-                      {researchActivity.recentCollections.map((collection) => (
-                        <li key={collection.id}>
-                          <Link
-                            href={`/collections/${collection.id}`}
-                            className="group flex items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                          >
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-medium text-ink group-hover:text-oxblood">
-                                {collection.name}
-                              </span>
-                              <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-                                {formatStatNumber(collection.documentCount)} judgments
-                                <span className="mx-2 text-rule-strong">·</span>
-                                Updated {formatActivityDate(collection.updatedAt)}
-                              </span>
-                            </span>
-                            <span aria-hidden className="text-ink-soft group-hover:text-oxblood">→</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="mt-4 border-l-2 border-gold pl-4">
-                      <p className="text-sm text-ink">No collections yet.</p>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                        Create one to keep relevant judgments together for analysis.
-                      </p>
-                    </div>
-                  )}
-                </section>
-              </div>
-            )}
-          </EditorialCard>
-        </div>
-
-        <div className="lg:col-span-7">
-          <EditorialCard
-            eyebrow={t("dashboard.databaseOverview")}
-            title="Corpus coverage"
-            action={<ViewAllAction href="/statistics" label={t("dashboard.viewAll")} />}
-            className="h-full"
-          >
-            {statsLoading ? (
-              <div className="flex flex-1 flex-col gap-4">
-                <div className="grid grid-cols-3 gap-6">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="space-y-2">
-                      <div className="h-10 w-20 animate-pulse bg-rule/60" />
-                      <div className="h-3 w-16 animate-pulse bg-rule/40" />
-                    </div>
-                  ))}
-                </div>
-              </div>
             ) : statsError ? (
-              <div className="border border-oxblood/40 bg-oxblood/5 p-4 text-oxblood">
-                <p className="text-sm font-medium">{t("dashboard.failedToLoadStats")}</p>
-                <p className="mt-1 text-xs text-oxblood/80">
+              <div role="alert" className="flex flex-col gap-1 rounded-md border border-destructive/30 px-4 py-3">
+                <p className="text-sm font-medium text-destructive">{t("dashboard.failedToLoadStats")}</p>
+                <p className="text-sm text-ink-soft">
                   {statsErrorDetails instanceof Error
                     ? statsErrorDetails.message
                     : "Unknown error"}
                 </p>
               </div>
             ) : stats ? (
-              <div className="flex flex-1 flex-col gap-5">
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                  <Stat size="sm" value={totalJudgments} label={t("dashboard.judgments")} />
-                  <Stat size="sm" value={plCount} label="Poland" />
-                  <Stat size="sm" value={ukCount} label="United Kingdom" />
-                </div>
-                <Rule weight="hairline" />
-                <div className="flex flex-col gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-soft sm:flex-row sm:items-center sm:justify-between">
-                  <span>{jurisdictionCount} jurisdictions indexed</span>
+              <div className="flex flex-1 flex-col gap-4">
+                <dl className="grid grid-cols-3 gap-6">
+                  {[
+                    { label: t("dashboard.judgments"), value: totalJudgments },
+                    { label: "Poland", value: plCount },
+                    { label: "United Kingdom", value: ukCount },
+                  ].map((item) => (
+                    <div key={item.label} className="flex flex-col gap-1">
+                      <dd className="text-[28px] font-medium leading-8 tabular-nums text-foreground">
+                        {formatStatNumber(item.value)}
+                      </dd>
+                      <dt className="order-last text-sm text-ink-soft">{item.label}</dt>
+                    </div>
+                  ))}
+                </dl>
+                <div className="flex flex-col gap-1 border-t border-border pt-3 text-[13px] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+                  <span className="tabular-nums">{jurisdictionCount} jurisdictions indexed</span>
                   {lastUpdated && (
                     <span>
-                      Last updated <span className="text-ink">{lastUpdated.value}</span>{" "}
+                      Last updated <span className="text-foreground">{lastUpdated.value}</span>{" "}
                       {lastUpdated.label}
                     </span>
                   )}
                 </div>
               </div>
             ) : null}
-          </EditorialCard>
-        </div>
+          </Card>
 
-        <div className="lg:col-span-5">
-          <EditorialCard
-            eyebrow="Resources"
-            title="Reference material"
-            className="h-full"
-          >
-            <nav className="divide-y divide-rule" aria-label="Research resources">
-              <Link
-                href="/schemas/base"
-                className="group flex items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <span className="flex items-center gap-3 text-sm font-medium text-ink group-hover:text-oxblood">
-                  <FileJson className="size-4 text-ink-soft" aria-hidden />
-                  Base coding schema
-                </span>
-                <span aria-hidden className="text-ink-soft group-hover:text-oxblood">→</span>
-              </Link>
-              <Link
-                href="/search/extractions"
-                className="group flex items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <span className="flex items-center gap-3 text-sm font-medium text-ink group-hover:text-oxblood">
-                  <Database className="size-4 text-ink-soft" aria-hidden />
-                  Search extracted data
-                </span>
-                <span aria-hidden className="text-ink-soft group-hover:text-oxblood">→</span>
-              </Link>
-              <Link
-                href="/ecosystem"
-                className="group flex items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <span className="text-sm font-medium text-ink group-hover:text-oxblood">
-                  Datasets and project ecosystem
-                </span>
-                <span aria-hidden className="text-ink-soft group-hover:text-oxblood">→</span>
-              </Link>
-              <CitationCopyAction />
+          <Card title="Reference material" labelledBy="resources-heading" className="lg:col-span-5">
+            <nav aria-label="Research resources">
+              <ul className="flex flex-col divide-y divide-border">
+                <ResourceLink href="/schemas/base" icon={FileJson}>Base coding schema</ResourceLink>
+                <ResourceLink href="/search/extractions" icon={Database}>Search extracted data</ResourceLink>
+                <ResourceLink href="/ecosystem" icon={Network}>Datasets and project ecosystem</ResourceLink>
+                <CitationCopyAction />
+              </ul>
             </nav>
-          </EditorialCard>
+          </Card>
         </div>
       </div>
     </PageContainer>

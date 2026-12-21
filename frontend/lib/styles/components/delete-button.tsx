@@ -68,9 +68,9 @@ export function DeleteButton({
   isLoading = false,
 }: DeleteButtonProps): React.JSX.Element {
   const sizeClasses = {
-    sm: "text-xs h-8 px-3 rounded-none font-mono uppercase tracking-wider",
-    md: "text-xs h-9 px-4 rounded-none font-mono uppercase tracking-wider",
-    lg: "text-sm h-10 px-5 rounded-none font-mono uppercase tracking-wider",
+    sm: "text-xs h-8 px-3 rounded-md font-mono ",
+    md: "text-xs h-9 px-4 rounded-md font-mono ",
+    lg: "text-sm h-10 px-5 rounded-md font-mono ",
   };
 
   const iconSizes = {
@@ -88,8 +88,8 @@ export function DeleteButton({
       className={cn(
         sizeClasses[size],
         "transition-colors duration-150",
-        "bg-oxblood hover:bg-oxblood-deep text-parchment border-0 shadow-none font-medium",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-oxblood",
+        "bg-destructive hover:bg-destructive/90 text-white border-0 shadow-none font-medium",
+        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-destructive",
         isLoading && "opacity-50 cursor-wait",
         className
       )}

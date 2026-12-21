@@ -158,7 +158,7 @@ export async function getExtractionErrorMessage(response: Response): Promise<str
 
     return parsedError.errorMessage;
   } catch (parseError) {
-    logger.error("Failed to parse error response: ", parseError);
+    logger.error("Failed to parse error response:", parseError);
     return STATUS_MESSAGES[response.status]
       || `Server error (${response.status}). ${response.statusText || 'Please try again or contact support.'}`;
   }

@@ -5,16 +5,19 @@ import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  History,
   Search,
   Trash2,
   Clock,
   ArrowRight,
-  Filter,
   RefreshCw,
   AlertCircle,
-  CheckCircle2,
 } from "lucide-react";
+import { Headline } from "@/components/editorial";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, PageContainer } from "@/lib/styles/components";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getUserSearchHistory,
@@ -90,189 +93,141 @@ export default function SearchHistoryPage(): React.JSX.Element {
 
   if (authLoading || (!user && isLoading)) {
     return (
-      <div className="container max-w-6xl mx-auto px-4 py-8">
-        <div className="animate-pulse space-y-6">
-          <div className="h-8 bg-muted rounded w-1/4" />
-          <div className="h-4 bg-muted rounded w-1/2" />
-          <div className="h-64 bg-muted rounded-lg" />
+      <PageContainer width="medium">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-9 w-56" />
+          <Skeleton className="h-6 w-96 max-w-full" />
         </div>
-      </div>
+        <Skeleton className="h-64 rounded-lg" />
+      </PageContainer>
     );
   }
 
   return (
-    <div className="container max-w-6xl mx-auto px-4 py-8 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 text-primary rounded-lg">
-              <History className="h-6 w-6" />
-            </div>
-            <h1 className="text-2xl md:text-3xl font-serif font-bold text-foreground">
-              Search History
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-1 ml-11">
-            Review and re-run your recent legal research queries across sessions.
+    <PageContainer width="medium">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <Headline as="h1">Search history</Headline>
+          <p className="text-[15px] leading-6 text-ink-soft">
+            Your recent searches, newest first. Open one to run it again.
           </p>
         </div>
 
         {history.length > 0 && (
-          <div>
+          <div className="flex h-9 shrink-0 items-center gap-2">
             {!isConfirmingClear ? (
-              <button
-                type="button"
-                onClick={() => setIsConfirmingClear(true)}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md border border-destructive/20 transition-colors"
-              >
-                <Trash2 className="h-4 w-4" />
-                Clear History
-              </button>
+              <Button variant="outline" onClick={() => setIsConfirmingClear(true)}>
+                <Trash2 aria-hidden />
+                Clear history
+              </Button>
             ) : (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Are you sure?</span>
-                <button
-                  type="button"
-                  onClick={handleClearHistory}
-                  disabled={isClearing}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-md transition-colors disabled:opacity-50"
-                >
-                  {isClearing ? (
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  )}
-                  Confirm Delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsConfirmingClear(false)}
-                  className="px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-                >
+              <>
+                <span className="text-sm text-ink-soft">Delete all searches?</span>
+                <Button variant="ghost" onClick={() => setIsConfirmingClear(false)}>
                   Cancel
-                </button>
-              </div>
+                </Button>
+                <Button variant="destructive" onClick={handleClearHistory} disabled={isClearing} className="min-w-24">
+                  {isClearing && <RefreshCw className="animate-spin" aria-hidden />}
+                  Delete
+                </Button>
+              </>
             )}
           </div>
         )}
-      </div>
+      </header>
 
-      {/* Controls & Search */}
       {history.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Filter history queries..."
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
+            <Input
+              type="search"
+              placeholder="Filter history"
+              aria-label="Filter history"
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm bg-background border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="h-9 pl-9"
             />
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span>Showing {filteredHistory.length} of {history.length} searches</span>
-            <button
-              type="button"
+          <div className="flex items-center gap-2 text-sm tabular-nums text-ink-muted">
+            <span>{filteredHistory.length} of {history.length}</span>
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={fetchHistory}
-              className="p-1.5 hover:text-foreground transition-colors"
+              className="size-8"
+              aria-label="Refresh history"
               title="Refresh history"
             >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-            </button>
+              <RefreshCw className={cn("size-4", isLoading && "animate-spin")} />
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Error message */}
       {error && (
-        <div className="p-4 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg flex items-center gap-3 text-sm">
-          <AlertCircle className="h-5 w-5 flex-shrink-0" />
+        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-card px-4 py-3 text-sm text-destructive">
+          <AlertCircle className="size-4 shrink-0" aria-hidden />
           <span>{error}</span>
         </div>
       )}
 
-      {/* History List */}
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-20 bg-muted/40 rounded-lg animate-pulse" />
-          ))}
-        </div>
-      ) : filteredHistory.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-rule rounded-none bg-parchment-deep/30">
-          <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-          <h2 className="text-lg font-semibold text-foreground font-display">
-            {searchFilter ? "No matching queries" : "No search history yet"}
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-md mx-auto mt-1 mb-6">
-            {searchFilter
-              ? `No searches matching "${searchFilter}" were found in your recent history.`
-              : "When you run searches, your queries and parameters will be saved here for easy access."}
-          </p>
-          {!searchFilter && (
-            <Link
-              href="/search"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-oxblood text-white hover:bg-oxblood-deep rounded-none font-medium text-sm transition-colors"
-            >
-              <Search className="h-4 w-4" />
-              Start Searching
-            </Link>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredHistory.map((item, idx) => (
-            <div
-              key={`${item.created_at}-${idx}`}
-              className="group p-4 bg-card border border-rule hover:border-oxblood/40 rounded-none transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="space-y-1.5 flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Link
-                    href={buildSearchHref({ q: item.query })}
-                    className="font-medium text-base text-foreground group-hover:text-oxblood transition-colors hover:underline truncate max-w-xl"
-                  >
-                    {item.query}
-                  </Link>
-
-                  {item.filters && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-muted text-muted-foreground rounded-full">
-                      <Filter className="h-3 w-3" />
-                      {item.filters}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {formatDate(item.created_at)}
-                  </span>
-
-                  {item.hit_count !== null && item.hit_count !== undefined && (
-                    <span>{item.hit_count} {item.hit_count === 1 ? "result" : "results"}</span>
-                  )}
-
-                  {item.processing_ms !== null && item.processing_ms !== undefined && (
-                    <span>{item.processing_ms} ms</span>
-                  )}
-                </div>
-              </div>
-
-              <Link
-                href={buildSearchHref({ q: item.query })}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-muted hover:bg-primary hover:text-primary-foreground rounded-md transition-colors self-start sm:self-center shrink-0"
-              >
-                <span>Re-run</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+            <div key={i} className="flex flex-col gap-2 border-b border-border px-5 py-4 last:border-b-0">
+              <Skeleton className="h-5 w-64 max-w-full" />
+              <Skeleton className="h-4 w-48" />
             </div>
           ))}
         </div>
+      ) : filteredHistory.length === 0 ? (
+        <div className="rounded-lg border border-border bg-card">
+          <EmptyState
+            icon={searchFilter ? Search : Clock}
+            title={searchFilter ? "No matching searches" : "No searches yet"}
+            titleAs="h2"
+            description={
+              searchFilter
+                ? `Nothing in your history matches “${searchFilter}”.`
+                : "Searches you run appear here, with their result counts."
+            }
+            {...(searchFilter
+              ? { secondaryAction: { label: "Clear filter", onClick: () => setSearchFilter("") } }
+              : { primaryAction: { label: "Go to search", onClick: () => router.push("/search") } })}
+          />
+        </div>
+      ) : (
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+          {filteredHistory.map((item, idx) => (
+            <li
+              key={`${item.created_at}-${idx}`}
+              className="relative flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-muted/50 sm:px-5"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Link
+                  href={buildSearchHref({ q: item.query })}
+                  className="truncate text-sm font-medium leading-5 text-foreground after:absolute after:inset-0 after:content-['']"
+                >
+                  {item.query}
+                </Link>
+                <p className="flex flex-wrap gap-x-3 text-[13px] leading-5 tabular-nums text-ink-muted">
+                  <span>{formatDate(item.created_at)}</span>
+                  {item.hit_count !== null && item.hit_count !== undefined && (
+                    <span>{item.hit_count} {item.hit_count === 1 ? "result" : "results"}</span>
+                  )}
+                  {item.processing_ms !== null && item.processing_ms !== undefined && (
+                    <span>{item.processing_ms} ms</span>
+                  )}
+                  {item.filters && <span>Filters: {item.filters}</span>}
+                </p>
+              </div>
+              <ArrowRight className="size-4 shrink-0 text-ink-muted" aria-hidden />
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </PageContainer>
   );
 }

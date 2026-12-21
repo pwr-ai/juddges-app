@@ -6,9 +6,14 @@
 'use client';
 
 import React from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
 import { StatusBadge } from '@/components/status/StatusBadge';
 import { ServiceCard } from '@/components/status/ServiceCard';
+import { ContentPage, PageHeader } from '@/components/landing/content-page';
+import { cn } from '@/lib/utils';
+
+const CRITICAL = ['redis', 'postgresql'];
 
 export default function StatusPage() {
   const { status, loading, error, refetch } = useSystemStatus({
@@ -17,10 +22,10 @@ export default function StatusPage() {
   });
 
   const formatTimestamp = (timestamp?: string): string => {
-    if (!timestamp) return 'N/A';
+    if (!timestamp) return 'not available';
     try {
       const date = new Date(timestamp);
-      return date.toLocaleString('en-US', {
+      return date.toLocaleString('en-GB', {
         dateStyle: 'medium',
         timeStyle: 'medium',
       });
@@ -30,154 +35,150 @@ export default function StatusPage() {
   };
 
   const formatResponseTime = (ms?: number): string => {
-    if (!ms) return 'N/A';
-    if (ms < 1000) return `${ms.toFixed(0)}ms`;
-    return `${(ms / 1000).toFixed(2)}s`;
+    if (!ms) return 'not available';
+    if (ms < 1000) return `${ms.toFixed(0)} ms`;
+    return `${(ms / 1000).toFixed(2)} s`;
   };
 
   const getCriticalServices = () => {
     if (!status) return [];
-    const critical = ['redis', 'postgresql'];
-    return critical
+    return CRITICAL
       .filter((name) => status.services[name])
       .map((name) => status.services[name]);
   };
 
   const getOptionalServices = () => {
     if (!status) return [];
-    const critical = ['redis', 'postgresql'];
     return Object.values(status.services).filter(
-      (service) => !critical.includes(service.name)
+      (service) => !CRITICAL.includes(service.name)
     );
   };
 
+  const refreshButton = (
+    <button
+      type="button"
+      onClick={() => refetch()}
+      disabled={loading}
+      className="inline-flex h-9 min-w-28 items-center justify-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <RefreshCw className={cn('size-4 text-ink-muted', loading && 'animate-spin')} aria-hidden />
+      {loading ? 'Refreshing' : 'Refresh'}
+    </button>
+  );
+
+  const header = (
+    <PageHeader
+      eyebrow="System"
+      title="System status"
+      description="Health of the services behind JuDDGES. This page refreshes every 30 seconds."
+      actions={error || status ? refreshButton : undefined}
+    />
+  );
+
   if (error) {
     return (
-      <div className="min-h-screen bg-parchment py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold text-ink font-display mb-8">System Status</h1>
-          <div className="bg-parchment-deep/50 border border-oxblood/40 rounded-none p-6">
-            <h2 className="text-xl font-semibold text-oxblood mb-2 font-display">
-              Failed to Load Status
-            </h2>
-            <p className="text-ink-soft text-sm">{error.message}</p>
-            <button
-              onClick={() => refetch()}
-              className="mt-4 px-4 py-2 bg-oxblood text-white rounded-none hover:bg-oxblood-deep transition-colors text-sm"
-            >
-              Retry
-            </button>
-          </div>
+      <ContentPage width="wide">
+        {header}
+        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-card p-6">
+          <h2 className="text-base font-medium text-destructive">Status could not be loaded</h2>
+          <p className="text-sm text-ink-soft">{error.message}</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-2 inline-flex h-9 items-center self-start rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            Retry
+          </button>
         </div>
-      </div>
+      </ContentPage>
     );
   }
 
   if (loading && !status) {
     return (
-      <div className="min-h-screen bg-parchment py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold text-ink font-display mb-8">System Status</h1>
-          <div className="flex items-center justify-center py-24">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-oxblood"></div>
-            <span className="ml-4 text-ink-soft text-sm">Loading status...</span>
+      <ContentPage width="wide">
+        {header}
+        <div role="status" aria-live="polite" className="flex flex-col gap-6">
+          <span className="sr-only">Loading status…</span>
+          <div className="h-44 animate-pulse rounded-lg bg-muted" />
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-36 animate-pulse rounded-lg bg-muted" />
+            ))}
           </div>
         </div>
-      </div>
+      </ContentPage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-parchment py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-3xl font-bold text-ink font-display">System Status</h1>
-            <button
-              onClick={() => refetch()}
-              disabled={loading}
-              className="px-4 py-2 bg-oxblood text-white rounded-none hover:bg-oxblood-deep transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Refreshing...' : 'Refresh'}
-            </button>
+    <ContentPage width="wide">
+      {header}
+
+      {status && (
+        <section aria-labelledby="overall-status-heading" className="rounded-lg border border-border bg-card p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 id="overall-status-heading" className="text-lg font-medium text-foreground">
+                Overall status
+              </h2>
+              <p className="text-sm tabular-nums text-ink-muted">
+                Last updated {formatTimestamp(status.timestamp)}
+              </p>
+            </div>
+            <StatusBadge status={status.status} size="lg" />
           </div>
 
-          {status && (
-            <div className="bg-parchment rounded-none border border-rule p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-ink mb-1 font-display">
-                    Overall System Status
-                  </h2>
-                  <p className="text-xs text-ink-soft">
-                    Last updated: {formatTimestamp(status.timestamp)}
-                  </p>
-                </div>
-                <StatusBadge status={status.status} size="lg" />
-              </div>
-
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-parchment-deep/40 rounded-none border border-rule p-4">
-                  <p className="text-xs text-ink-soft uppercase tracking-wider">Version</p>
-                  <p className="text-lg font-semibold text-ink font-mono mt-1">
-                    {status.version}
-                  </p>
-                </div>
-                <div className="bg-parchment-deep/40 rounded-none border border-rule p-4">
-                  <p className="text-xs text-ink-soft uppercase tracking-wider">Environment</p>
-                  <p className="text-lg font-semibold text-ink capitalize mt-1">
-                    {status.environment}
-                  </p>
-                </div>
-                <div className="bg-parchment-deep/40 rounded-none border border-rule p-4">
-                  <p className="text-xs text-ink-soft uppercase tracking-wider">Check Duration</p>
-                  <p className="text-lg font-semibold text-ink font-mono mt-1">
-                    {formatResponseTime(status.response_time_ms)}
-                  </p>
-                </div>
-              </div>
+          <dl className="mt-6 grid grid-cols-1 gap-6 border-t border-border pt-5 sm:grid-cols-3">
+            <div className="flex flex-col gap-1">
+              <dt className="text-sm text-ink-soft">Version</dt>
+              <dd className="font-mono text-base text-foreground">{status.version}</dd>
             </div>
-          )}
-        </div>
+            <div className="flex flex-col gap-1">
+              <dt className="text-sm text-ink-soft">Environment</dt>
+              <dd className="text-base capitalize text-foreground">{status.environment}</dd>
+            </div>
+            <div className="flex flex-col gap-1">
+              <dt className="text-sm text-ink-soft">Check duration</dt>
+              <dd className="text-base tabular-nums text-foreground">
+                {formatResponseTime(status.response_time_ms)}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
 
-        {/* Critical Services */}
-        {status && getCriticalServices().length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-ink mb-4 font-display">
-              Critical Services
+      {status && getCriticalServices().length > 0 && (
+        <section aria-labelledby="critical-services-heading" className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="critical-services-heading" className="text-lg font-medium text-foreground">
+              Critical services
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {getCriticalServices().map((service) => (
-                <ServiceCard key={service.name} service={service} />
-              ))}
-            </div>
+            <p className="text-sm text-ink-soft">The platform needs these to work.</p>
           </div>
-        )}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+            {getCriticalServices().map((service) => (
+              <ServiceCard key={service.name} service={service} />
+            ))}
+          </div>
+        </section>
+      )}
 
-        {/* Optional Services */}
-        {status && getOptionalServices().length > 0 && (
-          <div>
-            <h2 className="text-xl font-bold text-ink mb-4 font-display">
-              Optional Services
+      {status && getOptionalServices().length > 0 && (
+        <section aria-labelledby="optional-services-heading" className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="optional-services-heading" className="text-lg font-medium text-foreground">
+              Optional services
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {getOptionalServices().map((service) => (
-                <ServiceCard key={service.name} service={service} />
-              ))}
-            </div>
+            <p className="text-sm text-ink-soft">These add features but are not required.</p>
           </div>
-        )}
-
-        {/* Info Footer */}
-        <div className="mt-8 bg-parchment-deep/40 border border-rule rounded-none p-4">
-          <p className="text-sm text-ink-soft">
-            This page automatically refreshes every 30 seconds. Critical services
-            must be healthy for the system to operate. Optional services enhance
-            functionality but are not required.
-          </p>
-        </div>
-      </div>
-    </div>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+            {getOptionalServices().map((service) => (
+              <ServiceCard key={service.name} service={service} />
+            ))}
+          </div>
+        </section>
+      )}
+    </ContentPage>
   );
 }

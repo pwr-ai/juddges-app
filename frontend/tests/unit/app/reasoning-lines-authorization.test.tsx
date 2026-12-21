@@ -154,7 +154,7 @@ describe('reasoning-lines admin-only controls', () => {
     expect(screen.queryByRole('button', { name: 'Detect events' })).not.toBeInTheDocument();
     // A reader who cannot fix the emptiness is told why it is empty and who can.
     expect(
-      await screen.findByText(/The graph is built by an administrator/),
+      await screen.findByText(/An administrator builds the graph/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/select .Detect events. to build the graph/)).not.toBeInTheDocument();
   });

@@ -201,24 +201,24 @@ export function SearchableDropdownButton({
  variant="ghost"
  size="sm"
           className={cn(
-            'group relative h-11 text-xs sm:text-sm font-medium gap-1.5 px-3 sm:px-4 rounded-none w-full justify-start',
-            'bg-parchment',
+            'group relative h-11 text-xs sm:text-sm font-medium gap-1.5 px-3 sm:px-4 rounded-md w-full justify-start',
+            'bg-card',
             'shadow-none text-ink-soft',
             'hover:text-ink',
             'transition-colors duration-150',
-            'border border-rule hover:border-ink',
+            'border border-border hover:border-ink',
             // Active state for tactile feedback
             'active:opacity-90',
             // Focus state for accessibility
             'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink',
             // Responsive text sizing
             'text-left',
-            'hover:bg-parchment-deep',
+            'hover:bg-muted',
             // Highlight when value is selected
             value && [
-              'border-l-2 border-l-oxblood border-rule',
-              'bg-parchment-deep',
-              'text-ink font-semibold'
+              'border-l-2 border-l-oxblood border-border',
+              'bg-muted',
+              'text-ink font-medium'
             ],
             className
           )}
@@ -233,7 +233,7 @@ export function SearchableDropdownButton({
             </span>
             <span className={cn(
               "truncate flex-1 text-left text-xs sm:text-sm",
-              value && "text-ink font-semibold"
+              value && "text-ink font-medium"
             )}>{displayLabel}</span>
             <ChevronDown
               size={12}
@@ -277,9 +277,9 @@ export function SearchableDropdownButton({
  }
  }}
  className={cn(
-          "w-[calc(100vw-2rem)] sm:w-[var(--radix-dropdown-menu-trigger-width)] sm:min-w-[20rem] rounded-none",
-          "bg-parchment",
-          "border border-rule",
+          "w-[calc(100vw-2rem)] sm:w-[var(--radix-dropdown-menu-trigger-width)] sm:min-w-[20rem] rounded-md",
+          "bg-card",
+          "border border-border",
           "shadow-md",
           "p-3",
           "max-h-[80vh] overflow-hidden flex flex-col"
@@ -343,9 +343,9 @@ export function SearchableDropdownButton({
               e.stopPropagation();
             }}
             className={cn(
-              "w-full h-9 pl-9 pr-8 rounded-none",
-              "bg-parchment",
-              "border border-rule",
+              "w-full h-9 pl-9 pr-8 rounded-md",
+              "bg-card",
+              "border border-border",
               "text-xs font-mono text-ink",
               "transition-colors duration-150",
               "focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink",
@@ -363,7 +363,7 @@ export function SearchableDropdownButton({
                 e.stopPropagation();
                 setSearchQuery('');
               }}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 h-5 w-5 flex items-center justify-center rounded-none hover:bg-parchment-deep transition-colors"
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 h-5 w-5 flex items-center justify-center rounded-md hover:bg-muted transition-colors"
               aria-label="Clear search"
             >
               <X className="h-3.5 w-3.5 text-ink-soft" />
@@ -409,12 +409,12 @@ export function SearchableDropdownButton({
                   aria-selected={isSelected}
                   tabIndex={isFocused ? 0 : -1}
                   className={cn(
-                    "w-full h-10 px-3 rounded-none flex items-center justify-between",
+                    "w-full h-10 px-3 rounded-md flex items-center justify-between",
                     "transition-colors duration-150 text-left",
-                    !isSelected && "text-ink hover:bg-parchment-deep",
+                    !isSelected && "text-ink hover:bg-muted",
                     isSelected && [
-                      "bg-parchment-deep",
-                      "border-l-2 border-l-oxblood border-rule",
+                      "bg-muted",
+                      "border-l-2 border-l-oxblood border-border",
                       "text-ink font-medium"
                     ]
                   )}
@@ -436,7 +436,7 @@ export function SearchableDropdownButton({
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {option.badge && (
-                      <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-none text-[10px] font-mono bg-parchment-deep text-ink-soft border border-rule">
+                      <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-muted text-ink-soft border border-border">
                         <File className="h-3 w-3" />
                         <span>{option.badge}</span>
                       </div>

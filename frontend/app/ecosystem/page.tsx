@@ -1,32 +1,27 @@
 "use client";
 
-import {
-  Network,
-  ArrowRight,
-  Users,
-  Database,
-  GitBranch,
-  Compass,
-  ExternalLink,
-  FlaskConical,
-  BookOpen,
-  Globe,
-  Mail,
-  GraduationCap,
-} from "lucide-react";
+import { BookOpen, Globe, Mail } from "lucide-react";
 import { GithubIcon } from "@/components/icons/brand";
-import { Header, SectionHeader, SecondaryHeader, LightCard, VariantButton, PageContainer, Badge } from "@/lib/styles/components";
-import { useRouter } from "next/navigation";
+import { EditorialButton } from "@/components/editorial";
 import { MermaidDiagram } from "@/components/ecosystem/MermaidDiagram";
+import {
+  ContentPage,
+  ContentSection,
+  LinkRow,
+  PageHeader,
+  Prose,
+  cardClass,
+} from "@/components/landing/content-page";
+import { cn } from "@/lib/utils";
 
 const ECOSYSTEM_FLOW = `flowchart LR
-    subgraph Sources["Raw Sources"]
+    subgraph Sources["Raw sources"]
         PL["Polish<br/>court judgments"]
         UK["England & Wales<br/>court judgments"]
     end
 
     subgraph MDX["Middlesex University team"]
-        HITL["HITL Annotation Tool<br/><i>tsantosh7/hitl-tool</i>"]
+        HITL["HITL annotation tool<br/><i>tsantosh7/hitl-tool</i>"]
         Experts["Legal experts<br/>verify spans"]
     end
 
@@ -39,7 +34,7 @@ const ECOSYSTEM_FLOW = `flowchart LR
         App["JuDDGES App<br/><i>pwr-ai/juddges-app</i>"]
     end
 
-    Users(("Researchers<br/>& legal pros"))
+    Users(("Researchers<br/>and lawyers"))
 
     PL --> HITL
     UK --> HITL
@@ -50,17 +45,11 @@ const ECOSYSTEM_FLOW = `flowchart LR
     HF --> App
     App --> Users
 
-    classDef src fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef mdx fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef shared fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef pwr fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
-    classDef users fill:#fce7f3,stroke:#db2777,color:#831843
+    classDef box fill:#FFFFFF,stroke:#C6C7C1,color:#1A1B19
+    classDef here fill:#E6EDE9,stroke:#2E5A4B,color:#1A1B19
 
-    class PL,UK src
-    class HITL,Experts mdx
-    class HF shared
-    class Research,App pwr
-    class Users users
+    class PL,UK,HITL,Experts,HF,Research,Users box
+    class App here
 `;
 
 type ProjectCard = {
@@ -70,527 +59,307 @@ type ProjectCard = {
   team: string;
   description: string;
   href: string;
+  repo: string;
   badges: string[];
 };
 
 const PROJECTS: ProjectCard[] = [
   {
-    name: "JuDDGES (research)",
+    name: "JuDDGES research",
     tagline: "Parent research project",
     role: "parent",
     team: "Wrocław University of Science and Technology",
     description:
-      "The umbrella research initiative on legal NLP and human-in-the-loop machine learning for Polish and England & Wales judicial decisions. Hosts datasets, NLP pipelines, model training code, and the published Hugging Face datasets that power downstream tools.",
+      "The research project on legal NLP and human-in-the-loop machine learning for Polish and England & Wales judicial decisions. It holds the datasets, NLP pipelines, model training code and the Hugging Face datasets that the other tools use.",
     href: "https://github.com/pwr-ai/JuDDGES",
+    repo: "pwr-ai/JuDDGES",
     badges: ["Datasets", "NLP pipelines", "HITL experiments", "Open science"],
   },
   {
-    name: "HITL Annotation Tool",
-    tagline: "Upstream — human annotation workbench",
+    name: "HITL annotation tool",
+    tagline: "Upstream annotation workbench",
     role: "upstream",
-    team: "Middlesex University, London (UK partner team)",
+    team: "Middlesex University, London",
     description:
-      "A dedicated human-in-the-loop annotation workbench used by domain experts to verify and correct LLM extractions over UK criminal court judgments across 43 canonical legal fields. Produces verified ground-truth annotations that feed back into JuDDGES datasets and benchmarks.",
+      "An annotation workbench where domain experts verify and correct LLM extractions from UK criminal court judgments across 43 canonical legal fields. The verified annotations go back into the JuDDGES datasets and benchmarks.",
     href: "https://github.com/tsantosh7/hitl-tool",
-    badges: [
-      "Human-in-the-loop",
-      "Span verification",
-      "UK criminal cases",
-      "Hypothes.is integration",
-    ],
+    repo: "tsantosh7/hitl-tool",
+    badges: ["Human-in-the-loop", "Span verification", "UK criminal cases", "Hypothes.is integration"],
   },
   {
     name: "JuDDGES App",
-    tagline: "This platform — research instrument",
+    tagline: "This platform",
     role: "this-app",
     team: "Wrocław University of Science and Technology",
     description:
-      "The web platform you are using right now. Provides hybrid semantic + full-text search, dynamic schema-driven extraction, and analytics over Polish and England & Wales judgments. Designed as an open research instrument that consumes datasets and models produced upstream.",
+      "The web platform you are using now: hybrid semantic and full-text search, schema-driven extraction and analytics over Polish and England & Wales judgments, built on the datasets and models from the projects above.",
     href: "https://github.com/pwr-ai/juddges-app",
-    badges: [
-      "Hybrid search",
-      "Schema generator",
-      "Analytics",
-      "Open source",
-    ],
+    repo: "pwr-ai/juddges-app",
+    badges: ["Hybrid search", "Schema generator", "Analytics", "Open source"],
   },
 ];
+
+const roleLabel: Record<ProjectCard["role"], string> = {
+  "this-app": "You are here",
+  upstream: "Upstream",
+  parent: "Parent project",
+};
 
 const FLOW_STEPS = [
   {
-    icon: Users,
-    title: "Human annotators verify",
+    title: "Experts verify annotations",
     description:
-      "Legal experts review and correct LLM-generated extractions in the HITL Annotation Tool, producing high-quality ground-truth spans for 43 canonical fields.",
-    where: "HITL Annotation Tool",
+      "Legal experts review and correct LLM-generated extractions in the HITL annotation tool, which gives verified spans for 43 canonical fields.",
+    where: "HITL annotation tool",
   },
   {
-    icon: Database,
     title: "Datasets are published",
     description:
-      "Verified annotations and curated judgment corpora are released on Hugging Face under the JuDDGES organization, openly available to the research community.",
+      "Verified annotations and curated judgment corpora are released on Hugging Face under the JuDDGES organisation.",
     where: "huggingface.co/JuDDGES",
   },
   {
-    icon: FlaskConical,
-    title: "Research is enabled",
+    title: "Researchers search and extract",
     description:
-      "Researchers query and extract structured data from judgments through this platform — backed by the datasets and models produced upstream by the wider JuDDGES collaboration.",
-    where: "JuDDGES App (this site)",
+      "Researchers search judgments and extract structured data through this platform, using the datasets and models produced upstream.",
+    where: "JuDDGES App",
   },
 ];
 
+const PRINCIPLES = [
+  {
+    title: "Shared standards",
+    text: "Verbatim span extractions, controlled vocabularies of legal codes and the Hugging Face dataset format connect the projects.",
+  },
+  {
+    title: "Independent releases",
+    text: "Each repository has its own versioning, CI and deployment, so a breaking change in one tool does not block the other.",
+  },
+  {
+    title: "Open by default",
+    text: "Code is published under permissive licences, and datasets are released on Hugging Face for reuse.",
+  },
+];
+
+const DATASETS = [
+  { lang: "PL", name: "pl-appealcourt-criminal", doi: "10.57967/hf/8772" },
+  { lang: "UK", name: "en-appealcourt", doi: "10.57967/hf/8773" },
+];
+
+const linkClass =
+  "rounded-sm text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 export default function EcosystemPage(): React.JSX.Element {
-  const router = useRouter();
-
   return (
-    <PageContainer width="standard" className="py-12">
-      {/* Hero */}
-      <div className="mb-16">
-        <Badge variant="outline" className="mb-6">
-          Open Source Collaboration
-        </Badge>
-        <Header
-          icon={Network}
-          title="The JuDDGES Ecosystem"
-          size="4xl"
-          description="Three open-source projects, two collaborating teams, one shared mission: making judicial decision research transparent, reproducible, and accessible."
-        />
-        <div className="mt-6 flex flex-wrap gap-3">
-          <a
-            href="https://juddges.org"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-rule bg-background hover:bg-parchment-deep text-sm font-medium text-ink transition-colors duration-200"
-          >
-            <Globe className="size-4" />
-            juddges.org
-            <ExternalLink className="size-3.5 opacity-60" />
-          </a>
-          <a
-            href="https://huggingface.co/JuDDGES"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-rule bg-background hover:bg-parchment-deep text-sm font-medium text-ink-soft hover:text-ink transition-colors duration-200"
-          >
-            <BookOpen className="size-4" />
-            Hugging Face datasets
-            <ExternalLink className="size-3.5 opacity-60" />
-          </a>
+    <ContentPage>
+      <PageHeader
+        eyebrow="Ecosystem"
+        title="The JuDDGES ecosystem"
+        description="Three open-source projects, maintained by two university teams, that take court judgments from raw text to verified research data."
+        actions={
+          <>
+            <EditorialButton href="https://juddges.org" external variant="secondary" size="sm">
+              juddges.org
+            </EditorialButton>
+            <EditorialButton href="https://huggingface.co/JuDDGES" external variant="secondary" size="sm">
+              Hugging Face datasets
+            </EditorialButton>
+          </>
+        }
+      />
+
+      <ContentSection id="overview" title="How the work is split">
+        <Prose className="max-w-3xl">
+          <p>
+            JuDDGES is a set of focused tools. Each project is deployed on its
+            own, has its own maintainers and lives in a separate Git repository,
+            and together they form one research pipeline.
+          </p>
+          <p>
+            The team at Wrocław University of Science and Technology builds this
+            platform and the parent research project. Partner contributors at
+            Middlesex University maintain the human-in-the-loop annotation
+            workbench. Both release their code under permissive open-source
+            licences, so anyone can inspect, reproduce or extend the pipeline,
+            from raw judgment text to verified annotations to search.
+          </p>
+        </Prose>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-ink-soft">Published datasets</h3>
+          <ul className="flex flex-col gap-1.5 text-sm text-ink-soft">
+            {DATASETS.map((d) => (
+              <li key={d.doi} className="flex flex-wrap items-baseline gap-x-2">
+                <span className="w-6 text-[13px] font-medium text-ink-muted">{d.lang}</span>
+                <span className="font-mono text-[13px] text-foreground">{d.name}</span>
+                <span className="text-ink-muted">DOI</span>
+                <a href={`https://doi.org/${d.doi}`} target="_blank" rel="noopener noreferrer" className={cn("font-mono text-[13px]", linkClass)}>
+                  {d.doi}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-          <a
-            href="https://doi.org/10.57967/hf/8772"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 hover:text-foreground transition-colors"
-          >
-            <span className="text-foreground">PL</span>
-            <span className="text-border">·</span>
-            pl-appealcourt-criminal
-            <span className="text-border">·</span>
-            DOI 10.57967/hf/8772
-            <ExternalLink className="size-3 opacity-60" />
-          </a>
-          <a
-            href="https://doi.org/10.57967/hf/8773"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 hover:text-foreground transition-colors"
-          >
-            <span className="text-foreground">UK</span>
-            <span className="text-border">·</span>
-            en-appealcourt
-            <span className="text-border">·</span>
-            DOI 10.57967/hf/8773
-            <ExternalLink className="size-3 opacity-60" />
-          </a>
-        </div>
-      </div>
+      </ContentSection>
 
-      {/* Narrative intro */}
-      <LightCard padding="lg" className="mb-10 rounded-none border border-rule">
-        <SecondaryHeader
-          icon={Compass}
-          title="A collaboration, not a monolith"
-          className="mb-3"
-        />
-        <p className="text-base leading-relaxed mb-4">
-          JuDDGES is intentionally built as a federation of focused tools rather than
-          a single application. Each project is independently deployable, has its own
-          maintainers, and lives in a separate Git repository — but they share a common
-          mission and form a coherent research pipeline. This page maps out who builds
-          what, and how the pieces fit together.
-        </p>
-        <p className="text-base leading-relaxed">
-          The work is shared between the team at Wrocław University of Science and Technology
-          (this platform and the parent research project) and partner contributors maintaining
-          the human-in-the-loop annotation workbench. Both sides release their code under
-          permissive open-source licenses, so the entire pipeline — from raw judgment text
-          to verified annotations to user-facing search — can be inspected, reproduced, or
-          extended by anyone.
-        </p>
-      </LightCard>
-
-      {/* Projects */}
-      <div className="mb-10">
-        <SecondaryHeader
-          icon={GitBranch}
-          title="Projects in the ecosystem"
-          className="mb-3"
-        />
-        <p className="text-base text-muted-foreground mb-6">
-          Each repository is open-source and independently versioned.
-        </p>
-
-        <div className="space-y-5">
+      <ContentSection id="projects" title="Projects" description="Each repository is open source and versioned on its own.">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
           {PROJECTS.map((project) => (
-            <LightCard key={project.name} padding="lg">
-              <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
-                <div>
-                  <div className="flex items-center gap-3 mb-1.5">
-                    <h3 className="text-2xl font-semibold tracking-tight">
-                      {project.name}
-                    </h3>
-                    {project.role === "this-app" && (
-                      <Badge variant="default" className="text-xs">
-                        You are here
-                      </Badge>
-                    )}
-                    {project.role === "upstream" && (
-                      <Badge variant="secondary" className="text-xs">
-                        Upstream
-                      </Badge>
-                    )}
-                    {project.role === "parent" && (
-                      <Badge variant="secondary" className="text-xs">
-                        Parent project
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground">{project.tagline}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Maintained by: {project.team}
-                  </p>
+            <li key={project.name} className={cn(cardClass, "flex flex-col gap-3 p-5")}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <h3 className="text-base font-medium leading-6 text-foreground">{project.name}</h3>
+                  <p className="text-sm text-ink-soft">{project.tagline}</p>
                 </div>
-                <VariantButton intent="secondary"
-                  onClick={() => window.open(project.href, "_blank")}
-                  className="shrink-0"
+                <span
+                  className={cn(
+                    "shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-medium",
+                    project.role === "this-app" ? "bg-selection text-primary" : "bg-muted text-ink-soft",
+                  )}
                 >
-                  <GithubIcon className="size-4 mr-2" />
-                  View on GitHub
-                  <ExternalLink className="size-3.5 ml-2 opacity-60" />
-                </VariantButton>
+                  {roleLabel[project.role]}
+                </span>
               </div>
-
-              <p className="text-base leading-relaxed mb-5">{project.description}</p>
-
-              <div className="flex flex-wrap gap-2">
+              <p className="flex-1 text-sm leading-6 text-ink-soft">{project.description}</p>
+              <ul className="flex flex-wrap gap-1.5">
                 {project.badges.map((b) => (
-                  <Badge key={b} variant="outline" className="text-xs px-2.5 py-1">
-                    {b}
-                  </Badge>
+                  <li key={b} className="rounded-sm bg-muted px-1.5 py-0.5 text-xs text-ink-soft">{b}</li>
                 ))}
+              </ul>
+              <div className="flex flex-col items-start gap-1 border-t border-border pt-3">
+                <span className="text-[13px] text-ink-muted">{project.team}</span>
+                <a
+                  href={project.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="-ml-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <GithubIcon className="size-4 text-ink-muted" aria-hidden />
+                  <span className="font-mono text-[13px]">{project.repo}</span>
+                </a>
               </div>
-            </LightCard>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </ContentSection>
 
-      {/* Data flow */}
-      <LightCard padding="lg" className="mb-10">
-        <SecondaryHeader
-          icon={Database}
-          title="How data flows through the pipeline"
-          className="mb-3"
-        />
-        <p className="text-base text-muted-foreground mb-6">
-          From raw judgment text to research insight, in three stages — each owned by a
-          different part of the collaboration.
-        </p>
-
-        {/* Pipeline diagram */}
-        <div className="mb-8 rounded-none border border-rule bg-parchment-deep/30 p-4 md:p-6 overflow-x-auto">
+      <ContentSection
+        id="data-flow"
+        title="How data flows through the pipeline"
+        description="From raw judgment text to research, in three stages, each owned by a different part of the collaboration."
+      >
+        <div className={cn(cardClass, "overflow-x-auto p-4 md:p-6")}>
           <MermaidDiagram
             chart={ECOSYSTEM_FLOW}
-            className="flex justify-center [&_svg]:max-w-full [&_svg]:h-auto"
-            ariaLabel="JuDDGES ecosystem data flow: court judgments are annotated by experts via the HITL tool maintained at Middlesex University, the verified data is published as Hugging Face datasets shared with the Wrocław University team, which uses them in the JuDDGES research repository and serves them to researchers through the JuDDGES App."
+            className="flex min-h-72 items-center justify-center [&_svg]:h-auto [&_svg]:max-w-full"
+            ariaLabel="JuDDGES ecosystem data flow: court judgments are annotated by experts in the HITL tool maintained at Middlesex University, the verified data is published as Hugging Face datasets shared with the Wrocław University team, whose research repository and JuDDGES App serve researchers and lawyers."
           />
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <ol className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
           {FLOW_STEPS.map((step, i) => (
-            <LightCard key={step.title} padding="md">
-              <div className="text-5xl font-light text-primary/20 mb-3 tabular-nums">
-                {String(i + 1).padStart(2, "0")}
-              </div>
-              <div className="flex items-center gap-2 mb-2">
-                <step.icon className="size-5 text-primary" />
-                <h3 className="font-semibold">{step.title}</h3>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-                {step.description}
-              </p>
-              <Badge variant="secondary" className="text-xs">
-                {step.where}
-              </Badge>
-            </LightCard>
+            <li key={step.title} className="flex flex-col gap-1.5 border-t border-border pt-4">
+              <span className="text-[13px] tabular-nums text-ink-muted">Step {i + 1}</span>
+              <h3 className="text-[15px] font-medium text-foreground">{step.title}</h3>
+              <p className="text-sm leading-6 text-ink-soft">{step.description}</p>
+              <p className="text-[13px] text-ink-muted">{step.where}</p>
+            </li>
           ))}
-        </div>
-      </LightCard>
+        </ol>
+      </ContentSection>
 
-      {/* Why federated */}
-      <LightCard padding="lg" className="mb-10">
-        <SecondaryHeader
-          icon={Users}
-          title="Why a federated ecosystem?"
-          className="mb-3"
-        />
-        <div className="space-y-4">
-          <p className="text-base leading-relaxed">
-            Annotation workbenches and research platforms are very different beasts.
-            Annotation tools optimize for expert-user ergonomics, low-friction span
-            editing, and dataset export. Research platforms optimize for scale, hybrid
-            retrieval, multi-tenant access control, and rich analytics. Mashing them into
-            one codebase would force compromises on both sides.
+      <ContentSection id="why" title="Why separate projects">
+        <Prose className="max-w-3xl">
+          <p>
+            Annotation workbenches and research platforms have different needs.
+            Annotation tools are built for expert users, quick span editing and
+            dataset export. Research platforms are built for scale, hybrid
+            retrieval, access control and analytics. One codebase would force
+            compromises on both.
           </p>
-          <p className="text-base leading-relaxed">
-            By keeping the projects separate but linked through shared open data formats
-            (Hugging Face datasets, JSONL exports, common code lists), each team can
-            iterate on their own cadence, target their own users, and still contribute to
-            a coherent whole.
+          <p>
+            The projects stay separate and exchange data in shared open formats
+            (Hugging Face datasets, JSONL exports, common code lists), so each
+            team releases on its own schedule for its own users.
           </p>
+        </Prose>
+        <dl className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
+          {PRINCIPLES.map((p) => (
+            <div key={p.title} className="flex flex-col gap-1.5 border-t border-border pt-4">
+              <dt className="text-[15px] font-medium text-foreground">{p.title}</dt>
+              <dd className="text-sm leading-6 text-ink-soft">{p.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </ContentSection>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4">
-            <div>
-              <SectionHeader title="Shared standards" className="mb-2" />
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Verbatim span extractions, controlled vocabularies of legal codes, and the
-                Hugging Face dataset format are the lingua franca between projects.
-              </p>
+      <ContentSection id="maintainers" title="Who maintains what">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className={cn(cardClass, "flex flex-col gap-3 p-5")}>
+            <div className="flex flex-col gap-0.5">
+              <h3 className="text-[15px] font-medium text-foreground">JuDDGES App and research repository</h3>
+              <p className="text-sm text-ink-soft">Wrocław University of Science and Technology</p>
             </div>
-            <div>
-              <SectionHeader title="Independent releases" className="mb-2" />
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Each repo has its own versioning, CI, and deployment pipeline. Breaking
-                changes in one tool don&apos;t block work in the other.
-              </p>
+            <ul className="flex flex-col gap-2 text-sm">
+              <li className="flex items-center gap-2">
+                <Mail className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                <span className="text-foreground">Łukasz Augustyniak</span>
+                <a href="mailto:lukasz.augustyniak@pwr.edu.pl" className={cn("truncate text-ink-soft", linkClass)}>
+                  lukasz.augustyniak@pwr.edu.pl
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div className={cn(cardClass, "flex flex-col gap-3 p-5")}>
+            <div className="flex flex-col gap-0.5">
+              <h3 className="text-[15px] font-medium text-foreground">HITL annotation tool</h3>
+              <p className="text-sm text-ink-soft">Middlesex University, London</p>
             </div>
-            <div>
-              <SectionHeader title="Open by default" className="mb-2" />
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                All code is published under permissive licenses; datasets are released
-                openly on Hugging Face for reproducibility and reuse.
-              </p>
-            </div>
+            <ul className="flex flex-col gap-2 text-sm">
+              <li className="flex flex-wrap items-center gap-x-2">
+                <Mail className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                <span className="text-foreground">Prof. Mandeep K. Dhami</span>
+                <a href="mailto:m.dhami@mdx.ac.uk" className={cn("text-ink-soft", linkClass)}>m.dhami@mdx.ac.uk</a>
+              </li>
+              <li className="flex flex-wrap items-center gap-x-2">
+                <Mail className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                <span className="text-foreground">Prof. David Windridge</span>
+                <a href="mailto:d.windridge@mdx.ac.uk" className={cn("text-ink-soft", linkClass)}>d.windridge@mdx.ac.uk</a>
+              </li>
+              <li className="flex flex-wrap items-center gap-x-2">
+                <GithubIcon className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                <span className="text-foreground">Santosh Tirunagari</span>
+                <a href="https://github.com/tsantosh7" target="_blank" rel="noopener noreferrer" className={cn("text-ink-soft", linkClass)}>
+                  @tsantosh7
+                </a>
+                <span className="text-ink-muted">developer</span>
+              </li>
+            </ul>
           </div>
         </div>
-      </LightCard>
+      </ContentSection>
 
-      {/* Team contacts */}
-      <LightCard padding="lg" className="mb-10">
-        <SecondaryHeader
-          icon={Users}
-          title="Who maintains what"
-          className="mb-3"
-        />
-        <p className="text-base text-muted-foreground mb-6">
-          The collaboration is split between two academic teams across two universities.
-        </p>
+      <ContentSection id="links" title="Links" description="Repositories, the project website and shared resources.">
+        <ul className={cn(cardClass, "grid grid-cols-1 divide-y divide-border overflow-hidden md:grid-cols-2 md:divide-y-0 md:[&>li]:border-b md:[&>li]:border-border md:[&>li:nth-child(odd)]:border-r")}>
+          <li><LinkRow external href="https://juddges.org" icon={<Globe />} title="juddges.org" detail="Project website" /></li>
+          <li><LinkRow external href="https://huggingface.co/JuDDGES" icon={<BookOpen />} title="Hugging Face datasets" detail="Shared open datasets" /></li>
+          <li><LinkRow external href="https://github.com/pwr-ai/JuDDGES" icon={<GithubIcon />} title="JuDDGES research" detail="Parent research project" /></li>
+          <li><LinkRow external href="https://github.com/tsantosh7/hitl-tool" icon={<GithubIcon />} title="HITL annotation tool" detail="Human-in-the-loop workbench" /></li>
+          <li><LinkRow external href="https://github.com/pwr-ai/juddges-app" icon={<GithubIcon />} title="JuDDGES App" detail="This platform" /></li>
+        </ul>
+      </ContentSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* PWR team */}
-          <LightCard padding="md">
-            <div className="flex items-start gap-3 mb-3">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-                <GraduationCap className="size-5" />
-              </div>
-              <div>
-                <div className="font-semibold">JuDDGES App & research repo</div>
-                <div className="text-xs text-muted-foreground">
-                  Wrocław University of Science and Technology
-                </div>
-              </div>
-            </div>
-            <div className="space-y-2.5 text-sm">
-              <a
-                href="mailto:lukasz.augustyniak@pwr.edu.pl"
-                className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Mail className="size-4 shrink-0" />
-                <span>
-                  <span className="font-medium text-foreground">Łukasz Augustyniak</span>{" "}
-                  &mdash; lukasz.augustyniak@pwr.edu.pl
-                </span>
-              </a>
-            </div>
-          </LightCard>
-
-          {/* Middlesex team */}
-          <LightCard padding="md">
-            <div className="flex items-start gap-3 mb-3">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-                <GraduationCap className="size-5" />
-              </div>
-              <div>
-                <div className="font-semibold">HITL Annotation Tool</div>
-                <div className="text-xs text-muted-foreground">
-                  Middlesex University, London
-                </div>
-              </div>
-            </div>
-            <div className="space-y-2.5 text-sm">
-              <a
-                href="mailto:m.dhami@mdx.ac.uk"
-                className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Mail className="size-4 shrink-0" />
-                <span>
-                  <span className="font-medium text-foreground">
-                    Prof. Mandeep K. Dhami
-                  </span>{" "}
-                  &mdash; m.dhami@mdx.ac.uk
-                </span>
-              </a>
-              <a
-                href="mailto:d.windridge@mdx.ac.uk"
-                className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Mail className="size-4 shrink-0" />
-                <span>
-                  <span className="font-medium text-foreground">
-                    Prof. David Windridge
-                  </span>{" "}
-                  &mdash; d.windridge@mdx.ac.uk
-                </span>
-              </a>
-              <a
-                href="https://github.com/tsantosh7"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
-              >
-                <GithubIcon className="size-4 shrink-0" />
-                <span>
-                  <span className="font-medium text-foreground">
-                    Santosh Tirunagari
-                  </span>{" "}
-                  &mdash; @tsantosh7 (developer)
-                </span>
-              </a>
-            </div>
-          </LightCard>
+      <div className={cn(cardClass, "flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between")}>
+        <div className="flex max-w-2xl flex-col gap-1">
+          <h2 className="text-base font-medium text-foreground">Collaborate</h2>
+          <p className="text-sm leading-6 text-ink-soft">
+            Both repositories accept contributions. Open an issue, propose a
+            feature or join the discussion.
+          </p>
         </div>
-      </LightCard>
-
-      {/* Resources */}
-      <LightCard padding="lg" className="mb-10">
-        <SecondaryHeader title="Explore the ecosystem" className="mb-3" />
-        <p className="text-base text-muted-foreground mb-6">
-          Direct links to the repositories, project website, and shared resources.
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <VariantButton intent="secondary"
-            className="h-auto py-6"
-            onClick={() => window.open("https://juddges.org", "_blank")}
-          >
-            <div className="flex flex-col items-center gap-3">
-              <Globe className="size-6" />
-              <div className="text-center">
-                <div className="font-semibold mb-1">juddges.org</div>
-                <div className="text-xs text-muted-foreground">
-                  Project website
-                </div>
-              </div>
-            </div>
-          </VariantButton>
-
-          <VariantButton intent="secondary"
-            className="h-auto py-6"
-            onClick={() =>
-              window.open("https://github.com/pwr-ai/JuDDGES", "_blank")
-            }
-          >
-            <div className="flex flex-col items-center gap-3">
-              <GithubIcon className="size-6" />
-              <div className="text-center">
-                <div className="font-semibold mb-1">JuDDGES (research)</div>
-                <div className="text-xs text-muted-foreground">
-                  Parent research project
-                </div>
-              </div>
-            </div>
-          </VariantButton>
-
-          <VariantButton intent="secondary"
-            className="h-auto py-6"
-            onClick={() =>
-              window.open("https://github.com/tsantosh7/hitl-tool", "_blank")
-            }
-          >
-            <div className="flex flex-col items-center gap-3">
-              <GithubIcon className="size-6" />
-              <div className="text-center">
-                <div className="font-semibold mb-1">HITL Annotation Tool</div>
-                <div className="text-xs text-muted-foreground">
-                  Human-in-the-loop workbench
-                </div>
-              </div>
-            </div>
-          </VariantButton>
-
-          <VariantButton intent="secondary"
-            className="h-auto py-6"
-            onClick={() =>
-              window.open("https://github.com/pwr-ai/juddges-app", "_blank")
-            }
-          >
-            <div className="flex flex-col items-center gap-3">
-              <GithubIcon className="size-6" />
-              <div className="text-center">
-                <div className="font-semibold mb-1">JuDDGES App</div>
-                <div className="text-xs text-muted-foreground">This platform</div>
-              </div>
-            </div>
-          </VariantButton>
-
-          <VariantButton intent="secondary"
-            className="h-auto py-6"
-            onClick={() => window.open("https://huggingface.co/JuDDGES", "_blank")}
-          >
-            <div className="flex flex-col items-center gap-3">
-              <BookOpen className="size-6" />
-              <div className="text-center">
-                <div className="font-semibold mb-1">Hugging Face datasets</div>
-                <div className="text-xs text-muted-foreground">
-                  Shared open datasets
-                </div>
-              </div>
-            </div>
-          </VariantButton>
-        </div>
-      </LightCard>
-
-      {/* CTA */}
-      <div className="text-center py-12">
-        <h2 className="text-3xl font-bold mb-4">Want to collaborate?</h2>
-        <p className="text-muted-foreground mb-8 text-lg">
-          Both repositories welcome contributions. Open an issue, propose a feature,
-          or join the discussion.
-        </p>
-        <div className="flex gap-4 justify-center flex-wrap">
-          <VariantButton intent="primary"
-            size="lg"
-            icon={ArrowRight}
-            onClick={() => router.push("/contact")}
-          >
-            Get in touch
-          </VariantButton>
-          <VariantButton intent="secondary" size="lg" onClick={() => router.push("/about")}>
-            About JuDDGES
-          </VariantButton>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <EditorialButton href="/contact" arrow>Get in touch</EditorialButton>
+          <EditorialButton href="/about" variant="secondary">About JuDDGES</EditorialButton>
         </div>
       </div>
-    </PageContainer>
+    </ContentPage>
   );
 }

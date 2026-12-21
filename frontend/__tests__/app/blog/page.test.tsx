@@ -163,7 +163,7 @@ describe('BlogPage', () => {
     await screen.findByText('Real research post');
 
     await user.click(screen.getByRole('button', { name: 'Tutorials' }));
-    await user.type(screen.getByPlaceholderText('Search blog posts...'), 'appeal');
+    await user.type(screen.getByPlaceholderText('Search posts'), 'appeal');
 
     expect(await screen.findByText('Real tutorial post')).toBeInTheDocument();
     await waitFor(() => {
@@ -187,7 +187,7 @@ describe('BlogPage', () => {
     render(<BlogPage />);
     await screen.findByText('Real research post');
 
-    await user.click(screen.getByRole('button', { name: 'Load More Posts' }));
+    await user.click(screen.getByRole('button', { name: 'Load more posts' }));
 
     expect(await screen.findByText('Real tutorial post')).toBeInTheDocument();
     expect(screen.getByText('Real research post')).toBeInTheDocument();
@@ -195,7 +195,7 @@ describe('BlogPage', () => {
       '/api/blog/posts?page=2&limit=6&sort=published_at&order=desc',
       expect.any(Object),
     );
-    expect(screen.queryByRole('button', { name: 'Load More Posts' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Load more posts' })).toBeNull();
   });
 
   it('does not append an old Load More response after the active filters change', async () => {
@@ -222,9 +222,9 @@ describe('BlogPage', () => {
     render(<BlogPage />);
     await screen.findByText('Real research post');
 
-    await user.click(screen.getByRole('button', { name: 'Load More Posts' }));
+    await user.click(screen.getByRole('button', { name: 'Load more posts' }));
     await waitFor(() => expect(String((global.fetch as jest.Mock).mock.calls.at(-1)?.[0])).toContain('page=2'));
-    await user.type(screen.getByPlaceholderText('Search blog posts...'), 'appeal');
+    await user.type(screen.getByPlaceholderText('Search posts'), 'appeal');
     expect(await screen.findByText('Real tutorial post')).toBeInTheDocument();
 
     await act(async () => {
@@ -250,7 +250,7 @@ describe('BlogPage', () => {
     render(<BlogPage />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable');
-    await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Real research post')).toBeInTheDocument();
     expect(postAttempts).toBe(2);
   });
@@ -287,7 +287,7 @@ describe('BlogPage', () => {
       await act(async () => Promise.resolve());
       expect(await screen.findByText('Real research post')).toBeInTheDocument();
 
-      await user.type(screen.getByPlaceholderText('Search blog posts...'), 'appeal');
+      await user.type(screen.getByPlaceholderText('Search posts'), 'appeal');
       expect(
         (global.fetch as jest.Mock).mock.calls.some(([url]) =>
           String(url).includes('search='),
@@ -317,6 +317,6 @@ describe('BlogPage', () => {
     render(<BlogPage />);
 
     expect(await screen.findByText('No posts found')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Load More Posts' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Load more posts' })).toBeNull();
   });
 });

@@ -61,20 +61,20 @@ export function SearchEmptyState({
  variant="search"
         tip={
           lastSearchMode === 'rabbit' ? (
-            <div className="inline-flex items-start gap-2 px-4 py-3 rounded-none bg-parchment-deep border border-rule">
+            <div className="inline-flex items-start gap-2 px-4 py-3 rounded-md bg-muted border border-border">
               <Lightbulb className="h-4 w-4 text-ink mt-0.5 flex-shrink-0" />
               <p className="text-xs font-mono text-muted-foreground leading-relaxed text-left">
-                <span className="font-semibold text-ink">Tip:</span> Try switching to{' '}
-                <span className="font-semibold text-ink">Thinking Mode</span>{' '}
+                <span className="font-medium text-ink">Tip:</span> Try switching to{' '}
+                <span className="font-medium text-ink">Thinking Mode</span>{' '}
                 for more comprehensive results. It uses extended reasoning to find relevant documents.
               </p>
             </div>
           ) : lastSearchMode === 'thinking' ? (
-            <div className="inline-flex items-start gap-2 px-4 py-3 rounded-none bg-parchment-deep border border-rule">
+            <div className="inline-flex items-start gap-2 px-4 py-3 rounded-md bg-muted border border-border">
               <Lightbulb className="h-4 w-4 text-ink mt-0.5 flex-shrink-0" />
               <p className="text-xs font-mono text-muted-foreground leading-relaxed text-left">
-                <span className="font-semibold text-ink">Tip:</span> Try our{' '}
-                <span className="font-semibold text-ink">AI Assistant</span>{' '}
+                <span className="font-medium text-ink">Tip:</span> Try our{' '}
+                <span className="font-medium text-ink">AI Assistant</span>{' '}
                 instead. It uses conversational AI to understand your needs, retrieve relevant documents, and provide
                 detailed explanations in a natural dialogue.
               </p>

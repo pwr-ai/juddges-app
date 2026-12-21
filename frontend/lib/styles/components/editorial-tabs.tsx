@@ -89,7 +89,7 @@ export function EditorialTabsList({
     <TabsPrimitive.List
       data-slot="editorial-tabs-list"
       className={cn(
-        "inline-flex h-10 w-fit items-center justify-center border border-rule bg-parchment-deep/40 p-1 gap-1 text-ink-soft",
+        "inline-flex h-10 w-fit items-center justify-center border border-border bg-muted/40 p-1 gap-1 text-ink-soft",
         className
       )}
       {...props}
@@ -117,14 +117,14 @@ export function EditorialTabsTrigger({
       className={cn(
         // Base styles
         "relative inline-flex h-full flex-1 items-center justify-center",
-        "px-4 py-1.5 font-mono text-xs uppercase tracking-[0.14em]",
+        "px-4 py-1.5 text-xs tracking-[0.14em]",
         "whitespace-nowrap",
         "transition-colors duration-150 ease-out",
         "z-10",
 
         // Text colors
         isActive
-          ? "text-ink font-semibold"
+          ? "text-ink font-medium"
           : "text-ink-soft hover:text-ink",
 
         // Focus styles
@@ -143,8 +143,8 @@ export function EditorialTabsTrigger({
           layoutId="editorial-tabs-indicator"
           className={cn(
             "absolute inset-0",
-            "bg-parchment",
-            "border border-rule/80",
+            "bg-card",
+            "border border-border/80",
             "shadow-sm",
             "-z-10"
           )}

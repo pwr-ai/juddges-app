@@ -24,9 +24,9 @@ export function ScaleSlider({ cohortTotal, sampleSize, seed, onChange, onReshuff
     { value: undefined, label: t("extraction.statsAll") },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[color:var(--ink-soft)]">
+    <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-soft">
       <span>{t("extraction.statsScale")}</span>
-      <div role="radiogroup" aria-label={t("extraction.statsScale")} className="inline-flex border border-[color:var(--rule)]">
+      <div role="radiogroup" aria-label={t("extraction.statsScale")} className="inline-flex h-8 items-center rounded-md bg-muted p-0.5 text-[13px] tabular-nums">
         {stops.map((s) => {
           const disabled = s.value !== undefined && s.value > cohortTotal;
           const checked = s.value === effective;
@@ -40,8 +40,8 @@ export function ScaleSlider({ cohortTotal, sampleSize, seed, onChange, onReshuff
               onClick={() => onChange(s.value)}
               className={
                 checked
-                  ? "bg-[color:var(--ink)] px-2 py-1 text-[color:var(--parchment)]"
-                  : "px-2 py-1 disabled:opacity-40 hover:text-[color:var(--ink)]"
+                  ? "inline-flex h-7 items-center rounded-sm bg-card px-2.5 font-medium text-foreground shadow-xs"
+                  : "inline-flex h-7 items-center rounded-sm px-2.5 text-ink-soft transition-colors hover:text-foreground disabled:opacity-40"
               }
             >
               {s.label}
@@ -52,7 +52,7 @@ export function ScaleSlider({ cohortTotal, sampleSize, seed, onChange, onReshuff
       {effective !== undefined && (
         <>
           <span>seed {seed}</span>
-          <button type="button" onClick={onReshuffle} className="underline hover:text-[color:var(--ink)]">
+          <button type="button" onClick={onReshuffle} className="underline hover:text-foreground">
             {t("extraction.statsReshuffle")}
           </button>
         </>

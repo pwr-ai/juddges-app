@@ -3,19 +3,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
 import { toast } from "sonner";
-import {
-  Filter,
-  BookOpen,
-  GraduationCap,
-  ArrowRight,
-  TrendingUp,
-  Grid3x3,
-  List,
-} from "lucide-react";
+import { BookOpen, Grid3x3, List } from "lucide-react";
 import type { BlogCategory, BlogPost } from "@/types/blog";
 import { cn } from "@/lib/utils";
-import { Header, Badge, PageContainer, SearchInput, EmptyState, VariantButton, LightCard, FilterToggleGroup } from "@/lib/styles/components";
-import { EditorialCardSkeleton } from "@/components/editorial";
+import { SearchInput, EmptyState } from "@/lib/styles/components";
+import { EditorialButton, EditorialCardSkeleton } from "@/components/editorial";
+import { ContentPage, PageHeader } from "@/components/landing/content-page";
 import { logger } from "@/lib/logger";
 
 interface BlogPagination {
@@ -239,154 +232,123 @@ export default function BlogPage(): React.JSX.Element {
   const total = pagination?.total ?? posts.length;
 
   return (
-    <PageContainer width="standard" className="py-12">
-      {/* Hero Section */}
-      <div className="mb-8">
-        {/* Credibility Badge */}
-        <LightCard padding="sm" className="mb-6">
-          <div className="flex items-center gap-3 text-sm">
-            <div className="p-2 rounded-none bg-parchment-deep text-oxblood border border-rule">
-              <GraduationCap className="size-5" />
-            </div>
-            <span className="text-ink-soft font-medium">
-              Research Blog by Wrocław University of Science and Technology
-            </span>
-          </div>
-        </LightCard>
+    <ContentPage width="wide">
+      <PageHeader
+        eyebrow="Wrocław University of Science and Technology"
+        title="Research blog"
+        description="Research findings, tutorials and project notes from the JuDDGES team."
+      />
 
-        {/* Title Section */}
-        <div className="mb-8">
-          <Badge variant="outline" className="mb-4 flex items-center gap-1.5 w-fit">
-            <BookOpen className="size-3" />
-            Latest Insights
-          </Badge>
-          <Header
-            icon={BookOpen}
-            title="Research & Insights"
-            size="4xl"
-            description={
-              <>
-                Explore the latest research findings, tutorials, and insights from
-                our team of{" "}
-                <span className="text-foreground font-semibold">
-                  judgments analysis experts
-                </span>
-              </>
-            }
-          />
-        </div>
+      <div className="flex flex-col gap-4">
+        <SearchInput
+          type="search"
+          placeholder="Search posts"
+          size="lg"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full"
+        />
 
-        {/* Search and Filters Section */}
-        <div className="space-y-4 mb-8">
-          {/* Search Bar */}
-          <div className="w-full">
-            <SearchInput
-              type="search"
-              placeholder="Search blog posts..."
-              size="lg"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full"
-            />
-          </div>
-
-          {/* Categories Filter */}
-          <LightCard padding="md">
-            {categoriesLoading && (
-              <span className="sr-only">Loading blog categories…</span>
-            )}
-            {categoriesError && (
-              <div
-                role="status"
-                className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
+        <div className="flex flex-col gap-3">
+          {categoriesLoading && (
+            <span className="sr-only">Loading blog categories…</span>
+          )}
+          {categoriesError && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted px-4 py-2 text-sm text-ink-soft"
+            >
+              <span>Categories are temporarily unavailable. Showing all posts.</span>
+              <EditorialButton
+                variant="secondary"
+                size="sm"
+                onClick={() => setCategoriesRetryKey((current) => current + 1)}
               >
-                <span>Categories are temporarily unavailable. Showing all posts.</span>
-                <VariantButton
-                  intent="secondary"
-                  size="sm"
-                  onClick={() => setCategoriesRetryKey((current) => current + 1)}
-                >
-                  Retry Categories
-                </VariantButton>
-              </div>
+                Retry categories
+              </EditorialButton>
+            </div>
+          )}
+          <div role="group" aria-label="Category" className="flex flex-wrap gap-2">
+            {[{ value: "all", label: "All posts" }, ...categories.map((c) => ({ value: c.name, label: c.name }))].map(
+              (option) => {
+                const active = selectedCategory === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedCategory(option.value)}
+                    className={cn(
+                      "inline-flex h-8 items-center rounded-md border px-3 text-sm transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                      active
+                        ? "border-transparent bg-selection font-medium text-primary"
+                        : "border-border bg-card text-ink-soft hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              },
             )}
-            <FilterToggleGroup
-              label=""
-              options={[
-                { value: "all", label: "All Posts" },
-                ...categories.map((category) => ({
-                  value: category.name,
-                  label: category.name,
-                })),
-              ]}
-              value={selectedCategory}
-              onChange={(value) => setSelectedCategory(value as string)}
-              className="overflow-x-auto"
-              containerClassName="overflow-x-auto"
-            />
-          </LightCard>
+          </div>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div>
-        {/* Results Header with View Toggle */}
-        <LightCard padding="sm" className="mb-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Filter className="size-4 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">
-                {total} post{total !== 1 ? "s" : ""}{" "}
-                found
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 border border-rule rounded-none p-0.5 bg-parchment">
-              <VariantButton intent="icon"
-                icon={Grid3x3}
-                onClick={() => setViewMode("grid")}
-                aria-label="Grid view"
-                variant={viewMode === "grid" ? "default" : "muted"}
-                size="sm"
-              />
-              <VariantButton intent="icon"
-                icon={List}
-                onClick={() => setViewMode("list")}
-                aria-label="List view"
-                variant={viewMode === "list" ? "default" : "muted"}
-                size="sm"
-              />
-            </div>
+      <div className="flex flex-col gap-4">
+        <div className="flex min-h-9 items-center justify-between gap-4 border-b border-border pb-3">
+          <span className="text-sm tabular-nums text-ink-muted">
+            {total} post{total !== 1 ? "s" : ""}
+          </span>
+          <div className="flex items-center gap-0.5 rounded-md bg-muted p-0.5" role="group" aria-label="Layout">
+            {([
+              { mode: "grid", icon: Grid3x3, label: "Grid view" },
+              { mode: "list", icon: List, label: "List view" },
+            ] as const).map(({ mode, icon: Icon, label }) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                aria-label={label}
+                aria-pressed={viewMode === mode}
+                className={cn(
+                  "inline-flex size-8 items-center justify-center rounded-sm transition-[color,background-color,transform] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  viewMode === mode
+                    ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    : "text-ink-muted hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4" aria-hidden />
+              </button>
+            ))}
           </div>
-        </LightCard>
+        </div>
 
-        {/* Posts Grid/List */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
             <span className="sr-only">Loading blog posts…</span>
             {[...Array(6)].map((_, i) => (
-              <EditorialCardSkeleton key={i} minHeight="400px" lines={4} />
+              <EditorialCardSkeleton key={i} minHeight="360px" lines={4} />
             ))}
           </div>
         ) : error ? (
-          <div role="alert" className="rounded-none border border-oxblood/40 bg-parchment-deep p-8 text-center">
-            <h2 className="font-serif text-xl font-semibold text-ink">Unable to load blog posts</h2>
-            <p className="mt-2 text-sm text-ink-soft">{error}</p>
-            <VariantButton
-              intent="secondary"
-              className="mt-5"
+          <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-center">
+            <h2 className="text-lg font-medium text-foreground">Unable to load blog posts</h2>
+            <p className="text-sm text-ink-soft">{error}</p>
+            <EditorialButton
+              variant="secondary"
+              className="mt-3"
               onClick={() => setPostsRetryKey((current) => current + 1)}
             >
-              Try Again
-            </VariantButton>
+              Try again
+            </EditorialButton>
           </div>
         ) : posts.length > 0 ? (
           <div
             className={cn(
-              "grid gap-8",
+              "grid gap-4",
               viewMode === "grid"
-                ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-                : "grid-cols-1 max-w-4xl mx-auto"
+                ? "grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]"
+                : "max-w-3xl grid-cols-1"
             )}
           >
             {posts.map((post) => (
@@ -397,15 +359,16 @@ export default function BlogPage(): React.JSX.Element {
           <EmptyState
             icon={BookOpen}
             title="No posts found"
+            titleAs="h2"
             description={
               searchQuery || selectedCategory !== "all"
-                ? "Try adjusting your search or filter criteria"
-                : "There are no published posts yet"
+                ? "Change the search or the category to see more."
+                : "No posts have been published yet."
             }
             secondaryAction={
               searchQuery || selectedCategory !== "all"
                 ? {
-                    label: "Clear Filters",
+                    label: "Clear filters",
                     onClick: () => {
                       setSearchQuery("");
                       setSelectedCategory("all");
@@ -416,46 +379,24 @@ export default function BlogPage(): React.JSX.Element {
           />
         )}
 
-        {/* Load More */}
         {posts.length > 0 && !loading && !searchPending && pagination?.has_next && (
-          <div className="text-center mt-12">
+          <div className="mt-4 flex flex-col items-center gap-3">
             {loadMoreError && (
-              <p role="alert" className="mb-3 text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive">
                 {loadMoreError}
               </p>
             )}
-            <VariantButton intent="secondary"
-              size="md"
-              icon={TrendingUp}
-              disabled={loadingMore}
+            <EditorialButton
+              variant="secondary"
+              loading={loadingMore}
               onClick={() => void loadMore()}
+              className="min-w-44"
             >
-              {loadingMore ? "Loading More…" : "Load More Posts"}
-            </VariantButton>
+              {loadingMore ? "Loading…" : "Load more posts"}
+            </EditorialButton>
           </div>
         )}
       </div>
-
-      {/* CTA Section */}
-      <LightCard padding="lg" className="mt-16 text-center">
-        <h2 className="font-serif text-2xl md:text-3xl font-bold mb-4 text-ink">
-          Stay Updated
-        </h2>
-        <p className="text-ink-soft mb-8 max-w-2xl mx-auto">
-          Get notified when we publish new research insights and tutorials
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
-          <SearchInput
-            type="email"
-            placeholder="Enter your email"
-            size="md"
-            className="flex-1"
-          />
-          <VariantButton intent="primary" size="md" icon={ArrowRight}>
-            Subscribe
-          </VariantButton>
-        </div>
-      </LightCard>
-    </PageContainer>
+    </ContentPage>
   );
 }

@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { PublicationForm } from "@/components/publications/admin/publication-form";
 import { PublicationWithResources } from "@/types/publication";
 import { getPublication } from "@/lib/api/publications";
+import { Headline } from "@/components/editorial";
 
 interface EditPublicationPageProps {
   params: Promise<{ id: string }>;
@@ -55,16 +56,16 @@ export default function EditPublicationPage({ params }: EditPublicationPageProps
 
   if (error) {
     return (
-      <div className="container mx-auto py-8 px-4 max-w-4xl">
+      <div className="mx-auto w-full max-w-4xl px-6 py-8 lg:px-8 lg:py-12">
         <div className="flex items-center gap-4 mb-6">
-          <Link href="/publications/admin">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <h1 className="text-3xl font-bold">Edit Publication</h1>
+          <Button asChild variant="ghost" size="icon">
+            <Link href="/publications/admin" aria-label="Back to publications">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <Headline as="h1">Edit publication</Headline>
         </div>
-        <div className="border-l-2 border-l-oxblood bg-parchment-deep px-4 py-3 text-sm text-ink">
+        <div className="rounded-md bg-muted px-4 py-3 text-sm text-foreground">
           {error}
         </div>
       </div>
@@ -73,14 +74,14 @@ export default function EditPublicationPage({ params }: EditPublicationPageProps
 
   if (!publication) {
     return (
-      <div className="container mx-auto py-8 px-4 max-w-4xl">
+      <div className="mx-auto w-full max-w-4xl px-6 py-8 lg:px-8 lg:py-12">
         <div className="flex items-center gap-4 mb-6">
-          <Link href="/publications/admin">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <h1 className="text-3xl font-bold">Edit Publication</h1>
+          <Button asChild variant="ghost" size="icon">
+            <Link href="/publications/admin" aria-label="Back to publications">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <Headline as="h1">Edit publication</Headline>
         </div>
         <div className="text-center py-12">
           <p className="text-muted-foreground">Publication not found</p>
@@ -90,15 +91,15 @@ export default function EditPublicationPage({ params }: EditPublicationPageProps
   }
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl px-6 py-8 lg:px-8 lg:py-12">
       <div className="flex items-center gap-4 mb-6">
-        <Link href="/publications/admin">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-        </Link>
+        <Button asChild variant="ghost" size="icon">
+          <Link href="/publications/admin" aria-label="Back to publications">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
         <div>
-          <h1 className="text-3xl font-bold">Edit Publication</h1>
+          <Headline as="h1">Edit publication</Headline>
           <p className="text-muted-foreground truncate max-w-xl">
             {publication.title}
           </p>

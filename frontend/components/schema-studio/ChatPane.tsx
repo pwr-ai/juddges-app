@@ -3,8 +3,8 @@
 import * as React from "react";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge, UserMessage, AssistantMessage, AIBadge } from "@/lib/styles/components";
-import { Loader2, User, Bot, FileJson } from "lucide-react";
+import { UserMessage, AssistantMessage } from "@/lib/styles/components";
+import { Loader2, FileJson } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatInput } from "@/lib/styles/components";
 import type { SchemaMessage } from "./types";
@@ -206,135 +206,81 @@ export function ChatPane({
  const hasSchema = messages.some((m) => m.schema);
 
  return (
-    <div className="h-full w-full flex flex-col relative overflow-hidden">
-      {/* Editorial Background */}
-      <div className="absolute inset-0 bg-parchment border-l border-rule" />
+    <div className="flex h-full w-full flex-col overflow-hidden border-l border-border bg-card">
+      <div className="flex h-10 flex-shrink-0 items-center border-b border-border px-4">
+        <h3 className="text-sm font-medium text-foreground">Assistant</h3>
+      </div>
 
-      {/* Content */}
-      <div className="relative z-10 h-full flex flex-col">
-        {/* Header */}
-        <div className="flex-shrink-0 px-4 py-3 border-b border-rule">
-          <div className="flex items-center gap-2">
-            <h3 className="font-display text-base font-semibold text-ink">
-              AI Schema Generator
-            </h3>
-            <AIBadge text="AI" />
-          </div>
-        </div>
-
-        {/* Scrollable content area - messages + input together */}
-        <div ref={scrollAreaRef} className="flex-1 overflow-hidden">
-          <ScrollArea className="h-full">
-            <div className="px-3 py-4 flex flex-col min-h-full">
-              {/* Messages from top */}
-              <div className="flex-1">
-                {messages.length === 0 ? (
-                  /* Empty state hint */
-                  <div className="mb-4 p-3 rounded-none bg-muted/30 border border-rule">
-                    <div className="flex items-start gap-2">
-                      <Bot className="h-4 w-4 text-ink-soft mt-0.5 flex-shrink-0" />
-                      <p className="text-xs text-ink-soft leading-relaxed">
-                        Describe what information to extract. Use questions like
-                        {" "}
-                        &quot;Is there a penalty?&quot;
-                        {" "}
-                        for boolean fields, or specify field types directly.
-                      </p>
+      <div ref={scrollAreaRef} className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full">
+          <div className="flex min-h-full flex-col px-4 py-4">
+            <div className="flex-1">
+              {messages.length === 0 ? (
+                <p className="mb-4 text-sm leading-5 text-ink-soft">
+                  Describe what to pull out of each judgment and the assistant adds the fields. A question such as &quot;Was a penalty imposed?&quot; becomes a yes or no field.
+                </p>
+              ) : (
+                <div className="mb-4 flex flex-col gap-3">
+                  {messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}
+                    >
+                      {message.role === "user" ? (
+                        <UserMessage className="max-w-[90%]">
+                          <p className="whitespace-pre-wrap text-sm leading-5">{message.content}</p>
+                        </UserMessage>
+                      ) : (
+                        <AssistantMessage className="max-w-[90%]">
+                          <p className="whitespace-pre-wrap text-sm leading-5">{message.content}</p>
+                          {message.schema && (
+                            <p className="mt-2 flex items-center gap-1.5 border-t border-border pt-2 text-sm text-ink-muted">
+                              <FileJson className="size-4" aria-hidden />
+                              Schema updated
+                              {message.affected_fields && message.affected_fields.length > 0 && (
+                                <span className="tabular-nums">
+                                  , {message.affected_fields.length} {message.affected_fields.length === 1 ? "field" : "fields"}
+                                </span>
+                              )}
+                            </p>
+                          )}
+                        </AssistantMessage>
+                      )}
                     </div>
-                  </div>
-                ) : (
-                  /* Message list */
-                  <div className="space-y-3 mb-4">
-                    {messages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={cn(
-                          "flex gap-2",
-                          message.role === "user" ? "justify-end" : "justify-start"
-                        )}
-                      >
-                        {message.role === "assistant" && (
-                          <div className="flex-shrink-0 w-6 h-6 border border-rule bg-muted/40 flex items-center justify-center mt-0.5 text-ink">
-                            <Bot className="h-3.5 w-3.5" />
-                          </div>
-                        )}
-                        {message.role === "user" ? (
-                          <UserMessage className="max-w-[90%]">
-                            <p className="text-xs leading-relaxed whitespace-pre-wrap">{message.content}</p>
-                          </UserMessage>
-                        ) : (
-                          <AssistantMessage className="max-w-[90%]">
-                            <p className="text-xs leading-relaxed whitespace-pre-wrap">{message.content}</p>
-                            {message.schema && (
-                              <div className="mt-2 pt-2 border-t border-rule flex items-center gap-2">
-                                <Badge variant="secondary" className="font-mono text-[10px] px-1.5 py-0.5">
-                                  <FileJson className="h-2.5 w-2.5 mr-1" />
-                                  Schema Updated
-                                </Badge>
-                                {message.affected_fields && message.affected_fields.length > 0 && (
-                                  <span className="font-mono text-[10px] text-ink-soft">
-                                    {message.affected_fields.length} field(s)
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </AssistantMessage>
-                        )}
-                        {message.role === "user" && (
-                          <div className="flex-shrink-0 w-6 h-6 border border-rule bg-ink flex items-center justify-center mt-0.5 text-white">
-                            <User className="h-3.5 w-3.5" />
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                  ))}
 
-                    {/* Loading indicator */}
-                    {isGenerating && (
-                      <div className="flex gap-2 justify-start">
-                        <div className="flex-shrink-0 w-6 h-6 border border-rule bg-muted/40 flex items-center justify-center mt-0.5 text-ink">
-                          <Bot className="h-3.5 w-3.5 animate-pulse" />
-                        </div>
-                        <div className="border border-rule bg-parchment px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <Loader2 className="h-3 w-3 animate-spin text-ink" />
-                            <span className="font-mono text-xs text-ink-soft">Generating schema...</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                  {isGenerating && (
+                    <p className="flex items-center gap-2 text-sm text-ink-muted" aria-live="polite">
+                      <Loader2 className="size-4 animate-spin" aria-hidden />
+                      Drafting fields
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
-              {/* Input area - right after messages */}
- <div className="sticky bottom-0 pt-2">
- {/* Extraction Instructions - collapsible */}
- <ExtractionInstructionsPanel
- value={extractionInstructions}
- onChange={handleInstructionsChange}
- disabled={isGenerating}
- />
+            <div className="sticky bottom-0 flex flex-col gap-2 bg-card pt-2">
+              <ExtractionInstructionsPanel
+                value={extractionInstructions}
+                onChange={handleInstructionsChange}
+                disabled={isGenerating}
+              />
+              <ChatInput
+                value={input}
+                onChange={setInput}
+                onSubmit={handleSubmit}
+                placeholder="Describe the fields you need"
+                disabled={isGenerating}
+                isLoading={isGenerating}
+              />
+            </div>
 
- {/* Chat input */}
- <div className="mt-2">
- <ChatInput
- value={input}
- onChange={setInput}
- onSubmit={handleSubmit}
- placeholder="Describe fields to extract..."
- disabled={isGenerating}
- isLoading={isGenerating}
- />
- </div>
- </div>
-
- <div ref={messagesEndRef} />
- </div>
- </ScrollArea>
- </div>
- </div>
- </div>
- );
+            <div ref={messagesEndRef} />
+          </div>
+        </ScrollArea>
+      </div>
+    </div>
+  );
 }
 
 /**

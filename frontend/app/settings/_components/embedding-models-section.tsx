@@ -1,16 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  AlertCircle,
-  Brain,
-  Check,
-  Cpu,
-  Globe,
-  Loader2,
-} from "lucide-react";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 interface EmbeddingModel {
@@ -49,7 +41,7 @@ export function EmbeddingModelsSection({ isAdmin }: { isAdmin: boolean }) {
       setError(null);
     } catch {
       setError(
-        "Couldn't load embedding models — the backend may be unavailable. Try refreshing the page."
+        "Couldn't load the embedding models. The backend may be down; refresh the page to try again."
       );
     } finally {
       setLoading(false);
@@ -110,38 +102,21 @@ export function EmbeddingModelsSection({ isAdmin }: { isAdmin: boolean }) {
         modelId,
         success: response.ok,
         message: response.ok
-          ? `${data.dimensions}-dim embedding generated`
+          ? `${data.dimensions}-dimension embedding generated`
           : data.detail || "Test failed",
       });
     } catch {
-      setTestResult({ modelId, success: false, message: "Connection error" });
+      setTestResult({ modelId, success: false, message: "Couldn't reach the server" });
     } finally {
       setTesting(null);
     }
   };
 
-  const providerIcon = (provider: string) => {
-    switch (provider) {
-      case "openai":
-        return <Brain className="h-4 w-4" />;
-      case "cohere":
-        return <Globe className="h-4 w-4" />;
-      case "local":
-        return <Cpu className="h-4 w-4" />;
-      default:
-        return <Brain className="h-4 w-4" />;
-    }
-  };
-
-  const providerColor = (_provider?: string) => "border border-rule text-ink font-mono bg-transparent";
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        <span className="ml-2 text-sm text-muted-foreground">
-          Loading embedding models...
-        </span>
+      <div className="flex min-h-24 items-center gap-2 text-sm text-ink-muted" role="status">
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+        Loading embedding models…
       </div>
     );
   }
@@ -152,21 +127,20 @@ export function EmbeddingModelsSection({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="flex items-center gap-2 rounded-none border border-rule border-l-2 border-l-oxblood bg-parchment-deep p-3 text-sm text-ink">
-          <AlertCircle className="h-4 w-4 flex-shrink-0 text-oxblood" />
+        <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/30 px-3 py-2.5 text-sm text-destructive">
+          <AlertCircle className="size-4 shrink-0" aria-hidden />
           {error}
         </div>
       )}
 
-      <div className="flex items-start gap-2 rounded-none border border-rule border-l-2 border-l-gold bg-parchment-deep p-3 text-sm text-ink-soft">
-        <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold" />
+      <div className="flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-ink-soft">
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
         <span>
           {isAdmin ? (
             <>
-              Only <strong>BAAI/bge-m3</strong> can be activated at the moment.
-              Other models are listed for reference — in the future we plan to
-              investigate how different embeddings perform on Polish legal texts
-              and re-enable selection.
+              Only <span className="font-mono text-foreground">BAAI/bge-m3</span> can be activated for now.
+              The other models are listed for reference until we have compared
+              them on Polish legal text.
             </>
           ) : (
             <>
@@ -180,51 +154,42 @@ export function EmbeddingModelsSection({ isAdmin }: { isAdmin: boolean }) {
       {models.map((model) => (
         <div
           key={model.id}
-          className={`rounded-none border p-4 transition-colors ${
+          className={`rounded-md border p-4 transition-colors ${
             model.is_active
-              ? "border-ink bg-parchment-deep"
-              : "border-rule hover:border-rule-strong"
+              ? "border-primary/40 bg-selection"
+              : "border-border"
           }`}
         >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{model.model_name}</span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-none px-2 py-0.5 text-xs font-mono font-medium ${providerColor(model.provider)}`}
-                >
-                  {providerIcon(model.provider)}
-                  {model.provider}
-                </span>
+                <span className="font-mono text-sm text-foreground">{model.model_name}</span>
+                <span className="text-sm text-ink-muted">{model.provider}</span>
                 {model.is_active && (
-                  <Badge variant="default" className="text-xs">
-                    <Check className="mr-1 h-3 w-3" />
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                    <Check className="size-4" aria-hidden />
                     Active
-                  </Badge>
+                  </span>
                 )}
                 {!model.api_key_configured && (
-                  <Badge
-                    variant="outline"
-                    className="border-rule text-xs font-mono text-ink-soft"
-                  >
-                    <AlertCircle className="mr-1 h-3 w-3 text-gold" />
+                  <span className="inline-flex items-center gap-1 text-sm text-ink-soft">
+                    <AlertCircle className="size-4 text-ink-muted" aria-hidden />
                     API key missing
-                  </Badge>
+                  </span>
                 )}
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-ink-soft">
                 {model.description}
               </p>
-              <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
-                <span>{model.dimensions} dimensions</span>
-                <span>Max input: {model.max_input_length} chars</span>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-ink-muted">
+                <span>{model.dimensions.toLocaleString("en")} dimensions</span>
+                <span>Up to {model.max_input_length.toLocaleString("en")} characters</span>
               </div>
               {testResult?.modelId === model.id && (
                 <div
-                  className={`mt-2 rounded-none border px-2 py-1 text-xs font-mono ${
-                    testResult.success
-                      ? "border-rule bg-parchment-deep text-ink"
-                      : "border-rule border-l-2 border-l-oxblood bg-parchment-deep text-oxblood"
+                  role="status"
+                  className={`mt-2 text-sm ${
+                    testResult.success ? "text-foreground" : "text-destructive"
                   }`}
                 >
                   {testResult.success ? "Test passed" : "Test failed"}: {testResult.message}
@@ -239,7 +204,7 @@ export function EmbeddingModelsSection({ isAdmin }: { isAdmin: boolean }) {
                 disabled={testing === model.id || !model.api_key_configured}
               >
                 {testing === model.id && (
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
                 )}
                 Test
               </Button>
@@ -260,7 +225,7 @@ export function EmbeddingModelsSection({ isAdmin }: { isAdmin: boolean }) {
                   }
                 >
                   {switching === model.id && (
-                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                    <Loader2 className="size-4 animate-spin" aria-hidden />
                   )}
                   Activate
                 </Button>

@@ -1,29 +1,26 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ExtractionSchema } from '@/types/extraction_schemas';
-import { EditorialTabs, EditorialTabsContent, EditorialTabsList, EditorialTabsTrigger } from '@/lib/styles/components';
 import { toast } from 'sonner';
-import { FileJson, Plus, ArrowUpDown, X, Globe } from 'lucide-react';
+import { FileJson, Plus, X, Search, SlidersHorizontal, LayoutGrid, List } from 'lucide-react';
 import {
  PageContainer,
- VariantButton,
  LoadingIndicator,
  EmptyState,
  ErrorCard,
  SchemaCard,
  SchemaFilters,
- SchemaActionsBar,
  FilterState,
  Pagination,
- ViewModeToggle,
- DropdownButton,
- Badge,
 } from '@/lib/styles/components';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Headline } from '@/components/editorial';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
 import { logger } from "@/lib/logger";
 
 type TabValue = 'all' | 'my-schemas' | 'public-schemas';
@@ -80,16 +77,6 @@ export default function SchemasPage() {
  });
  const [showFilters, setShowFilters] = useState(false);
 
- // Identity of the currently displayed result set. AnimatePresence remounts
- // (and so replays the entrance animation) whenever this changes.
- //
- // This was a ref bumped from an effect, which could not work: the key is read
- // during render, the effect ran after it, and writing a ref triggers no
- // re-render. A filter-only change therefore animated nothing, and the bumped
- // value then leaked into whatever unrelated render happened next, animating
- // then instead. Deriving it from the values themselves makes the key change in
- // the same render as the data it describes.
- const animationKey = `${activeTab}-${viewMode}-${JSON.stringify(filters)}`;
 
 
  // Fetch schemas
@@ -310,13 +297,7 @@ export default function SchemasPage() {
  if (loading) {
  return (
  <PageContainer fillViewport className="flex items-center justify-center">
- <LoadingIndicator
- message="Loading schemas..."
- subtitle="Fetching extraction schemas"
- subtitleIcon={FileJson}
- variant="centered"
- size="lg"
- />
+ <LoadingIndicator message="Loading schemas" variant="centered" size="lg" />
  </PageContainer>
  );
  }
@@ -325,7 +306,7 @@ export default function SchemasPage() {
  return (
  <PageContainer fillViewport className="flex items-center justify-center">
  <ErrorCard
- title="Failed to Load Schemas"
+ title="Schemas didn't load"
  message={errorMessage}
  onRetry={fetchSchemas}
  />
@@ -333,391 +314,205 @@ export default function SchemasPage() {
  );
  }
 
- return (
- <PageContainer fillViewport width="wide">
- <div className="flex flex-col"style={{ minHeight: 'calc(100vh - 4rem - 4rem)' }}>
- {/* Main Content */}
- <div className="w-full flex-1 flex flex-col min-h-0">
- {/* Actions Bar - Moved to top */}
- <div className="relative shrink-0">
- <SchemaActionsBar
- searchValue={filters.title}
- onSearchChange={(value) => setFilters({ ...filters, title: value })}
- onAddSchema={() => router.push('/schema-chat')}
- showFilters={showFilters}
- onToggleFilters={() => setShowFilters(!showFilters)}
- />
- <div className="mb-3 flex justify-end">
- <VariantButton intent="secondary"
- size="sm"
- icon={Globe}
- onClick={() => router.push('/schemas/base')}
- >
- View Base Schema (EN/PL)
- </VariantButton>
- </div>
+ const filterChip = "inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-sm text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.98]";
 
- {/* Floating Filters Panel - Positioned next to Show Filters button */}
- <AnimatePresence>
- {showFilters && (
- <motion.div
- key="filters-panel"
- initial={{ opacity: 0, scale: 0.95, y: -10 }}
- animate={{ opacity: 1, scale: 1, y: 0 }}
- exit={{ opacity: 0, scale: 0.95, y: -10 }}
- transition={{ duration: 0.25, ease: "easeOut" }}
- className="absolute top-full right-0 mt-2 z-50 w-80 xl:w-96 bg-parchment border border-rule"
+ const activeFilterChips = hasActiveFilters && (
+ <div className="flex flex-wrap items-center gap-2">
+ {filters.title.trim() !== '' && (
+ <button type="button" className={filterChip} onClick={() => removeFilter('title')}>
+ Title: {filters.title}
+ <X className="size-3.5 text-ink-muted" aria-hidden />
+ <span className="sr-only">Remove filter</span>
+ </button>
+ )}
+ {filters.creator !== '__all__' && filters.creator !== '' && (
+ <button type="button" className={filterChip} onClick={() => removeFilter('creator')}>
+ Author: {filters.creator}
+ <X className="size-3.5 text-ink-muted" aria-hidden />
+ <span className="sr-only">Remove filter</span>
+ </button>
+ )}
+ {filters.isVerified !== null && (
+ <button type="button" className={filterChip} onClick={() => removeFilter('isVerified')}>
+ {filters.isVerified ? 'Verified' : 'Not verified'}
+ <X className="size-3.5 text-ink-muted" aria-hidden />
+ <span className="sr-only">Remove filter</span>
+ </button>
+ )}
+ {(filters.minFields !== '' || filters.maxFields !== '') && (
+ <button type="button" className={filterChip} onClick={() => removeFilter('fields')}>
+ <span className="tabular-nums">Fields: {filters.minFields || '0'} to {filters.maxFields || 'any'}</span>
+ <X className="size-3.5 text-ink-muted" aria-hidden />
+ <span className="sr-only">Remove filter</span>
+ </button>
+ )}
+ {(filters.minExtractions !== '' || filters.maxExtractions !== '') && (
+ <button type="button" className={filterChip} onClick={() => removeFilter('extractions')}>
+ <span className="tabular-nums">Extractions: {filters.minExtractions || '0'} to {filters.maxExtractions || 'any'}</span>
+ <X className="size-3.5 text-ink-muted" aria-hidden />
+ <span className="sr-only">Remove filter</span>
+ </button>
+ )}
+ </div>
+ );
+
+ const renderSchemaList = (emptyTitle: string, emptyDescription: string, offerCreate: boolean) =>
+ filteredSchemas.length === 0 ? (
+ <EmptyState
+ title={emptyTitle}
+ titleAs="h2"
+ description={emptyDescription}
+ icon={FileJson}
+ variant="default"
+ primaryAction={offerCreate ? {
+ label: "New schema",
+ onClick: () => router.push('/schema-chat'),
+ icon: Plus,
+ } : undefined}
+ />
+ ) : (
+ <div className={viewMode === 'grid'
+ ? "grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4"
+ : "flex flex-col gap-3"
+ }>
+ {paginatedSchemas.map((schema) => (
+ <SchemaCard
+ key={schema.id}
+ schema={schema}
+ viewMode={viewMode}
+ extractionCount={stats[schema.id] || 0}
+ currentUserId={user?.id}
+ onDelete={fetchSchemas}
+ />
+ ))}
+ </div>
+ );
+
+ const tabTrigger = "h-8 flex-none rounded-sm border-transparent px-3 text-sm font-normal text-ink-soft shadow-none transition-colors duration-150 hover:text-foreground data-[state=active]:border-transparent data-[state=active]:bg-selection data-[state=active]:text-foreground data-[state=active]:shadow-none";
+
+ return (
+ <PageContainer fillViewport width="standard">
+ <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+ <div className="flex max-w-2xl flex-col gap-2">
+ <Headline as="h1">Schemas</Headline>
+ <p className="text-[15px] leading-6 text-ink-soft">
+ A schema lists the fields to fill in for each judgment. Pick one when you run an extraction.
+ </p>
+ </div>
+ <div className="flex shrink-0 flex-wrap gap-2">
+ <Button variant="outline" onClick={() => router.push('/schemas/base')}>
+ Base schema
+ </Button>
+ <Button onClick={() => router.push('/schema-chat')}>
+ <Plus aria-hidden />
+ New schema
+ </Button>
+ </div>
+ </header>
+
+ <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabValue)} className="flex flex-col gap-4">
+ <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+ <div className="flex w-full items-center gap-2 lg:max-w-md">
+ <div className="relative min-w-0 flex-1">
+ <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
+ <Input
+ type="search"
+ placeholder="Search schemas"
+ value={filters.title}
+ onChange={(e) => setFilters({ ...filters, title: e.target.value })}
+ className="h-9 bg-card pl-9"
+ aria-label="Search schemas by title"
+ />
+ </div>
+ <div className="relative">
+ <Button
+ variant="outline"
+ onClick={() => setShowFilters(!showFilters)}
+ aria-expanded={showFilters}
+ className={cn(showFilters && "bg-muted")}
  >
+ <SlidersHorizontal aria-hidden />
+ Filters
+ </Button>
+ <div
+ className={cn(
+ "absolute right-0 top-full z-50 mt-2 w-80 origin-top-right rounded-lg border border-border bg-card shadow-md transition-[opacity,transform] duration-200 ease-out-editorial motion-reduce:transition-none xl:w-96",
+ showFilters ? "scale-100 opacity-100" : "pointer-events-none invisible scale-95 opacity-0"
+ )}
+ aria-hidden={!showFilters}
+ >
+ {showFilters && (
  <SchemaFilters
  filters={filters}
  onFiltersChange={setFilters}
  schemas={allSchemas}
  disableAnimation={true}
  />
- </motion.div>
- )}
- </AnimatePresence>
- </div>
-
- {/* Tabs and Pagination Container - Flex layout to keep pagination at bottom */}
- <div className="flex flex-col flex-1 min-h-0 mt-0.5">
- <EditorialTabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabValue)} className="w-full mb-2 flex-1 flex flex-col min-h-0">
- <div className="flex items-center gap-3 mb-3 flex-nowrap">
- {/* Status info - First */}
- <div className="text-sm text-muted-foreground whitespace-nowrap shrink-0 min-w-[140px]">
- {filteredSchemas.length > 0 && (
- <>
- Showing {((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, filteredSchemas.length)} of {filteredSchemas.length}
- {hasActiveFilters && ' filtered'}
- </>
- )}
- {filteredSchemas.length === 0 && (
- <>No schemas found{hasActiveFilters && ' (filtered)'}</>
  )}
  </div>
-
- {/* Tabs - Second, with flex-1 to push it slightly left */}
- <div className="flex-1 flex justify-center">
- <EditorialTabsList className="grid grid-cols-3 w-fit shrink-0">
- <EditorialTabsTrigger value="all">All</EditorialTabsTrigger>
- <EditorialTabsTrigger value="my-schemas">My Schemas</EditorialTabsTrigger>
- <EditorialTabsTrigger value="public-schemas">Public</EditorialTabsTrigger>
- </EditorialTabsList>
+ </div>
  </div>
 
- {/* Sort and View controls - Third */}
- <div className="flex items-center gap-2 flex-nowrap shrink-0">
- <div className="flex items-center gap-2">
- <span className="text-sm text-muted-foreground whitespace-nowrap">View:</span>
- <ViewModeToggle
- viewMode={viewMode}
- onViewModeChange={setViewMode}
- />
+ <TabsList className="h-9 w-fit gap-0.5 rounded-md border border-border bg-card p-0.5">
+ <TabsTrigger value="all" className={tabTrigger}>All</TabsTrigger>
+ <TabsTrigger value="my-schemas" className={tabTrigger}>Mine</TabsTrigger>
+ <TabsTrigger value="public-schemas" className={tabTrigger}>Public</TabsTrigger>
+ </TabsList>
+
+ <div className="flex items-center gap-2 lg:ml-auto">
+ <p className="mr-2 text-sm tabular-nums text-ink-muted">
+ {filteredSchemas.length === 0
+ ? 'None found'
+ : `${filteredSchemas.length} ${filteredSchemas.length === 1 ? 'schema' : 'schemas'}`}
+ </p>
+ <div className="flex h-9 items-center gap-0.5 rounded-md border border-border bg-card p-0.5" role="group" aria-label="Layout">
+ <button
+ type="button"
+ onClick={() => setViewMode('grid')}
+ aria-pressed={viewMode === 'grid'}
+ aria-label="Grid view"
+ className={cn("flex size-8 items-center justify-center rounded-sm transition-colors duration-150 active:scale-[0.96]", viewMode === 'grid' ? "bg-selection text-foreground" : "text-ink-muted hover:text-foreground")}
+ >
+ <LayoutGrid className="size-4" aria-hidden />
+ </button>
+ <button
+ type="button"
+ onClick={() => setViewMode('list')}
+ aria-pressed={viewMode === 'list'}
+ aria-label="List view"
+ className={cn("flex size-8 items-center justify-center rounded-sm transition-colors duration-150 active:scale-[0.96]", viewMode === 'list' ? "bg-selection text-foreground" : "text-ink-muted hover:text-foreground")}
+ >
+ <List className="size-4" aria-hidden />
+ </button>
  </div>
- <div className="flex items-center gap-2">
- <span className="text-sm text-muted-foreground whitespace-nowrap">Sort:</span>
- <DropdownButton
- icon={<ArrowUpDown size={16} />}
- label="Sort by"
+ <label htmlFor="schemas-sort" className="sr-only">Sort by</label>
+ <select
+ id="schemas-sort"
  value={sortBy}
- options={[
- { value: 'title', label: 'Title (A-Z)' },
- { value: 'created_at', label: 'Creation Date' },
- { value: 'updated_at', label: 'Update Date' },
- ]}
- onChange={(value) => onSortChange(value as SortBy)}
- />
- </div>
+ onChange={(e) => onSortChange(e.target.value as SortBy)}
+ className="h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground transition-colors hover:bg-muted"
+ >
+ <option value="updated_at">Last updated</option>
+ <option value="created_at">Date created</option>
+ <option value="title">Title</option>
+ </select>
  </div>
  </div>
 
- <EditorialTabsContent value="all"className="mt-0 flex-1 min-h-0">
- {/* Active Filters Row */}
- {hasActiveFilters && (
- <div className="flex flex-wrap items-center gap-2 mb-4">
- {filters.creator !== '__all__' && filters.creator !== '' && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('creator')}
- >
- <span>Author: {filters.creator}</span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {filters.isVerified !== null && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('isVerified')}
- >
- <span>{filters.isVerified ? 'Verified' : 'Unverified'}</span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {(filters.minFields !== '' || filters.maxFields !== '') && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('fields')}
- >
- <span>
- Fields: {filters.minFields || '0'}-{filters.maxFields || '∞'}
- </span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {(filters.minExtractions !== '' || filters.maxExtractions !== '') && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('extractions')}
- >
- <span>
- Extractions: {filters.minExtractions || '0'}-{filters.maxExtractions || '∞'}
- </span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- </div>
- )}
- <AnimatePresence mode="wait">
- <motion.div
- key={`all-${animationKey}`}
- initial={{ opacity: 0, y: 10, filter: "blur(2px)"}}
- animate={{ opacity: 1, y: 0, filter: "blur(0px)"}}
- exit={{ opacity: 0, y: -10, filter: "blur(2px)"}}
- transition={{
- duration: 0.4,
- ease: "easeOut"
- }}
- >
- {filteredSchemas.length === 0 ? (
- <EmptyState
- title="No Schemas Found"
- titleAs="h2"
- description="Get started by creating your first extraction schema"
- icon={FileJson}
- variant="default"
- primaryAction={{
- label: "Add Schema",
- onClick: () => router.push('/schema-chat'),
- icon: Plus,
- }}
- />
- ) : (
- <div className={viewMode === 'grid'
- ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
- : "space-y-4"
- }>
- {paginatedSchemas.map((schema) => (
- <SchemaCard
- key={schema.id}
- schema={schema}
- viewMode={viewMode}
- extractionCount={stats[schema.id] || 0}
- currentUserId={user?.id}
- onDelete={fetchSchemas}
- />
- ))}
- </div>
- )}
- </motion.div>
- </AnimatePresence>
- </EditorialTabsContent>
+ {activeFilterChips}
 
- <EditorialTabsContent value="my-schemas"className="mt-0">
- {/* Active Filters Row */}
- {hasActiveFilters && (
- <div className="flex flex-wrap items-center gap-2 mb-4">
- {filters.creator !== '__all__' && filters.creator !== '' && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('creator')}
- >
- <span>Author: {filters.creator}</span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {filters.isVerified !== null && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('isVerified')}
- >
- <span>{filters.isVerified ? 'Verified' : 'Unverified'}</span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {(filters.minFields !== '' || filters.maxFields !== '') && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('fields')}
- >
- <span>
- Fields: {filters.minFields || '0'}-{filters.maxFields || '∞'}
- </span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {(filters.minExtractions !== '' || filters.maxExtractions !== '') && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('extractions')}
- >
- <span>
- Extractions: {filters.minExtractions || '0'}-{filters.maxExtractions || '∞'}
- </span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- </div>
- )}
- <AnimatePresence mode="wait">
- <motion.div
- key={`my-${animationKey}`}
- initial={{ opacity: 0, y: 10, filter: "blur(2px)"}}
- animate={{ opacity: 1, y: 0, filter: "blur(0px)"}}
- exit={{ opacity: 0, y: -10, filter: "blur(2px)"}}
- transition={{
- duration: 0.4,
- ease: "easeOut"
- }}
- >
- {filteredSchemas.length === 0 ? (
- <EmptyState
- title="No Schemas Found"
- description="Get started by creating your first extraction schema"
- icon={FileJson}
- variant="default"
- primaryAction={{
- label: "Add Schema",
- onClick: () => router.push('/schema-chat'),
- icon: Plus,
- }}
- />
- ) : (
- <div className={viewMode === 'grid'
- ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
- : "space-y-4"
- }>
- {paginatedSchemas.map((schema) => (
- <SchemaCard
- key={schema.id}
- schema={schema}
- viewMode={viewMode}
- extractionCount={stats[schema.id] || 0}
- currentUserId={user?.id}
- onDelete={fetchSchemas}
- />
- ))}
- </div>
- )}
- </motion.div>
- </AnimatePresence>
- </EditorialTabsContent>
+ <TabsContent value="all" className="mt-0">
+ {renderSchemaList("No schemas found", hasActiveFilters ? "Nothing matches these filters." : "Create a schema to start extracting data from judgments.", !hasActiveFilters)}
+ </TabsContent>
+ <TabsContent value="my-schemas" className="mt-0">
+ {renderSchemaList("You have no schemas yet", hasActiveFilters ? "Nothing matches these filters." : "Schemas you create appear here.", !hasActiveFilters)}
+ </TabsContent>
+ <TabsContent value="public-schemas" className="mt-0">
+ {renderSchemaList("No public schemas", "Published schemas appear here once someone shares one.", false)}
+ </TabsContent>
+ </Tabs>
 
- <EditorialTabsContent value="public-schemas"className="mt-0">
- {/* Active Filters Row */}
- {hasActiveFilters && (
- <div className="flex flex-wrap items-center gap-2 mb-4">
- {filters.creator !== '__all__' && filters.creator !== '' && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('creator')}
- >
- <span>Author: {filters.creator}</span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {filters.isVerified !== null && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('isVerified')}
- >
- <span>{filters.isVerified ? 'Verified' : 'Unverified'}</span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {(filters.minFields !== '' || filters.maxFields !== '') && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('fields')}
- >
- <span>
- Fields: {filters.minFields || '0'}-{filters.maxFields || '∞'}
- </span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- {(filters.minExtractions !== '' || filters.maxExtractions !== '') && (
- <Badge
- variant="secondary"
- className="flex items-center gap-1.5 px-3 py-1 cursor-pointer hover:bg-parchment-deep text-ink bg-parchment-deep/40 border border-rule rounded-none transition-colors"
- onClick={() => removeFilter('extractions')}
- >
- <span>
- Extractions: {filters.minExtractions || '0'}-{filters.maxExtractions || '∞'}
- </span>
- <X className="h-3 w-3"/>
- </Badge>
- )}
- </div>
- )}
- <AnimatePresence mode="wait">
- <motion.div
- key={`public-${animationKey}`}
- initial={{ opacity: 0, y: 10, filter: "blur(2px)"}}
- animate={{ opacity: 1, y: 0, filter: "blur(0px)"}}
- exit={{ opacity: 0, y: -10, filter: "blur(2px)"}}
- transition={{
- duration: 0.4,
- ease: "easeOut"
- }}
- >
- {filteredSchemas.length === 0 ? (
- <EmptyState
- title="No Public Schemas Found"
- description="No published schemas available yet"
- icon={FileJson}
- variant="default"
- />
- ) : (
- <div className={viewMode === 'grid'
- ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
- : "space-y-4"
- }>
- {paginatedSchemas.map((schema) => (
- <SchemaCard
- key={schema.id}
- schema={schema}
- viewMode={viewMode}
- extractionCount={stats[schema.id] || 0}
- currentUserId={user?.id}
- onDelete={fetchSchemas}
- />
- ))}
- </div>
- )}
- </motion.div>
- </AnimatePresence>
- </EditorialTabsContent>
- </EditorialTabs>
-
- {/* Pagination - Always rendered in same position at bottom */}
- <motion.div
- key={`pagination-${currentPage}-${pageSize}`}
- initial={{ opacity: 0, y: 10 }}
- animate={{ opacity: 1, y: 0 }}
- transition={{ duration: 0.25, ease: "easeOut"}}
- className="mt-6 shrink-0"
- >
+ {totalPages > 1 && (
  <Pagination
  currentPage={currentPage}
  totalPages={totalPages}
@@ -730,10 +525,7 @@ export default function SchemasPage() {
  }}
  pageSizeOptions={[8, 16, 32]}
  />
- </motion.div>
- </div>
- </div>
- </div>
+ )}
  </PageContainer>
  );
 }

@@ -12,9 +12,14 @@ import {
  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useState } from "react";
-import { Save, Download, RotateCcw, Loader2 } from "lucide-react";
-import { VariantButton, DropdownButton } from "@/lib/styles/components";
-import { cn } from "@/lib/utils";
+import { Save, Download, Loader2, ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+ DropdownMenu,
+ DropdownMenuContent,
+ DropdownMenuItem,
+ DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 /**
  * Props for the SaveActions component
@@ -76,77 +81,49 @@ export function SaveActions({
  return (
  <>
  <div className="flex items-center gap-2">
- {/* Export dropdown */}
- <DropdownButton
- icon={<Download className="h-4 w-4"/>}
- label="Export"
- options={[
- { value: "json", label: "Export as JSON"},
- { value: "yaml", label: "Export as YAML"},
- ]}
- onChange={(value) => {
- if (value === "json"|| value === "yaml") {
- onExport(value);
- }
- }}
- className="text-xs font-mono uppercase tracking-wider rounded-none border border-rule bg-parchment text-ink hover:bg-muted/40 h-8 px-3 inline-flex items-center justify-center font-medium"
- align="end"
- />
+ <DropdownMenu>
+ <DropdownMenuTrigger asChild>
+ <Button variant="outline" size="sm">
+ <Download aria-hidden />
+ Export
+ <ChevronDown className="text-ink-muted" aria-hidden />
+ </Button>
+ </DropdownMenuTrigger>
+ <DropdownMenuContent align="end" className="min-w-40">
+ <DropdownMenuItem onSelect={() => onExport("json")}>JSON file</DropdownMenuItem>
+ <DropdownMenuItem onSelect={() => onExport("yaml")}>YAML file</DropdownMenuItem>
+ </DropdownMenuContent>
+ </DropdownMenu>
 
- {/* Discard and Save buttons (only shown when not showOnlyExport) */}
  {!showOnlyExport && (
- <>
- {/* Discard button (only shown when dirty) - TEMPORARILY REMOVED */}
- {/* {isDirty && (
- <VariantButton intent="secondary"
+ <Button
  size="sm"
- onClick={() => setShowDiscardDialog(true)}
- disabled={isSaving}
- icon={RotateCcw}
- >
- Discard
- </VariantButton>
- )} */}
-
- {/* Save button */}
- <VariantButton intent="primary"
  onClick={onSave}
  disabled={!isDirty || isSaving}
- isLoading={isSaving}
- className="w-auto"
+ className="min-w-28"
  >
- {isSaving ? (
- <>
- <span>Saving...</span>
- </>
- ) : (
- <>
- <Save className="h-4 w-4"/>
- <span>Save Schema</span>
- </>
- )}
- </VariantButton>
- </>
+ {isSaving ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+ {isSaving ? "Saving" : "Save schema"}
+ </Button>
  )}
  </div>
 
  {/* Discard confirmation dialog */}
  <AlertDialog open={showDiscardDialog} onOpenChange={setShowDiscardDialog}>
- <AlertDialogContent className="bg-parchment border border-rule">
+ <AlertDialogContent className="bg-card border border-border">
  <AlertDialogHeader>
- <AlertDialogTitle className="font-display text-ink">Discard unsaved changes?</AlertDialogTitle>
+ <AlertDialogTitle className="text-lg font-medium text-foreground">Discard unsaved changes?</AlertDialogTitle>
  <AlertDialogDescription className="text-ink-soft">
- You have unsaved changes to this schema. Discarding will revert
- all changes since your last save. This action cannot be undone.
+ Everything since the last save will be lost. This can&apos;t be undone.
  </AlertDialogDescription>
  </AlertDialogHeader>
- <AlertDialogFooter className="border-t border-rule pt-3">
- <AlertDialogCancel className="rounded-none border-rule text-ink hover:bg-muted">Cancel</AlertDialogCancel>
+ <AlertDialogFooter className="border-t border-border pt-3">
+ <AlertDialogCancel className="border-border text-foreground hover:bg-muted">Cancel</AlertDialogCancel>
  <AlertDialogAction
  onClick={handleDiscardConfirm}
- className="rounded-none bg-oxblood hover:bg-oxblood-deep text-white"
+ className="bg-destructive text-white hover:bg-destructive/90"
  >
- Discard Changes
+ Discard changes
  </AlertDialogAction>
  </AlertDialogFooter>
  </AlertDialogContent>

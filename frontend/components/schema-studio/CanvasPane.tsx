@@ -281,8 +281,8 @@ export function CanvasPane({ sessionId, collectionId, onPreviewClick }: CanvasPa
       {/* Validation feedback */}
       {saveSuccess && (
         <div className="px-6 pt-4">
-          <Alert className="rounded-none border-rule bg-parchment text-ink">
-            <CheckCircle2 className="h-4 w-4 text-ink" />
+          <Alert className="border-border bg-card text-foreground">
+            <CheckCircle2 className="h-4 w-4 text-foreground" />
             <AlertDescription>
               <div className="text-sm font-medium">
                 Schema saved
@@ -298,7 +298,7 @@ export function CanvasPane({ sessionId, collectionId, onPreviewClick }: CanvasPa
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
               <div className="text-sm">
-                <p className="font-medium mb-1">Validation Errors:</p>
+                <p className="font-medium mb-1">Fix these before saving</p>
                 <ul className="list-disc list-inside space-y-1">
                   {validationErrors.map((error) => (
                     <li key={error}>{error}</li>
@@ -316,7 +316,7 @@ export function CanvasPane({ sessionId, collectionId, onPreviewClick }: CanvasPa
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
               <div className="text-sm">
-                <p className="font-medium mb-1">Warnings:</p>
+                <p className="font-medium mb-1">Worth checking</p>
                 <ul className="list-disc list-inside space-y-1">
                   {validationWarnings.map((warning) => (
                     <li key={warning}>{warning}</li>

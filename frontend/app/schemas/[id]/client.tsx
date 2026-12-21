@@ -17,14 +17,16 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { List, Code, FileJson, Table as TableIcon, Palette, Download, Trash2, ArrowLeft, Copy, Calendar, Clock, User, Play } from 'lucide-react';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Pencil, Download, Trash2, ArrowLeft, Copy, Play } from 'lucide-react';
 import YAML from 'yaml';
 import { parseSchemaToFields, flattenSchemaFields, parseSchemaText, getFieldTypeLabel, formatSchemaFieldName } from '@/lib/schema-utils';
 import { SchemaFieldsTable } from '@/components/schemas/SchemaFieldsTable';
 import { SchemaPreview } from '@/lib/styles/components/schemas/SchemaPreview';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageContainer, LightCard, VariantButton, Badge, AIBadge, SubsectionHeader, SchemaStatusBadge, VerifiedBadge } from '@/lib/styles/components';
+import { PageContainer, SchemaStatusBadge, VerifiedBadge } from '@/lib/styles/components';
+import { Button } from '@/components/ui/button';
+import { Headline } from '@/components/editorial';
 import { cn } from '@/lib/utils';
 import { SchemaStatus } from '@/types/extraction_schemas';
 
@@ -104,12 +106,12 @@ export default function SchemaDetailClient({ initialSchema }: SchemaDetailClient
  throw new Error(errorData.message || 'Failed to delete schema');
  }
 
- toast.success(`Schema"${schema.name}"has been deleted`);
+ toast.success(`Deleted "${schema.name}"`);
 
  router.push('/schemas');
  } catch (error) {
  const errorMessage = error instanceof Error ? error.message : 'An error occurred';
- toast.error(`Failed to delete schema: ${errorMessage}`);
+ toast.error(`Couldn't delete the schema: ${errorMessage}`);
  } finally {
  setIsDeleting(false);
  setDeleteDialogOpen(false);
@@ -123,175 +125,102 @@ export default function SchemaDetailClient({ initialSchema }: SchemaDetailClient
  };
 
  return (
- <PageContainer fillViewport>
- {/* Back Button */}
- <div className="mb-6">
- <VariantButton intent="secondary"
- icon={ArrowLeft}
- onClick={() => router.push('/schemas')}
- >
- Back to Schemas
- </VariantButton>
- </div>
-
- <LightCard
- padding="lg"
- showBorder={true}
- showShadow={false}
- className="hover:border-rule-strong transition-colors"
- >
- <div className="space-y-4">
- {/* Header */}
- <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
- <div className="flex items-center gap-2 flex-wrap">
- <h1 className="text-2xl font-semibold">{schema.name}</h1>
+ <PageContainer fillViewport width="standard">
+ <header className="flex flex-col gap-4">
+ <Button variant="ghost" size="sm" className="-ml-2 w-fit text-ink-soft" onClick={() => router.push('/schemas')}>
+ <ArrowLeft aria-hidden />
+ Schemas
+ </Button>
+ <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+ <div className="flex max-w-3xl flex-col gap-2">
+ <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+ <Headline as="h1">{schema.name}</Headline>
+ {(schema.status || schema.is_verified) && (
+ <span className="flex items-center gap-2">
  {schema.status && (
- <SchemaStatusBadge
- status={schema.status as SchemaStatus}
- size="sm"
- />
+ <SchemaStatusBadge status={schema.status as SchemaStatus} size="sm" />
  )}
- {schema.is_verified && (
- <VerifiedBadge size="sm"/>
+ {schema.is_verified && <VerifiedBadge size="sm"/>}
+ </span>
  )}
  </div>
- <div className="flex gap-2 flex-wrap shrink-0">
- <VariantButton intent="secondary"
- size="sm"
- icon={Play}
- onClick={() => router.push(`/extract?schema=${schema.id}`)}
- >
- Configure Extraction
- </VariantButton>
- {isSchemaOwner() && (
- <VariantButton intent="accent"
- size="sm"
- icon={Palette}
- onClick={handleOpenInStudio}
- className="!text-foreground font-semibold"
- >
- Edit in Studio
- </VariantButton>
- )}
- <VariantButton intent="accent"
- size="sm"
- icon={Copy}
- onClick={handleDuplicate}
- className="!text-foreground font-semibold"
- >
- Duplicate
- </VariantButton>
- {isSchemaOwner() && (
- <VariantButton intent="secondary"
- size="sm"
- icon={Trash2}
- onClick={handleDeleteClick}
- className="text-oxblood hover:bg-parchment-deep"
- >
- Delete
- </VariantButton>
- )}
- <VariantButton intent="secondary"
- size="sm"
- icon={Download}
- onClick={handleExportSchema}
- >
- Export
- </VariantButton>
- </div>
- </div>
-
- {/* Description */}
  {schema.description && (
- <p className="text-sm text-foreground/80 leading-relaxed">{schema.description}</p>
+ <p className="text-[15px] leading-6 text-ink-soft">{schema.description}</p>
  )}
-
- {/* Metadata */}
- <div className="border border-rule bg-parchment-deep/30 p-4 space-y-4">
- <div className="flex flex-wrap gap-6 text-sm">
- <div className="flex items-center gap-2 text-foreground/70">
- <Calendar className="h-4 w-4 text-muted-foreground"/>
- <span className="font-medium">Created:</span>
- <span className="text-foreground/80">{formatDate(schema.created_at)}</span>
  </div>
- <div className="flex items-center gap-2 text-foreground/70">
- <Clock className="h-4 w-4 text-muted-foreground"/>
- <span className="font-medium">Updated:</span>
- <span className="text-foreground/80">{formatDate(schema.updated_at)}</span>
+ <div className="flex shrink-0 flex-wrap gap-2">
+ <Button onClick={() => router.push(`/extract?schema=${schema.id}`)}>
+ <Play aria-hidden />
+ Run extraction
+ </Button>
+ {isSchemaOwner() && (
+ <Button variant="outline" onClick={handleOpenInStudio}>
+ <Pencil aria-hidden />
+ Edit in studio
+ </Button>
+ )}
+ <Button variant="outline" onClick={handleDuplicate}>
+ <Copy aria-hidden />
+ Duplicate
+ </Button>
+ <Button variant="outline" onClick={handleExportSchema}>
+ <Download aria-hidden />
+ Export
+ </Button>
+ {isSchemaOwner() && (
+ <Button variant="ghost" onClick={handleDeleteClick} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+ <Trash2 aria-hidden />
+ Delete
+ </Button>
+ )}
+ </div>
+ </div>
+ <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+ <div className="flex gap-1.5">
+ <dt className="text-ink-muted">Created</dt>
+ <dd className="tabular-nums text-ink-soft">{formatDate(schema.created_at)}</dd>
+ </div>
+ <div className="flex gap-1.5">
+ <dt className="text-ink-muted">Updated</dt>
+ <dd className="tabular-nums text-ink-soft">{formatDate(schema.updated_at)}</dd>
  </div>
  {schema.user?.email && (
- <div className="flex items-center gap-2 text-foreground/70">
- <User className="h-4 w-4 text-muted-foreground"/>
- <span className="font-medium">Created by:</span>
- <span className="text-foreground/80">{schema.user.email}</span>
+ <div className="flex gap-1.5">
+ <dt className="text-ink-muted">Author</dt>
+ <dd className="text-ink-soft">{schema.user.email}</dd>
  </div>
  )}
- </div>
- </div>
+ </dl>
+ </header>
 
- {/* Schema Content */}
- <div className="pt-4 border-t border-rule">
- <div className="mb-4">
- <h2 className="font-bold text-lg text-foreground">Schema Content</h2>
- </div>
- <Tabs defaultValue="table"className="w-full">
- <TabsList className="hidden">
- <TabsTrigger value="fields"className="flex items-center gap-2"disabled>
- <List className="h-4 w-4"/>
- Fields
- </TabsTrigger>
- <TabsTrigger value="table"className="flex items-center gap-2">
- <TableIcon className="h-4 w-4"/>
- Table
- </TabsTrigger>
- <TabsTrigger value="json"className="flex items-center gap-2"disabled>
- <Code className="h-4 w-4"/>
- JSON
- </TabsTrigger>
- <TabsTrigger value="yaml"className="flex items-center gap-2"disabled>
- <FileJson className="h-4 w-4"/>
- YAML
- </TabsTrigger>
- </TabsList>
-
- <TabsContent value="table"className="mt-4">
- <div className="w-full">
- <SchemaFieldsTable
- fields={flattenSchemaFields(parseSchemaToFields(schema.text))}
- />
- </div>
+ <section aria-labelledby="schema-fields-title" className="flex flex-col gap-4">
+ <h2 id="schema-fields-title" className="text-base font-medium text-foreground">Fields</h2>
+ <Tabs defaultValue="table" className="w-full">
+ <TabsContent value="table" className="mt-0">
+ <SchemaFieldsTable fields={flattenSchemaFields(parseSchemaToFields(schema.text))} />
  </TabsContent>
-
- <TabsContent value="json"className="mt-4">
- <ScrollArea className="h-[400px] max-h-[50vh] w-full border border-rule bg-parchment-deep/30">
- <pre className="text-sm whitespace-pre-wrap p-4 font-mono">
- {JSON.stringify(schema.text, null, 2)}
- </pre>
+ <TabsContent value="json" className="mt-0">
+ <ScrollArea className="h-[400px] max-h-[50vh] w-full rounded-lg border border-border bg-card">
+ <pre className="whitespace-pre-wrap p-4 font-mono text-sm">{JSON.stringify(schema.text, null, 2)}</pre>
  </ScrollArea>
  </TabsContent>
-
- <TabsContent value="yaml"className="mt-4">
- <ScrollArea className="h-[400px] max-h-[50vh] w-full border border-rule bg-parchment-deep/30">
- <pre className="text-sm whitespace-pre-wrap p-4 font-mono">
- {YAML.stringify(schema.text)}
- </pre>
+ <TabsContent value="yaml" className="mt-0">
+ <ScrollArea className="h-[400px] max-h-[50vh] w-full rounded-lg border border-border bg-card">
+ <pre className="whitespace-pre-wrap p-4 font-mono text-sm">{YAML.stringify(schema.text)}</pre>
  </ScrollArea>
  </TabsContent>
  </Tabs>
- </div>
+ </section>
 
- {/* Schema Preview */}
  <SchemaPreview schema={schema} />
- </div>
- </LightCard>
 
  {/* Delete Confirmation Dialog */}
  <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
  <AlertDialogContent>
  <AlertDialogHeader>
- <AlertDialogTitle>Delete Schema</AlertDialogTitle>
+ <AlertDialogTitle>Delete this schema?</AlertDialogTitle>
  <AlertDialogDescription>
- Are you sure you want to delete &quot;{schema.name}&quot;? This action cannot be undone.
+ &quot;{schema.name}&quot; will be removed for good. Extraction jobs that used it keep their results.
  </AlertDialogDescription>
  </AlertDialogHeader>
  <AlertDialogFooter>
@@ -299,9 +228,9 @@ export default function SchemaDetailClient({ initialSchema }: SchemaDetailClient
  <AlertDialogAction
  onClick={handleDeleteConfirm}
  disabled={isDeleting}
- className="bg-oxblood hover:bg-oxblood-deep focus:ring-oxblood"
+ className="min-w-24 bg-destructive text-white hover:bg-destructive/90"
  >
- {isDeleting ? 'Deleting...' : 'Delete'}
+ {isDeleting ? 'Deleting' : 'Delete'}
  </AlertDialogAction>
  </AlertDialogFooter>
  </AlertDialogContent>

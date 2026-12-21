@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSavedSearchStore } from '@/lib/store/savedSearchStore';
 import { useSearchStore } from '@/lib/store/searchStore';
-import { PageContainer } from '@/lib/styles/components';
+import { EmptyState, PageContainer } from '@/lib/styles/components';
+import { Headline } from '@/components/editorial';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,13 +31,10 @@ import {
   Trash2,
   Edit,
   FolderOpen,
-  Clock,
   Share2,
   Play,
   Plus,
-  Filter,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import type { SavedSearch, SavedSearchConfig } from '@/types/saved-search';
 
 function SavedSearchCard({
@@ -53,104 +50,64 @@ function SavedSearchCard({
 }) {
   const config = search.search_config as SavedSearchConfig;
   const filterCount = countFilters(config);
+  const meta = [
+    search.search_mode ? (search.search_mode === 'thinking' ? 'Thinking mode' : 'Fast mode') : null,
+    search.languages.length > 0 ? search.languages.map(l => l.toUpperCase()).join(', ') : null,
+    filterCount > 0 ? `${filterCount} filter${filterCount > 1 ? 's' : ''}` : null,
+    search.folder,
+    search.last_used_at ? `Used ${formatRelativeTime(search.last_used_at)}` : null,
+    search.use_count > 0 ? `${search.use_count} use${search.use_count > 1 ? 's' : ''}` : null,
+  ].filter(Boolean);
 
   return (
-    <div className="group relative rounded-none border border-rule bg-parchment p-4 hover:border-rule-strong hover:bg-parchment-deep/40 transition-colors">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <Bookmark className="h-4 w-4 text-primary shrink-0" />
-            <h3 className="font-medium text-sm truncate">{search.name}</h3>
-            {search.is_shared && (
-              <Share2 className="h-3 w-3 text-muted-foreground shrink-0" />
-            )}
-          </div>
-
-          {search.description && (
-            <p className="text-xs text-muted-foreground mb-2 line-clamp-1">
-              {search.description}
-            </p>
+    <li className="flex items-start justify-between gap-4 px-4 py-4 transition-colors hover:bg-muted/50 sm:px-5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <h3 className="truncate text-sm font-medium leading-5 text-foreground">{search.name}</h3>
+          {search.is_shared && (
+            <Share2 className="size-4 shrink-0 text-ink-muted" aria-label="Shared" />
           )}
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {search.query && (
-              <Badge variant="secondary" className="text-xs">
-                <Search className="h-3 w-3 mr-1" />
-                {search.query.length > 40 ? search.query.slice(0, 40) + '...' : search.query}
-              </Badge>
-            )}
-            {search.search_mode && (
-              <Badge variant="outline" className="text-xs">
-                {search.search_mode === 'thinking' ? 'AI Enhanced' : 'Fast'}
-              </Badge>
-            )}
-            {search.languages.length > 0 && (
-              <Badge variant="outline" className="text-xs">
-                {search.languages.map(l => l.toUpperCase()).join(', ')}
-              </Badge>
-            )}
-            {filterCount > 0 && (
-              <Badge variant="outline" className="text-xs">
-                <Filter className="h-3 w-3 mr-1" />
-                {filterCount} filter{filterCount > 1 ? 's' : ''}
-              </Badge>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-            {search.folder && (
-              <span className="flex items-center gap-1">
-                <FolderOpen className="h-3 w-3" />
-                {search.folder}
-              </span>
-            )}
-            {search.last_used_at && (
-              <span className="flex items-center gap-1">
-                <Clock className="h-3 w-3" />
-                Used {formatRelativeTime(search.last_used_at)}
-              </span>
-            )}
-            {search.use_count > 0 && (
-              <span>{search.use_count} use{search.use_count > 1 ? 's' : ''}</span>
-            )}
-          </div>
         </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onExecute}
-            className="h-8 px-3 text-xs"
-          >
-            <Play className="h-3 w-3 mr-1" />
-            Run
-          </Button>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={onExecute}>
-                <Play className="h-4 w-4 mr-2" />
-                Run Search
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onEdit}>
-                <Edit className="h-4 w-4 mr-2" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onDelete} className="text-destructive">
-                <Trash2 className="h-4 w-4 mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        {search.query && (
+          <p className="truncate text-sm leading-5 text-ink-soft">“{search.query}”</p>
+        )}
+        {search.description && (
+          <p className="line-clamp-1 text-[13px] leading-5 text-ink-muted">{search.description}</p>
+        )}
+        {meta.length > 0 && (
+          <p className="text-[13px] leading-5 tabular-nums text-ink-muted">{meta.join(' · ')}</p>
+        )}
       </div>
-    </div>
+
+      <div className="flex shrink-0 items-center gap-1">
+        <Button variant="outline" size="sm" onClick={onExecute}>
+          <Play aria-hidden />
+          Run
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${search.name}`}>
+              <MoreVertical className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={onExecute}>
+              <Play className="size-4 text-ink-muted" aria-hidden />
+              Run search
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onEdit}>
+              <Edit className="size-4 text-ink-muted" aria-hidden />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onDelete} className="text-destructive">
+              <Trash2 className="size-4" aria-hidden />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </li>
   );
 }
 
@@ -282,43 +239,40 @@ export default function SavedSearchesPage() {
 
   return (
     <PageContainer>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold flex items-center gap-2">
-              <Bookmark className="h-6 w-6 text-primary" />
-              Saved Searches
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Your bookmarked search queries with filters for quick re-execution
-            </p>
-          </div>
-          <Button onClick={() => router.push('/search')} variant="outline" size="sm">
-            <Plus className="h-4 w-4 mr-1" />
-            New Search
-          </Button>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <Headline as="h1">Saved searches</Headline>
+          <p className="text-[15px] leading-6 text-ink-soft">
+            Queries and filters you saved, ready to run again.
+          </p>
         </div>
+        <Button onClick={() => router.push('/search')} variant="outline" className="shrink-0">
+          <Plus aria-hidden />
+          New search
+        </Button>
+      </header>
 
-        {/* Filters Bar */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      {(searches.length > 0 || searchFilter) && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
             <Input
-              placeholder="Filter saved searches..."
+              type="search"
+              placeholder="Filter saved searches"
+              aria-label="Filter saved searches"
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="pl-9 h-9"
+              className="h-9 pl-9"
             />
           </div>
 
           {folders.length > 0 && (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Folders">
               <Button
                 variant={filterFolder === null ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setFilterFolder(null)}
-                className="h-8 text-xs"
+                aria-pressed={filterFolder === null}
               >
                 All
               </Button>
@@ -328,59 +282,64 @@ export default function SavedSearchesPage() {
                   variant={filterFolder === folder ? "secondary" : "ghost"}
                   size="sm"
                   onClick={() => setFilterFolder(folder)}
-                  className="h-8 text-xs"
+                  aria-pressed={filterFolder === folder}
                 >
-                  <FolderOpen className="h-3 w-3 mr-1" />
+                  <FolderOpen className="size-4 text-ink-muted" aria-hidden />
                   {folder}
                 </Button>
               ))}
             </div>
           )}
         </div>
+      )}
 
-        {/* Content */}
-        {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="h-24 rounded-lg bg-muted animate-pulse" />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="text-center py-12 text-muted-foreground">
-            <p>{error}</p>
-            <Button variant="outline" size="sm" onClick={() => fetchSearches()} className="mt-4">
-              Try again
-            </Button>
-          </div>
-        ) : filteredSearches.length === 0 ? (
-          <div className="text-center py-12">
-            <Bookmark className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-muted-foreground">No saved searches</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              {searchFilter
-                ? 'No searches match your filter.'
-                : 'Save a search from the search page to access it quickly later.'}
-            </p>
-            {!searchFilter && (
-              <Button variant="outline" size="sm" onClick={() => router.push('/search')} className="mt-4">
-                Go to Search
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {filteredSearches.map(search => (
-              <SavedSearchCard
-                key={search.id}
-                search={search}
-                onExecute={() => executeSearch(search)}
-                onEdit={() => handleEdit(search)}
-                onDelete={() => setDeleteTarget(search)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      {isLoading ? (
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="flex flex-col gap-2 border-b border-border px-5 py-4 last:border-b-0">
+              <div className="h-5 w-48 animate-pulse rounded-sm bg-muted" />
+              <div className="h-5 w-72 max-w-full animate-pulse rounded-sm bg-muted" />
+              <div className="h-4 w-56 animate-pulse rounded-sm bg-muted" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-card p-6">
+          <p className="text-sm text-foreground">Saved searches could not be loaded</p>
+          <p className="text-sm text-ink-soft">{error}</p>
+          <Button variant="outline" size="sm" onClick={() => fetchSearches()}>
+            Try again
+          </Button>
+        </div>
+      ) : filteredSearches.length === 0 ? (
+        <div className="rounded-lg border border-border bg-card">
+          <EmptyState
+            icon={searchFilter ? Search : Bookmark}
+            title={searchFilter ? 'No matching saved searches' : 'No saved searches yet'}
+            titleAs="h2"
+            description={
+              searchFilter
+                ? `Nothing matches “${searchFilter}” in a name, query or description.`
+                : 'Run a search, then use Save search above the results to keep it here.'
+            }
+            {...(searchFilter
+              ? { secondaryAction: { label: 'Clear filter', onClick: () => setSearchFilter('') } }
+              : { primaryAction: { label: 'Go to search', onClick: () => router.push('/search') } })}
+          />
+        </div>
+      ) : (
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+          {filteredSearches.map(search => (
+            <SavedSearchCard
+              key={search.id}
+              search={search}
+              onExecute={() => executeSearch(search)}
+              onEdit={() => handleEdit(search)}
+              onDelete={() => setDeleteTarget(search)}
+            />
+          ))}
+        </ul>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
@@ -388,7 +347,7 @@ export default function SavedSearchesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete saved search</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &quot;{deleteTarget?.name}&quot;? This action cannot be undone.
+              “{deleteTarget?.name}” will be deleted. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -406,32 +365,34 @@ export default function SavedSearchesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Edit saved search</AlertDialogTitle>
           </AlertDialogHeader>
-          <div className="space-y-3 py-2">
-            <div>
-              <label className="text-sm font-medium">Name</label>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="saved-search-name" className="text-sm font-medium">Name</label>
               <Input
+                id="saved-search-name"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 placeholder="Search name"
-                className="mt-1"
               />
             </div>
-            <div>
-              <label className="text-sm font-medium">Description</label>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="saved-search-description" className="text-sm font-medium">
+                Description <span className="font-normal text-ink-muted">optional</span>
+              </label>
               <Input
+                id="saved-search-description"
                 value={editDescription}
                 onChange={(e) => setEditDescription(e.target.value)}
-                placeholder="Optional description"
-                className="mt-1"
               />
             </div>
-            <div>
-              <label className="text-sm font-medium">Folder</label>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="saved-search-folder" className="text-sm font-medium">
+                Folder <span className="font-normal text-ink-muted">optional</span>
+              </label>
               <Input
+                id="saved-search-folder"
                 value={editFolder}
                 onChange={(e) => setEditFolder(e.target.value)}
-                placeholder="Optional folder name"
-                className="mt-1"
               />
             </div>
           </div>

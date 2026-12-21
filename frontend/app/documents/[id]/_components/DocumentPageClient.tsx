@@ -88,7 +88,7 @@ export function DocumentPageClient({
     if (!dateStr) return null;
     const cleanDateStr = typeof dateStr === 'string' ? dateStr.replace(/<[^>]*>/g, '') : dateStr;
     try {
-      return new Date(cleanDateStr).toLocaleDateString('pl-PL', {
+      return new Date(cleanDateStr).toLocaleDateString(metadata?.language === 'pl' ? 'pl-PL' : 'en-GB', {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
@@ -116,9 +116,9 @@ export function DocumentPageClient({
   if (loading) {
     return (
       <PageContainer width="screen" fillViewport className="py-8">
-        <div className="flex items-center justify-center h-[600px]">
+        <div className="flex h-[600px] items-center justify-center">
           <LoadingIndicator
-            message="Loading document..."
+            message="Loading the judgment…"
             variant="centered"
             size="lg"
           />
@@ -133,12 +133,12 @@ export function DocumentPageClient({
         <div className="w-full min-h-[calc(100vh-8rem)] flex items-center justify-center">
           <div className="w-full max-w-2xl px-6">
             <ErrorCard
-              title="Error Loading Document"
-              message={error || 'Document not found'}
+              title="The judgment could not be loaded"
+              message={error || 'No judgment with this ID was found'}
               onRetry={fetchDocumentData}
-              retryLabel="Retry"
+              retryLabel="Try again"
               secondaryAction={{
-                label: 'Go Back',
+                label: 'Go back',
                 onClick: () => router.back(),
                 icon: ArrowLeft,
               }}
@@ -150,7 +150,7 @@ export function DocumentPageClient({
   }
 
   // Derive display values for the header from metadata
-  const headerTitle = metadata.title || metadata.document_number || 'Untitled Document';
+  const headerTitle = metadata.title || metadata.document_number || 'Untitled judgment';
   const headerDocNumber = metadata.document_number && metadata.document_number !== metadata.title
     ? metadata.document_number
     : null;
@@ -161,28 +161,43 @@ export function DocumentPageClient({
   const headerDocType = metadata.document_type ? formatDocumentType(metadata.document_type) : null;
 
   // Truncate title for breadcrumb display
-  const breadcrumbTitle = headerTitle.length > 60
-    ? headerTitle.substring(0, 57) + '...'
-    : headerTitle;
+  const breadcrumbTitle = metadata.document_number
+    || (headerTitle.length > 60 ? headerTitle.substring(0, 57) + '…' : headerTitle);
+
+  // Readers who arrive from an extracted-data filter see the matched fields
+  // first; everyone else gets the judgment text first and the fields after it.
+  const fieldsFirst = highlightKeys.size > 0;
+  const allFields = (
+    <KeyInformation
+      metadata={metadata}
+      layout="grid"
+      showAll
+      title="Extracted fields"
+      id={BASE_FIELDS_ANCHOR}
+      highlightKeys={highlightKeys}
+      highlightCaption={
+        highlightKeys.size > 0
+          ? `${highlightKeys.size} field${highlightKeys.size === 1 ? '' : 's'} matched your filter`
+          : undefined
+      }
+      className="scroll-mt-6 rounded-lg border-border bg-card"
+    />
+  );
 
   return (
     <>
       <div className="screen-only">
-        <PageContainer width="screen" fillViewport className="py-4">
-          {/* Breadcrumb Navigation */}
-          <div className="mb-4">
-            <Breadcrumb
-              items={[
-                {
-                  label: 'Search',
-                  href: searchBreadcrumbHref,
-                },
-                { label: breadcrumbTitle },
-              ]}
-            />
-          </div>
+        <PageContainer width="standard" fillViewport>
+          <Breadcrumb
+            items={[
+              {
+                label: 'Search',
+                href: searchBreadcrumbHref,
+              },
+              { label: breadcrumbTitle },
+            ]}
+          />
 
-          {/* Sticky Document Header */}
           <DocumentHeader
             metadata={metadata}
             queryFromSearch={queryFromSearch}
@@ -194,44 +209,23 @@ export function DocumentPageClient({
             headerDocType={headerDocType}
           />
 
-          {/* Full-width single-column layout */}
-          <div className="flex flex-col gap-6">
-            {/* Main Content Area */}
-            <div className="flex-1 min-w-0">
+          {fieldsFirst && allFields}
 
-              {/* Extracted Schema Fields — full-width grid of all metadata */}
-              {metadata && (
-                <div className="mb-6">
-                  <KeyInformation
-                    metadata={metadata}
-                    layout="grid"
-                    showAll
-                    title="Extracted Schema Fields"
-                    id={BASE_FIELDS_ANCHOR}
-                    highlightKeys={highlightKeys}
-                    highlightCaption={
-                      highlightKeys.size > 0
-                        ? `${highlightKeys.size} field${highlightKeys.size === 1 ? '' : 's'} matched your filter`
-                        : undefined
-                    }
-                  />
-                </div>
-              )}
-
-              {/* Similar Documents Section */}
-              <RelatedDocuments
-                similarDocs={similarDocs}
-                enrichedSimilarDocs={enrichedSimilarDocs}
-                onNavigate={(href) => router.push(href)}
-              />
-
-              {/* Summary and Thesis Section */}
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] xl:gap-16">
+            <article className="flex min-w-0 flex-col gap-8">
               <SummaryThesisSection
                 metadata={metadata}
                 queryFromSearch={queryFromSearch}
               />
 
-              {/* AI Summarization Section */}
+              <DocumentBody
+                hasHtmlContent={hasHtmlContent}
+                htmlString={htmlString}
+                metadata={metadata}
+              />
+            </article>
+
+            <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
               <AISummaryPanel
                 isSummaryPanelOpen={isSummaryPanelOpen}
                 onToggle={() => setIsSummaryPanelOpen(!isSummaryPanelOpen)}
@@ -247,7 +241,6 @@ export function DocumentPageClient({
                 onGenerateSummary={handleGenerateSummary}
               />
 
-              {/* Key Points Extraction Section */}
               <KeyPointsPanel
                 isKeyPointsPanelOpen={isKeyPointsPanelOpen}
                 onToggle={() => setIsKeyPointsPanelOpen(!isKeyPointsPanelOpen)}
@@ -259,15 +252,15 @@ export function DocumentPageClient({
                 onExtractKeyPoints={handleExtractKeyPoints}
               />
 
-              {/* Main Content - Document HTML or Fallback */}
-              <DocumentBody
-                hasHtmlContent={hasHtmlContent}
-                htmlString={htmlString}
-                metadata={metadata}
+              <RelatedDocuments
+                similarDocs={similarDocs}
+                enrichedSimilarDocs={enrichedSimilarDocs}
+                onNavigate={(href) => router.push(href)}
               />
-            </div>
+            </aside>
           </div>
 
+          {!fieldsFirst && allFields}
         </PageContainer>
       </div>
     </>

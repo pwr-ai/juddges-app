@@ -40,7 +40,7 @@ const RESPONSE: SearchV2Response = {
 describe('SearchV2Results', () => {
   it('names the engine in the results header', () => {
     render(<SearchV2Results response={RESPONSE} />);
-    expect(screen.getByText('Results from the full Polish corpus (Weaviate)')).toBeInTheDocument();
+    expect(screen.getByText('Results from the full Polish corpus')).toBeInTheDocument();
     expect(screen.getByText(/2 orzeczeń · 42 ms/)).toBeInTheDocument();
   });
 

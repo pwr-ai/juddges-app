@@ -22,13 +22,9 @@ import { PWAProvider } from "@/components/PWAProvider";
 function NavbarWithSuspense() {
   return (
     <Suspense fallback={
-      <header className="flex items-center justify-between px-4 md:px-8 h-16 min-h-[4rem] bg-background sticky top-0 z-30">
-        <div className="flex items-center gap-3 md:gap-5">
-          <div className="w-9 h-9 rounded-lg bg-muted/50 animate-pulse" />
-        </div>
-        <div className="flex items-center gap-2 md:gap-4">
-          <div className="w-20 h-10 bg-muted/50 rounded animate-pulse" />
-        </div>
+      <header className="sticky top-0 z-30 flex h-16 min-h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
+        <div className="-ml-2 size-8 rounded-md" />
+        <div className="size-8 rounded-full bg-muted" />
       </header>
     }>
       <Navbar />
@@ -114,6 +110,9 @@ export function AppLayoutWrapper({ children }: { children: React.ReactNode }) {
                     <main className="bg-background flex-1 min-h-0">
                       {children}
                     </main>
+                    {/* On phones the footer scrolls with the page instead of
+                        taking a fixed band off the bottom of every screen. */}
+                    <CompactFooter className="sm:hidden" />
                   </div>
                   {/* Footer sits inside the content column, below the scroll
                       area. It must not be a sibling of the sidebar row: the
@@ -123,7 +122,7 @@ export function AppLayoutWrapper({ children }: { children: React.ReactNode }) {
                       height. A footer outside the row gets no gap to push it
                       right, so the overlay painted over its left edge and
                       clipped the copyright line. */}
-                  <CompactFooter />
+                  <CompactFooter className="hidden sm:block" />
                 </div>
               </div>
             </div>

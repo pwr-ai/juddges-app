@@ -24,7 +24,7 @@ export function QueryPill({ href, children, lang, className }: QueryPillProps) {
       className={cn("editorial-pill group", className)}
     >
       {lang && (
-        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[color:var(--ink-soft)] group-hover:text-[color:var(--oxblood)]">
+        <span className="text-xs font-medium tracking-[0.18em] text-[color:var(--ink-soft)] group-hover:text-[color:var(--oxblood)]">
           {lang}
         </span>
       )}

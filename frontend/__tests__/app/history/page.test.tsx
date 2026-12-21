@@ -31,7 +31,7 @@ describe('SearchHistoryPage Component', () => {
     });
 
     render(<SearchHistoryPage />);
-    expect(screen.queryByText('Search History')).not.toBeInTheDocument();
+    expect(screen.queryByText('Search history')).not.toBeInTheDocument();
   });
 
   it('renders history items when loaded', async () => {
@@ -54,7 +54,7 @@ describe('SearchHistoryPage Component', () => {
     render(<SearchHistoryPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('Search History')).toBeInTheDocument();
+      expect(screen.getByText('Search history')).toBeInTheDocument();
       expect(screen.getByText('vat deduction ruling')).toBeInTheDocument();
       expect(screen.getByText('5 results')).toBeInTheDocument();
       expect(screen.getByText('28 ms')).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('SearchHistoryPage Component', () => {
       expect(screen.getByText('beta search')).toBeInTheDocument();
     });
 
-    const filterInput = screen.getByPlaceholderText('Filter history queries...');
+    const filterInput = screen.getByPlaceholderText('Filter history');
     fireEvent.change(filterInput, { target: { value: 'alpha' } });
 
     await waitFor(() => {

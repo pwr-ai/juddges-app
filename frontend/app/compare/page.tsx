@@ -14,8 +14,8 @@ export default function ComparePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 font-mono text-xs uppercase tracking-[0.18em] text-ink-soft" aria-busy>
-          …
+        <div className="p-8 text-sm text-ink-soft" aria-busy>
+          Loading…
         </div>
       }
     >
