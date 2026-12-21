@@ -107,7 +107,7 @@ export function AppLayoutWrapper({ children }: { children: React.ReactNode }) {
                   <NavbarWithSuspense />
                   <div className="flex-1 flex flex-col overflow-y-auto">
                     <FlowStepper />
-                    <main className="bg-background flex-1 min-h-0">
+                    <main className="bg-background flex-1 sm:min-h-0">
                       {children}
                     </main>
                     {/* On phones the footer scrolls with the page instead of
