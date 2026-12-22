@@ -40,21 +40,21 @@ export function CodeSnippet({ code, label, language, className }: CodeSnippetPro
   };
 
   return (
-    <figure className={cn("border border-pwr-line bg-pwr-panel", className)}>
-      <figcaption className="flex items-center justify-between gap-3 border-b border-pwr-line px-4 py-2">
-        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-pwr-grey">
+    <figure className={cn("overflow-hidden rounded-lg border border-border bg-muted", className)}>
+      <figcaption className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
+        <span className="text-[13px] font-medium text-ink-soft">
           {language ?? "config"}
         </span>
         <button
           type="button"
           onClick={copy}
           aria-label={`Copy ${label}`}
-          className="inline-flex min-h-6 items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-pwr-black transition-colors hover:text-pwr-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="inline-flex min-h-6 items-center gap-1.5 rounded-sm text-[13px] font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {state === "copied" ? (
-            <Check className="size-3.5" aria-hidden />
+            <Check className="size-4" aria-hidden />
           ) : (
-            <Copy className="size-3.5" aria-hidden />
+            <Copy className="size-4" aria-hidden />
           )}
           <span aria-hidden>{state === "copied" ? "Copied" : "Copy"}</span>
         </button>
@@ -66,7 +66,7 @@ export function CodeSnippet({ code, label, language, className }: CodeSnippetPro
         tabIndex={0}
         role="region"
         aria-label={label}
-        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring px-4 py-3 font-mono text-[13px] leading-relaxed text-pwr-black">
+        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring px-4 py-3 font-mono text-[13px] leading-relaxed text-foreground">
         <code>{code}</code>
       </pre>
     </figure>

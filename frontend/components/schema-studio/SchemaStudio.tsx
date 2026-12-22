@@ -251,7 +251,7 @@ export function SchemaStudio(): React.JSX.Element {
  if (!user) {
  return (
     <div className="container mx-auto px-6 py-16 text-center">
-      <h2 className="font-display text-2xl font-semibold text-ink mb-4">Authentication Required</h2>
+      <h2 className="font-display text-2xl text-foreground mb-4">Authentication Required</h2>
       <p className="text-ink-soft">Please sign in to access the Schema Studio.</p>
     </div>
     );
@@ -260,7 +260,7 @@ export function SchemaStudio(): React.JSX.Element {
   if (isInitializing) {
     return (
       <div className="container mx-auto px-6 py-16 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-ink" />
+        <Loader2 className="h-8 w-8 animate-spin text-ink-muted" />
       </div>
     );
   }
@@ -269,16 +269,16 @@ export function SchemaStudio(): React.JSX.Element {
 
   return (
     <>
-      <div className="relative w-full bg-parchment h-[calc(100vh-4rem)] flex flex-col">
+      <div className="relative w-full bg-background h-[calc(100vh-4rem)] flex flex-col">
         <div className="w-full max-w-page-wide mx-auto px-0 py-0 flex flex-col flex-1 min-h-0">
           <div className="w-full flex flex-col flex-1 min-h-0">
             {/* Panel switch: overview / studio of the same schema */}
-            <div className="flex-shrink-0 border-b border-rule bg-parchment px-4 sm:px-6 lg:px-8 pt-2">
+            <div className="flex-shrink-0 border-b border-border bg-card px-4 sm:px-6 lg:px-8 pt-2">
               <SchemaPanelNav schemaId={routeSchemaId} active="studio" />
             </div>
 
             {/* Toolbar */}
-            <div className="flex-shrink-0 border-b border-rule bg-parchment px-4 sm:px-6 lg:px-8 py-3">
+            <div className="flex-shrink-0 border-b border-border bg-card px-4 sm:px-6 lg:px-8 py-3">
               <div className="flex items-center justify-between gap-4">
                 {/* Left side - New, Duplicate, Schema Name, Status */}
                 <div className="flex items-center gap-3">
@@ -296,7 +296,7 @@ export function SchemaStudio(): React.JSX.Element {
                           className="bg-primary/10 border border-primary/30 disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                       </TooltipTrigger>
-                      <TooltipContent className="bg-parchment border border-rule text-ink shadow-md font-mono text-xs">
+                      <TooltipContent className="bg-popover border border-border text-foreground shadow-md text-xs">
                         <p>{fields.length === 0 ? "Add at least one field to create a new schema" : "New Schema"}</p>
                       </TooltipContent>
                     </Tooltip>
@@ -316,7 +316,7 @@ export function SchemaStudio(): React.JSX.Element {
                           className="disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                       </TooltipTrigger>
-                      <TooltipContent className="bg-parchment border border-rule text-ink shadow-md font-mono text-xs">
+                      <TooltipContent className="bg-popover border border-border text-foreground shadow-md text-xs">
                         <p>{fields.length === 0 ? "Add fields first to duplicate" : "Duplicate Schema (create your own draft copy)"}</p>
                       </TooltipContent>
                     </Tooltip>
@@ -364,7 +364,7 @@ export function SchemaStudio(): React.JSX.Element {
  onClick={() => { metadataOps.setTempSchemaName(schemaName); metadataOps.setIsEditingSchemaName(true); }}
  >
  <span className="text-sm font-semibold text-foreground">{displayName}</span>
- <Edit2 className="h-3.5 w-3.5 text-muted-foreground"/>
+ <Edit2 className="size-4 text-ink-muted"/>
  </div>
  {metadataOps.schemaStatus && (
  <SchemaStatusSelector
@@ -384,22 +384,22 @@ export function SchemaStudio(): React.JSX.Element {
  onClick={metadataOps.handleToggleVerification}
  disabled={isSaving || !!(schemaId && metadataOps.schemaOwnerId && metadataOps.schemaOwnerId !== user?.id)}
  className={cn(
- "flex items-center gap-1.5 h-7 px-2 border font-mono text-xs uppercase tracking-wider transition-colors",
+ "flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-medium transition-colors",
  metadataOps.isVerified
- ? "border-pwr-red text-pwr-red bg-transparent"
- : "border-rule text-ink-soft bg-transparent",
+ ? "border-primary bg-selection text-foreground"
+ : "border-input text-ink-soft bg-transparent",
  "disabled:opacity-50 disabled:cursor-not-allowed"
  )}
  aria-label={metadataOps.isVerified ? "Remove verification": "Mark as verified"}
  >
  {metadataOps.isVerified ? (
- <><CheckCircle2 className="h-3.5 w-3.5"/><span className="text-xs font-medium">Verified</span></>
+ <><CheckCircle2 className="size-4"/><span className="text-xs font-medium">Verified</span></>
  ) : (
- <><X className="h-3.5 w-3.5"/><span className="text-xs font-medium">Not Verified</span></>
+ <><X className="size-4"/><span className="text-xs font-medium">Not Verified</span></>
  )}
  </button>
  </TooltipTrigger>
- <TooltipContent className="bg-parchment border border-rule text-ink shadow-md font-mono text-xs">
+ <TooltipContent className="bg-popover border border-border text-foreground shadow-md text-xs">
  <p>
  {schemaId && metadataOps.schemaOwnerId && metadataOps.schemaOwnerId !== user?.id
  ? "You can only verify schemas you own. Duplicate this schema to create your own copy."
@@ -447,14 +447,14 @@ export function SchemaStudio(): React.JSX.Element {
  <button
  type="button"
  aria-label="Import Schema"
- className="text-xs font-mono uppercase tracking-wider rounded-none border border-rule bg-parchment text-ink hover:bg-muted/40 h-8 px-3 inline-flex items-center justify-center font-medium"
+ className="text-sm rounded-md border border-input bg-card text-foreground hover:bg-muted h-8 px-3 transition-colors inline-flex items-center justify-center font-medium"
  >
  <Upload className="h-4 w-4 mr-2"/>
  Import
  </button>
  </PopoverTrigger>
  <PopoverContent
- className="w-80 p-4 z-[100] bg-parchment border border-rule shadow-md rounded-none"
+ className="w-80 p-4 z-[100] bg-popover border border-border shadow-md rounded-lg"
  align="end"
  side="bottom"
  sideOffset={8}
@@ -507,7 +507,7 @@ export function SchemaStudio(): React.JSX.Element {
  )}
  >
  <div className="flex items-center gap-2">
- <FileCode className="h-4 w-4 text-primary shrink-0"/>
+ <FileCode className="size-4 text-ink-muted shrink-0"/>
  <div className="flex-1 min-w-0">
  <div className="flex items-center gap-1.5 flex-wrap">
  <div className="font-medium text-foreground truncate">{schema.name}</div>

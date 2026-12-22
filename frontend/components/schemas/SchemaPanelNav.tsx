@@ -15,9 +15,9 @@ interface SchemaPanelNavProps {
 }
 
 const itemClass =
-  "inline-flex items-center h-8 px-1 font-mono text-[11px] font-medium uppercase tracking-[0.18em] border-b-2 transition-colors";
-const activeClass = "border-[color:var(--oxblood)] text-ink";
-const idleClass = "border-transparent text-ink-soft hover:text-ink hover:border-rule-strong";
+  "inline-flex h-8 items-center border-b-2 px-1 text-sm font-medium transition-colors";
+const activeClass = "border-primary text-foreground";
+const idleClass = "border-transparent text-ink-soft hover:border-rule-strong hover:text-foreground";
 
 /**
  * Switch between the panels of a schema page: the read-only overview at
@@ -44,7 +44,7 @@ export function SchemaPanelNav({
       <Link href="/schemas" className={cn(itemClass, idleClass)}>
         All schemas
       </Link>
-      <span aria-hidden="true" className="h-4 w-px bg-rule" />
+      <span aria-hidden="true" className="h-4 w-px bg-border" />
       {items.map((item) => {
         const isActive = item.panel === active;
         return (

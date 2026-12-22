@@ -64,7 +64,8 @@ test.describe('public changelog and status (signed out)', () => {
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/status$/);
     await expect(page.getByRole('heading', { level: 1, name: 'System Status' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Overall System Status' })).toBeVisible();
+    // #1036 Registry redesign renamed the "Overall System Status" heading to sentence-case "Overall status".
+    await expect(page.getByRole('heading', { name: 'Overall status' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Critical Services' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'postgresql' })).toBeVisible();
     await expect(page.getByText('Failed to Load Status')).toHaveCount(0);

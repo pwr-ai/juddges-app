@@ -64,8 +64,9 @@ test.describe('legacy route redirects', () => {
 
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Use Cases' })).toBeVisible();
+    // #1036 Registry redesign renamed the section heading to "UK and Polish datasets compared" (DatasetComparisonSection.tsx).
     await expect(
-      main.getByRole('heading', { level: 2, name: /Cross-jurisdictional dataset comparison/i }),
+      main.getByRole('heading', { level: 2, name: /UK and Polish datasets compared/i }),
     ).toBeVisible();
     await expect(main.getByRole('heading', { level: 2, name: 'Methodology' })).toBeVisible();
   });

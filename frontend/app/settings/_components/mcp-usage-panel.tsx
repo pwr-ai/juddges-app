@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { Eyebrow } from "@/components/editorial";
-
 interface McpQuotaWindow {
   calls: number;
   limit: number | null;
@@ -49,10 +47,10 @@ function QuotaMeter({ label, window }: { label: string; window: McpQuotaWindow }
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm text-[color:var(--ink-soft)]">{label}</span>
-        <span className="font-mono text-sm tabular-nums">
+        <span className="text-sm text-ink-soft">{label}</span>
+        <span className="text-sm tabular-nums">
           {numberFormat.format(calls)}
-          <span className="text-[color:var(--ink-soft)]">
+          <span className="text-ink-soft">
             {" / "}
             {limit === null ? "unlimited" : numberFormat.format(limit)}
           </span>
@@ -65,17 +63,17 @@ function QuotaMeter({ label, window }: { label: string; window: McpQuotaWindow }
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={Math.min(calls, limit)}
-          className="h-1.5 w-full bg-[color:var(--rule)]"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-border"
         >
           <div
-            className="h-full bg-[color:var(--oxblood)]"
+            className="h-full bg-primary"
             style={{ width: `${Math.round(ratio * 100)}%` }}
           />
         </div>
       ) : null}
-      <p className="text-xs text-[color:var(--ink-soft)]">
+      <p className="text-xs text-ink-soft">
         {reached ? (
-          <span className="font-medium text-[color:var(--oxblood)]">Limit reached · </span>
+          <span className="font-medium text-destructive">Limit reached · </span>
         ) : null}
         Resets {formatReset(window.resets_at)}
       </p>
@@ -112,16 +110,14 @@ export function McpUsagePanel() {
   return (
     <section
       aria-label="MCP usage"
-      className="space-y-4 border-t border-[color:var(--rule)] pt-4"
+      className="space-y-4 border-t border-border pt-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3>
-          <Eyebrow>Usage</Eyebrow>
-        </h3>
+        <h3 className="text-[13px] font-medium text-ink-soft">Usage</h3>
         {usage ? (
           <p className="text-sm">
             Plan <span className="font-medium">{usage.plan.name}</span>{" "}
-            <span className="font-mono text-xs text-[color:var(--ink-soft)]">
+            <span className="font-mono text-xs text-ink-soft">
               ({usage.plan.code})
             </span>
           </p>
@@ -133,7 +129,7 @@ export function McpUsagePanel() {
           {error}
         </p>
       ) : !usage ? (
-        <p className="text-sm text-[color:var(--ink-soft)]">Loading usage…</p>
+        <p className="text-sm text-ink-soft">Loading usage…</p>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -142,16 +138,16 @@ export function McpUsagePanel() {
           </div>
 
           {usage.by_key.length === 0 ? (
-            <p className="text-sm text-[color:var(--ink-soft)]">
+            <p className="text-sm text-ink-soft">
               No calls in the last {usage.window_days} days.
             </p>
           ) : (
             <table className="w-full text-sm">
-              <caption className="pb-2 text-left text-xs text-[color:var(--ink-soft)]">
+              <caption className="pb-2 text-left text-xs text-ink-soft">
                 Last {usage.window_days} days by key
               </caption>
               <thead>
-                <tr className="border-b border-[color:var(--rule)] text-left text-xs text-[color:var(--ink-soft)]">
+                <tr className="border-b border-border text-left text-xs text-ink-soft">
                   <th scope="col" className="py-1.5 font-normal">Key</th>
                   <th scope="col" className="py-1.5 text-right font-normal">Calls</th>
                   <th scope="col" className="py-1.5 text-right font-normal">Errors</th>
@@ -159,10 +155,10 @@ export function McpUsagePanel() {
               </thead>
               <tbody>
                 {usage.by_key.map((key) => (
-                  <tr key={key.key_id} className="border-b border-[color:var(--rule)] last:border-0">
+                  <tr key={key.key_id} className="border-b border-border last:border-0">
                     <td className="py-1.5">
                       <span className="font-mono">{key.prefix ? `${key.prefix}…` : "deleted key"}</span>
-                      <span className="text-xs text-[color:var(--ink-soft)]">
+                      <span className="text-xs text-ink-soft">
                         {" "}
                         {key.name ?? "Unnamed"}
                         {key.revoked ? " · revoked" : ""}
@@ -180,13 +176,13 @@ export function McpUsagePanel() {
             </table>
           )}
 
-          <p className="text-xs text-[color:var(--ink-soft)]">
+          <p className="text-xs text-ink-soft">
             Limits are shared by all your keys; days and months are counted in UTC.
             {usage.counter_source === "rollup"
               ? " Live counters are unavailable, so these figures may lag by a minute."
               : ""}{" "}
             Need more?{" "}
-            <Link href="/contact" className="text-[color:var(--oxblood)] underline underline-offset-2">
+            <Link href="/contact" className="text-primary underline underline-offset-2">
               Contact us to upgrade
             </Link>
             .
