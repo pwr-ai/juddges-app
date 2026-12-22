@@ -17,7 +17,7 @@ interface SchemaCreateChooserProps {
 }
 
 const optionClass =
-  "block border border-rule bg-parchment p-4 transition-colors hover:border-pwr-red focus-visible:outline-2 focus-visible:outline-pwr-red";
+  "block rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * Entry point for schema creation: both paths open Schema Studio
@@ -35,7 +35,7 @@ export function SchemaCreateChooser({ open, onOpenChange }: SchemaCreateChooserP
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <Link href={schemaStudioHref(null)} className={optionClass}>
-            <span className="block font-display text-base text-ink">
+            <span className="block text-[15px] font-medium text-foreground">
               {t("extraction.schemaChooserVisual")}
             </span>
             <span className="mt-1 block text-sm text-ink-soft">
@@ -43,7 +43,7 @@ export function SchemaCreateChooser({ open, onOpenChange }: SchemaCreateChooserP
             </span>
           </Link>
           <Link href={schemaStudioHref(null, { mode: "assistant" })} className={optionClass}>
-            <span className="block font-display text-base text-ink">
+            <span className="block text-[15px] font-medium text-foreground">
               {t("extraction.schemaChooserAssistant")}
             </span>
             <span className="mt-1 block text-sm text-ink-soft">
@@ -53,7 +53,7 @@ export function SchemaCreateChooser({ open, onOpenChange }: SchemaCreateChooserP
         </div>
         <Link
           href="/schemas/base"
-          className="text-sm text-ink-soft underline-offset-4 hover:text-pwr-red hover:underline"
+          className="text-sm text-ink-soft underline-offset-4 hover:text-foreground hover:underline"
         >
           {t("extraction.schemaChooserBase")}
         </Link>

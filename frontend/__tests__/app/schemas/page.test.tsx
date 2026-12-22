@@ -32,7 +32,7 @@ describe('/schemas create entry point', () => {
   // AC-5: one entry point offering a choice instead of a direct push
   it('AC-5 opens the chooser instead of navigating straight to the studio', async () => {
     render(<SchemasPage />);
-    const buttons = await screen.findAllByRole('button', { name: /add schema/i });
+    const buttons = await screen.findAllByRole('button', { name: /new schema/i });
     await userEvent.setup().click(buttons[0]);
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();

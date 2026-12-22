@@ -34,7 +34,7 @@ export function ViewModeToggle({
   return (
     <div
       className={cn(
-        "inline-flex h-10 w-fit items-center justify-center border border-rule bg-parchment-deep/40 p-1 gap-1",
+        "inline-flex h-10 w-fit items-center justify-center border border-border bg-muted/40 p-1 gap-1",
         className
       )}
     >
@@ -49,7 +49,7 @@ export function ViewModeToggle({
           "transition-colors duration-150 ease-out",
           "z-10",
           viewMode === 'grid'
-            ? "text-ink font-semibold"
+            ? "text-ink font-medium"
             : "text-ink-soft hover:text-ink",
           "focus-visible:outline-none",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
@@ -59,7 +59,7 @@ export function ViewModeToggle({
         {viewMode === 'grid' && (
           <motion.div
             layoutId="view-mode-indicator"
-            className="absolute inset-0 bg-parchment border border-rule/80 shadow-sm -z-10"
+            className="absolute inset-0 bg-card border border-border/80 shadow-sm -z-10"
             transition={{
               type: "spring",
               bounce: 0.15,
@@ -81,7 +81,7 @@ export function ViewModeToggle({
           "transition-colors duration-150 ease-out",
           "z-10",
           viewMode === 'list'
-            ? "text-ink font-semibold"
+            ? "text-ink font-medium"
             : "text-ink-soft hover:text-ink",
           "focus-visible:outline-none",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
@@ -91,7 +91,7 @@ export function ViewModeToggle({
         {viewMode === 'list' && (
           <motion.div
             layoutId="view-mode-indicator"
-            className="absolute inset-0 bg-parchment border border-rule/80 shadow-sm -z-10"
+            className="absolute inset-0 bg-card border border-border/80 shadow-sm -z-10"
             transition={{
               type: "spring",
               bounce: 0.15,

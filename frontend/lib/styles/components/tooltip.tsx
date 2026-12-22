@@ -162,9 +162,9 @@ export function TooltipContent({
  sideOffset={sideOffset}
  className={cn(
 "relative overflow-hidden",
-"bg-parchment text-ink font-mono text-xs",
-"border border-rule shadow-sm",
-"rounded-none px-2.5 py-1.5",
+"bg-card text-ink font-mono text-xs",
+"border border-border shadow-sm",
+"rounded-md px-2.5 py-1.5",
 "animate-in fade-in-0 duration-150",
 "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150",
 "data-[side=bottom]:slide-in-from-top-1",

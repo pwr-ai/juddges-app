@@ -9,8 +9,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { SearchEngineSelector } from '@/components/search/v2/SearchEngineSelector';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 
-const fullRadio = () => screen.getByRole('radio', { name: /Polish native/ });
-const curatedRadio = () => screen.getByRole('radio', { name: /Comparative/ });
+const fullRadio = () => screen.getByRole('radio', { name: /Full Polish corpus/ });
+const curatedRadio = () => screen.getByRole('radio', { name: /Comparative set/ });
 
 describe('SearchEngineSelector', () => {
   it('renders both modes with corpus and description, and no test badge (EN)', () => {
@@ -19,12 +19,12 @@ describe('SearchEngineSelector', () => {
     expect(screen.getByRole('radiogroup', { name: 'Search mode' })).toBeInTheDocument();
     expect(fullRadio()).toHaveAttribute('aria-checked', 'true');
     expect(curatedRadio()).toHaveAttribute('aria-checked', 'false');
-    expect(fullRadio()).toHaveTextContent('Polish native· full corpus (~2.7M judgments)');
-    expect(fullRadio()).toHaveTextContent(/without extractions/);
+    expect(fullRadio()).toHaveTextContent('Full Polish corpus · about 2.7 million judgments');
+    expect(fullRadio()).toHaveTextContent(/without extracted fields/);
     expect(curatedRadio()).toHaveTextContent(
-      'Comparative· PL + EN across jurisdictions (with extractions)'
+      'Comparative set · Polish and UK, about 12,000 judgments'
     );
-    expect(curatedRadio()).toHaveTextContent(/~12k/);
+    expect(curatedRadio()).toHaveTextContent(/12,000/);
     expect(screen.queryByText(/test/i)).not.toBeInTheDocument();
   });
 
@@ -35,11 +35,11 @@ describe('SearchEngineSelector', () => {
       </LanguageProvider>
     );
     expect(screen.getByRole('radiogroup', { name: 'Tryb wyszukiwania' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Polski natywny/ })).toHaveTextContent(
-      'Polski natywny· pełna baza (~2,7 mln orzeczeń)'
+    expect(screen.getByRole('radio', { name: /Pełna baza polska/ })).toHaveTextContent(
+      'Pełna baza polska · około 2,7 mln orzeczeń'
     );
-    expect(screen.getByRole('radio', { name: /Porównawczy/ })).toHaveTextContent(
-      'Porównawczy· PL + EN, jurysdykcje (z ekstrakcjami)'
+    expect(screen.getByRole('radio', { name: /Zbiór porównawczy/ })).toHaveTextContent(
+      'Zbiór porównawczy · Polska i UK, około 12 tys. orzeczeń'
     );
   });
 
@@ -67,7 +67,7 @@ describe('SearchEngineSelector', () => {
     const onChange = jest.fn();
     render(<SearchEngineSelector value="curated" onChange={onChange} fullUnavailable />);
     expect(fullRadio()).toHaveAttribute('aria-disabled', 'true');
-    expect(fullRadio()).toHaveTextContent('Available after signing in.');
+    expect(fullRadio()).toHaveTextContent('Sign in to search the full corpus');
     fireEvent.click(fullRadio());
     fireEvent.keyDown(curatedRadio(), { key: 'ArrowLeft' });
     expect(onChange).not.toHaveBeenCalledWith('full');

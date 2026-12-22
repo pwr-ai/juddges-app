@@ -1,85 +1,115 @@
 "use client";
 
 /**
- * Settings Page
- *
- * Centralized location for user preferences and administrative functions
- * that were previously scattered across the navigation
+ * Settings: account, preferences, embedding models, data and privacy, and
+ * administrative links in one tabbed page.
  */
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
- User,
  Bell,
- Shield,
- Database,
  PieChart,
  ArrowRight,
- ExternalLink,
- Settings as SettingsIcon,
- Brain,
  Loader2,
  AlertCircle,
  Mail,
- MessageSquare,
  Webhook,
  Trash2,
  Plus,
  Pencil,
  X,
 } from "lucide-react";
-import { Header } from "@/lib/styles/components";
 import { useEmailAlertStore } from "@/lib/store/emailAlertStore";
 import type { EmailAlertSubscription, CreateEmailAlertInput, UpdateEmailAlertInput } from "@/types/email-alert";
+import { cn } from "@/lib/utils";
 import { EmbeddingModelsSection } from "./_components/embedding-models-section";
 import { McpKeysSection } from "./_components/mcp-keys-section";
 import { DataDeletionSection } from "./_components/data-deletion-section";
 import { OnboardingSection } from "./_components/onboarding-section";
 
-/** Channel display config for badges and icons */
-const CHANNEL_CONFIG: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
-  email: {
-    label: "Email",
-    icon: <Mail className="h-3 w-3" />,
-    color: "border border-rule text-ink bg-transparent font-mono",
-  },
-  in_app: {
-    label: "In-App",
-    icon: <Bell className="h-3 w-3" />,
-    color: "border border-rule text-ink bg-transparent font-mono",
-  },
-  webhook: {
-    label: "Webhook",
-    icon: <Webhook className="h-3 w-3" />,
-    color: "border border-rule text-ink bg-transparent font-mono",
-  },
+/** Channel labels and icons for the digest list and form */
+const CHANNEL_CONFIG: Record<string, { label: string; icon: React.ReactNode }> = {
+ email: { label: "Email", icon: <Mail className="size-4" aria-hidden /> },
+ in_app: { label: "In the app", icon: <Bell className="size-4" aria-hidden /> },
+ webhook: { label: "Webhook", icon: <Webhook className="size-4" aria-hidden /> },
 };
 
+/** A titled block of settings: a white card with a hairline border. */
+function SettingsSection({
+ title,
+ description,
+ action,
+ children,
+ className,
+}: {
+ title?: string;
+ description?: React.ReactNode;
+ action?: React.ReactNode;
+ children?: React.ReactNode;
+ className?: string;
+}) {
+ return (
+ <section
+ aria-label={title}
+ className={cn("rounded-lg border border-border bg-card p-5 sm:p-6", className)}
+ >
+ {(title || action) && (
+ <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+ <div className="min-w-0 max-w-2xl space-y-1">
+ {title && <h2 className="font-sans text-base font-medium leading-6 tracking-normal text-foreground">{title}</h2>}
+ {description && <p className="text-sm leading-6 text-ink-soft">{description}</p>}
+ </div>
+ {action}
+ </div>
+ )}
+ {children}
+ </section>
+ );
+}
+
+/** One label and value or control on a settings row. */
+function SettingsRow({
+ label,
+ description,
+ children,
+}: {
+ label: string;
+ description?: React.ReactNode;
+ children: React.ReactNode;
+}) {
+ return (
+ <div className="flex flex-col gap-3 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+ <div className="min-w-0 space-y-0.5">
+ <p className="text-sm font-medium leading-5 text-foreground">{label}</p>
+ {description && <p className="text-sm leading-5 text-ink-soft">{description}</p>}
+ </div>
+ <div className="shrink-0">{children}</div>
+ </div>
+ );
+}
+
 interface SubscriptionFormData {
-  name: string;
-  query: string;
-  frequency: "daily" | "weekly";
-  channels: string[];
-  webhook_url: string;
+ name: string;
+ query: string;
+ frequency: "daily" | "weekly";
+ channels: string[];
+ webhook_url: string;
 }
 
 const EMPTY_FORM: SubscriptionFormData = {
-  name: "",
-  query: "",
-  frequency: "daily",
-  channels: ["email"],
-  webhook_url: "",
+ name: "",
+ query: "",
+ frequency: "daily",
+ channels: ["email"],
+ webhook_url: "",
 };
 
 function DigestSubscriptionsSection() {
@@ -168,9 +198,9 @@ function DigestSubscriptionsSection() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        <span className="ml-2 text-sm text-muted-foreground">Loading subscriptions...</span>
+      <div className="flex min-h-24 items-center gap-2 text-sm text-ink-muted" role="status">
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+        Loading subscriptions…
       </div>
     );
   }
@@ -178,202 +208,172 @@ function DigestSubscriptionsSection() {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="flex items-center gap-2 border-l-2 border-l-oxblood bg-parchment-deep p-3 text-sm text-ink">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+        <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/30 px-3 py-2.5 text-sm text-destructive">
+          <AlertCircle className="size-4 shrink-0" aria-hidden />
           {error}
         </div>
       )}
 
-      {/* Subscription list */}
-      {alerts.map((alert) => (
-        <div
-          key={alert.id}
-          className={`p-4 rounded-lg border transition-colors ${
-            alert.is_active
-              ? "border-border"
-              : "border-border bg-muted/30 opacity-75"
-          }`}
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-medium">{alert.name}</span>
-                <Badge variant="outline" className="text-xs">
-                  {alert.frequency === "daily" ? "Daily" : "Weekly"}
-                </Badge>
-                {alert.channels.map((channel) => {
-                  const config = CHANNEL_CONFIG[channel];
-                  if (!config) return null;
-                  return (
-                    <span
-                      key={channel}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${config.color}`}
-                    >
-                      {config.icon}
-                      {config.label}
-                    </span>
-                  );
-                })}
-              </div>
-              <p className="text-sm text-muted-foreground mt-1">
-                <MessageSquare className="h-3 w-3 inline mr-1" />
-                {alert.query}
-              </p>
-              {alert.last_sent_at && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  Last sent: {new Date(alert.last_sent_at).toLocaleDateString()}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <Switch
-                checked={alert.is_active}
-                onCheckedChange={(checked) => toggleAlert(alert.id, checked)}
-                aria-label={`Toggle ${alert.name}`}
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleEdit(alert)}
-                className="h-8 w-8 p-0"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                <span className="sr-only">Edit</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleDelete(alert.id)}
-                disabled={deletingId === alert.id}
-                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-              >
-                {deletingId === alert.id ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Trash2 className="h-3.5 w-3.5" />
+      {alerts.length > 0 && (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {alerts.map((alert) => (
+            <li
+              key={alert.id}
+              className={cn("flex items-start justify-between gap-4 px-4 py-3", !alert.is_active && "text-ink-muted")}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className={cn("font-medium", alert.is_active ? "text-foreground" : "text-ink-soft")}>{alert.name}</span>
+                  <span className="text-sm text-ink-muted">
+                    {alert.frequency === "daily" ? "Daily" : "Weekly"}
+                    {" · "}
+                    {alert.channels.map((channel) => CHANNEL_CONFIG[channel]?.label).filter(Boolean).join(", ")}
+                  </span>
+                </div>
+                <p className="truncate text-sm text-ink-soft">{alert.query}</p>
+                {alert.last_sent_at && (
+                  <p className="text-xs text-ink-muted">
+                    Last sent {new Date(alert.last_sent_at).toLocaleDateString()}
+                  </p>
                 )}
-                <span className="sr-only">Delete</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-      ))}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Switch
+                  checked={alert.is_active}
+                  onCheckedChange={(checked) => toggleAlert(alert.id, checked)}
+                  aria-label={`Send ${alert.name}`}
+                  className="mr-2"
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => handleEdit(alert)}
+                  className="size-8 text-ink-muted hover:text-foreground"
+                >
+                  <Pencil className="size-4" aria-hidden />
+                  <span className="sr-only">Edit {alert.name}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => handleDelete(alert.id)}
+                  disabled={deletingId === alert.id}
+                  className="size-8 text-ink-muted hover:text-destructive"
+                >
+                  {deletingId === alert.id ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Trash2 className="size-4" aria-hidden />
+                  )}
+                  <span className="sr-only">Delete {alert.name}</span>
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {/* Empty state */}
       {alerts.length === 0 && !showForm && (
-        <div className="text-center py-8 text-sm text-muted-foreground">
-          <Bell className="h-8 w-8 mx-auto mb-2 opacity-40" />
-          <p>No digest subscriptions yet.</p>
-          <p className="mt-1">Create one to receive notifications about new matching judgments.</p>
+        <div className="rounded-md border border-dashed border-border px-4 py-8 text-center">
+          <p className="text-sm font-medium text-foreground">No digests yet</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            Add a search and we send you the new judgments that match it.
+          </p>
         </div>
       )}
 
-      {/* Inline form for creating / editing */}
       {showForm && (
-        <div className="p-4 rounded-lg border border-primary/30 bg-primary/5 space-y-4">
+        <div className="space-y-5 rounded-md border border-border p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <p className="font-medium text-sm">
-              {editingId ? "Edit Subscription" : "New Subscription"}
-            </p>
-            <Button variant="ghost" size="sm" onClick={resetForm} className="h-8 w-8 p-0">
-              <X className="h-4 w-4" />
+            <h3 className="font-sans text-sm font-medium tracking-normal text-foreground">
+              {editingId ? "Edit digest" : "New digest"}
+            </h3>
+            <Button variant="ghost" size="icon" onClick={resetForm} className="-mr-2 size-8 text-ink-muted">
+              <X className="size-4" aria-hidden />
               <span className="sr-only">Cancel</span>
             </Button>
           </div>
 
-          <div className="grid gap-3">
-            <div className="space-y-1.5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
               <Label htmlFor="alert-name">Name</Label>
               <Input
                 id="alert-name"
-                placeholder="e.g. Tax law updates"
+                placeholder="Tax law updates"
                 value={form.name}
                 onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="alert-query">Search Query</Label>
+            <div className="space-y-2">
+              <Label htmlFor="alert-query">Search query</Label>
               <Input
                 id="alert-query"
-                placeholder="e.g. VAT deductions in construction"
+                placeholder="VAT deductions in construction"
                 value={form.query}
                 onChange={(e) => setForm((prev) => ({ ...prev, query: e.target.value }))}
               />
             </div>
-
-            <div className="space-y-1.5">
-              <Label>Frequency</Label>
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="radio"
-                    name="frequency"
-                    value="daily"
-                    checked={form.frequency === "daily"}
-                    onChange={() => setForm((prev) => ({ ...prev, frequency: "daily" }))}
-                    className="accent-primary"
-                  />
-                  Daily
-                </label>
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="radio"
-                    name="frequency"
-                    value="weekly"
-                    checked={form.frequency === "weekly"}
-                    onChange={() => setForm((prev) => ({ ...prev, frequency: "weekly" }))}
-                    className="accent-primary"
-                  />
-                  Weekly
-                </label>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Channels</Label>
-              <div className="flex gap-4">
-                {Object.entries(CHANNEL_CONFIG).map(([key, config]) => (
-                  <label key={key} className="flex items-center gap-2 text-sm cursor-pointer">
-                    <Checkbox
-                      checked={form.channels.includes(key)}
-                      onCheckedChange={(checked) =>
-                        handleChannelToggle(key, checked === true)
-                      }
-                    />
-                    <span className="flex items-center gap-1">
-                      {config.icon}
-                      {config.label}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {form.channels.includes("webhook") && (
-              <div className="space-y-1.5">
-                <Label htmlFor="alert-webhook">Webhook URL</Label>
-                <Input
-                  id="alert-webhook"
-                  placeholder="https://hooks.slack.com/services/..."
-                  value={form.webhook_url}
-                  onChange={(e) => setForm((prev) => ({ ...prev, webhook_url: e.target.value }))}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Slack or Discord webhook endpoint
-                </p>
-              </div>
-            )}
           </div>
 
-          <div className="flex gap-2 pt-1">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-foreground">Frequency</legend>
+            <div className="flex gap-6">
+              {(["daily", "weekly"] as const).map((frequency) => (
+                <label key={frequency} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="frequency"
+                    value={frequency}
+                    checked={form.frequency === frequency}
+                    onChange={() => setForm((prev) => ({ ...prev, frequency }))}
+                    className="size-4 accent-primary"
+                  />
+                  {frequency === "daily" ? "Daily" : "Weekly"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-foreground">Send to</legend>
+            <div className="flex flex-wrap gap-x-6 gap-y-1">
+              {Object.entries(CHANNEL_CONFIG).map(([key, config]) => (
+                <label key={key} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={form.channels.includes(key)}
+                    onCheckedChange={(checked) =>
+                      handleChannelToggle(key, checked === true)
+                    }
+                  />
+                  {config.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {form.channels.includes("webhook") && (
+            <div className="space-y-2">
+              <Label htmlFor="alert-webhook">Webhook URL</Label>
+              <Input
+                id="alert-webhook"
+                placeholder="https://hooks.slack.com/services/…"
+                value={form.webhook_url}
+                onChange={(e) => setForm((prev) => ({ ...prev, webhook_url: e.target.value }))}
+                className="font-mono text-sm"
+              />
+              <p className="text-xs text-ink-muted">A Slack or Discord webhook</p>
+            </div>
+          )}
+
+          <div className="flex gap-2">
             <Button
               size="sm"
               onClick={handleSubmit}
               disabled={submitting || !form.name.trim() || !form.query.trim() || form.channels.length === 0}
             >
-              {submitting && <Loader2 className="h-3 w-3 animate-spin mr-1" />}
-              {editingId ? "Save Changes" : "Create Subscription"}
+              {submitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {editingId ? "Save digest" : "Create digest"}
             </Button>
             <Button variant="outline" size="sm" onClick={resetForm}>
               Cancel
@@ -382,7 +382,6 @@ function DigestSubscriptionsSection() {
         </div>
       )}
 
-      {/* Add button */}
       {!showForm && (
         <Button
           variant="outline"
@@ -392,264 +391,153 @@ function DigestSubscriptionsSection() {
             setEditingId(null);
             setShowForm(true);
           }}
-          className="w-full"
         >
-          <Plus className="h-4 w-4 mr-1" />
-          Add Subscription
+          <Plus className="size-4" aria-hidden />
+          Add digest
         </Button>
       )}
     </div>
   );
 }
 
+const TAB_TRIGGER = "flex-none px-3 font-normal text-ink-soft data-[state=active]:text-foreground";
+
 export default function SettingsPage() {
  const { user } = useAuth();
 
  return (
- <div className="container mx-auto px-6 py-8 max-w-6xl">
- <Header
- icon={SettingsIcon}
- title="Settings"
- size="4xl"
- description="Manage your account preferences and view administrative tools"
- className="mb-8"
- />
+ <div className="w-full max-w-page-compact px-4 py-8 sm:px-6 lg:px-8">
+ <header className="mb-8 space-y-2">
+ <h1 className="font-display text-3xl font-normal leading-9 tracking-tight text-foreground">Settings</h1>
+ <p className="text-sm leading-6 text-ink-soft">
+ Your account, digests, embedding models and data requests
+ </p>
+ </header>
 
- <Tabs defaultValue="account"className="space-y-6">
- <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5">
- <TabsTrigger value="account">Account</TabsTrigger>
- <TabsTrigger value="preferences">Preferences</TabsTrigger>
- <TabsTrigger value="ai-models">AI Models</TabsTrigger>
- <TabsTrigger value="data">Data & Privacy</TabsTrigger>
- <TabsTrigger value="admin">Administration</TabsTrigger>
+ <Tabs defaultValue="account" className="gap-6">
+ <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+ <TabsList className="h-10 w-max">
+ <TabsTrigger value="account" className={TAB_TRIGGER}>Account</TabsTrigger>
+ <TabsTrigger value="preferences" className={TAB_TRIGGER}>Preferences</TabsTrigger>
+ <TabsTrigger value="ai-models" className={TAB_TRIGGER}>Embedding models</TabsTrigger>
+ <TabsTrigger value="data" className={TAB_TRIGGER}>Data and privacy</TabsTrigger>
+ <TabsTrigger value="admin" className={TAB_TRIGGER}>Administration</TabsTrigger>
  </TabsList>
+ </div>
 
- {/* Account Settings */}
- <TabsContent value="account"className="space-y-6">
- <Card>
- <CardHeader>
- <CardTitle className="flex items-center gap-2">
- <User className="h-5 w-5"/>
- Profile Information
- </CardTitle>
- <CardDescription>
- View and manage your account details
- </CardDescription>
- </CardHeader>
- <CardContent className="space-y-4">
- <div className="space-y-2">
- <label className="text-sm font-medium">Email</label>
- <p className="text-sm text-muted-foreground">
- {user?.email || "Not available"}
- </p>
+ {/* Account */}
+ <TabsContent value="account" className="space-y-6">
+ <SettingsSection title="Profile">
+ <dl className="space-y-4 text-sm">
+ <div className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:gap-8">
+ <dt className="text-ink-soft">Email</dt>
+ <dd className="min-w-0 break-words text-foreground">{user?.email || "Not available"}</dd>
  </div>
- <div className="space-y-2">
- <label className="text-sm font-medium">User ID</label>
- <p className="text-sm text-muted-foreground font-mono">
- {user?.id || "Not available"}
- </p>
+ <div className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:gap-8">
+ <dt className="text-ink-soft">User ID</dt>
+ <dd className="min-w-0 break-all font-mono text-foreground">{user?.id || "Not available"}</dd>
  </div>
- <Separator />
- <div className="flex gap-2">
- <Button variant="outline"size="sm">
- Edit Profile
+ </dl>
+ <div className="mt-6 flex flex-wrap gap-2 border-t border-border pt-5">
+ <Button variant="outline" size="sm">
+ Edit profile
  </Button>
- <Button variant="outline"size="sm">
- Change Password
+ <Button variant="outline" size="sm">
+ Change password
  </Button>
  </div>
- </CardContent>
- </Card>
+ </SettingsSection>
 
- <Card>
- <CardContent className="pt-6">
+ <SettingsSection>
  <McpKeysSection />
- </CardContent>
- </Card>
+ </SettingsSection>
  </TabsContent>
 
  {/* Preferences */}
- <TabsContent value="preferences"className="space-y-6">
- <Card>
- <CardHeader>
- <CardTitle className="flex items-center gap-2">
- <Bell className="h-5 w-5"/>
- Digest Subscriptions
- </CardTitle>
- <CardDescription>
- Subscribe to periodic digests of new court judgments matching your search queries.
- Receive updates via email, in-app notifications, or webhook integrations.
- </CardDescription>
- </CardHeader>
- <CardContent>
+ <TabsContent value="preferences" className="space-y-6">
+ <SettingsSection
+ title="Digests"
+ description="A digest is a saved search. New judgments that match it are sent to you daily or weekly, by email, in the app or to a webhook."
+ >
  <DigestSubscriptionsSection />
- </CardContent>
- </Card>
+ </SettingsSection>
 
- <Card>
- <CardHeader>
- <CardTitle>Display Preferences</CardTitle>
- <CardDescription>
- Customize your viewing experience
- </CardDescription>
- </CardHeader>
- <CardContent className="space-y-4">
- <div className="flex items-center justify-between">
- <div>
- <p className="font-medium">Theme</p>
- <p className="text-sm text-muted-foreground">
- Currently using system preference
- </p>
- </div>
- <Button variant="outline"size="sm">
+ <SettingsSection title="Display">
+ <SettingsRow label="Theme" description="Follows your system setting">
+ <Button variant="outline" size="sm">
  Change
  </Button>
- </div>
- </CardContent>
- </Card>
+ </SettingsRow>
+ </SettingsSection>
  </TabsContent>
 
- {/* AI Models */}
- <TabsContent value="ai-models"className="space-y-6">
- <Card>
- <CardHeader>
- <CardTitle className="flex items-center gap-2">
- <Brain className="h-5 w-5"/>
- Embedding Models
- </CardTitle>
- <CardDescription>
- The embedding model behind semantic search and similarity. It is fixed at deploy time.
- </CardDescription>
- </CardHeader>
- <CardContent>
+ {/* Embedding models */}
+ <TabsContent value="ai-models" className="space-y-6">
+ <SettingsSection
+ title="Embedding models"
+ description="The embedding model behind semantic search and similarity. It is fixed at deploy time."
+ >
  <EmbeddingModelsSection />
- </CardContent>
- </Card>
+ </SettingsSection>
 
- <Card className="rounded-none border border-rule bg-parchment-deep border-l-2 border-l-ink">
- <CardHeader>
- <CardTitle className="text-ink text-sm font-serif">
- About Embedding Models
- </CardTitle>
- </CardHeader>
- <CardContent className="space-y-2">
- <p className="text-sm text-ink-soft">
+ <div className="max-w-2xl space-y-2 px-1 text-sm leading-6 text-ink-soft">
+ <p>
  Embedding models convert text into numerical vectors used for semantic search.
- The platform uses <strong>BAAI/bge-m3</strong> (1024 dimensions), a multilingual model that performs
- well on Polish legal texts.
  </p>
- <p className="text-sm text-ink-soft">
- The model cannot be switched here: stored judgment vectors come from the same model, so a
- different query model would make search results meaningless. Changing it means re-embedding
- the whole corpus.
- </p>
- </CardContent>
- </Card>
- </TabsContent>
-
- {/* Data & Privacy */}
- <TabsContent value="data"className="space-y-6">
- <Card>
- <CardHeader>
- <CardTitle className="flex items-center gap-2">
- <Shield className="h-5 w-5"/>
- Privacy & Data
- </CardTitle>
- <CardDescription>
- Manage your data and privacy settings
- </CardDescription>
- </CardHeader>
- <CardContent className="space-y-4">
- <div className="flex items-center justify-between">
- <div>
- <p className="font-medium">Download your data</p>
- <p className="text-sm text-muted-foreground">
- Export your collections and search history
+ <p>
+ The platform uses <span className="font-mono text-foreground">BAAI/bge-m3</span> (1024 dimensions), a multilingual
+ model that works well on Polish legal text. The model cannot be switched here: stored judgment vectors come
+ from the same model, so a different query model would make search results meaningless. Changing it means
+ re-embedding the whole corpus.
  </p>
  </div>
- <Button variant="outline"size="sm">
- <ExternalLink className="h-4 w-4 mr-2"/>
+ </TabsContent>
+
+ {/* Data and privacy */}
+ <TabsContent value="data" className="space-y-6">
+ <SettingsSection title="Your data">
+ <SettingsRow label="Download your data" description="Your collections and search history">
+ <Button variant="outline" size="sm">
  Export
  </Button>
- </div>
- </CardContent>
- </Card>
+ </SettingsRow>
+ <SettingsRow label="Privacy policy" description="Last updated January 2025">
+ <Button variant="ghost" size="sm" asChild className="text-primary hover:text-primary">
+ <Link href="/privacy">
+ Read the policy
+ <ArrowRight className="size-4" aria-hidden />
+ </Link>
+ </Button>
+ </SettingsRow>
+ </SettingsSection>
 
  <OnboardingSection />
 
- <Card>
- <CardContent className="pt-6">
+ <SettingsSection>
  <DataDeletionSection />
- </CardContent>
- </Card>
-
- <Card>
- <CardHeader>
- <CardTitle>Privacy Policy</CardTitle>
- <CardDescription>
- Review our data handling practices
- </CardDescription>
- </CardHeader>
- <CardContent>
- <div className="flex items-center justify-between">
- <p className="text-sm text-muted-foreground">
- Last updated: January 2025
- </p>
- <Button variant="link"size="sm"asChild>
- <Link href="/privacy">
- Read Policy
- <ArrowRight className="h-4 w-4 ml-1"/>
- </Link>
- </Button>
- </div>
- </CardContent>
- </Card>
+ </SettingsSection>
  </TabsContent>
 
  {/* Administration */}
- <TabsContent value="admin"className="space-y-6">
- <Card>
- <CardHeader>
- <CardTitle className="flex items-center gap-2">
- <Database className="h-5 w-5"/>
- Administrative Tools
- </CardTitle>
- <CardDescription>
- Access advanced features and analytics
- </CardDescription>
- </CardHeader>
- <CardContent className="space-y-4">
+ <TabsContent value="admin" className="space-y-6">
+ <SettingsSection title="Administrative tools">
  <Link
  href="/search/extractions?view=stats"
- className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent transition-colors"
+ className="group -mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-muted active:bg-border/70"
  >
- <div className="flex items-center gap-3">
- <PieChart className="h-5 w-5 text-muted-foreground"/>
- <div>
- <p className="font-medium">Corpus Statistics</p>
- <p className="text-sm text-muted-foreground">
- Chart extracted fields across the corpus
- </p>
- </div>
- </div>
- <ArrowRight className="h-5 w-5 text-muted-foreground"/>
+ <PieChart className="size-4 shrink-0 text-ink-muted" aria-hidden />
+ <span className="min-w-0 flex-1">
+ <span className="block text-sm font-medium text-foreground">Corpus statistics</span>
+ <span className="block text-sm text-ink-soft">Chart extracted fields across the corpus</span>
+ </span>
+ <ArrowRight className="size-4 shrink-0 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
  </Link>
- </CardContent>
- </Card>
+ </SettingsSection>
 
- <Card className="rounded-none border border-rule bg-parchment-deep border-l-2 border-l-gold">
- <CardHeader>
- <CardTitle className="text-ink font-serif">
- Research Project Notice
- </CardTitle>
- </CardHeader>
- <CardContent>
- <p className="text-sm text-ink-soft">
- This platform is a research project by Wroclaw University of Science and Technology.
- Some administrative features may require special permissions.
+ <p className="max-w-2xl px-1 text-sm leading-6 text-ink-soft">
+ JuDDGES is a research project of Wrocław University of Science and Technology. Some administrative
+ features need extra permissions.
  </p>
- </CardContent>
- </Card>
  </TabsContent>
  </Tabs>
  </div>

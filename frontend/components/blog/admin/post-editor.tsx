@@ -144,7 +144,7 @@ export function PostEditor({
         {/* Title */}
         <LightCard padding="lg">
           <div className="mb-6">
-            <h3 className="text-lg font-semibold mb-2">Post Content</h3>
+            <h3 className="text-lg font-medium mb-2">Post content</h3>
             <p className="text-sm text-muted-foreground">
               Write your blog post content here. Use Markdown for formatting.
             </p>
@@ -158,7 +158,7 @@ export function PostEditor({
                 placeholder="Enter post title..."
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="text-lg font-semibold"
+                className="text-lg font-medium"
               />
               <p className="text-xs text-muted-foreground">
                 {title.length}/60 characters (optimal length)
@@ -210,14 +210,14 @@ export function PostEditor({
         {/* Featured Image */}
         <LightCard padding="lg">
           <div className="mb-6">
-            <h3 className="text-lg font-semibold mb-2">Featured Image</h3>
+            <h3 className="text-lg font-medium mb-2">Featured image</h3>
             <p className="text-sm text-muted-foreground">
               Upload a featured image for your post (1200x600px recommended)
             </p>
           </div>
           <div>
             {featuredImage ? (
-              <div className="relative aspect-video rounded-none overflow-hidden border border-rule">
+              <div className="relative aspect-video overflow-hidden border border-border">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={featuredImage}
@@ -234,7 +234,7 @@ export function PostEditor({
                 />
               </div>
             ) : (
-              <div className="border border-dashed border-rule rounded-none p-12 text-center hover:border-oxblood transition-colors cursor-pointer bg-parchment-deep">
+              <div className="border border-dashed border-border p-12 text-center hover:border-input transition-colors cursor-pointer bg-muted">
                 <ImageIcon className="size-12 text-muted-foreground mx-auto mb-4" />
                 <p className="text-sm text-muted-foreground mb-2">
                   Drag and drop an image or click to browse
@@ -252,7 +252,7 @@ export function PostEditor({
           <div className="mb-6">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+                <h3 className="text-lg font-medium mb-2 flex items-center gap-2">
                   AI-Generated Summary
                 </h3>
                 <p className="text-sm text-muted-foreground">
@@ -285,11 +285,11 @@ export function PostEditor({
         {/* Publish Settings */}
         <LightCard padding="md">
           <div className="mb-4">
-            <h3 className="text-lg font-semibold">Publish</h3>
+            <h3 className="text-lg font-medium">Publish</h3>
           </div>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <Label htmlFor="featured">Featured Post</Label>
+              <Label htmlFor="featured">Featured post</Label>
               <Switch
                 id="featured"
                 checked={isFeatured}
@@ -298,7 +298,7 @@ export function PostEditor({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="publish-date">Publish Date</Label>
+              <Label htmlFor="publish-date">Publish date</Label>
               <Input
                 id="publish-date"
                 type="datetime-local"
@@ -322,7 +322,7 @@ export function PostEditor({
                 onClick={handleSave}
                 disabled={isSaving}
               >
-                {isSaving ? "Saving..." : "Save Draft"}
+                {isSaving ? "Saving…" : "Save draft"}
               </VariantButton>
               <VariantButton intent="secondary"
                 className="w-full"
@@ -346,7 +346,7 @@ export function PostEditor({
         {/* Category */}
         <LightCard padding="md">
           <div className="mb-4">
-            <h3 className="text-lg font-semibold">Category</h3>
+            <h3 className="text-lg font-medium">Category</h3>
           </div>
           <div>
             <Select value={category} onValueChange={setCategory}>
@@ -368,7 +368,7 @@ export function PostEditor({
         <LightCard padding="md">
           <div className="mb-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Tags</h3>
+              <h3 className="text-lg font-medium">Tags</h3>
               <VariantButton intent="secondary"
                 size="sm"
                 onClick={handleGenerateTags}
@@ -423,17 +423,17 @@ export function PostEditor({
         {/* SEO Preview */}
         <LightCard padding="md">
           <div className="mb-4">
-            <h3 className="text-lg font-semibold mb-2">SEO Preview</h3>
+            <h3 className="text-lg font-medium mb-2">SEO Preview</h3>
             <p className="text-sm text-muted-foreground">
               How your post will appear in search results
             </p>
           </div>
           <div>
             <div className="space-y-2">
-              <div className="text-sm font-serif font-semibold text-oxblood line-clamp-1">
+              <div className="text-sm font-medium text-primary line-clamp-1">
                 {title || "Your Post Title Here"}
               </div>
-              <div className="text-xs font-mono text-ink-soft line-clamp-2">
+              <div className="text-xs text-ink-soft line-clamp-2">
                 {excerpt || "Your post excerpt will appear here..."}
               </div>
             </div>
@@ -444,22 +444,22 @@ export function PostEditor({
         {post && (
           <LightCard padding="md">
             <div className="mb-4">
-              <h3 className="text-lg font-semibold">Statistics</h3>
+              <h3 className="text-lg font-medium">Statistics</h3>
             </div>
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Views</span>
-                <span className="font-semibold">
+                <span className="font-medium">
                   {post.views?.toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Likes</span>
-                <span className="font-semibold">{post.likes}</span>
+                <span className="font-medium">{post.likes}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Last Updated</span>
-                <span className="font-semibold">
+                <span className="text-muted-foreground">Last updated</span>
+                <span className="font-medium">
                   {new Date(post.updated_at).toLocaleDateString()}
                 </span>
               </div>
@@ -472,17 +472,17 @@ export function PostEditor({
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Post Preview</DialogTitle>
+            <DialogTitle>Post preview</DialogTitle>
           </DialogHeader>
           <div className="space-y-6 mt-4">
             {/* Preview Header */}
             <div>
               <div className="mb-4">
-                <Badge className="px-2.5 py-0.5 text-xs font-mono font-medium bg-parchment-deep text-ink border-rule rounded-none">
+                <Badge className="px-2.5 py-0.5 text-xs font-medium bg-muted text-foreground border-border">
                   {category}
                 </Badge>
               </div>
-              <h1 className="text-4xl font-bold mb-4">{title || "Untitled Post"}</h1>
+              <h1 className="editorial-display mb-4 text-4xl text-foreground">{title || "Untitled post"}</h1>
               {excerpt && (
                 <p className="text-xl text-muted-foreground mb-6">{excerpt}</p>
               )}
@@ -490,7 +490,7 @@ export function PostEditor({
 
             {/* Featured Image Preview */}
             {featuredImage && !featuredImage.startsWith("/api/placeholder") && (
-              <div className="relative aspect-video rounded-none overflow-hidden border border-rule">
+              <div className="relative aspect-video overflow-hidden border border-border">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={featuredImage}
@@ -502,8 +502,8 @@ export function PostEditor({
 
             {/* AI Summary */}
             {aiSummary && (
-              <LightCard padding="md" className="bg-parchment border border-rule">
-                <p className="text-sm font-semibold text-accent-foreground mb-3 flex items-center gap-2">
+              <LightCard padding="md" className="bg-card border border-border">
+                <p className="text-sm font-medium text-accent-foreground mb-3 flex items-center gap-2">
                   AI-Generated Summary
                 </p>
                 <p className="text-base leading-relaxed text-foreground">{aiSummary}</p>

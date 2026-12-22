@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Scale, Search, Loader2, ChevronDown, ChevronUp, ExternalLink, Filter } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Loader2, Scale, Search, SlidersHorizontal } from 'lucide-react';
 import {
   PageContainer,
   AIDisclaimerBadge,
@@ -10,8 +10,9 @@ import {
   EmptyState,
   ErrorCard,
 } from '@/lib/styles/components';
-import { EditorialCard, Eyebrow, Headline } from '@/components/editorial';
-import { Badge } from '@/components/ui/badge';
+import { Headline } from '@/components/editorial';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { findPrecedents, type FindPrecedentsResponse, type PrecedentMatch } from '@/lib/api';
 import { cleanDocumentIdForUrl } from '@/lib/document-utils';
 import { useTranslation } from '@/contexts/LanguageContext';
@@ -21,6 +22,35 @@ import {
   type CohortFilter,
   projectRankedPrecedents,
 } from '@/lib/precedents/cohort-grouping';
+
+const CHOICE_BASE =
+  'inline-flex h-8 items-center rounded-md border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
+
+function Choice({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn(
+        CHOICE_BASE,
+        selected
+          ? 'border-primary bg-primary/10 font-medium text-foreground'
+          : 'border-border bg-card text-ink-soft hover:bg-muted hover:text-foreground'
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 function PrecedentResultCard({
   precedent,
@@ -41,139 +71,108 @@ function PrecedentResultCard({
   const scorePercent = Math.round(
     ((precedent.relevance_score ?? precedent.similarity_score) * 100)
   );
-
-  const scoreTone =
-    scorePercent >= 80
-      ? 'text-ink'
-      : scorePercent >= 60
-      ? 'text-gold-text'
-      : 'text-oxblood';
+  const meta = [
+    precedent.court_name,
+    precedent.date_issued,
+    precedent.document_type?.replace(/_/g, ' '),
+  ].filter(Boolean);
 
   return (
-    <EditorialCard flat className="p-4">
-      <div className="space-y-3">
-        {/* Header row */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
-            <input
-              type="checkbox"
-              checked={selected}
-              onChange={() => onToggleSelected(precedent.document_id)}
-              aria-label={t('continueActions.selectPrecedent', {
-                title: precedent.title || precedent.document_id,
-              })}
-              className="mt-1.5 h-4 w-4 flex-shrink-0 accent-oxblood"
-            />
-            <div className="flex-shrink-0 w-7 h-7 border border-rule bg-parchment-deep flex items-center justify-center font-mono text-xs font-bold text-ink">
-              #{rank}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-serif text-base leading-tight text-ink truncate">
-                {precedent.title || precedent.document_id}
-              </h3>
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                {precedent.document_type && (
-                  <Badge variant="outline" className="rounded-none font-mono text-[10px] uppercase tracking-wider border-rule bg-parchment-deep text-ink">
-                    {precedent.document_type.replace(/_/g, ' ')}
-                  </Badge>
-                )}
-                {precedent.date_issued && (
-                  <span className="font-mono text-xs text-ink-soft">
-                    {precedent.date_issued}
-                  </span>
-                )}
-                {precedent.court_name && (
-                  <span className="text-xs text-ink-soft">
-                    {precedent.court_name}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Score badge */}
-          <div className="flex-shrink-0 text-right">
-            <div className={`text-lg font-bold font-mono tabular-nums ${scoreTone}`}>
-              {scorePercent}%
-            </div>
-            <div className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">relevance</div>
-          </div>
+    <article className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex items-start gap-3">
+        <div className="flex w-7 shrink-0 flex-col items-center gap-1.5 pt-0.5">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggleSelected(precedent.document_id)}
+            aria-label={t('continueActions.selectPrecedent', {
+              title: precedent.title || precedent.document_id,
+            })}
+            className="size-4 accent-primary"
+          />
+          <span className="text-sm tabular-nums text-ink-muted">#{rank}</span>
         </div>
-
-        {/* Matching factors */}
-        {precedent.matching_factors.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {precedent.matching_factors.map((factor, idx) => (
-              <Badge key={idx} variant="outline" className="rounded-none font-mono text-xs border-rule text-ink-soft">
-                {factor}
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        {/* Relevance explanation */}
-        {precedent.relevance_explanation && (
-          <p className="text-sm text-ink-soft leading-relaxed">
-            {precedent.relevance_explanation}
-          </p>
-        )}
-
-        {/* Expandable details */}
-        <div>
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1 text-xs text-ink-soft hover:text-ink transition-colors font-mono"
-          >
-            {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-            {isExpanded ? 'Hide details' : 'Show details'}
-          </button>
-
-          {isExpanded && (
-            <div className="mt-3 space-y-2 pt-3 border-t border-rule">
-              {precedent.outcome && (
-                <div>
-                  <span className="text-xs font-mono uppercase tracking-wider text-ink-soft">Outcome: </span>
-                  <span className="text-sm text-ink">{precedent.outcome}</span>
-                </div>
-              )}
-              {precedent.legal_bases && precedent.legal_bases.length > 0 && (
-                <div>
-                  <span className="text-xs font-mono uppercase tracking-wider text-ink-soft">Legal bases: </span>
-                  <span className="text-sm font-mono text-ink">{precedent.legal_bases.join(', ')}</span>
-                </div>
-              )}
-              {precedent.summary && (
-                <div>
-                  <span className="text-xs font-mono uppercase tracking-wider text-ink-soft">Summary: </span>
-                  <p className="text-sm text-ink mt-1">{precedent.summary}</p>
-                </div>
-              )}
-              <div className="flex items-center gap-4 pt-2 font-mono text-xs text-ink-soft">
-                <span>
-                  Similarity: {Math.round(precedent.similarity_score * 100)}%
-                </span>
-                {precedent.relevance_score !== null && (
-                  <span>
-                    AI Relevance: {Math.round(precedent.relevance_score * 100)}%
-                  </span>
-                )}
-              </div>
-            </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-[15px] font-medium leading-6 text-foreground">
+            {precedent.title || precedent.document_id}
+          </h3>
+          {meta.length > 0 && (
+            <p className="mt-0.5 text-[13px] leading-5 text-ink-soft">{meta.join(' · ')}</p>
           )}
         </div>
-
-        {/* View document button */}
-        <div className="flex justify-end">
-          <button
-            onClick={() => onViewDocument(precedent.document_id)}
-            className="inline-flex items-center gap-1.5 text-sm text-oxblood hover:underline font-mono"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            View document
-          </button>
+        <div className="shrink-0 text-right">
+          <div className="text-base font-medium tabular-nums text-foreground">{scorePercent}%</div>
+          <div className="text-xs text-ink-muted">relevance</div>
         </div>
       </div>
-    </EditorialCard>
+
+      {precedent.matching_factors.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 pl-10" aria-label="Matching factors">
+          {precedent.matching_factors.map((factor, idx) => (
+            <li key={idx} className="rounded-md bg-muted px-2 py-0.5 text-xs text-ink-soft">
+              {factor}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {precedent.relevance_explanation && (
+        <p className="max-w-[68ch] pl-10 text-sm leading-6 text-ink-soft">
+          {precedent.relevance_explanation}
+        </p>
+      )}
+
+      {isExpanded && (
+        <dl className="ml-10 grid gap-x-6 gap-y-2 border-t border-border pt-3 text-sm sm:grid-cols-[8rem_1fr]">
+          {precedent.outcome && (
+            <>
+              <dt className="text-[13px] text-ink-muted">Outcome</dt>
+              <dd className="text-foreground">{precedent.outcome}</dd>
+            </>
+          )}
+          {precedent.legal_bases && precedent.legal_bases.length > 0 && (
+            <>
+              <dt className="text-[13px] text-ink-muted">Legal bases</dt>
+              <dd className="font-mono text-[13px] text-foreground">{precedent.legal_bases.join(', ')}</dd>
+            </>
+          )}
+          {precedent.summary && (
+            <>
+              <dt className="text-[13px] text-ink-muted">Summary</dt>
+              <dd className="leading-6 text-foreground">{precedent.summary}</dd>
+            </>
+          )}
+          <dt className="text-[13px] text-ink-muted">Scores</dt>
+          <dd className="tabular-nums text-ink-soft">
+            Similarity {Math.round(precedent.similarity_score * 100)}%
+            {precedent.relevance_score !== null && (
+              <> · Model relevance {Math.round(precedent.relevance_score * 100)}%</>
+            )}
+          </dd>
+        </dl>
+      )}
+
+      <div className="flex items-center justify-between gap-2 pl-8">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
+          className="text-ink-soft"
+        >
+          <ChevronDown
+            className={cn('transition-transform duration-200 motion-reduce:transition-none', isExpanded && 'rotate-180')}
+            aria-hidden
+          />
+          {isExpanded ? 'Hide details' : 'Show details'}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => onViewDocument(precedent.document_id)}>
+          Open judgment
+          <ArrowUpRight aria-hidden />
+        </Button>
+      </div>
+    </article>
   );
 }
 
@@ -195,7 +194,7 @@ export default function PrecedentsPage() {
 
   const handleSearch = useCallback(async () => {
     if (!query.trim() || query.trim().length < 10) {
-      setError('Please enter a more detailed description (at least 10 characters).');
+      setError('Describe the case in at least 10 characters.');
       return;
     }
 
@@ -266,6 +265,7 @@ export default function PrecedentsPage() {
     [results, cohort, cohortFilter],
   );
 
+  const activeFilters = filterDocTypes.length + (filterLanguage ? 1 : 0);
   const selectAllVisible = useCallback(() => {
     setSelectedIds(new Set(visiblePrecedents.map(({ precedent }) => precedent.document_id)));
   }, [visiblePrecedents]);
@@ -273,163 +273,117 @@ export default function PrecedentsPage() {
 
   return (
     <PageContainer width="medium" fillViewport>
-      {/* Header */}
-      <header className="mb-6">
-        <Eyebrow tone="oxblood" className="mb-2">
-          Case Law Research
-        </Eyebrow>
-        <Headline as="h1" size="md">
-          Precedent Finder
-        </Headline>
-        <p className="mt-2 text-base text-ink-soft">
-          Find relevant precedent cases using semantic search and legal reasoning
+      <header className="mb-8 flex max-w-2xl flex-col gap-2">
+        <Headline as="h1">Find precedents</Headline>
+        <p className="text-[15px] leading-6 text-ink-soft">
+          Describe a fact pattern or legal question. Matching judgments are found by meaning and
+          ranked by how closely their reasoning fits.
         </p>
-        <div className="mt-3">
+        <div className="mt-1">
           <AIDisclaimerBadge />
         </div>
       </header>
 
-      {/* Search Input */}
-      <div className="space-y-3">
-        <div className="relative">
-          <textarea
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Describe the fact pattern, legal issue, or question you want to find precedents for...&#10;&#10;Example: contractor failed to complete construction works on time and the investor seeks damages"
-            className="w-full min-h-[120px] p-4 pr-12 rounded-none bg-parchment border border-rule text-ink placeholder:text-ink-soft text-sm leading-relaxed resize-y focus:outline-none focus:border-ink"
-          />
-          <button
+      <div className="rounded-lg border border-border bg-card focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+        <label htmlFor="precedent-query" className="sr-only">
+          Fact pattern or legal question
+        </label>
+        <textarea
+          id="precedent-query"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="For example: the contractor finished the construction works late and the investor claims damages"
+          className="block min-h-[112px] w-full resize-y rounded-t-lg bg-transparent px-4 py-3 text-[15px] leading-6 text-foreground placeholder:text-ink-muted focus:outline-none"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters}
+              aria-controls="precedent-filters"
+              className="text-ink-soft"
+            >
+              <SlidersHorizontal aria-hidden />
+              Filters
+            </Button>
+            {activeFilters > 0 && (
+              <span className="text-[13px] tabular-nums text-ink-muted">{activeFilters} active</span>
+            )}
+          </div>
+          <Button
+            type="button"
             onClick={handleSearch}
             disabled={isLoading || !query.trim()}
-            className="absolute right-3 bottom-3 p-2 rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             aria-label="Search for precedents"
           >
-            {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Search className="h-4 w-4" />
-            )}
-          </button>
+            {isLoading ? <Loader2 className="animate-spin" aria-hidden /> : <Search aria-hidden />}
+            Find precedents
+          </Button>
         </div>
 
-        {/* Filter toggle */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-ink-soft hover:text-ink transition-colors"
-          >
-            <Filter className="h-3.5 w-3.5" />
-            {showFilters ? 'Hide filters' : 'Show filters'}
-          </button>
-          {(filterDocTypes.length > 0 || filterLanguage) && (
-            <span className="font-mono text-xs text-oxblood">
-              {filterDocTypes.length + (filterLanguage ? 1 : 0)} filter(s) active
-            </span>
-          )}
-        </div>
-
-        {/* Filters panel */}
         {showFilters && (
-          <EditorialCard flat className="p-4">
-            <div className="space-y-4">
-              {/* Document types */}
-              <div>
-                <label className="text-xs font-mono uppercase tracking-wider text-ink-soft">
-                  Document Type
-                </label>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {['judgment'].map((type) => (
-                    <button
-                      key={type}
-                      onClick={() => toggleDocType(type)}
-                      className={`px-3 py-1.5 rounded-none font-mono text-xs uppercase tracking-wider border ${
-                        filterDocTypes.includes(type)
-                          ? 'border-ink bg-ink text-parchment'
-                          : 'border-rule bg-parchment-deep text-ink-soft hover:border-ink hover:text-ink'
-                      }`}
-                    >
-                      {type.replace(/_/g, ' ')}
-                    </button>
-                  ))}
-                </div>
+          <div id="precedent-filters" className="grid gap-4 border-t border-border p-4 sm:grid-cols-3">
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-[13px] font-medium text-foreground">Document type</legend>
+              <div className="flex flex-wrap gap-2">
+                {['judgment'].map((type) => (
+                  <Choice key={type} selected={filterDocTypes.includes(type)} onClick={() => toggleDocType(type)}>
+                    {type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ')}
+                  </Choice>
+                ))}
               </div>
-
-              {/* Language */}
-              <div>
-                <label className="text-xs font-mono uppercase tracking-wider text-ink-soft">
-                  Language
-                </label>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {[
-                    { code: '', label: 'All' },
-                    { code: 'pl', label: 'Polish' },
-                    { code: 'en', label: 'English' },
-                  ].map((lang) => (
-                    <button
-                      key={lang.code}
-                      onClick={() => setFilterLanguage(lang.code)}
-                      className={`px-3 py-1.5 rounded-none font-mono text-xs uppercase tracking-wider border ${
-                        filterLanguage === lang.code
-                          ? 'border-ink bg-ink text-parchment'
-                          : 'border-rule bg-parchment-deep text-ink-soft hover:border-ink hover:text-ink'
-                      }`}
-                    >
-                      {lang.label}
-                    </button>
-                  ))}
-                </div>
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-[13px] font-medium text-foreground">Language</legend>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { code: '', label: 'All' },
+                  { code: 'pl', label: 'Polish' },
+                  { code: 'en', label: 'English' },
+                ].map((lang) => (
+                  <Choice key={lang.code} selected={filterLanguage === lang.code} onClick={() => setFilterLanguage(lang.code)}>
+                    {lang.label}
+                  </Choice>
+                ))}
               </div>
-
-              {/* Result limit */}
-              <div>
-                <label className="text-xs font-mono uppercase tracking-wider text-ink-soft">
-                  Results
-                </label>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {[5, 10, 20].map((limit) => (
-                    <button
-                      key={limit}
-                      onClick={() => setResultLimit(limit)}
-                      className={`px-3 py-1.5 rounded-none font-mono text-xs uppercase tracking-wider border ${
-                        resultLimit === limit
-                          ? 'border-ink bg-ink text-parchment'
-                          : 'border-rule bg-parchment-deep text-ink-soft hover:border-ink hover:text-ink'
-                      }`}
-                    >
-                      {limit} results
-                    </button>
-                  ))}
-                </div>
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-[13px] font-medium text-foreground">Results</legend>
+              <div className="flex flex-wrap gap-2">
+                {[5, 10, 20].map((limit) => (
+                  <Choice key={limit} selected={resultLimit === limit} onClick={() => setResultLimit(limit)}>
+                    <span className="tabular-nums">{limit}</span>
+                  </Choice>
+                ))}
               </div>
-            </div>
-          </EditorialCard>
+            </fieldset>
+          </div>
         )}
       </div>
 
-      {/* Loading state */}
       {isLoading && (
         <LoadingIndicator
           variant="centered"
           size="lg"
-          message="Searching for precedents..."
-          subtitle="Analyzing legal documents with AI reasoning"
+          message="Searching for precedents…"
+          subtitle="Reading candidate judgments and ranking them"
         />
       )}
 
-      {/* Error state */}
       {error && !isLoading && (
-        <ErrorCard title="Search Error" message={error} />
+        <div className="mt-6">
+          <ErrorCard title="Search failed" message={error} />
+        </div>
       )}
 
-      {/* Results */}
       {results && !isLoading && (
-        <div className="space-y-4">
+        <div className="mt-8 flex flex-col gap-4">
           {results.resolved_case && (
-            <p
-              className="border border-rule bg-parchment-deep px-3 py-2 font-mono text-xs text-ink-soft"
-              role="status"
-            >
+            <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground" role="status">
               {t('precedents.resolvedCase', { caseNumber: results.resolved_case.case_number })}
             </p>
           )}
@@ -448,26 +402,23 @@ export default function PrecedentsPage() {
             onClear={clearSelection}
           />
 
-          {/* Results header */}
-          <div className="flex items-center justify-between border-b border-rule pb-3">
-            <div className="space-y-1">
-              <h2 className="text-lg font-serif text-ink">
-                {results.total_found} Precedent{results.total_found !== 1 ? 's' : ''} Found
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="text-lg font-medium text-foreground">
+                <span className="tabular-nums">{results.total_found}</span>{' '}
+                {results.total_found === 1 ? 'precedent' : 'precedents'}
               </h2>
               {results.enhanced_query && (
-                <div className="flex items-center gap-1.5 text-xs text-ink-soft">
-                  <span>Enhanced query: &ldquo;{results.enhanced_query}&rdquo;</span>
-                </div>
+                <p className="text-[13px] leading-5 text-ink-soft">
+                  Searched as &ldquo;{results.enhanced_query}&rdquo;
+                </p>
               )}
             </div>
-            <Badge variant="outline" className="rounded-none font-mono text-xs uppercase tracking-wider border-rule text-ink-soft">
-              {results.search_strategy}
-            </Badge>
+            <span className="text-[13px] text-ink-muted">Strategy: {results.search_strategy}</span>
           </div>
 
-          {/* Results list */}
           {visiblePrecedents.length > 0 ? (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               {visiblePrecedents.map(({ precedent, rank }) => (
                 <PrecedentResultCard
                   key={precedent.document_id}
@@ -483,48 +434,36 @@ export default function PrecedentsPage() {
             <EmptyState
               title="No precedents found"
               titleAs="h2"
-              description="Try broadening your search query or adjusting the filters."
+              description="Describe the facts in more detail or remove a filter."
               icon={Scale}
             />
           )}
         </div>
       )}
 
-      {/* Empty state before search */}
       {!results && !isLoading && !error && (
-        <div className="space-y-6">
-          <EmptyState
-            title="Find relevant precedents"
-            titleAs="h2"
-            description="Describe a fact pattern, legal issue, or question to discover matching case law."
-            icon={Scale}
-          />
-
-          {/* Example queries */}
-          <div className="space-y-3">
-            <h2 className="text-xs font-mono uppercase tracking-wider text-ink-soft">Example queries</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                'Odliczenie VAT od wydatków na samochód firmowy używany częściowo do celów prywatnych',
-                'Tax treatment of cross-border services between EU member states',
-                'Kary umowne jako koszt uzyskania przychodów w CIT',
-                'Transfer pricing adjustments for related party transactions',
-              ].map((example) => (
-                <EditorialCard
-                  key={example}
-                  clickable
-                  onClick={() => {
-                    setQuery(example);
-                  }}
-                  flat
-                  className="p-4 hover:border-ink"
-                >
-                  <p className="text-sm text-ink leading-relaxed">{example}</p>
-                </EditorialCard>
-              ))}
-            </div>
+        <section className="mt-10 flex flex-col gap-3" aria-labelledby="precedent-examples">
+          <h2 id="precedent-examples" className="text-base font-medium text-foreground">
+            Try an example
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              'Odliczenie VAT od wydatków na samochód firmowy używany częściowo do celów prywatnych',
+              'Tax treatment of cross-border services between EU member states',
+              'Kary umowne jako koszt uzyskania przychodów w CIT',
+              'Transfer pricing adjustments for related party transactions',
+            ].map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => setQuery(example)}
+                className="rounded-lg border border-border bg-card p-4 text-left text-sm leading-6 text-foreground transition-[background-color,transform] duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.99] motion-reduce:transform-none"
+              >
+                {example}
+              </button>
+            ))}
           </div>
-        </div>
+        </section>
       )}
     </PageContainer>
   );

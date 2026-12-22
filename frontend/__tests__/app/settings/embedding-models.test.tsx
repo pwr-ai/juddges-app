@@ -28,7 +28,7 @@ describe("EmbeddingModelsSection is read-only", () => {
 
     expect(await screen.findByText("BAAI/bge-m3")).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByText("1024 dimensions")).toBeInTheDocument();
+    expect(screen.getByText("1,024 dimensions")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
@@ -45,7 +45,7 @@ describe("EmbeddingModelsSection loading", () => {
   it("shows the unavailable message and stops loading when the fetch fails", async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
     render(<EmbeddingModelsSection />);
-    expect(await screen.findByText(/Couldn't load embedding models/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't load the embedding models/)).toBeInTheDocument();
     expect(screen.queryByText("BAAI/bge-m3")).not.toBeInTheDocument();
   });
 });

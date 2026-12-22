@@ -22,6 +22,8 @@ import {
 } from "@/lib/api/admin-data-deletion";
 import logger from "@/lib/logger";
 import { ErrorCard } from "@/lib/styles/components";
+import { PageHeader } from "@/components/charts/layout";
+import { AdminPage, SkeletonLine, adminTable } from "@/components/admin/admin-ui";
 
 const pageLogger = logger.child("AdminDataDeletionPage");
 
@@ -74,24 +76,19 @@ export default function AdminDataDeletionPage() {
   const requests = data?.requests ?? [];
 
   return (
-    <div className="min-h-screen bg-background px-8 py-10">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="font-serif text-3xl font-normal text-foreground tracking-tight">
-            {t("dataDeletion.adminTitle")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("dataDeletion.adminDescription")}</p>
-        </div>
+    <AdminPage>
+      <PageHeader title={t("dataDeletion.adminTitle")} description={t("dataDeletion.adminDescription")} />
 
-        <div className="mb-6 flex items-center gap-2">
-          <label htmlFor="deletion-status" className="text-sm text-muted-foreground">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <label htmlFor="deletion-status" className="text-sm text-ink-soft">
             {t("dataDeletion.adminFilterLabel")}
           </label>
           <select
             id="deletion-status"
             value={filter}
             onChange={(e) => setFilter(e.target.value as DeletionStatusFilter)}
-            className="rounded-none border border-rule bg-parchment px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-ink"
+            className="h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {FILTERS.map((f) => (
               <option key={f} value={f}>
@@ -102,13 +99,13 @@ export default function AdminDataDeletionPage() {
         </div>
 
         {processError && (
-          <p role="alert" className="mb-6 border-l-2 border-l-oxblood bg-parchment-deep p-3 text-sm text-ink">
+          <p role="alert" className="rounded-lg border border-border border-l-2 border-l-destructive bg-card px-4 py-3 text-sm text-foreground">
             {processError}
           </p>
         )}
 
         {isError && (
-          <div role="alert" className="mb-6">
+          <div role="alert">
             <ErrorCard
               title={t("dataDeletion.adminTitle")}
               message={t("dataDeletion.adminLoadFailed")}
@@ -121,60 +118,67 @@ export default function AdminDataDeletionPage() {
         )}
 
         {isLoading ? (
-          <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            {t("common.loading")}
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5" aria-busy="true">
+            <span className="sr-only">{t("common.loading")}</span>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <SkeletonLine key={i} className="w-full" />
+            ))}
           </div>
         ) : !isError && requests.length === 0 ? (
-          <p className="py-12 text-sm text-muted-foreground">
-            {filter === "pending" ? t("dataDeletion.adminEmpty") : t("dataDeletion.adminEmptyFiltered")}
-          </p>
+          <div className="rounded-lg border border-border bg-card px-6 py-12 text-center">
+            <p className="text-sm text-ink-muted">
+              {filter === "pending" ? t("dataDeletion.adminEmpty") : t("dataDeletion.adminEmptyFiltered")}
+            </p>
+          </div>
         ) : requests.length > 0 ? (
-          <div className="overflow-x-auto border border-rule">
-            <table className="w-full text-sm">
-              <thead className="bg-parchment-deep text-left">
-                <tr className="font-mono text-xs uppercase tracking-wider text-ink-soft">
-                  <th className="px-4 py-2 font-normal">ID</th>
-                  <th className="px-4 py-2 font-normal">{t("dataDeletion.adminColUser")}</th>
-                  <th className="px-4 py-2 font-normal">{t("dataDeletion.adminColType")}</th>
-                  <th className="px-4 py-2 font-normal">{t("dataDeletion.adminColData")}</th>
-                  <th className="px-4 py-2 font-normal">{t("dataDeletion.adminColRequested")}</th>
-                  <th className="px-4 py-2 font-normal">{t("dataDeletion.adminColStatus")}</th>
-                  <th className="px-4 py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {requests.map((r) => (
-                  <tr key={r.id} className="border-t border-rule align-top">
-                    <td className="px-4 py-3 font-mono text-xs">{r.id}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{r.user_id}</td>
-                    <td className="px-4 py-3">{r.request_type.replace(/_/g, " ")}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{r.data_types.join(", ") || "—"}</td>
-                    <td className="px-4 py-3">{formatDate(r.created_at)}</td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={r.status} label={statusLabel(r.status)} size="sm" />
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {(r.status === "pending" || r.status === "failed") && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={processRequest.isPending}
-                          onClick={() => {
-                            setProcessError(null);
-                            setConfirming(r);
-                          }}
-                        >
-                          {t("dataDeletion.adminProcess")}
-                        </Button>
-                      )}
-                    </td>
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="overflow-x-auto">
+              <table className={adminTable.table}>
+                <thead>
+                  <tr className={adminTable.headRow}>
+                    <th className={adminTable.th}>ID</th>
+                    <th className={adminTable.th}>{t("dataDeletion.adminColUser")}</th>
+                    <th className={adminTable.th}>{t("dataDeletion.adminColType")}</th>
+                    <th className={adminTable.th}>{t("dataDeletion.adminColData")}</th>
+                    <th className={adminTable.th}>{t("dataDeletion.adminColRequested")}</th>
+                    <th className={adminTable.th}>{t("dataDeletion.adminColStatus")}</th>
+                    <th className={adminTable.th}><span className="sr-only">{t("dataDeletion.adminProcess")}</span></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {requests.map((r) => (
+                    <tr key={r.id} className={adminTable.row}>
+                      <td className={`${adminTable.td} font-mono text-xs text-ink-soft`}>{r.id}</td>
+                      <td className={`${adminTable.td} font-mono text-xs text-ink-soft`}>{r.user_id}</td>
+                      <td className={`${adminTable.td} whitespace-nowrap text-foreground`}>{r.request_type.replace(/_/g, " ")}</td>
+                      <td className={`${adminTable.td} text-ink-soft`}>{r.data_types.join(", ") || "—"}</td>
+                      <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-ink-soft`}>{formatDate(r.created_at)}</td>
+                      <td className={adminTable.td}>
+                        <StatusBadge status={r.status} label={statusLabel(r.status)} size="sm" className="font-sans" />
+                      </td>
+                      <td className={adminTable.tdRight}>
+                        {(r.status === "pending" || r.status === "failed") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={processRequest.isPending}
+                            onClick={() => {
+                              setProcessError(null);
+                              setConfirming(r);
+                            }}
+                          >
+                            {t("dataDeletion.adminProcess")}
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ) : null}
+      </div>
 
         <Dialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
           <DialogContent>
@@ -183,7 +187,7 @@ export default function AdminDataDeletionPage() {
               <DialogDescription>{t("dataDeletion.adminConfirmBody")}</DialogDescription>
             </DialogHeader>
             {confirming && (
-              <p className="font-mono text-xs break-all">
+              <p className="break-all font-mono text-xs text-ink-soft">
                 {confirming.id} · {confirming.request_type.replace(/_/g, " ")}
               </p>
             )}
@@ -198,7 +202,6 @@ export default function AdminDataDeletionPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
-    </div>
+    </AdminPage>
   );
 }

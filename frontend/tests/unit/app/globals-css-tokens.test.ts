@@ -20,32 +20,35 @@ describe('globals.css colour tokens', () => {
     expect(offenders).toEqual([]);
   });
 
-  // The PWr layer (SIW 2025-12) is the source of truth; the editorial names
-  // are aliases so the ~880 existing utilities keep working (#629).
+  // The Registry palette (DESIGN.md, 2026-12) is the source of truth. It is
+  // written into the --pwr-* token layer, and the editorial names stay aliases,
+  // so the existing utilities keep working.
   const PWR_TOKENS: Record<string, string> = {
-    '--pwr-red': '#9A342D',
-    '--pwr-red-deep': '#7E2A25',
-    '--pwr-sand': '#F1D1A2',
-    '--pwr-gold': '#B49A5E',
-    '--pwr-black': '#000000',
-    '--pwr-grey': '#5A5A5A',
+    '--pwr-red': '#2E5A4B',
+    '--pwr-red-deep': '#234638',
+    '--pwr-sand': '#E7EEEA',
+    '--pwr-gold': '#A8874A',
+    '--pwr-black': '#18181B',
+    '--pwr-grey': '#52525B',
     '--pwr-paper': '#FFFFFF',
-    '--pwr-panel': '#EFEFEF',
-    '--pwr-line': '#D9D9D9',
-    '--pwr-line-strong': '#9A9A9A',
+    '--pwr-panel': '#F1F1F3',
+    '--pwr-line': '#E4E4E7',
+    '--pwr-line-strong': '#C8C8CE',
   };
 
   const ALIASES: Record<string, string> = {
-    '--parchment': '--pwr-paper',
+    '--parchment': '--pwr-page',
     '--parchment-deep': '--pwr-panel',
     '--ink': '--pwr-black',
     '--ink-soft': '--pwr-grey',
+    '--ink-muted': '--pwr-muted',
     '--rule': '--pwr-line',
     '--rule-strong': '--pwr-line-strong',
     '--oxblood': '--pwr-red',
     '--oxblood-deep': '--pwr-red-deep',
     '--gold': '--pwr-gold',
     '--gold-soft': '--pwr-sand',
+    '--selection': '--pwr-red-soft',
   };
 
   const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
@@ -67,16 +70,26 @@ describe('globals.css colour tokens', () => {
     },
   );
 
-  it('routes display type through Tenor Sans', () => {
-    expect(rootBlock).toMatch(/--font-display:\s*var\(--font-tenor-sans\),\s*Optima,\s*"URW Classico",\s*"Gill Sans",\s*sans-serif;/);
-    expect(rootBlock).toMatch(/--font-serif:\s*var\(--font-display\);/);
-    expect(css).not.toMatch(/instrument-serif|Instrument Serif|Iowan Old Style/);
+  it('keeps every neutral surface free of warm or yellow tint', () => {
+    for (const token of ['--pwr-page', '--pwr-panel', '--pwr-line', '--pwr-line-strong']) {
+      const hex = rootBlock.match(new RegExp(`${token}:\\s*#([0-9A-Fa-f]{6})`))?.[1];
+      expect(hex).toBeDefined();
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex!.slice(i, i + 2), 16));
+      // Blue at least as high as red and green: grey or a hair cool, never cream.
+      expect(b).toBeGreaterThanOrEqual(Math.max(r, g));
+    }
   });
 
-  it('keeps display emphasis upright (Tenor Sans has no italic)', () => {
+  it('routes display type through Newsreader, for page titles only', () => {
+    expect(rootBlock).toMatch(/--font-display:\s*var\(--font-newsreader\),\s*"Iowan Old Style",\s*Georgia,\s*serif;/);
+    expect(rootBlock).toMatch(/--font-serif:\s*var\(--font-display\);/);
+    expect(css).not.toMatch(/tenor-sans/i);
+  });
+
+  it('keeps display emphasis upright and uncoloured', () => {
     const emRule = css.slice(css.indexOf('.editorial-display em'), css.indexOf('}', css.indexOf('.editorial-display em')));
     expect(emRule).toMatch(/font-style:\s*normal;/);
-    expect(emRule).toMatch(/color:\s*var\(--pwr-red\);/);
+    expect(emRule).toMatch(/color:\s*inherit;/);
   });
 
   const rule = (selector: string) => {
@@ -85,32 +98,35 @@ describe('globals.css colour tokens', () => {
     return css.slice(start, css.indexOf('}', start));
   };
 
-  it('defines the SIW red bar', () => {
-    const bar = rule('.pwr-bar');
-    expect(bar).toMatch(/background:\s*var\(--pwr-red\);/);
-    expect(bar).toMatch(/color:\s*var\(--pwr-paper\);/);
-    expect(bar).toMatch(/font-family:\s*var\(--font-display\);/);
-    expect(bar).toMatch(/border-radius:\s*0;/);
+  it('eyebrows are sentence case, sans and untracked', () => {
+    const eyebrow = rule('.editorial-eyebrow');
+    expect(eyebrow).toMatch(/font-family:\s*var\(--font-sans\);/);
+    expect(eyebrow).toMatch(/text-transform:\s*none;/);
+    expect(eyebrow).toMatch(/letter-spacing:\s*0;/);
   });
 
-  it('cards carry a red top rule that turns black on hover', () => {
-    expect(rule('.editorial-card')).toMatch(/border-top:\s*2px solid var\(--pwr-red\);/);
-    expect(rule('.editorial-card:hover')).toMatch(/border-top-color:\s*var\(--pwr-black\);/);
+  it('cards are rounded hairline panels without a coloured top rule', () => {
+    const card = rule('.editorial-card');
+    expect(card).toMatch(/border:\s*1px solid var\(--pwr-line\);/);
+    expect(card).toMatch(/border-radius:\s*var\(--radius\);/);
+    expect(card).not.toMatch(/border-top/);
   });
 
-  it('primary button is PWr red, secondary is black outline', () => {
+  it('primary button is the accent, secondary is a hairline outline; both press instead of lifting', () => {
     expect(rule('.editorial-button-primary')).toMatch(/background:\s*var\(--pwr-red\);/);
     expect(rule('.editorial-button-primary:hover')).toMatch(/background:\s*var\(--pwr-red-deep\);/);
-    expect(rule('.editorial-button-secondary')).toMatch(/border:\s*1px solid var\(--pwr-black\);/);
+    expect(rule('.editorial-button-primary:hover')).not.toMatch(/translate/);
+    expect(rule('.editorial-button-secondary')).toMatch(/border:\s*1px solid var\(--pwr-line-strong\);/);
+    expect(css).toMatch(/\.editorial-button-secondary:active\s*\{\s*transform:\s*scale\(0\.98\);/);
   });
 
-  it('danger colours use the SIW faculty red, darkened for AA on --pwr-panel (#644)', () => {
-    expect(rootBlock).toMatch(/--destructive:\s*#C42D1D;/i);
-    expect(rootBlock).toMatch(/--error:\s*#C42D1D;/i);
+  it('danger colours are a single toned red', () => {
+    expect(rootBlock).toMatch(/--destructive:\s*#B3261E;/i);
+    expect(rootBlock).toMatch(/--error:\s*#B3261E;/i);
   });
 
-  it('gold has a text-safe token and the Tailwind utility maps to it', () => {
-    expect(rootBlock).toMatch(/--pwr-gold-text:\s*#7A6638;/i);
+  it('brass has a text-safe token and the Tailwind utility maps to it', () => {
+    expect(rootBlock).toMatch(/--pwr-gold-text:\s*#765C26;/i);
     expect(css).toMatch(/--color-gold-text:\s*var\(--gold-text\);/);
   });
 
@@ -120,12 +136,13 @@ describe('globals.css colour tokens', () => {
     expect(css).not.toMatch(/\.editorial-paper::before/);
   });
 
-  it('DESIGN.md palette table matches :root', () => {
+  it('DESIGN.md Registry token table matches :root', () => {
     const md = readFileSync(join(__dirname, '../../../../docs/reference/DESIGN.md'), 'utf8');
-    const rows = [...md.matchAll(/^\|\s*`(--pwr-[a-z-]+)`\s*\|\s*`(#[0-9A-Fa-f]{6})`/gm)];
-    expect(rows.length).toBe(11);
-    for (const [, token, hex] of rows) {
-      expect(rootBlock).toMatch(new RegExp(`${token}:\\s*${hex}\\s*;`, 'i'));
+    const registry = md.slice(md.indexOf('## Tokens'), md.indexOf('## Rules'));
+    const hexes = [...registry.matchAll(/`(#[0-9A-Fa-f]{6})`/g)].map(([, hex]) => hex);
+    expect(hexes.length).toBeGreaterThanOrEqual(12);
+    for (const hex of hexes) {
+      expect(rootBlock).toMatch(new RegExp(`:\\s*${hex}\\s*;`, 'i'));
     }
   });
 });

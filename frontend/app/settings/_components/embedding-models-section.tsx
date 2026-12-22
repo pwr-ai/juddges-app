@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-
 interface EmbeddingModel {
   id: string;
   provider: string;
@@ -40,7 +38,7 @@ export function EmbeddingModelsSection() {
         setError(null);
       } catch {
         setError(
-          "Couldn't load embedding models — the backend may be unavailable. Try refreshing the page."
+          "Couldn't load the embedding models. The backend may be down; refresh the page to try again."
         );
       } finally {
         setLoading(false);
@@ -51,11 +49,9 @@ export function EmbeddingModelsSection() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        <span className="ml-2 text-sm text-muted-foreground">
-          Loading embedding models...
-        </span>
+      <div className="flex min-h-24 items-center gap-2 text-sm text-ink-muted" role="status">
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+        Loading embedding models…
       </div>
     );
   }
@@ -63,8 +59,8 @@ export function EmbeddingModelsSection() {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="flex items-center gap-2 rounded-none border border-rule border-l-2 border-l-oxblood bg-parchment-deep p-3 text-sm text-ink">
-          <AlertCircle className="h-4 w-4 flex-shrink-0 text-oxblood" />
+        <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/30 px-3 py-2.5 text-sm text-destructive">
+          <AlertCircle className="size-4 shrink-0" aria-hidden />
           {error}
         </div>
       )}
@@ -72,28 +68,24 @@ export function EmbeddingModelsSection() {
       {models.map((model) => (
         <div
           key={model.id}
-          className={`rounded-none border p-4 ${
-            model.is_active ? "border-ink bg-parchment-deep" : "border-rule"
+          className={`rounded-md border p-4 ${
+            model.is_active ? "border-primary/40 bg-selection" : "border-border"
           }`}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{model.model_name}</span>
-            <span className="inline-flex items-center rounded-none border border-rule bg-transparent px-2 py-0.5 font-mono text-xs font-medium text-ink">
-              {model.provider}
-            </span>
+            <span className="font-mono text-sm text-foreground">{model.model_name}</span>
+            <span className="text-sm text-ink-muted">{model.provider}</span>
             {model.is_active && (
-              <Badge variant="default" className="text-xs">
-                <Check className="mr-1 h-3 w-3" />
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                <Check className="size-4" aria-hidden />
                 Active
-              </Badge>
+              </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {model.description}
-          </p>
-          <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
-            <span>{model.dimensions} dimensions</span>
-            <span>Max input: {model.max_input_length} chars</span>
+          <p className="mt-1 text-sm text-ink-soft">{model.description}</p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-ink-muted">
+            <span>{model.dimensions.toLocaleString("en")} dimensions</span>
+            <span>Up to {model.max_input_length.toLocaleString("en")} characters</span>
           </div>
         </div>
       ))}

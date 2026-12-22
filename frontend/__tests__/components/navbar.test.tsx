@@ -164,8 +164,8 @@ describe('Navbar', () => {
 
     it('renders Login and Sign Up buttons', () => {
       render(<Navbar />);
-      expect(screen.getByText('Login')).toBeInTheDocument();
-      expect(screen.getByText('Sign Up')).toBeInTheDocument();
+      expect(screen.getByText('Sign in')).toBeInTheDocument();
+      expect(screen.getByText('Sign up')).toBeInTheDocument();
     });
 
     it('offers only public pages to guests', () => {
@@ -197,7 +197,7 @@ describe('Navbar', () => {
       const user = userEvent.setup();
       render(<Navbar />);
 
-      await user.click(screen.getByText('Login'));
+      await user.click(screen.getByText('Sign in'));
       expect(mockPush).toHaveBeenCalledWith('/auth/login');
     });
 
@@ -207,7 +207,7 @@ describe('Navbar', () => {
       const user = userEvent.setup();
       render(<Navbar />);
 
-      await user.click(screen.getByText('Login'));
+      await user.click(screen.getByText('Sign in'));
       expect(mockPush).not.toHaveBeenCalled();
       guard.mock.calls[0][0]();
       expect(mockPush).toHaveBeenCalledWith('/auth/login');
@@ -217,7 +217,7 @@ describe('Navbar', () => {
       const user = userEvent.setup();
       render(<Navbar />);
 
-      await user.click(screen.getByText('Sign Up'));
+      await user.click(screen.getByText('Sign up'));
       expect(mockPush).toHaveBeenCalledWith('/auth/sign-up');
     });
   });
@@ -277,7 +277,7 @@ describe('Navbar', () => {
       mockPathname = '/collections/123';
       mockParams = { id: '123' };
       render(<Navbar />);
-      expect(screen.getByText('Collection Viewer')).toBeInTheDocument();
+      expect(screen.getByText('Collection')).toBeInTheDocument();
     });
 
     it('shows Schemas title on /schemas', () => {
@@ -289,7 +289,7 @@ describe('Navbar', () => {
     it('shows Precedent Finder title on /precedents', () => {
       mockPathname = '/precedents';
       render(<Navbar />);
-      expect(screen.getByText('Precedent Finder')).toBeInTheDocument();
+      expect(screen.getByText('Precedent search')).toBeInTheDocument();
     });
 
     it('shows the Schemas title on the studio panel at /schemas/new', () => {
@@ -321,7 +321,7 @@ describe('Navbar', () => {
 
     it('shows Document Viewer title', () => {
       render(<Navbar />);
-      expect(screen.getByText('Document Viewer')).toBeInTheDocument();
+      expect(screen.getByText('Judgment')).toBeInTheDocument();
     });
 
     it('fetches document metadata on mount', () => {
@@ -378,7 +378,7 @@ describe('Navbar back button navigation guard', () => {
   it('navigates immediately when no guard is registered', async () => {
     const user = userEvent.setup();
     render(<Navbar />);
-    await user.click(screen.getByRole('button', { name: 'Back to Search' }));
+    await user.click(screen.getByRole('button', { name: 'Back to search' }));
     expect(mockPush).toHaveBeenCalledWith('/search');
   });
 
@@ -387,7 +387,7 @@ describe('Navbar back button navigation guard', () => {
     useNavigationGuardStore.getState().register(guard);
     const user = userEvent.setup();
     render(<Navbar />);
-    await user.click(screen.getByRole('button', { name: 'Back to Search' }));
+    await user.click(screen.getByRole('button', { name: 'Back to search' }));
     expect(mockPush).not.toHaveBeenCalled();
     expect(guard).toHaveBeenCalledTimes(1);
     guard.mock.calls[0][0]();

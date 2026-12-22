@@ -29,8 +29,8 @@ function Pill({
       type="button"
       disabled={disabled}
       onClick={action}
-      className={`px-2 py-1 text-xs rounded border border-[color:var(--rule)] ${
-        active ? "bg-[color:var(--ink)] text-[color:var(--parchment)]" : "bg-white text-[color:var(--ink)]"
+      className={`inline-flex h-7 items-center rounded-sm px-2.5 text-[13px] transition-colors ${
+        active ? "bg-card font-medium text-foreground shadow-xs" : "text-ink-soft hover:text-foreground"
       } disabled:opacity-50`}
     >
       {text}
@@ -46,11 +46,11 @@ export function BooleanTriControl({ label, description, value, onChange, disable
   };
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-[color:var(--ink)]">{label}</label>
+      <label className="mb-1 block text-[13px] font-medium text-foreground">{label}</label>
       {description && (
-        <div className="mb-1 text-[11px] text-[color:var(--ink-soft)]">{description}</div>
+        <div className="mb-1.5 text-xs leading-5 text-ink-muted">{description}</div>
       )}
-      <div className="flex gap-1">
+      <div className="inline-flex h-8 items-center rounded-md bg-muted p-0.5">
         <Pill active={v === undefined} text="Any" action={() => set(undefined)} disabled={disabled} />
         <Pill active={v === true} text="Yes" action={() => set(true)} disabled={disabled} />
         <Pill active={v === false} text="No" action={() => set(false)} disabled={disabled} />

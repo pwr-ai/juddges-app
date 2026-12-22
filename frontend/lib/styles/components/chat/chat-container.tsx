@@ -31,10 +31,10 @@ export function ChatContainer({
  className={cn(
  'relative',
  'min-h-[3.5rem]',
- 'rounded-none',
+ 'rounded-md',
  'overflow-hidden',
- 'bg-parchment',
- 'border border-rule',
+ 'bg-card',
+ 'border border-border',
  'focus-within:border-rule-strong focus-within:ring-1 focus-within:ring-ink',
  'focus-within:ring-offset-0',
  'transition-colors',

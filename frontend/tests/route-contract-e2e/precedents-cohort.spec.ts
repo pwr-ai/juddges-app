@@ -33,7 +33,7 @@ test.describe('precedents cohort contract', () => {
     await page.goto('/precedents');
 
     await page
-      .getByPlaceholder(/describe the fact pattern/i)
+      .getByRole('textbox', { name: 'Fact pattern or legal question' })
       .fill('a juvenile drug appeal with three co-defendants');
     await page.getByRole('button', { name: /search for precedents/i }).click();
 
@@ -90,7 +90,7 @@ test.describe('precedents cohort contract', () => {
 
     await page.goto('/precedents');
     await page
-      .getByPlaceholder(/describe the fact pattern/i)
+      .getByRole('textbox', { name: 'Fact pattern or legal question' })
       .fill('a juvenile drug appeal with three co-defendants');
     await page.getByRole('button', { name: /search for precedents/i }).click();
 
@@ -118,8 +118,10 @@ test.describe('precedents cohort contract', () => {
     await setSyntheticSession(context);
 
     await page.goto('/precedents');
+    // #1036 Registry redesign replaced the "Describe the fact pattern" placeholder with an "For example: ..." hint;
+    // the field is now located by its accessible name (label "Fact pattern or legal question").
     await page
-      .getByPlaceholder(/describe the fact pattern/i)
+      .getByRole('textbox', { name: /fact pattern or legal question/i })
       .fill('a juvenile drug appeal with three co-defendants');
     await page.getByRole('button', { name: /search for precedents/i }).click();
 

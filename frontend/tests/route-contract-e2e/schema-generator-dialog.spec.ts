@@ -7,7 +7,7 @@ import {
 } from './synthetic-session';
 
 /**
- * The "Generate Extraction Schema" dialog on /extract must fit its content.
+ * The "Generate an extraction schema" dialog on /extract must fit its content.
  *
  * The shared `DialogContent` carries `sm:max-w-lg`, which beats an unprefixed
  * `max-w-4xl` from 640px up, so the dialog used to render 512px wide and its
@@ -32,9 +32,9 @@ test.describe('schema generator dialog', () => {
     const page = await context.newPage();
 
     await page.goto('/extract');
-    await page.getByRole('button', { name: 'Generate New' }).click();
+    await page.getByRole('button', { name: 'Draft a new schema' }).click();
 
-    const dialog = page.getByRole('dialog', { name: 'Generate Extraction Schema' });
+    const dialog = page.getByRole('dialog', { name: 'Generate an extraction schema' });
     await expect(dialog).toBeVisible();
 
     const box = await dialog.boundingBox();
@@ -50,6 +50,6 @@ test.describe('schema generator dialog', () => {
     expect(overflowsHorizontally).toBe(false);
 
     await expect(dialog.getByRole('textbox')).toBeInViewport();
-    await expect(dialog.getByRole('button', { name: /Generate Schema/ })).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Generate schema', exact: true })).toBeInViewport();
   });
 });

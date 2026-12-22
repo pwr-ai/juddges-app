@@ -31,7 +31,7 @@ test.describe('ecosystem diagram contract', () => {
 
     expect(texts).toContain('Polish\ncourt judgments');
     expect(texts).toContain('England & Wales\ncourt judgments');
-    expect(texts).toContain('Researchers\n& legal pros');
-    expect(texts.join('\n')).not.toMatch(/Polishcourt|Walescourt|Researchers&/);
+    expect(texts).toContain('Researchers\nand lawyers');
+    expect(texts.join('\n')).not.toMatch(/Polishcourt|Walescourt|Researchersand/);
   });
 });

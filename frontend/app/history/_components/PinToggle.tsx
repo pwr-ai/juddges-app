@@ -17,7 +17,7 @@ interface PinToggleProps {
  * `aria-pressed`: the accessible name is "Pin search “…”" in both states
  * (the ARIA toggle-button pattern forbids swapping the label) and contains the
  * visible word "Pin" (WCAG 2.5.3, label in name). Pressed is shown visually by
- * the filled oxblood style, not by a different word.
+ * the filled accent style, not by a different word.
  */
 export function PinToggle({ label, pressed, busy = false, onToggle }: PinToggleProps): React.JSX.Element {
   return (
@@ -29,14 +29,14 @@ export function PinToggle({ label, pressed, busy = false, onToggle }: PinToggleP
       onClick={onToggle}
       title={pressed ? "Unpin this search" : "Pin this search to the top"}
       className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-none border transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oxblood/40 disabled:opacity-50",
+        "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
         pressed
-          ? "border-oxblood bg-oxblood text-white hover:bg-oxblood-deep"
-          : "border-rule text-foreground hover:border-oxblood hover:text-oxblood"
+          ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
+          : "border-input text-foreground hover:bg-muted"
       )}
     >
-      <Pin className={cn("h-3.5 w-3.5", pressed && "fill-current")} aria-hidden />
+      <Pin className={cn("size-4", pressed && "fill-current")} aria-hidden />
       <span>Pin</span>
       <span className="sr-only">{` search “${label}”`}</span>
     </button>

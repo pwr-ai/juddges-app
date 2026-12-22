@@ -142,9 +142,9 @@ export function SchemaPreview({ schema }: SchemaPreviewProps) {
  }
 
  return (
- <div className="pt-4 border-t border-rule">
+ <div className="pt-4 border-t border-border">
  <div className="mb-4">
- <h3 className="font-bold text-lg text-foreground mb-2">Extraction Preview</h3>
+ <h3 className="font-medium text-lg text-foreground mb-2">Extraction Preview</h3>
  <p className="text-sm text-muted-foreground">
  Preview of how extracted data would appear using this schema
  </p>

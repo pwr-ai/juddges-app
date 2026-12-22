@@ -95,6 +95,12 @@ test.describe('shell landmarks and contrast', () => {
 
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Terms' })).toBeVisible();
+    // On phones the footer must follow all content, even on a long page.
+    const contentBottom = await page.getByRole('main').evaluate(
+      (main) => main.getBoundingClientRect().top + main.scrollHeight,
+    );
+    const footerTop = await footer.evaluate((el) => el.getBoundingClientRect().top);
+    expect(footerTop).toBeGreaterThanOrEqual(contentBottom - 1); // scrollHeight rounds to pixels
     await expect(footer.locator('a[href="/help"]')).toHaveCount(0);
     // B7: the dataset comparison moved from the gated /dataset-comparison
     // route into the public /use-cases page, so guests now get its link.

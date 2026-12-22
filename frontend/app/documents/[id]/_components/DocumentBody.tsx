@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ExternalLink, Info, FileText, Globe } from 'lucide-react';
+import React from 'react';
+import { ExternalLink } from 'lucide-react';
 
 import { SanitizedHtmlView } from './SanitizedHtmlView';
 import type { DocumentMetadata } from './types';
@@ -15,66 +15,43 @@ export function DocumentBody({
   htmlString,
   metadata,
 }: DocumentBodyProps): React.JSX.Element {
-  // Local to this section: the document body collapse state lives only here.
-  const [isDocumentExpanded] = useState(true);
-
   return (
-    <div>
-      <div
-        className={`printable transition-opacity duration-200 ${isDocumentExpanded
-          ? 'opacity-100'
-          : 'opacity-0 max-h-0 overflow-hidden'
-          } printable-document-content`}
-      >
-        {hasHtmlContent ? (
-          <SanitizedHtmlView
-            htmlString={htmlString}
-            metadata={metadata}
-          />
-        ) : (
-          /* Enhanced fallback when no HTML content is available */
-          <div className="rounded-none border border-rule bg-parchment p-8">
-            <div className="text-center mb-6">
-              <FileText className="h-12 w-12 text-ink-soft/40 mx-auto mb-3" />
-              <h2 className="font-serif text-lg font-semibold text-ink mb-1">
-                Full document content is not available for this judgment
-              </h2>
-              <p className="text-sm text-ink-soft">
-                The original document text could not be retrieved. See the summary or metadata for available information.
-              </p>
-            </div>
-
-            {/* Show summary as fallback content if available */}
-            {metadata.summary && (
-              <div className="mt-6 pt-6 border-t border-rule">
-                <h3 className="text-sm font-semibold text-ink mb-2 flex items-center gap-2">
-                  <Info className="h-4 w-4 text-oxblood" />
-                  Document Summary
-                </h3>
-                <p className="text-sm text-ink leading-relaxed text-justify">
-                  {metadata.summary}
-                </p>
-              </div>
-            )}
-
-            {/* Prominent source link if available */}
-            {metadata.source_url && (
-              <div className="mt-6 pt-6 border-t border-rule text-center">
-                <a
-                  href={metadata.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="inline-flex items-center gap-2 rounded-none bg-oxblood px-5 py-2.5 font-mono text-xs font-medium text-parchment hover:bg-oxblood-deep transition-colors"
-                >
-                  <Globe className="h-4 w-4" />
-                  View on source website
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            )}
+    <section aria-label="Judgment text" className="printable printable-document-content">
+      {hasHtmlContent ? (
+        <SanitizedHtmlView htmlString={htmlString} metadata={metadata} />
+      ) : (
+        <div className="flex max-w-[68ch] flex-col gap-4 rounded-lg border border-border bg-card p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-medium text-foreground">
+              The full text of this judgment is not available
+            </h2>
+            <p className="text-sm leading-6 text-ink-soft">
+              The source text could not be retrieved. The summary and the fields on this page are still available.
+            </p>
           </div>
-        )}
-      </div>
-    </div>
+
+          {metadata.summary && (
+            <div className="flex flex-col gap-2 border-t border-border pt-4">
+              <h3 className="text-sm font-medium text-foreground">Summary</h3>
+              <p className="text-[15px] leading-7 text-foreground">{metadata.summary}</p>
+            </div>
+          )}
+
+          {metadata.source_url && (
+            <div className="border-t border-border pt-4">
+              <a
+                href={metadata.source_url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]"
+              >
+                Read the original publication
+                <ExternalLink className="size-4 text-ink-muted" aria-hidden />
+              </a>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

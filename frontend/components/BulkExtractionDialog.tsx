@@ -246,40 +246,40 @@ export function BulkExtractionDialog({
  const getJobStatusIcon = (status: string) => {
  const normalized = status.toUpperCase();
  if (['COMPLETED', 'SUCCESS'].includes(normalized)) {
- return <CheckCircle2 className="h-4 w-4 text-ink"/>;
+ return <CheckCircle2 className="h-4 w-4 text-foreground"/>;
  }
  if (['FAILED', 'FAILURE', 'CANCELLED'].includes(normalized)) {
- return <XCircle className="h-4 w-4 text-oxblood"/>;
+ return <XCircle className="h-4 w-4 text-destructive"/>;
  }
  if (normalized === 'PARTIALLY_COMPLETED') {
- return <AlertCircle className="h-4 w-4 text-gold"/>;
+ return <AlertCircle className="h-4 w-4 text-ink-muted"/>;
  }
- return <Loader2 className="h-4 w-4 text-gold animate-spin"/>;
+ return <Loader2 className="h-4 w-4 text-ink-muted animate-spin"/>;
  };
 
  const getJobStatusColor = (status: string): string => {
  const normalized = status.toUpperCase();
- if (['COMPLETED', 'SUCCESS'].includes(normalized)) return 'bg-ink';
- if (['FAILED', 'FAILURE'].includes(normalized)) return 'bg-oxblood';
- if (normalized === 'PARTIALLY_COMPLETED') return 'bg-gold';
- return 'bg-gold';
+ if (['COMPLETED', 'SUCCESS'].includes(normalized)) return 'bg-foreground';
+ if (['FAILED', 'FAILURE'].includes(normalized)) return 'bg-primary';
+ if (normalized === 'PARTIALLY_COMPLETED') return 'bg-ink-muted';
+ return 'bg-ink-muted';
  };
 
  return (
  <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
- <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-parchment border border-rule rounded-none shadow-lg p-6">
+ <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-card border border-border shadow-lg p-6">
  <DialogHeader>
- <DialogTitle className="flex items-center gap-2 font-display text-ink text-lg">
- <Layers className="h-5 w-5 text-oxblood"/>
- Bulk Extraction
+ <DialogTitle className="flex items-center gap-2 font-medium text-foreground text-lg">
+ <Layers className="size-4 text-ink-muted" aria-hidden />
+ Bulk extraction
  </DialogTitle>
  </DialogHeader>
 
  <div className="space-y-6">
  {/* Summary */}
  <div className="flex items-center gap-4 text-sm text-ink-soft">
- <span>Collection: <span className="font-medium text-ink">{collectionName}</span></span>
- <span>Documents: <span className="font-medium text-ink">{documentCount}</span></span>
+ <span>Collection: <span className="font-medium text-foreground">{collectionName}</span></span>
+ <span>Documents: <span className="font-medium text-foreground">{documentCount}</span></span>
  </div>
 
  {!bulkResult ? (
@@ -287,7 +287,7 @@ export function BulkExtractionDialog({
  {/* Schema Selection */}
  <div className="space-y-3">
  <div className="flex items-center justify-between">
- <label className="text-sm font-medium text-ink">Select Schemas to Apply</label>
+ <label className="text-sm font-medium text-foreground">Select Schemas to Apply</label>
  <div className="flex items-center gap-2">
  <span className="text-xs font-mono text-ink-soft">
  {selectedSchemas.size} selected (max 10)
@@ -298,7 +298,7 @@ export function BulkExtractionDialog({
  </div>
  </div>
 
- <div className="space-y-2 max-h-64 overflow-y-auto border border-rule rounded-none p-3 bg-parchment">
+ <div className="space-y-2 max-h-64 overflow-y-auto border border-border p-3 bg-card">
  {publishedSchemas.length === 0 ? (
  <p className="text-sm text-ink-soft text-center py-4">
  No published schemas available. Create a schema first.
@@ -314,9 +314,9 @@ export function BulkExtractionDialog({
  <div
  key={schema.id}
  className={cn(
- "flex items-center gap-3 p-3 rounded-none transition-colors cursor-pointer border",
- "hover:bg-parchment-deep",
- selectedSchemas.has(schema.id) ? "bg-parchment-deep border-ink" : "bg-parchment border-rule"
+ "flex items-center gap-3 p-3 transition-colors cursor-pointer border",
+ "hover:bg-muted",
+ selectedSchemas.has(schema.id) ? "bg-muted border-rule-strong" : "bg-card border-border"
  )}
  onClick={() => handleToggleSchema(schema.id)}
  >
@@ -368,14 +368,14 @@ export function BulkExtractionDialog({
 
  {/* Summary of what will happen */}
  {selectedSchemas.size > 0 && (
- <div className="p-3 bg-parchment border border-rule flex items-start gap-2.5 w-full">
- <Info className="h-4 w-4 shrink-0 mt-0.5 text-ink"/>
+ <div className="p-3 bg-card border border-border flex items-start gap-2.5 w-full">
+ <Info className="h-4 w-4 shrink-0 mt-0.5 text-foreground"/>
  <span className="text-sm text-ink-soft leading-relaxed">
- This will create <span className="font-semibold text-ink">{selectedSchemas.size}</span> extraction
+ This will create <span className="font-medium text-foreground">{selectedSchemas.size}</span> extraction
  {selectedSchemas.size > 1 ? ' jobs' : ' job'}, each processing{' '}
- <span className="font-semibold text-ink">{documentCount}</span> document{documentCount > 1 ? 's' : ''},
+ <span className="font-medium text-foreground">{documentCount}</span> document{documentCount > 1 ? 's' : ''},
  for a total of{' '}
- <span className="font-semibold text-ink">{selectedSchemas.size * documentCount}</span> extractions.
+ <span className="font-medium text-foreground">{selectedSchemas.size * documentCount}</span> extractions.
  </span>
  </div>
  )}
@@ -391,9 +391,9 @@ export function BulkExtractionDialog({
  isLoading={isSubmitting}
  >
  {isSubmitting ? (
- 'Starting...'
+ 'Starting'
  ) : (
- `Start Bulk Extraction (${selectedSchemas.size} schema{selectedSchemas.size > 1 ? 's' : ''})`
+ `Run with ${selectedSchemas.size} ${selectedSchemas.size === 1 ? 'schema' : 'schemas'}`
  )}
  </VariantButton>
  </div>
@@ -423,9 +423,9 @@ export function BulkExtractionDialog({
  <div
  key={job.schema_id}
  className={cn(
- "p-4 rounded-none border",
- "bg-parchment",
- "border-rule"
+ "p-4 border",
+ "bg-card",
+ "border-border"
  )}
  >
  <div className="flex items-center justify-between mb-2">
@@ -471,7 +471,7 @@ export function BulkExtractionDialog({
  {/* Overall Status */}
  {isPolling && (
  <div className="flex items-center gap-2 text-sm text-muted-foreground">
- <Clock className="h-4 w-4 animate-pulse"/>
+ <Clock className="size-4 animate-pulse motion-reduce:animate-none" aria-hidden />
  <span>Monitoring progress... Jobs update every 5 seconds.</span>
  </div>
  )}

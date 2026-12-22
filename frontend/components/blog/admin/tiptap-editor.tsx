@@ -551,7 +551,7 @@ export function TiptapEditor({
       }),
       TableHeader.configure({
         HTMLAttributes: {
-          class: "border border-border bg-muted px-4 py-2 text-left font-semibold",
+          class: "border border-border bg-muted px-4 py-2 text-left font-medium",
         },
       }),
       TableCell.configure({

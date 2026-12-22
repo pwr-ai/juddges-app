@@ -79,16 +79,16 @@ const DateRangeInput = ({ label, date, onSelect, minDate, maxDate }: {
 
   return (
     <div>
-      <div className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1.5">{label}</div>
+      <div className="text-xs font-mono  text-muted-foreground mb-1.5">{label}</div>
       <Popover>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
             size="sm"
             className={cn(
-              "w-full justify-start text-left font-mono text-xs rounded-none transition-colors",
-              "bg-parchment text-ink border-rule",
-              "hover:bg-parchment-deep hover:border-ink",
+              "w-full justify-start text-left font-mono text-xs rounded-md transition-colors",
+              "bg-card text-ink border-border",
+              "hover:bg-muted hover:border-ink",
               "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
               !date ? "text-muted-foreground" : "text-ink font-medium"
             )}
@@ -99,7 +99,7 @@ const DateRangeInput = ({ label, date, onSelect, minDate, maxDate }: {
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto p-0 rounded-none border-rule bg-parchment shadow-sm"
+          className="w-auto p-0 rounded-md border-border bg-card shadow-sm"
           align="start"
         >
           <Calendar
@@ -159,14 +159,14 @@ export function SearchFilters({
   return (
     <div className="sticky top-4 space-y-4">
       {/* Editorial header */}
-      <div className="flex items-center justify-between pb-3 border-b border-rule">
+      <div className="flex items-center justify-between pb-3 border-b border-border">
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-ink" />
-          <h2 className="text-xs font-mono uppercase tracking-wider text-ink font-semibold">
+          <h2 className="text-xs font-mono  text-ink font-medium">
             Filters
           </h2>
           {activeFilterCount > 0 && (
-            <Badge className="bg-parchment-deep text-ink border-rule font-mono text-xs">
+            <Badge className="bg-muted text-ink border-border font-mono text-xs">
               {activeFilterCount}
             </Badge>
           )}
@@ -186,8 +186,8 @@ export function SearchFilters({
 
       <div className="space-y-4">
         {/* Date Range Filter */}
-        <div className="border border-rule rounded-none p-3 bg-parchment space-y-2">
-          <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+        <div className="border border-border rounded-md p-3 bg-card space-y-2">
+          <h3 className="text-xs font-mono  text-muted-foreground">
             Date Range
           </h3>
           <div className="space-y-2">
@@ -209,7 +209,7 @@ export function SearchFilters({
         {/* Language filter - Only show if there are languages with results */}
         {languageCounts.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-mono  text-muted-foreground">
               Language
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -218,10 +218,10 @@ export function SearchFilters({
                   key={lang}
                   type="button"
                   className={cn(
-                    "inline-flex items-center px-2.5 py-1 rounded-none text-xs font-mono transition-colors border",
+                    "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono transition-colors border",
                     filters.languages?.has(lang)
                       ? "bg-ink text-parchment border-ink font-medium"
-                      : "bg-parchment text-ink border-rule hover:bg-parchment-deep hover:border-rule-strong"
+                      : "bg-card text-ink border-border hover:bg-muted hover:border-rule-strong"
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -239,7 +239,7 @@ export function SearchFilters({
         {/* Keywords filter - Only show if there are keywords */}
         {keywordCounts.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-mono  text-muted-foreground">
               Keywords
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -248,10 +248,10 @@ export function SearchFilters({
                   key={keyword}
                   type="button"
                   className={cn(
-                    "inline-flex items-center px-2.5 py-1 rounded-none text-xs font-mono transition-colors border",
+                    "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono transition-colors border",
                     filters.keywords.has(keyword)
                       ? "bg-ink text-parchment border-ink font-medium"
-                      : "bg-parchment text-ink border-rule hover:bg-parchment-deep hover:border-rule-strong"
+                      : "bg-card text-ink border-border hover:bg-muted hover:border-rule-strong"
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -268,7 +268,7 @@ export function SearchFilters({
         {/* Issuing bodies filter - Only show if there are issuing bodies */}
         {availableFilters.issuingBodies.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-mono  text-muted-foreground">
               Issuing Bodies
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -277,10 +277,10 @@ export function SearchFilters({
                   key={body}
                   type="button"
                   className={cn(
-                    "inline-flex items-center px-2.5 py-1 rounded-none text-xs font-mono transition-colors border",
+                    "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono transition-colors border",
                     filters.issuingBodies.has(body)
                       ? "bg-ink text-parchment border-ink font-medium"
-                      : "bg-parchment text-ink border-rule hover:bg-parchment-deep hover:border-rule-strong"
+                      : "bg-card text-ink border-border hover:bg-muted hover:border-rule-strong"
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -297,7 +297,7 @@ export function SearchFilters({
         {/* Legal concepts filter - Only show if there are legal concepts */}
         {availableFilters.legalConcepts.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-mono  text-muted-foreground">
               Legal Concepts
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -306,10 +306,10 @@ export function SearchFilters({
                   key={concept}
                   type="button"
                   className={cn(
-                    "inline-flex items-center px-2.5 py-1 rounded-none text-xs font-mono transition-colors border",
+                    "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono transition-colors border",
                     filters.legalConcepts.has(concept)
                       ? "bg-ink text-parchment border-ink font-medium"
-                      : "bg-parchment text-ink border-rule hover:bg-parchment-deep hover:border-rule-strong"
+                      : "bg-card text-ink border-border hover:bg-muted hover:border-rule-strong"
                   )}
                   onClick={() => onFilterToggle('legalConcepts', concept)}
                 >

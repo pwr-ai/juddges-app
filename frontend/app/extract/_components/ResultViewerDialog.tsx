@@ -1,4 +1,3 @@
-import { Eye } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ExtractionResult } from "./types";
 
@@ -11,38 +10,37 @@ interface ResultViewerDialogProps {
 export function ResultViewerDialog({ open, onOpenChange, selectedResult }: ResultViewerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto bg-parchment border border-rule rounded-none shadow-lg p-6">
+      <DialogContent className="max-h-[80vh] max-w-4xl overflow-y-auto p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display text-ink text-lg">
-            <Eye className="h-5 w-5 text-oxblood" />
-            Extraction Result
+          <DialogTitle className="text-lg font-medium text-foreground">
+            Extraction result
           </DialogTitle>
         </DialogHeader>
         {selectedResult && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <span className="font-mono text-xs uppercase tracking-wider text-ink-soft">Document:</span>
-                <span className="ml-2 font-mono text-xs text-ink">
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <dt className="text-ink-muted">Judgment</dt>
+                <dd className="font-mono text-foreground">
                   {selectedResult.documents
                     ? `Case ${selectedResult.documents.volume_number} (${selectedResult.documents.document_date})`
                     : selectedResult.document_id
                   }
-                </span>
+                </dd>
               </div>
-              <div>
-                <span className="font-mono text-xs uppercase tracking-wider text-ink-soft">Completed:</span>
-                <span className="ml-2 font-mono text-xs text-ink">
+              <div className="flex flex-col gap-1">
+                <dt className="text-ink-muted">Completed</dt>
+                <dd className="tabular-nums text-foreground">
                   {selectedResult.completed_at
                     ? new Date(selectedResult.completed_at).toLocaleString()
-                    : 'N/A'
+                    : 'Not yet'
                   }
-                </span>
+                </dd>
               </div>
-            </div>
+            </dl>
             <div>
-              <h4 className="font-mono text-xs uppercase tracking-wider text-ink-soft mb-2">Extracted Data</h4>
-              <pre className="p-4 rounded-none text-sm font-mono overflow-auto max-h-96 bg-parchment-deep border border-rule text-ink">
+              <h4 className="mb-2 text-sm font-medium text-foreground">Extracted data</h4>
+              <pre className="max-h-96 overflow-auto rounded-md border border-border bg-muted p-4 font-mono text-sm text-foreground">
                 {JSON.stringify(selectedResult.extracted_data, null, 2)}
               </pre>
             </div>

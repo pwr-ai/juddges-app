@@ -119,12 +119,12 @@ function MultiSelectDropdown({
  className={cn(
  "w-full flex items-center justify-between",
  "px-3 py-2",
- "rounded-none",
- "bg-parchment",
- "border border-rule",
- "text-xs font-mono uppercase tracking-wider font-semibold",
+ "rounded-md",
+ "bg-card",
+ "border border-border",
+ "text-xs font-mono  font-medium",
  "cursor-pointer transition-colors",
- "hover:bg-parchment-deep hover:border-rule-strong",
+ "hover:bg-muted hover:border-rule-strong",
  "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
  selected.size > 0
  ? "text-oxblood border-oxblood"
@@ -138,7 +138,7 @@ function MultiSelectDropdown({
  <Icon className="h-4 w-4 text-ink flex-shrink-0"/>
  <span>{label}</span>
  {selected.size > 0 && (
- <Badge className="bg-parchment-deep text-ink border-rule text-xs font-mono">
+ <Badge className="bg-muted text-ink border-border text-xs font-mono">
  {selected.size}
  </Badge>
  )}
@@ -151,20 +151,20 @@ function MultiSelectDropdown({
  </button>
  </PopoverTrigger>
  <PopoverContent
- className="w-72 p-0 rounded-none border border-rule-strong bg-parchment"
+ className="w-72 p-0 rounded-md border border-rule-strong bg-card"
  align="start"
  sideOffset={4}
  >
  {/* Search input for long lists */}
  {options.length > 5 && (
- <div className="p-2 border-b border-rule">
+ <div className="p-2 border-b border-border">
  <div className="relative">
  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground"/>
  <Input
  placeholder={`Search ${label.toLowerCase()}...`}
  value={searchQuery}
  onChange={(e) => setSearchQuery(e.target.value)}
- className="pl-8 h-8 text-xs rounded-none bg-parchment border-rule focus-visible:ring-1 focus-visible:ring-ink"
+ className="pl-8 h-8 text-xs rounded-md bg-card border-border focus-visible:ring-1 focus-visible:ring-ink"
  />
  </div>
  </div>
@@ -188,20 +188,20 @@ function MultiSelectDropdown({
  role="option"
  aria-selected={isSelected}
  className={cn(
- "w-full flex items-center gap-2.5 px-3 py-2 rounded-none text-xs",
+ "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs",
  "transition-colors cursor-pointer",
  isSelected
- ? "bg-parchment-deep text-oxblood font-semibold"
- : "text-ink hover:bg-parchment-deep"
+ ? "bg-muted text-oxblood font-medium"
+ : "text-ink hover:bg-muted"
  )}
  onClick={() => handleToggle(opt)}
  >
  <div
  className={cn(
- "flex-shrink-0 w-4 h-4 rounded-none border flex items-center justify-center transition-colors",
+ "flex-shrink-0 w-4 h-4 rounded-md border flex items-center justify-center transition-colors",
  isSelected
  ? "bg-oxblood border-oxblood text-parchment"
- : "border-rule bg-parchment"
+ : "border-border bg-card"
  )}
  >
  {isSelected && <Check className="h-3 w-3"/>}
@@ -223,10 +223,10 @@ function MultiSelectDropdown({
 
  {/* Clear selection footer */}
  {selected.size > 0 && (
- <div className="p-2 border-t border-rule">
+ <div className="p-2 border-t border-border">
  <button
  type="button"
- className="w-full text-xs font-mono text-muted-foreground hover:text-oxblood transition-colors py-1.5 rounded-none hover:bg-parchment-deep"
+ className="w-full text-xs font-mono text-muted-foreground hover:text-oxblood transition-colors py-1.5 rounded-md hover:bg-muted"
  onClick={() => {
  selected.forEach((val) => onToggle(val));
  }}
@@ -268,11 +268,11 @@ function CustomMetadataFilter({
  >
  <div className="flex items-center gap-2">
  <Tag className="h-3.5 w-3.5 text-ink"/>
- <span className="text-xs font-mono uppercase tracking-wider font-semibold text-ink">
+ <span className="text-xs font-mono  font-medium text-ink">
  {formatSnakeCaseToHumanReadable(metadataKey)}
  </span>
  {selectedValues.length > 0 && (
- <Badge className="bg-parchment-deep text-ink border-rule text-xs font-mono">
+ <Badge className="bg-muted text-ink border-border text-xs font-mono">
  {selectedValues.length}
  </Badge>
  )}
@@ -293,11 +293,11 @@ function CustomMetadataFilter({
  key={value}
  type="button"
  className={cn(
- "inline-flex items-center px-2.5 py-1 rounded-none text-xs font-mono",
+ "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono",
  "cursor-pointer transition-colors border",
  isSelected
- ? "bg-oxblood text-parchment border-oxblood font-semibold"
- : "bg-parchment text-ink border-rule hover:bg-parchment-deep hover:border-rule-strong"
+ ? "bg-oxblood text-parchment border-oxblood font-medium"
+ : "bg-card text-ink border-border hover:bg-muted hover:border-rule-strong"
  )}
  onClick={() => onToggle(metadataKey, value)}
  >
@@ -397,12 +397,12 @@ export function AdvancedFilterPanel({
  className={cn(
  "w-full flex items-center justify-between",
  "px-3 py-2",
- "rounded-none",
- "bg-parchment",
- "border border-rule",
- "text-xs font-mono uppercase tracking-wider font-semibold",
+ "rounded-md",
+ "bg-card",
+ "border border-border",
+ "text-xs font-mono  font-medium",
  "cursor-pointer transition-colors",
- "hover:bg-parchment-deep hover:border-rule-strong",
+ "hover:bg-muted hover:border-rule-strong",
  "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
  )}
  onClick={() => setIsExpanded(!shouldShow)}
@@ -413,7 +413,7 @@ export function AdvancedFilterPanel({
  <SlidersHorizontal className="h-3.5 w-3.5 text-ink"/>
  <span className="text-ink">Advanced Filters</span>
  {advancedFilterCount > 0 && (
- <Badge className="bg-parchment-deep text-ink border-rule font-mono text-xs">
+ <Badge className="bg-muted text-ink border-border font-mono text-xs">
  {advancedFilterCount}
  </Badge>
  )}
@@ -469,8 +469,8 @@ export function AdvancedFilterPanel({
 
  {/* Custom Metadata Filters */}
  {availableFilters.customMetadataKeys.length > 0 && (
- <div className="border rounded-none p-3 bg-parchment border-rule space-y-3">
- <h4 className="text-xs font-mono text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+ <div className="border rounded-md p-3 bg-card border-border space-y-3">
+ <h4 className="text-xs font-mono text-muted-foreground  flex items-center gap-1.5">
  <Tag className="h-3 w-3"/>
  Custom Fields
  </h4>

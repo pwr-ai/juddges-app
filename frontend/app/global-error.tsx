@@ -10,9 +10,9 @@
  * own `<html>` and `<body>`.
  *
  * Imports are kept deliberately narrow: this file is part of the root shell, so
- * anything it pulls in is paid for on every route. `ErrorCard` is imported from
- * its own module rather than the `lib/styles/components` barrel for that reason,
- * and the logging goes straight to the console instead of through the app logger.
+ * anything it pulls in is paid for on every route. `ErrorPanel` imports nothing
+ * beyond React for that reason, and the logging goes straight to the console
+ * instead of through the app logger.
  * `@sentry/nextjs` is already in the client bundle via `instrumentation-client.ts`,
  * so reporting the crash here adds no extra weight; root-layout crashes are
  * otherwise invisible to Sentry.
@@ -22,7 +22,12 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 import { track } from "@/lib/analytics/track";
-import { ErrorCard } from "@/lib/styles/components/error-card";
+import {
+  ErrorDetails,
+  ErrorPanel,
+  ERROR_PRIMARY,
+  ERROR_SECONDARY,
+} from "@/components/errors/ErrorPanel";
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
@@ -58,36 +63,27 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="font-sans antialiased bg-background text-foreground">
-        <main className="min-h-screen flex items-center justify-center px-6 py-16">
-          <div className="w-full max-w-2xl">
-            <ErrorCard
-              title="The Application Failed to Load"
-              message="JuDDGES could not start this page — the error happened before any of the app's screens could render. Reloading usually clears it."
-              onRetry={handleReload}
-              retryLabel="Reload"
-              secondaryAction={{
-                label: "Go Home",
-                onClick: () => window.location.assign("/"),
-              }}
-            >
-              {process.env.NODE_ENV === "development" && (
-                <div className="bg-destructive/5 border border-destructive/20 rounded-lg p-4 text-left">
-                  <p className="text-sm font-mono text-destructive break-all">
-                    {error.message}
-                  </p>
-                  {error.digest && (
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Error ID: {error.digest}
-                    </p>
-                  )}
-                </div>
-              )}
-            </ErrorCard>
-            <p className="text-sm text-muted-foreground text-center mt-4">
-              If reloading does not help, please contact support and quote the
-              time this happened.
-            </p>
-          </div>
+        <main className="flex min-h-screen items-center">
+          <ErrorPanel
+            title="JuDDGES couldn't start"
+            message="The error happened before any page could render. Reloading usually fixes it. If it doesn't, contact us and say what time it happened."
+            actions={
+              <>
+                <button type="button" onClick={handleReload} className={ERROR_PRIMARY}>
+                  Reload
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.location.assign("/")}
+                  className={ERROR_SECONDARY}
+                >
+                  Go to the home page
+                </button>
+              </>
+            }
+          >
+            {process.env.NODE_ENV === "development" && <ErrorDetails error={error} />}
+          </ErrorPanel>
         </main>
       </body>
     </html>

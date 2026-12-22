@@ -20,6 +20,22 @@ const LOGGABLE_QUERY_KEYS = new Set([
   'user_id',
 ]);
 
+const BLOG_POST = {
+  id: 'post-route-contract',
+  slug: 'route-contract-post',
+  title: 'Route contract blog post',
+  excerpt: 'A fixture post for the blog list.',
+  author: { id: null, name: 'Route Contract', avatar: null, title: 'Researcher' },
+  status: 'published',
+  published_at: '2025-01-01T00:00:00Z',
+  created_at: '2025-01-01T00:00:00Z',
+  updated_at: '2025-01-01T00:00:00Z',
+  tags: ['research'],
+  category: 'research',
+  views: 0,
+  likes_count: 0,
+};
+
 const IDS = {
   chat: {
     known: '10000000-0000-4000-8000-000000000001',
@@ -1043,23 +1059,16 @@ const server = createServer((request, response) => {
   if (request.method === 'GET' && url.pathname === '/blog/posts') {
     logRequest(request, url);
     sendJson(response, 200, {
-      data: [
-        {
-          id: 'post-route-contract',
-          slug: 'route-contract-post',
-          title: 'Route contract blog post',
-          excerpt: 'A fixture post for the blog list.',
-          author: { name: 'Route Contract' },
-          status: 'published',
-          published_at: '2025-01-01T00:00:00Z',
-          created_at: '2025-01-01T00:00:00Z',
-          updated_at: '2025-01-01T00:00:00Z',
-          tags: ['research'],
-          category: 'research',
-        },
-      ],
+      data: [BLOG_POST],
       pagination: { total: 1, page: 1, limit: 6, total_pages: 1, has_next: false, has_prev: false },
     });
+    return;
+  }
+
+  // Next can prefetch the visible card's detail page on the blog index.
+  if (request.method === 'GET' && url.pathname === `/blog/posts/${BLOG_POST.slug}`) {
+    logRequest(request, url);
+    sendJson(response, 200, { ...BLOG_POST, content: 'A fixture article.', related_posts: [] });
     return;
   }
 

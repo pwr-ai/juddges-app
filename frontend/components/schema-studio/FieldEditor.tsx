@@ -25,7 +25,7 @@ import type { SchemaField, ValidationRules } from "@/hooks/schema-editor/types";
 import type { FieldType } from "./types";
 
 const INPUT_STYLE =
-  "bg-parchment border border-rule text-ink placeholder:text-ink-soft/50 rounded-none focus-visible:ring-1 focus-visible:ring-ink shadow-none";
+  "bg-card border border-border text-foreground placeholder:text-ink-soft/50 focus-visible:ring-1 focus-visible:ring-ring shadow-none";
 
 interface FieldEditorProps {
   field: SchemaField | null;
@@ -94,7 +94,7 @@ export function FieldEditor({
       setErrors((prev) => ({
         ...prev,
         fieldName:
-          "Field names can only use letters, numbers and underscores, and can't start with a number — try `party_name` instead of spaces or symbols.",
+          "Field names can only use letters, numbers and underscores, and can't start with a number — try `party_name`instead of spaces or symbols.",
       }));
       return false;
     }
@@ -184,12 +184,12 @@ export function FieldEditor({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] bg-parchment border border-rule shadow-md rounded-none p-6">
+      <DialogContent className="max-w-2xl max-h-[90vh] bg-card border border-border shadow-md p-6">
         <DialogHeader className="relative z-10">
-          <DialogTitle className="flex items-center gap-2 font-display text-ink text-lg">
-            {field ? `Edit Field: ${field.field_name}` : "Create New Field"}
+          <DialogTitle className="flex items-center gap-2 font-medium text-foreground text-lg">
+            {field ? `Edit ${field.field_name}` : "New field"}
             {field?.created_by === "ai" && (
-              <Badge variant="secondary" className="text-xs rounded-none border border-rule bg-parchment-deep text-ink">
+              <Badge variant="secondary" className="text-xs border border-border bg-muted text-foreground">
                 <Bot className="h-3 w-3 mr-1" />
                 AI-created
               </Badge>
@@ -202,16 +202,16 @@ export function FieldEditor({
 
         <form onSubmit={handleSubmit}>
           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "basic" | "advanced")} className="relative z-10">
-            <TabsList className="mb-3 w-full bg-transparent border-b border-rule rounded-none p-0 h-auto gap-4 justify-start">
+            <TabsList className="mb-3 w-full bg-transparent border-b border-border p-0 h-auto gap-4 justify-start">
               <TabsTrigger
                 value="basic"
-                className="relative rounded-none px-2 py-2 text-xs font-mono uppercase tracking-wider text-ink-soft hover:text-ink data-[state=active]:text-ink data-[state=active]:border-b-2 data-[state=active]:border-ink data-[state=active]:bg-transparent shadow-none"
+                className="relative px-2 py-2 text-xs text-ink-soft hover:text-foreground data-[state=active]:text-foreground data-[state=active]:border-b-2 data-[state=active]:border-rule-strong data-[state=active]:bg-transparent shadow-none"
               >
                 Basic
               </TabsTrigger>
               <TabsTrigger
                 value="advanced"
-                className="relative rounded-none px-2 py-2 text-xs font-mono uppercase tracking-wider text-ink-soft hover:text-ink data-[state=active]:text-ink data-[state=active]:border-b-2 data-[state=active]:border-ink data-[state=active]:bg-transparent shadow-none"
+                className="relative px-2 py-2 text-xs text-ink-soft hover:text-foreground data-[state=active]:text-foreground data-[state=active]:border-b-2 data-[state=active]:border-rule-strong data-[state=active]:bg-transparent shadow-none"
               >
                 Advanced
               </TabsTrigger>
@@ -220,10 +220,10 @@ export function FieldEditor({
             <ScrollArea className="h-[50vh]">
               <div className="pr-4">
                 <TabsContent value="basic" className="mt-0">
-                  <div className="space-y-4 border border-rule bg-parchment p-4">
+                  <div className="space-y-4 border border-border bg-card p-4">
                     <div className="space-y-3">
                       <div className="space-y-1.5">
-                        <Label htmlFor="field-name" className="text-sm font-semibold text-ink">
+                        <Label htmlFor="field-name" className="text-sm font-medium text-foreground">
                           Field Name <span className="text-destructive">*</span>
                         </Label>
                         <Input
@@ -252,7 +252,7 @@ export function FieldEditor({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label htmlFor="field-type" className="text-sm font-semibold text-ink">
+                        <Label htmlFor="field-type" className="text-sm font-medium text-foreground">
                           Field Type <span className="text-destructive">*</span>
                         </Label>
                         <DropdownButton
@@ -296,12 +296,12 @@ export function FieldEditor({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label htmlFor="description" className="text-sm font-semibold text-ink">Description</Label>
+                        <Label htmlFor="description" className="text-sm font-medium text-foreground">Description</Label>
                         <Textarea
                           id="description"
                           value={description}
                           onChange={(e) => setDescription(e.target.value)}
-                          placeholder="Describe what this field represents..."
+                          placeholder="Describe what this field represents"
                           rows={3}
                           className={INPUT_STYLE}
                         />
@@ -312,7 +312,7 @@ export function FieldEditor({
 
                       {fieldType === "string" && (
                         <div className="space-y-1.5">
-                          <Label htmlFor="example" className="text-sm font-semibold text-ink">Example</Label>
+                          <Label htmlFor="example" className="text-sm font-medium text-foreground">Example</Label>
                           <Input
                             id="example"
                             value={example}
@@ -327,7 +327,7 @@ export function FieldEditor({
                       )}
                       {fieldType === "array" && (
                         <div className="space-y-1.5">
-                          <Label htmlFor="example" className="text-sm font-semibold text-ink">Example</Label>
+                          <Label htmlFor="example" className="text-sm font-medium text-foreground">Example</Label>
                           <Input
                             id="example"
                             value={example}
@@ -343,7 +343,7 @@ export function FieldEditor({
 
                       {fieldType === "enum" && (
                         <div className="space-y-1.5">
-                          <Label htmlFor="enum-options" className="text-sm font-semibold text-ink">
+                          <Label htmlFor="enum-options" className="text-sm font-medium text-foreground">
                             Options <span className="text-destructive">*</span>
                           </Label>
                           <Input
@@ -390,10 +390,10 @@ export function FieldEditor({
 
                 <TabsContent value="advanced" className="mt-0">
                   <div className="space-y-4">
-                    <div className="space-y-3 border border-rule bg-parchment p-4">
-                      <span className="font-mono text-xs uppercase tracking-wider text-ink-soft block">Field Options</span>
+                    <div className="space-y-3 border border-border bg-card p-4">
+                      <span className="text-xs text-ink-soft block">Field options</span>
                       <div className="space-y-1.5">
-                        <Label htmlFor="default-value" className="text-sm font-semibold text-ink">Default Value</Label>
+                        <Label htmlFor="default-value" className="text-sm font-medium text-foreground">Default value</Label>
                         <Input
                           id="default-value"
                           value={defaultValue}
@@ -407,21 +407,21 @@ export function FieldEditor({
                       </div>
                     </div>
 
-                    <fieldset className="border border-rule bg-parchment p-4 space-y-4">
-                      <legend className="px-1.5 font-mono text-xs uppercase tracking-wider text-ink-soft">Validation Rules</legend>
+                    <fieldset className="border border-border bg-card p-4 space-y-4">
+                      <legend className="px-1.5 text-xs text-ink-soft">Validation rules</legend>
                       <div className="flex items-center justify-between -mt-1">
                         <Label htmlFor="show-validation" className="text-xs text-ink-soft cursor-pointer">Enable validation rules</Label>
                         <Checkbox
                           id="show-validation"
                           checked={showValidation}
                           onCheckedChange={(checked) => setShowValidation(checked === true)}
-                          className="h-4 w-4 rounded-none border border-rule data-[state=checked]:bg-pwr-red data-[state=checked]:text-parchment"
+                          className="h-4 w-4 border border-border data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
                         />
                       </div>
 
                       {showValidation && (
                         <div className="space-y-4 pt-2">
-                          <Alert className="rounded-none border-rule bg-muted/40">
+                          <Alert className="border-border bg-muted/40">
                             <AlertCircle className="h-4 w-4" />
                             <AlertDescription className="text-xs text-ink-soft">
                               Validation rules help ensure data quality during extraction
@@ -431,7 +431,7 @@ export function FieldEditor({
                           {(fieldType === "string" || fieldType === "array") && (
                             <>
                               <div className="space-y-1.5">
-                                <Label htmlFor="pattern" className="text-sm font-semibold text-ink">Pattern (Regex)</Label>
+                                <Label htmlFor="pattern" className="text-sm font-medium text-foreground">Pattern (Regex)</Label>
                                 <Input
                                   id="pattern"
                                   value={validationRules.pattern || ""}
@@ -448,7 +448,7 @@ export function FieldEditor({
 
                               <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
-                                  <Label htmlFor="min-length" className="text-sm font-semibold text-ink">Min Length</Label>
+                                  <Label htmlFor="min-length" className="text-sm font-medium text-foreground">Min length</Label>
                                   <Input
                                     id="min-length"
                                     type="number"
@@ -464,7 +464,7 @@ export function FieldEditor({
                                   />
                                 </div>
                                 <div className="space-y-1.5">
-                                  <Label htmlFor="max-length" className="text-sm font-semibold text-ink">Max Length</Label>
+                                  <Label htmlFor="max-length" className="text-sm font-medium text-foreground">Max length</Label>
                                   <Input
                                     id="max-length"
                                     type="number"
@@ -486,7 +486,7 @@ export function FieldEditor({
                           {fieldType === "number" && (
                             <div className="grid grid-cols-2 gap-3">
                               <div className="space-y-1.5">
-                                <Label htmlFor="minimum" className="text-sm font-semibold text-ink">Minimum</Label>
+                                <Label htmlFor="minimum" className="text-sm font-medium text-foreground">Minimum</Label>
                                 <Input
                                   id="minimum"
                                   type="number"
@@ -502,7 +502,7 @@ export function FieldEditor({
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <Label htmlFor="maximum" className="text-sm font-semibold text-ink">Maximum</Label>
+                                <Label htmlFor="maximum" className="text-sm font-medium text-foreground">Maximum</Label>
                                 <Input
                                   id="maximum"
                                   type="number"
@@ -521,7 +521,7 @@ export function FieldEditor({
                           )}
 
                           <div className="space-y-1.5">
-                            <Label htmlFor="enum" className="text-sm font-semibold text-ink">Enum Values</Label>
+                            <Label htmlFor="enum" className="text-sm font-medium text-foreground">Allowed values</Label>
                             <Textarea
                               id="enum"
                               value={
@@ -554,12 +554,12 @@ export function FieldEditor({
             </ScrollArea>
           </Tabs>
 
-          <div className="relative z-10 flex items-center justify-end gap-3 mt-3 pt-3 border-t border-rule">
+          <div className="relative z-10 flex items-center justify-end gap-3 mt-3 pt-3 border-t border-border">
             <VariantButton intent="secondary" type="button" onClick={onCancel} size="md">
               Cancel
             </VariantButton>
             <VariantButton intent="primary" type="submit" size="md">
-              {field ? "Save Changes" : "Add Field"}
+              {field ? "Save changes" : "Add field"}
             </VariantButton>
           </div>
         </form>

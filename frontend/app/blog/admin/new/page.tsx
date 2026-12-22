@@ -101,7 +101,7 @@ export default function NewPostPage(): React.JSX.Element {
               aria-label="Back to admin"
             />
             <div>
-              <Header title="Create New Post" size="2xl" />
+              <Header title="New post" size="2xl" />
               {lastSaved && (
                 <p className="text-sm text-muted-foreground mt-1">
                   Last saved: {lastSaved.toLocaleTimeString()}

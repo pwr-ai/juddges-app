@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Copy, KeyRound, Loader2, Trash2 } from "lucide-react";
+import { AlertCircle, Copy, Loader2, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,41 +108,40 @@ export function McpKeysSection() {
 
   return (
     <section id="mcp-access" aria-label="MCP access" className="scroll-mt-24 space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="flex items-center gap-2 font-medium">
-            <KeyRound className="h-4 w-4" aria-hidden />
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 max-w-2xl space-y-1">
+          <h2 className="font-sans text-base font-medium leading-6 tracking-normal text-foreground">
             MCP access
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Keys let an AI client search your Juddges corpus. A key is shown
-            only once — store it in your client&apos;s configuration.
+          <p className="text-sm leading-6 text-ink-soft">
+            A key lets an AI client search the JuDDGES corpus. It is shown
+            once, so store it in your client&apos;s configuration.
           </p>
         </div>
-        <Button onClick={createKey} disabled={creating}>
-          {creating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+        <Button size="sm" onClick={createKey} disabled={creating} className="min-w-28">
+          {creating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
           Generate key
         </Button>
       </div>
 
       {error ? (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          <AlertCircle className="h-4 w-4" aria-hidden />
+          <AlertCircle className="size-4" aria-hidden />
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading keys…</p>
+        <p className="text-sm text-ink-muted">Loading keys…</p>
       ) : keys.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No keys yet.</p>
+        <p className="text-sm text-ink-muted">No keys yet</p>
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y divide-border rounded-md border border-border">
           {keys.map((key) => (
-            <li key={key.id} className="flex items-center justify-between gap-4 py-3">
+            <li key={key.id} className="flex items-center justify-between gap-4 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate font-mono text-sm">{key.prefix}…</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-ink-muted">
                   {key.name ?? "Unnamed"} ·{" "}
                   {key.last_used_at ? `last used ${key.last_used_at}` : "never used"}
                 </p>
@@ -152,12 +151,13 @@ export function McpKeysSection() {
               ) : (
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon"
+                  className="size-8 text-ink-muted hover:text-destructive"
                   aria-label={`Revoke ${key.name ?? key.prefix}`}
                   disabled={revoking === key.id}
                   onClick={() => setConfirming(key)}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden />
+                  <Trash2 className="size-4" aria-hidden />
                 </Button>
               )}
             </li>
@@ -172,11 +172,11 @@ export function McpKeysSection() {
           <DialogHeader>
             <DialogTitle>Your new MCP key</DialogTitle>
             <DialogDescription>
-              This is shown only once. Copy it into your client now — it cannot
-              be retrieved later.
+              This is the only time the key is shown. Copy it into your client
+              now; it can&apos;t be retrieved later.
             </DialogDescription>
           </DialogHeader>
-          <code className="block break-all rounded bg-muted p-3 font-mono text-sm">
+          <code className="block break-all rounded-md border border-border bg-muted p-3 font-mono text-sm">
             {revealed?.key}
           </code>
           <DialogFooter>
@@ -184,7 +184,7 @@ export function McpKeysSection() {
               variant="outline"
               onClick={() => revealed && navigator.clipboard?.writeText(revealed.key)}
             >
-              <Copy className="h-4 w-4" aria-hidden />
+              <Copy className="size-4" aria-hidden />
               Copy
             </Button>
             <Button onClick={() => setRevealed(null)}>Done</Button>
@@ -197,7 +197,7 @@ export function McpKeysSection() {
           <DialogHeader>
             <DialogTitle>Revoke this key?</DialogTitle>
             <DialogDescription>
-              Any client using it stops working immediately. This cannot be undone.
+              Clients that use it stop working at once. This can&apos;t be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -209,7 +209,7 @@ export function McpKeysSection() {
               onClick={() => confirming && revokeKey(confirming)}
               disabled={revoking !== null}
             >
-              Confirm revoke
+              Revoke key
             </Button>
           </DialogFooter>
         </DialogContent>

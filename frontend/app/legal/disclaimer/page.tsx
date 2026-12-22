@@ -1,9 +1,24 @@
 import { Metadata } from "next";
-import { AlertTriangle, Scale, Shield, FileText, Globe, Calendar } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  ContentPage,
+  DocumentLayout,
+  PageHeader,
+  proseClass,
+} from "@/components/landing/content-page";
+
+const toc = [
+  { id: "no-legal-or-tax-advice", label: "No legal or tax advice" },
+  { id: "professional-responsibility-and-liability", label: "Professional responsibility and liability" },
+  { id: "no-attorney-client-relationship-or-privilege", label: "No attorney-client relationship or privilege" },
+  { id: "ai-system-limitations-and-risks", label: "AI system limitations and risks" },
+  { id: "data-usage-and-privacy", label: "Data usage and privacy" },
+  { id: "jurisdiction-specific-notices", label: "Jurisdiction-specific notices" },
+  { id: "limitation-of-liability", label: "Limitation of liability" },
+  { id: "questions-or-concerns", label: "Questions or concerns" },
+];
+
 
 export const metadata: Metadata = {
  title: "Legal Disclaimer",
@@ -15,54 +30,26 @@ export default function DisclaimerPage() {
  const lastUpdated ="October 12, 2025";
 
  return (
- <div className="container max-w-5xl py-12 px-4 md:px-6">
- {/* Header */}
- <div className="space-y-4 mb-8">
- <div className="flex items-center gap-2 text-sm text-muted-foreground">
- <Link href="/"className="hover:text-foreground transition-colors">
- Home
- </Link>
- <span>/</span>
- <span>Legal Disclaimer</span>
- </div>
- <div className="space-y-2">
- <h1 className="text-4xl font-bold tracking-tight">Legal Disclaimer</h1>
- <p className="text-lg text-muted-foreground">
- Important information about AI-generated content and professional responsibilities
- </p>
- <div className="flex items-center gap-2 text-sm text-muted-foreground">
- <Calendar className="h-4 w-4"/>
- <span>Last updated: {lastUpdated}</span>
- </div>
- </div>
- </div>
-
-      {/* Critical Warning */}
-      <Alert className="mb-8 border-gold/60 bg-sand/15 rounded-none">
-        <AlertTriangle className="h-5 w-5 text-gold" />
-        <AlertDescription className="text-sm">
-          <span className="font-semibold text-ink block mb-2 font-display">
-            Critical Professional Notice
-          </span>
-          <p className="text-ink-soft leading-relaxed">
-            This platform uses artificial intelligence to assist with legal and tax research. All
-            AI-generated content must be independently verified by qualified professionals before
-            being relied upon. This tool does not provide legal or tax advice.
+ <ContentPage>
+      <PageHeader
+        eyebrow="Legal"
+        title="Legal disclaimer"
+        description="What AI-generated content on JuDDGES is, what it is not, and your professional responsibilities."
+        meta={<>Last updated <span className="tabular-nums">{lastUpdated}</span></>}
+      />
+      <DocumentLayout toc={toc}>
+        <aside className="flex flex-col gap-1 rounded-lg border border-border bg-card p-5">
+          <h2 className="text-[15px] font-medium text-foreground">Professional notice</h2>
+          <p className="text-sm leading-6 text-ink-soft">
+            This platform uses artificial intelligence to assist with legal research. Qualified
+            professionals must verify all AI-generated content before relying on it. This tool does
+            not provide legal or tax advice.
           </p>
-        </AlertDescription>
-      </Alert>
+        </aside>
 
- {/* Main Content */}
- <div className="space-y-8">
- {/* No Legal Advice */}
- <Card>
- <CardHeader>
- <div className="flex items-center gap-3">
- <Scale className="h-6 w-6 text-primary"/>
- <CardTitle>No Legal or Tax Advice</CardTitle>
- </div>
- </CardHeader>
- <CardContent className="prose prose-sm max-w-none">
+ <section id="no-legal-or-tax-advice" aria-labelledby="no-legal-or-tax-advice-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="no-legal-or-tax-advice-heading" className="text-lg font-medium leading-7 text-foreground">No legal or tax advice</h2>
+<div className={proseClass}>
  <p>
  The JuDDGES platform provides <strong>information and research tools only</strong>.
  Nothing provided by this platform constitutes legal advice, tax advice, or professional
@@ -78,18 +65,12 @@ export default function DisclaimerPage() {
  <li>Does not take into account jurisdiction-specific rules or recent changes</li>
  <li>Cannot replace human professional judgment and expertise</li>
  </ul>
- </CardContent>
- </Card>
-
- {/* Professional Responsibility */}
- <Card>
- <CardHeader>
- <div className="flex items-center gap-3">
- <Shield className="h-6 w-6 text-primary"/>
- <CardTitle>Professional Responsibility and Liability</CardTitle>
  </div>
- </CardHeader>
- <CardContent className="prose prose-sm max-w-none">
+</section>
+
+ <section id="professional-responsibility-and-liability" aria-labelledby="professional-responsibility-and-liability-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="professional-responsibility-and-liability-heading" className="text-lg font-medium leading-7 text-foreground">Professional responsibility and liability</h2>
+<div className={proseClass}>
  <p>
  <strong>You are solely responsible</strong> for verifying all AI-generated content
  before using it in any professional, legal, or tax-related context. This includes:
@@ -101,31 +82,25 @@ export default function DisclaimerPage() {
  <li>Maintaining appropriate professional liability insurance</li>
  <li>Exercising independent professional judgment in all matters</li>
  </ul>
- <div className="bg-parchment-deep/40 p-4 rounded-none border border-rule mt-4">
- <p className="font-semibold mb-2">For Legal Professionals:</p>
+ <div className="rounded-md bg-muted px-4 py-3">
+ <p className="font-medium text-foreground">For legal professionals</p>
  <p className="text-sm">
  Use of this tool does not diminish your professional responsibilities under
  applicable rules of professional conduct. You remain fully responsible for the
  competence, diligence, and quality of your work product.
  </p>
  </div>
- </CardContent>
- </Card>
-
- {/* No Attorney-Client Relationship */}
- <Card>
- <CardHeader>
- <div className="flex items-center gap-3">
- <FileText className="h-6 w-6 text-primary"/>
- <CardTitle>No Attorney-Client Relationship or Privilege</CardTitle>
  </div>
- </CardHeader>
- <CardContent className="prose prose-sm max-w-none">
+</section>
+
+ <section id="no-attorney-client-relationship-or-privilege" aria-labelledby="no-attorney-client-relationship-or-privilege-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="no-attorney-client-relationship-or-privilege-heading" className="text-lg font-medium leading-7 text-foreground">No attorney-client relationship or privilege</h2>
+<div className={proseClass}>
  <p>
  Use of this platform <strong>does not create</strong> an attorney-client relationship
  between you and the platform operators, developers, or any associated parties.
  </p>
- <p className="text-destructive font-semibold">
+ <p className="text-destructive font-medium">
  Attorney-client privilege does not apply to information shared on this platform.
  </p>
  <p>Do not submit:</p>
@@ -139,15 +114,12 @@ export default function DisclaimerPage() {
  Ensure compliance with your jurisdiction&apos;s confidentiality and data protection
  requirements before uploading any documents or information.
  </p>
- </CardContent>
- </Card>
+ </div>
+</section>
 
- {/* AI Limitations */}
- <Card>
- <CardHeader>
- <CardTitle>AI System Limitations and Risks</CardTitle>
- </CardHeader>
- <CardContent className="prose prose-sm max-w-none">
+ <section id="ai-system-limitations-and-risks" aria-labelledby="ai-system-limitations-and-risks-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="ai-system-limitations-and-risks-heading" className="text-lg font-medium leading-7 text-foreground">AI system limitations and risks</h2>
+<div className={proseClass}>
  <p>Artificial intelligence systems have inherent limitations. Our AI may:</p>
  <ul>
  <li>
@@ -170,31 +142,25 @@ export default function DisclaimerPage() {
  <strong>Exhibit bias:</strong> Reflect biases present in training data
  </li>
  </ul>
- <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-lg mt-4">
- <p className="font-semibold text-destructive mb-2">Critical Reminder:</p>
+ <div className="rounded-md border border-destructive/30 px-4 py-3">
+ <p className="font-medium text-destructive">Verify against primary sources</p>
  <p className="text-sm">
  Always verify AI outputs against primary sources. Never rely solely on AI-generated
  content for legal or tax decisions.
  </p>
  </div>
- </CardContent>
- </Card>
-
- {/* Data Usage and Privacy */}
- <Card>
- <CardHeader>
- <div className="flex items-center gap-3">
- <Shield className="h-6 w-6 text-primary"/>
- <CardTitle>Data Usage and Privacy</CardTitle>
  </div>
- </CardHeader>
- <CardContent className="prose prose-sm max-w-none">
+</section>
+
+ <section id="data-usage-and-privacy" aria-labelledby="data-usage-and-privacy-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="data-usage-and-privacy-heading" className="text-lg font-medium leading-7 text-foreground">Data usage and privacy</h2>
+<div className={proseClass}>
  <p>
  Information you submit to this platform may be processed, stored, and used to improve
- our services. Please review our{""}
- <Link href="/privacy"className="text-primary hover:underline">
+ our services. Please review our{" "}
+ <Link href="/privacy">
  Privacy Policy
- </Link>{""}
+ </Link>{" "}
  for details on data handling.
  </p>
  <p>
@@ -202,18 +168,12 @@ export default function DisclaimerPage() {
  information unless you have obtained appropriate consent and ensured compliance with
  applicable data protection laws (GDPR, CCPA, etc.).
  </p>
- </CardContent>
- </Card>
-
- {/* Jurisdiction-Specific Notices */}
- <Card>
- <CardHeader>
- <div className="flex items-center gap-3">
- <Globe className="h-6 w-6 text-primary"/>
- <CardTitle>Jurisdiction-Specific Notices</CardTitle>
  </div>
- </CardHeader>
- <CardContent className="prose prose-sm max-w-none">
+</section>
+
+ <section id="jurisdiction-specific-notices" aria-labelledby="jurisdiction-specific-notices-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="jurisdiction-specific-notices-heading" className="text-lg font-medium leading-7 text-foreground">Jurisdiction-specific notices</h2>
+<div className={proseClass}>
  <p>
  Legal and tax requirements vary significantly by jurisdiction. This platform may
  reference laws from multiple jurisdictions, but:
@@ -228,15 +188,12 @@ export default function DisclaimerPage() {
  Consult with a licensed professional in your jurisdiction before taking any action
  based on information from this platform.
  </p>
- </CardContent>
- </Card>
+ </div>
+</section>
 
- {/* Limitation of Liability */}
- <Card>
- <CardHeader>
- <CardTitle>Limitation of Liability</CardTitle>
- </CardHeader>
- <CardContent className="prose prose-sm max-w-none">
+ <section id="limitation-of-liability" aria-labelledby="limitation-of-liability-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="limitation-of-liability-heading" className="text-lg font-medium leading-7 text-foreground">Limitation of liability</h2>
+<div className={proseClass}>
  <p>
  To the fullest extent permitted by law, the operators of this platform disclaim all
  liability for:
@@ -251,38 +208,31 @@ export default function DisclaimerPage() {
  <strong>You use this platform at your own risk.</strong> We strongly recommend
  maintaining appropriate professional liability insurance.
  </p>
- </CardContent>
- </Card>
+ </div>
+</section>
 
- {/* Contact and Questions */}
- <Card>
- <CardHeader>
- <CardTitle>Questions or Concerns</CardTitle>
- </CardHeader>
- <CardContent>
- <p className="text-sm text-muted-foreground mb-4">
+ <section id="questions-or-concerns" aria-labelledby="questions-or-concerns-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="questions-or-concerns-heading" className="text-lg font-medium leading-7 text-foreground">Questions or concerns</h2>
+<div className={proseClass}>
+ <p>
  If you have questions about this disclaimer or the appropriate use of our platform,
  please contact us or consult with a qualified professional.
  </p>
- <div className="flex flex-col sm:flex-row gap-3">
+ </div>
+ <div className="flex flex-wrap gap-2">
  <Button asChild variant="default">
- <Link href="/contact">Contact Us</Link>
+ <Link href="/contact">Contact us</Link>
  </Button>
  <Button asChild variant="outline">
- <Link href="/terms">View Terms of Service</Link>
+ <Link href="/terms">Terms of service</Link>
  </Button>
  </div>
- </CardContent>
- </Card>
- </div>
-
- {/* Footer */}
- <div className="mt-12 pt-8 border-t border-border">
- <p className="text-sm text-muted-foreground text-center">
- By using the JuDDGES platform, you acknowledge that you have read, understood,
- and agree to be bound by this disclaimer.
- </p>
- </div>
- </div>
- );
+</section>
+        <p className="border-t border-border pt-6 text-sm text-ink-muted">
+          By using the JuDDGES platform, you confirm that you have read, understood and agree to be
+          bound by this disclaimer.
+        </p>
+      </DocumentLayout>
+    </ContentPage>
+  );
 }

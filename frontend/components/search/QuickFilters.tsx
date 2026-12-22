@@ -49,9 +49,9 @@ export function QuickFilters({
   return (
     <div
       data-testid="quick-filters"
-      className="hidden rounded-md border border-[color:var(--rule)] bg-[color:var(--parchment)] p-3 md:block"
+      className="hidden rounded-lg border border-border bg-card p-4 md:block"
     >
-      <span className="font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
+      <span className="text-[13px] font-medium text-ink-soft">
         Quick filters
       </span>
       <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-3">

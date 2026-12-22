@@ -38,7 +38,7 @@ export const getHeaderGradientStyle = (
   additionalClasses?: string
 ): string => {
   return cn(
-    'font-serif font-medium text-ink',
+    'font-medium text-ink',
     'leading-tight',
     'overflow-visible',
     headerSizeClasses[size],
@@ -105,7 +105,7 @@ export const getHeaderGradientStyleResponsive = (
   ].filter(Boolean);
 
   return cn(
-    'font-serif font-medium text-ink',
+    'font-medium text-ink',
     'leading-tight',
     'overflow-visible',
     ...responsiveClasses,

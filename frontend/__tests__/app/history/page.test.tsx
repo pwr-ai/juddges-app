@@ -88,7 +88,7 @@ describe('SearchHistoryPage Component', () => {
     });
 
     render(<SearchHistoryPage />);
-    expect(screen.queryByText('Search History')).not.toBeInTheDocument();
+    expect(screen.queryByText('Search history')).not.toBeInTheDocument();
   });
 
   it('renders history items when loaded', async () => {
@@ -111,7 +111,7 @@ describe('SearchHistoryPage Component', () => {
     render(<SearchHistoryPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('Search History')).toBeInTheDocument();
+      expect(screen.getByText('Search history')).toBeInTheDocument();
       expect(screen.getByText('vat deduction ruling')).toBeInTheDocument();
       expect(screen.getByText('5 results')).toBeInTheDocument();
       expect(screen.getByText('28 ms')).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('SearchHistoryPage Component', () => {
       expect(screen.getByText('beta search')).toBeInTheDocument();
     });
 
-    const filterInput = screen.getByPlaceholderText('Filter history queries...');
+    const filterInput = screen.getByPlaceholderText('Filter history');
     fireEvent.change(filterInput, { target: { value: 'alpha' } });
 
     await waitFor(() => {
@@ -187,7 +187,7 @@ describe('SearchHistoryPage Component', () => {
       expect(href).toContain('engine=curated');
       expect(href).toContain('lang=pl');
     }
-    expect(screen.getByRole('link', { name: /open in search/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'tax appeal' })).toBeInTheDocument();
     expect(screen.getByText('Jurisdiction: PL')).toBeInTheDocument();
     expect(screen.queryByText('(jurisdiction = "PL")')).not.toBeInTheDocument();
   });
@@ -308,7 +308,7 @@ describe('SearchHistoryPage Component', () => {
     render(<SearchHistoryPage />);
     await screen.findByText('keep me');
     fireEvent.click(screen.getByRole('button', { name: /clear history/i }));
-    fireEvent.click(screen.getByRole('button', { name: /confirm delete/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     expect(await screen.findByText(/failed to clear search history/i)).toBeInTheDocument();
     expect(screen.getByText('keep me')).toBeInTheDocument();
   });

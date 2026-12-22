@@ -31,20 +31,20 @@ interface LinkButtonProps extends BaseProps {
 type EditorialButtonProps = ButtonProps | LinkButtonProps;
 
 const sizeClass: Record<Size, string> = {
-  sm: "px-4 py-2 text-[13px]",
-  md: "px-6 py-3.5 text-sm",
-  lg: "px-8 py-4 text-base",
+  sm: "h-8 px-3 text-sm",
+  md: "h-9 px-4 text-sm",
+  lg: "h-11 px-5 text-sm",
 };
 
 const variantClass: Record<Variant, string> = {
   primary: "editorial-button-primary",
   secondary: "editorial-button-secondary",
   ghost:
-    "inline-flex items-center justify-center gap-2 border-0 bg-transparent text-[color:var(--ink)] hover:text-[color:var(--oxblood)] transition-colors",
+    "inline-flex items-center justify-center gap-2 rounded-md border-0 bg-transparent text-foreground hover:bg-muted transition-colors",
 };
 
 /**
- * Editorial button — sharp-edged, ink/oxblood. Render as `<button>` (no href)
+ * Editorial button — accent primary, hairline secondary, ghost. Render as `<button>` (no href)
  * or as a Next.js `<Link>` (with href). Use `arrow` to append the kinetic →.
  *
  * @example

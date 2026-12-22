@@ -75,8 +75,8 @@ export const STATUS_TONE_STYLES: Record<StatusTone, { text: string; dot: string;
     border: 'border-rule',
   },
   oxblood: {
-    text: 'text-oxblood',
-    dot: 'bg-oxblood',
+    text: 'text-destructive',
+    dot: 'bg-destructive',
     border: 'border-rule',
   },
 };

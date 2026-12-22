@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Editorial chart styling — single source of truth for any Plotly figure on
- * the platform. Colours mirror the PWr identity tokens (`--pwr-*`) in
- * `frontend/app/globals.css`, keyed by their editorial alias names; we use
+ * the platform. Colours mirror the Registry tokens (`--pwr-*`) in
+ * `frontend/app/globals.css`, keyed by their editorial alias names
+ * (`oxblood` is the green accent, `gold` is brass); we use
  * the resolved hex values here because Plotly needs concrete RGB, not CSS
  * variables.
  *
@@ -13,19 +14,20 @@ export const FONT_SANS =
   'Geist, "Geist Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export const editorialPalette = {
-  ink: '#000000',
-  inkSoft: '#5A5A5A',
+  ink: '#18181B',
+  inkSoft: '#52525B',
   parchment: '#FFFFFF',
-  parchmentDeep: '#EFEFEF',
-  rule: '#D9D9D9',
-  ruleStrong: '#9A9A9A',
-  oxblood: '#9A342D',
-  oxbloodDeep: '#7E2A25',
-  gold: '#B49A5E',
-  goldSoft: '#F1D1A2',
+  parchmentDeep: '#F1F1F3',
+  rule: '#E4E4E7',
+  ruleStrong: '#C8C8CE',
+  oxblood: '#2E5A4B',
+  oxbloodDeep: '#234638',
+  gold: '#A8874A',
+  goldSoft: '#E7EEEA',
+  slate: '#5C7186',
 } as const;
 
-/** Two-jurisdiction palette: ink (UK, established) + oxblood (PL, authority). */
+/** Two-jurisdiction palette: the accent leads (PL), UK is the dark neutral. */
 export const editorialSeries = {
   uk: editorialPalette.ink,
   pl: editorialPalette.oxblood,
@@ -38,14 +40,14 @@ export const editorialSeries = {
  * Replaces the Tailwind rainbow palette.
  */
 export const editorialCategorical: string[] = [
-  editorialPalette.ink,
   editorialPalette.oxblood,
+  editorialPalette.ink,
+  editorialPalette.slate,
   editorialPalette.gold,
   editorialPalette.inkSoft,
-  editorialPalette.oxbloodDeep,
   editorialPalette.ruleStrong,
-  editorialPalette.goldSoft,
-  editorialPalette.parchmentDeep,
+  '#8C9A93',
+  '#A5694B',
 ];
 
 /**

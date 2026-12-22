@@ -59,7 +59,8 @@ test.describe('schema studio panel', () => {
     await expect(page).toHaveURL(`${APP_BASE_URL}/schemas/${SCHEMA_ID}?view=studio`);
     const views = page.getByRole('navigation', { name: 'Schema views' });
     await expect(views.getByRole('link', { name: 'Studio' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('heading', { name: 'AI Schema Generator' })).toBeVisible();
+    // #1036 Registry redesign renamed the studio chat heading "AI Schema Generator" to "Assistant" (ChatPane.tsx).
+    await expect(page.getByRole('heading', { name: 'Assistant', exact: true })).toBeVisible();
   });
 
   test('overview and studio switch within /schemas/<id>', async ({ context }) => {
@@ -77,7 +78,8 @@ test.describe('schema studio panel', () => {
     await views.getByRole('link', { name: 'Studio' }).click();
     await expect(page).toHaveURL(`${APP_BASE_URL}/schemas/${SCHEMA_ID}?view=studio`);
     await expect(views.getByRole('link', { name: 'Studio' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('heading', { name: 'AI Schema Generator' })).toBeVisible();
+    // #1036 Registry redesign renamed the studio chat heading "AI Schema Generator" to "Assistant" (ChatPane.tsx).
+    await expect(page.getByRole('heading', { name: 'Assistant', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Import Schema' })).toBeVisible();
 
     await views.getByRole('link', { name: 'Overview' }).click();
@@ -97,7 +99,8 @@ test.describe('schema studio panel', () => {
       'aria-current',
       'page',
     );
-    await expect(page.getByRole('heading', { name: 'AI Schema Generator' })).toBeVisible();
+    // #1036 Registry redesign renamed the studio chat heading "AI Schema Generator" to "Assistant" (ChatPane.tsx).
+    await expect(page.getByRole('heading', { name: 'Assistant', exact: true })).toBeVisible();
     await expect(page.getByText('Untitled Schema Project')).toBeVisible();
   });
 });

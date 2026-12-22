@@ -1,38 +1,30 @@
 import { FC } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EditorialCardSkeleton } from "@/components/editorial";
+import { PageContainer } from "@/lib/styles/components";
 
 /** Full-page loading skeleton shown while the collection is being fetched. */
 const CollectionLoadingSkeleton: FC = () => {
   return (
-    <div className="container mx-auto px-6 py-8 md:px-8 lg:px-12 max-w-[1600px]">
-      {/* Header skeleton */}
-      <div className="mb-10">
-        <div className="flex items-start justify-between gap-4 mb-6">
-          <div className="flex-1 space-y-3">
-            <div className="flex items-baseline gap-3 flex-wrap">
-              <Skeleton className="h-8 w-48" />
-              <Skeleton className="h-7 w-28" />
-              <Skeleton className="h-8 w-16" />
-            </div>
-            <div className="h-0.5 w-16 bg-rule" />
+    <PageContainer width="standard" fillViewport>
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-5 w-28" />
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-9 w-72 max-w-full" />
+            <Skeleton className="h-6 w-96 max-w-full" />
           </div>
-          <Skeleton className="h-8 w-32" />
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-20" />
+            <Skeleton className="h-9 w-36" />
+          </div>
         </div>
       </div>
-
-      {/* Document cards skeleton */}
-      <div className="mt-8">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <EditorialCardSkeleton
-              key={i}
-              minHeight="360px"
-            />
-          ))}
-        </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} className="h-56 rounded-lg" />
+        ))}
       </div>
-    </div>
+    </PageContainer>
   );
 };
 

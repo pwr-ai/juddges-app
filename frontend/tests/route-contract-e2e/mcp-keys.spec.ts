@@ -62,7 +62,7 @@ test.describe('MCP keys settings contract', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Your new MCP key' });
     await expect(dialog.getByText(/jdg_mcp_[A-Za-z0-9_-]{20,}/)).toBeVisible();
-    await expect(dialog.getByText('shown only once', { exact: false })).toBeVisible();
+    await expect(dialog.getByText('This is the only time the key is shown.')).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Done' }).click();
     // The dialog renders in a portal outside the section, so the leak guard
@@ -77,8 +77,10 @@ test.describe('MCP keys settings contract', () => {
     await page.goto('/settings');
     const section = page.getByRole('region', { name: 'MCP access' });
     await section.getByRole('button', { name: 'Revoke laptop' }).click();
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('button', { name: 'Confirm revoke' })).toBeHidden();
+    const dialog = page.getByRole('dialog', { name: 'Revoke this key?' });
+    await expect(dialog.getByRole('button', { name: 'Revoke key' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
 
     const response = await request.get(`${ADAPTER_BASE_URL}/__route-contract/requests`);
     expect(response.status()).toBe(200);
@@ -92,7 +94,8 @@ test.describe('MCP keys settings contract', () => {
     await page.goto('/settings');
     const section = page.getByRole('region', { name: 'MCP access' });
     await section.getByRole('button', { name: 'Revoke laptop' }).click();
-    await page.getByRole('button', { name: 'Confirm revoke' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Revoke this key?' });
+    await dialog.getByRole('button', { name: 'Revoke key' }).click();
     await expect(section.getByText('Revoked')).toBeVisible();
   });
 });

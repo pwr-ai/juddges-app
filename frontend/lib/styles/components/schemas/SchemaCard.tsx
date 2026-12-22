@@ -6,13 +6,11 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Clock, Database, CheckCircle2, Calendar, Play, Eye, Trash2, Pencil, Copy, MoreHorizontal } from 'lucide-react';
+import { Play, Trash2, Pencil, Copy, MoreHorizontal, BadgeCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BaseCard } from '../base-card';
-import { SchemaStatusBadge, VerifiedBadge } from '../schema-status-badge';
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '../tooltip';
-import { VariantButton } from '../variant-button';
+import { SchemaStatusBadge } from '../schema-status-badge';
 import { DeleteConfirmationDialog } from '../delete-confirmation-dialog';
 import { ExtractionSchema, SchemaStatus } from '@/types/extraction_schemas';
 import { cn } from '@/lib/utils';
@@ -178,302 +176,144 @@ export function SchemaCard({
  });
  };
 
- // A plain element, not a component. Declared as `const ActionButtons = () => …`
- // it was re-created on every render, so React saw a new component type each
- // time and remounted the whole subtree — closing the open dropdown. As an
- // element the types are stable and React just updates it.
- const actionButtons = (
- <div
-    className={cn(
-      "shrink-0 flex items-center justify-center -space-x-1",
-      "relative z-10 rounded-none",
-      "bg-parchment border border-rule",
-      "transition-colors"
+ const iconButton = "relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-soft transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted data-[state=open]:text-foreground";
+
+ const menu = (
+  <DropdownMenu>
+   <DropdownMenuTrigger asChild>
+    <button type="button" aria-label="More actions" className={iconButton}>
+     <MoreHorizontal className="h-4 w-4" />
+    </button>
+   </DropdownMenuTrigger>
+   <DropdownMenuContent align="end" className="w-44">
+    {isUserSchema && (
+     <DropdownMenuItem onClick={handleEdit}>
+      <Pencil className="mr-2 h-4 w-4" />
+      <span>Edit</span>
+     </DropdownMenuItem>
     )}
- >
- <Tooltip>
- <TooltipTrigger asChild>
- <VariantButton intent="icon"
- icon={Eye}
- onClick={handleViewDetails}
- size="lg"
- variant="muted"
- aria-label="View details"
- />
- </TooltipTrigger>
- <TooltipContent>Details</TooltipContent>
- </Tooltip>
-
- <Tooltip>
- <TooltipTrigger asChild>
- <VariantButton intent="icon"
- icon={Play}
- onClick={handleStartExtraction}
- size="lg"
- variant="primary"
- aria-label="Start extraction"
- />
- </TooltipTrigger>
- <TooltipContent>Extraction</TooltipContent>
- </Tooltip>
-
- <DropdownMenu>
- <DropdownMenuTrigger asChild>
- <VariantButton intent="icon"
- icon={MoreHorizontal}
- size="lg"
- variant="muted"
- aria-label="More actions"
- />
- </DropdownMenuTrigger>
- <DropdownMenuContent align="end"className="w-48">
- {isUserSchema ? (
- <>
- <DropdownMenuItem onClick={handleEdit}>
- <Pencil className="mr-2 h-4 w-4"/>
- <span>Edit</span>
- </DropdownMenuItem>
- <DropdownMenuItem onClick={handleDuplicate}>
- <Copy className="mr-2 h-4 w-4"/>
- <span>Duplicate</span>
- </DropdownMenuItem>
- <DropdownMenuItem onClick={handleDeleteClick} className="text-oxblood focus:text-oxblood">
- <Trash2 className="mr-2 h-4 w-4"/>
- <span>Delete</span>
- </DropdownMenuItem>
- </>
- ) : (
- <DropdownMenuItem onClick={handleDuplicate}>
- <Copy className="mr-2 h-4 w-4"/>
- <span>Duplicate</span>
- </DropdownMenuItem>
- )}
- </DropdownMenuContent>
- </DropdownMenu>
- </div>
+    <DropdownMenuItem onClick={handleDuplicate}>
+     <Copy className="mr-2 h-4 w-4" />
+     <span>Duplicate</span>
+    </DropdownMenuItem>
+    {isUserSchema && (
+     <DropdownMenuItem onClick={handleDeleteClick} className="text-destructive focus:text-destructive">
+      <Trash2 className="mr-2 h-4 w-4" />
+      <span>Delete</span>
+     </DropdownMenuItem>
+    )}
+   </DropdownMenuContent>
+  </DropdownMenu>
  );
 
+ const runButton = (
+  <button
+   type="button"
+   onClick={handleStartExtraction}
+   className="relative z-10 inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  >
+   <Play className="h-3.5 w-3.5" />
+   Run extraction
+  </button>
+ );
+
+ const updated = formatDateShort(schema.updated_at).replace(/^(Today|Yesterday)$/, (m) => m.toLowerCase());
+ const metaItems = [
+  `${fieldCount} ${fieldCount === 1 ? 'field' : 'fields'}`,
+  `${extractionCount} ${extractionCount === 1 ? 'extraction' : 'extractions'}`,
+  ...(isListMode ? [`Updated ${updated}`] : []),
+ ];
+
+ const metaLine = (
+  <p className="flex flex-wrap items-center gap-x-1.5 text-xs leading-5 text-ink-soft tabular-nums">
+   {metaItems.map((item, i) => (
+    <React.Fragment key={item}>
+     {i > 0 && <span aria-hidden="true">·</span>}
+     <span>{item}</span>
+    </React.Fragment>
+   ))}
+   {schema.is_verified && (
+    <>
+     <span aria-hidden="true">·</span>
+     <span className="inline-flex items-center gap-1 text-foreground">
+      <BadgeCheck className="h-3.5 w-3.5" />
+      Verified
+     </span>
+    </>
+   )}
+  </p>
+ );
+
+ const title = (
+  <h2 className="min-w-0 text-[15px] font-medium leading-snug text-foreground line-clamp-2">
+   <Link
+    href={`/schemas/${schema.id}`}
+    className="rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+   >
+    {schema.name}
+   </Link>
+  </h2>
+ );
+
+ const badge = schema.status ? <SchemaStatusBadge status={schema.status} size="sm" className="shrink-0" /> : null;
+
+ const description = (
+  <p className={cn("text-sm leading-6 text-ink-soft", isListMode ? "line-clamp-1" : "line-clamp-3")}>
+   {schema.description || 'No description'}
+  </p>
+ );
+
+ const author = schema.user?.email ? (
+  <p className="truncate text-xs leading-5 text-ink-soft">{schema.user.email}</p>
+ ) : null;
+
  return (
- <BaseCard
- variant="light"
- className={cn(
-"group relative rounded-none transition-colors h-full",
- // Legal Glassmorphism 2.0 is applied by BaseCard with variant="light"
- // Remove any overrides that conflict with glass styling
- isListMode ? "w-full": "",
- className
- )}
- clickable={false}
- >
- <div className={cn(
-"flex h-full",
- isListMode ? "flex-row gap-4 p-4": "flex-col px-3 pb-0 pt-1.5"
- )}>
- <div className={cn(
-"flex flex-col",
- isListMode ? "flex-1 min-w-0": "w-full h-full"
- )}>
+  <BaseCard
+   variant="light"
+   clickable={false}
+   className={cn("group relative h-full p-0 sm:p-0", isListMode && "w-full", className)}
+  >
+   {isListMode ? (
+    <div className="flex items-center gap-6 px-5 py-4">
+     <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 items-center gap-2.5">
+       {title}
+       {badge}
+      </div>
+      {metaLine}
+      {description}
+     </div>
+     <div className="flex shrink-0 items-center gap-1">
+      {runButton}
+      {menu}
+     </div>
+    </div>
+   ) : (
+    <div className="flex h-full flex-col">
+     <div className="flex flex-1 flex-col gap-1.5 p-5">
+      <div className="flex items-start justify-between gap-3">
+       {title}
+       {badge}
+      </div>
+      {metaLine}
+      <div className="mt-2">{description}</div>
+      {author && <div className="mt-auto pt-3">{author}</div>}
+     </div>
+     <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-3">
+      {runButton}
+      {menu}
+     </div>
+    </div>
+   )}
 
- {!isListMode ? (
- // GRID MODE LAYOUT
- <>
- {/* Author */}
- {schema.user?.email && (
- <div className="flex items-center gap-2 mb-2.5">
- <div className="w-4 h-4 rounded-none bg-parchment-deep flex items-center justify-center text-[8px] font-mono font-bold text-ink border border-rule">
- {getInitials(schema.user.email)}
- </div>
- <span className="text-xs text-muted-foreground font-mono truncate">
- {schema.user.email}
- </span>
- </div>
- )}
-
- {/* Title with Status and Verified Badge */}
- <div className="mb-3">
- <div className="flex items-center gap-2">
- <h2 className="font-serif font-medium text-ink leading-tight group-hover:text-oxblood transition-colors tracking-tight text-base line-clamp-2 flex-1">
- <Link href={`/schemas/${schema.id}`} className="after:absolute after:inset-0 after:content-['']">
- {schema.name}
- </Link>
- </h2>
- <div className="flex items-center gap-1.5 shrink-0">
- {schema.status && (
- <SchemaStatusBadge status={schema.status} size="sm"/>
- )}
- {schema.is_verified && (
- <VerifiedBadge size="md"className="shrink-0"/>
- )}
- </div>
- </div>
- </div>
-
- {/* Metrics: Fields & Extractions */}
- <div className="flex items-center gap-6 text-xs text-muted-foreground font-mono mb-4">
- <div className="flex items-center gap-1.5"title="Field Count">
- <Database className="h-3.5 w-3.5 opacity-60"/>
- <span>{fieldCount} {fieldCount === 1 ? 'Field' : 'Fields'}</span>
- </div>
- <div className="flex items-center gap-1.5"title="Extractions">
- <Play className="h-3.5 w-3.5 opacity-60"/>
- <span>{extractionCount} {extractionCount === 1 ? 'Extraction' : 'Extractions'}</span>
- </div>
- </div>
-
- {/* Description */}
- <div className="flex-1 mb-3">
- {schema.description ? (
- <TooltipProvider>
- <Tooltip>
- <TooltipTrigger asChild>
- <p className="text-sm text-ink font-normal leading-relaxed cursor-default line-clamp-4">
- {schema.description}
- </p>
- </TooltipTrigger>
- <TooltipContent
- side="top"
- className="!w-[400px] !max-w-md p-4 text-sm"
- >
- <span className="block whitespace-normal break-words text-left">
- {schema.description}
- </span>
- </TooltipContent>
- </Tooltip>
- </TooltipProvider>
- ) : (
- <p className="text-sm text-muted-foreground font-normal italic line-clamp-4 min-h-[5.6rem]">
- No description
- </p>
- )}
- </div>
-
- {/* Footer: Action Buttons */}
- <div className="mt-auto pt-0.5 border-t border-rule">
- <div className="flex justify-center">
- {actionButtons}
- </div>
- </div>
- </>
- ) : (
- // LIST MODE LAYOUT (unchanged)
- <>
- {/* 2. Author */}
- {schema.user?.email && (
- <div className="flex items-center gap-2 mb-2">
- <div className="w-4 h-4 rounded-none bg-parchment-deep flex items-center justify-center text-[8px] font-mono font-bold text-ink border border-rule">
- {getInitials(schema.user.email)}
- </div>
- <span className="text-xs text-muted-foreground font-mono truncate">
- {schema.user.email}
- </span>
- </div>
- )}
-
- {/* 3. Title with Status and Verified Badge */}
- <div className="flex items-center justify-between gap-2 mb-1">
- <div className="flex items-center gap-2 min-w-0 flex-1">
- <h2 className="font-serif font-medium text-ink leading-tight group-hover:text-oxblood transition-colors tracking-tight text-sm line-clamp-2">
- <Link href={`/schemas/${schema.id}`} className="after:absolute after:inset-0 after:content-['']">
- {schema.name}
- </Link>
- </h2>
- <div className="flex items-center gap-1.5 shrink-0">
- {schema.status && (
- <SchemaStatusBadge status={schema.status} size="sm"/>
- )}
- {schema.is_verified && (
- <VerifiedBadge size="md"className="shrink-0"/>
- )}
- </div>
- </div>
- {actionButtons}
- </div>
-
- {/* 4. Metadata Block: Created • Updated • Fields • Extractions */}
- <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono mb-3">
- <div className="flex items-center gap-1.5"title={`Created: ${formatDateShort(schema.created_at)}`}>
- <Calendar className="h-3.5 w-3.5 opacity-60"/>
- <span>{formatDateShort(schema.created_at)}</span>
- </div>
-
- <span className="text-muted-foreground">•</span>
-
- <div className="flex items-center gap-1.5"title={`Updated: ${formatDateShort(schema.updated_at)}`}>
- <Clock className="h-3.5 w-3.5 opacity-60"/>
- <span>{formatDateShort(schema.updated_at)}</span>
- </div>
-
- <span className="text-muted-foreground">•</span>
-
- <div className="flex items-center gap-1.5"title="Field Count">
- <Database className="h-3.5 w-3.5 opacity-60"/>
- <span>{fieldCount} {fieldCount === 1 ? 'Field' : 'Fields'}</span>
- </div>
-
- <span className="text-muted-foreground">•</span>
-
- <div className="flex items-center gap-1.5"title="Extractions">
- <Play className="h-3.5 w-3.5 opacity-60"/>
- <span>{extractionCount} {extractionCount === 1 ? 'Extraction' : 'Extractions'}</span>
- </div>
- </div>
-
- {/* 5. Description */}
- <div className="mb-4">
- {schema.description ? (
- <TooltipProvider>
- <Tooltip>
- <TooltipTrigger asChild>
- <p className="text-sm text-ink font-normal leading-relaxed cursor-default line-clamp-2">
- {schema.description}
- </p>
- </TooltipTrigger>
- <TooltipContent
- side="top"
- className="!w-[400px] !max-w-md p-4 text-sm"
- >
- <span className="block whitespace-normal break-words text-left">
- {schema.description}
- </span>
- </TooltipContent>
- </Tooltip>
- </TooltipProvider>
- ) : (
- <p className="text-sm text-muted-foreground font-normal italic line-clamp-2">
- No description
- </p>
- )}
- </div>
- </>
- )}
-
- {/* 6b. Stats for List mode only */}
- {isListMode && (
- <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono pt-2 border-t border-rule">
- <div className="flex items-center gap-1.5"title="Field Count">
- <Database className="h-3.5 w-3.5 opacity-60"/>
- <span>{fieldCount} {fieldCount === 1 ? 'Field' : 'Fields'}</span>
- </div>
-
- <div className="flex items-center gap-1.5"title="Extractions">
- <CheckCircle2 className="h-3.5 w-3.5 opacity-60"/>
- <span>{extractionCount} {extractionCount === 1 ? 'Extraction' : 'Extractions'}</span>
- </div>
- </div>
- )}
-
- </div>
- </div>
-
- {/* Delete Confirmation Dialog */}
- <DeleteConfirmationDialog
- open={deleteDialogOpen}
- onOpenChange={setDeleteDialogOpen}
- onConfirm={handleDeleteConfirm}
- isDeleting={isDeleting}
- title="Delete Schema"
- description={`Are you sure you want to delete"${schema.name}"? This action cannot be undone.`}
- />
- </BaseCard>
+   <DeleteConfirmationDialog
+    open={deleteDialogOpen}
+    onOpenChange={setDeleteDialogOpen}
+    onConfirm={handleDeleteConfirm}
+    isDeleting={isDeleting}
+    title="Delete schema"
+    description={`Delete "${schema.name}"? This can't be undone.`}
+   />
+  </BaseCard>
  );
 }

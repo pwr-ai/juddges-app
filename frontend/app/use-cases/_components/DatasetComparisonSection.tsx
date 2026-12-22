@@ -4,13 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { BivariateBarChart } from '@/components/charts/BivariateBarChart';
 import { HorizontalBarChart } from '@/components/charts/HorizontalBarChart';
-import {
-  ChartFigure,
-  DualStatCard,
-  Headline,
-  Masthead,
-  Section,
-} from '@/components/editorial';
+import { Headline } from '@/components/editorial';
 import {
   editorialCategorical,
   editorialPlotConfig,
@@ -37,7 +31,7 @@ const UK_SOFT = editorialSeries.ukSoft;
 const PL_SOFT = editorialSeries.plSoft;
 
 /**
- * Ranked editorial list — replaces a horizontal-bar Plot for top-N rankings.
+ * Ranked editorial list, replaces a horizontal-bar Plot for top-N rankings.
  * Renders each entry as: rank · display-face name with hairline progress rule
  * · tabular numeral. Designed for the "Most Active Judges" figures.
  */
@@ -47,35 +41,108 @@ function RankedList({ items, color }: {
 }) {
   const max = items[0]?.count ?? 1;
   return (
-    <ol className="flex flex-col gap-3.5">
+    <ol className="flex flex-col gap-3">
       {items.map((item, i) => {
         const pct = Math.max(2, (item.count / max) * 100);
         return (
           <li
             key={`${i}-${item.name}`}
-            className="grid grid-cols-[2.25rem_1fr_3.25rem] items-baseline gap-3"
+            className="grid grid-cols-[1.5rem_1fr_3.5rem] items-baseline gap-3"
           >
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)] tabular-nums">
-              {String(i + 1).padStart(2, '0')}
+            <span className="text-sm tabular-nums text-ink-muted">
+              {i + 1}
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-serif text-[15px] leading-snug text-[color:var(--ink)]">
+              <span className="block truncate text-sm leading-5 text-foreground">
                 {item.name}
               </span>
-              <span aria-hidden className="mt-1 block h-px bg-[color:var(--rule)]">
+              <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted">
                 <span
-                  className="block h-px"
+                  className="block h-full rounded-full"
                   style={{ width: `${pct}%`, backgroundColor: color }}
                 />
               </span>
             </span>
-            <span className="editorial-numeral text-right text-[15px] text-[color:var(--ink)] tabular-nums">
+            <span className="text-right text-sm tabular-nums text-foreground">
               {item.count}
             </span>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** One block of the report: a sentence-case heading with a short description. */
+function Block({ title, description, children }: {
+  numeral?: string;
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex max-w-3xl flex-col gap-1">
+        <h2 className="text-lg font-medium leading-7 text-foreground">{title}</h2>
+        {description && <p className="text-sm leading-5 text-ink-soft">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A chart card: title, the chart, then the reading of it and its source. */
+function Figure({ title, caption, source, children }: {
+  figure?: string;
+  eyebrow?: string;
+  featured?: boolean;
+  title: string;
+  caption?: string;
+  source?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 sm:p-6">
+      <h3 className="text-base font-medium leading-6 text-foreground">{title}</h3>
+      <div className="mt-4 min-w-0 flex-1">{children}</div>
+      {(caption || source) && (
+        <figcaption className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
+          {caption && <p className="text-sm leading-6 text-ink-soft">{caption}</p>}
+          {source && <p className="text-xs text-ink-muted">Source: {source}</p>}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+/** One measure for both corpora, UK on the left and Poland on the right. */
+function DualStat({ label, ukValue, plValue, format = '' }: {
+  label: string;
+  ukValue: number;
+  plValue: number;
+  format?: string;
+}) {
+  const fmt = (v: number) => (
+    <>
+      {v.toLocaleString('en-GB')}
+      {format && <span className="text-sm font-normal text-ink-muted">{format}</span>}
+    </>
+  );
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+      <p className="text-[13px] font-medium leading-5 text-ink-soft">{label}</p>
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-xs text-ink-muted">UK</dt>
+          <dd className="text-xl font-medium tabular-nums text-foreground">{fmt(ukValue)}</dd>
+        </div>
+        <div className="flex flex-col gap-0.5 border-l border-border pl-3">
+          <dt className="text-xs text-ink-muted">Poland</dt>
+          <dd className="text-xl font-medium tabular-nums text-foreground">{fmt(plValue)}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 
@@ -115,7 +182,7 @@ export function DatasetComparisonSection(): React.JSX.Element {
   const plPanels = allPanelSizes.map(s => (stats.pl.panel_size_distribution as Record<string, number>)[s] || 0);
   const panelLabels = allPanelSizes.map(s => `${s} judge${parseInt(s) !== 1 ? 's' : ''}`);
 
-  // Court distribution — sorted by count.
+  // Court distribution, sorted by count.
   const ukCourts = Object.entries(stats.uk.court_distribution)
     .sort((a, b) => b[1] - a[1])
     .map(([name, count]) => ({
@@ -161,7 +228,7 @@ export function DatasetComparisonSection(): React.JSX.Element {
     .slice(0, 15)
     .map(k => ({ name: k.keyword, count: k.count }));
 
-  // Judgment type distribution (PL) — top 5 + "Other" rollup so 13/6/4/2-case
+  // Judgment type distribution (PL), top 5 + "Other" rollup so 13/6/4/2-case
   // slivers don't fragment the donut.
   const judgmentTypesAll = Object.entries(stats.pl.judgment_type_distribution)
     .sort((a, b) => b[1] - a[1]);
@@ -181,58 +248,55 @@ export function DatasetComparisonSection(): React.JSX.Element {
     <section
       id={DATASET_COMPARISON_ANCHOR}
       aria-labelledby="dataset-comparison-heading"
-      className="mt-16 scroll-mt-24 text-foreground"
+      className="flex scroll-mt-24 flex-col gap-10 text-foreground"
     >
-        <header className="mb-14">
-          <Masthead badge="Comparative Law · Wroc&#322;aw" meta="VOL I · NO 1" ruled />
-          <Headline as="h2" id="dataset-comparison-heading" size="lg" className="mt-8 max-w-4xl">
-            Cross-jurisdictional <em>dataset comparison</em>
-          </Headline>
-          <p className="mt-5 max-w-3xl text-lg leading-[1.65] text-[color:var(--ink-soft)]">
-            Comparative analysis of{' '}
-            <span className="editorial-numeral text-[color:var(--ink)]">6,050</span>{' '}
-            UK and{' '}
-            <span className="editorial-numeral text-[color:var(--oxblood)]">6,050</span>{' '}
-            Polish criminal appellate court judgments, 2003&ndash;2024.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-            <span className="flex items-center gap-2">
-              <span aria-hidden className="inline-block h-2.5 w-7 bg-[color:var(--ink)]" />
-              UK &middot; Court of Appeal, Criminal Division
-            </span>
-            <span className="flex items-center gap-2">
-              <span aria-hidden className="inline-block h-2.5 w-7 bg-[color:var(--oxblood)]" />
-              PL &middot; S&#261;d Apelacyjny, Wydzia&#322; Karny
-            </span>
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex max-w-2xl flex-col gap-2">
+            <Headline as="h2" id="dataset-comparison-heading">UK and Polish datasets compared</Headline>
+            <p className="text-[15px] leading-6 text-ink-soft">
+              Criminal appeal judgments from both jurisdictions, 2003 to 2024: <span className="tabular-nums">6,050</span> from the Court of Appeal, Criminal Division and <span className="tabular-nums">6,050</span> from Polish courts of appeal, criminal divisions.
+            </p>
           </div>
-          <Link href="/compare" className="mt-6 inline-block font-mono text-xs uppercase tracking-wider text-oxblood hover:underline">
-            Live comparison on your own filter &rarr;
+          <Link
+            href="/compare"
+            className="inline-flex h-9 shrink-0 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted active:scale-[0.98]"
+          >
+            Compare on your own filter
           </Link>
-        </header>
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: UK }} />
+            UK, Court of Appeal, Criminal Division
+          </span>
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: PL }} />
+            Poland, Sąd Apelacyjny, Wydział Karny
+          </span>
+        </div>
+      </header>
 
       {/* ── Overview Stats ── */}
-      <Section numeral="01" eyebrow="Overview" title="Overview" description="Key statistics at a glance.">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <DualStatCard label="Total Judgments" ukValue={stats.uk.total} plValue={stats.pl.total} />
-          <DualStatCard label="Avg. Characters" ukValue={Math.round(stats.uk.text_length_chars.mean)} plValue={Math.round(stats.pl.text_length_chars.mean)} />
-          <DualStatCard label="Avg. Words" ukValue={Math.round(stats.uk.text_length_words.mean)} plValue={Math.round(stats.pl.text_length_words.mean)} />
-          <DualStatCard label="Avg. Sentences" ukValue={Math.round(stats.uk.text_length_sentences.mean)} plValue={Math.round(stats.pl.text_length_sentences.mean)} />
-          <DualStatCard label="Unique Judges" ukValue={stats.uk.judges.total_unique} plValue={stats.pl.judges.total_unique} />
-          <DualStatCard label="Avg. Panel Size" ukValue={stats.uk.judges.avg_per_case} plValue={stats.pl.judges.avg_per_case} />
-          <DualStatCard label="Unique Vocabulary" ukValue={stats.uk.vocabulary.unique_tokens_sample} plValue={stats.pl.vocabulary.unique_tokens_sample} />
-          <DualStatCard label="Avg. Sentence Length" ukValue={stats.uk.avg_sentence_length} plValue={stats.pl.avg_sentence_length} format=" words" />
+      <Block title="Overview" description="Size and text length of each corpus">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
+          <DualStat label="Total judgments" ukValue={stats.uk.total} plValue={stats.pl.total} />
+          <DualStat label="Average characters" ukValue={Math.round(stats.uk.text_length_chars.mean)} plValue={Math.round(stats.pl.text_length_chars.mean)} />
+          <DualStat label="Average words" ukValue={Math.round(stats.uk.text_length_words.mean)} plValue={Math.round(stats.pl.text_length_words.mean)} />
+          <DualStat label="Average sentences" ukValue={Math.round(stats.uk.text_length_sentences.mean)} plValue={Math.round(stats.pl.text_length_sentences.mean)} />
+          <DualStat label="Unique judges" ukValue={stats.uk.judges.total_unique} plValue={stats.pl.judges.total_unique} />
+          <DualStat label="Average panel size" ukValue={stats.uk.judges.avg_per_case} plValue={stats.pl.judges.avg_per_case} />
+          <DualStat label="Unique vocabulary" ukValue={stats.uk.vocabulary.unique_tokens_sample} plValue={stats.pl.vocabulary.unique_tokens_sample} />
+          <DualStat label="Average sentence length" ukValue={stats.uk.avg_sentence_length} plValue={stats.pl.avg_sentence_length} format=" words" />
         </div>
-      </Section>
+      </Block>
 
       {/* ── Temporal Distribution ── */}
-      <Section numeral="02" eyebrow="Temporal" title="Temporal Coverage" description="Annual case volume across 2003–2024, grouped by jurisdiction.">
-        <ChartFigure
-          figure="01"
-          eyebrow="Temporal"
+      <Block title="Temporal coverage" description="Judgments per year, 2003 to 2024">
+        <Figure
           title="Judgments per year"
           caption="Each bar pair shows judgments published in that year. UK coverage spans the full 2003–2024 window with a 2009 peak (442 cases); the Polish corpus only begins in 2012 and concentrates in 2013 (812 cases), reflecting when Sąd Apelacyjny criminal rulings began being published online."
           source="6,050 UK + 6,050 PL · 2003–2024"
-          featured
         >
           <BivariateBarChart
             categories={allYears}
@@ -244,17 +308,15 @@ export function DatasetComparisonSection(): React.JSX.Element {
             dtick={2}
             height={420}
           />
-        </ChartFigure>
-      </Section>
+        </Figure>
+      </Block>
 
       {/* ── Document Length ── */}
-      <Section numeral="03" eyebrow="Length" title="Document Length" description="How long judgments are, in characters — distribution shape and five-number summary.">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ChartFigure
-            figure="02"
-            eyebrow="Document Length"
+      <Block title="Document length" description="How long judgments are, in characters: the distribution and a five-number summary">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <Figure
             title="Character-count distribution"
-            caption="A right-skewed distribution typical of court rulings: most judgments fall in the 10–30 K-character range, with a long tail beyond 100 K. Polish judgments sit slightly more polarized — heavier short-document mass and a longer tail (max 737 K vs UK 436 K)."
+            caption="A right-skewed distribution typical of court rulings: most judgments fall in the 10–30 K-character range, with a long tail beyond 100 K. Polish judgments sit slightly more polarized, heavier short-document mass and a longer tail (max 737 K vs UK 436 K)."
             source="6,050 UK + 6,050 PL"
           >
             <BivariateBarChart
@@ -263,12 +325,10 @@ export function DatasetComparisonSection(): React.JSX.Element {
               plData={plLengths}
               xAxisTitle="Characters"
             />
-          </ChartFigure>
-          <ChartFigure
-            figure="03"
-            eyebrow="Document Length"
+          </Figure>
+          <Figure
             title="Character-count summary"
-            caption="Boxes mark the interquartile range; whiskers extend to 1.5× IQR. UK and PL medians are nearly identical (~20 K characters), but the Polish box has a higher Q3 and a longer upper whisker — confirming a heavier tail of very long rulings."
+            caption="Boxes mark the interquartile range; whiskers extend to 1.5× IQR. UK and PL medians are nearly identical (~20 K characters), but the Polish box has a higher Q3 and a longer upper whisker, confirming a heavier tail of very long rulings."
             source="6,050 UK + 6,050 PL"
           >
             <Plot
@@ -311,17 +371,15 @@ export function DatasetComparisonSection(): React.JSX.Element {
               useResizeHandler
               style={{ width: '100%' }}
             />
-          </ChartFigure>
+          </Figure>
         </div>
-      </Section>
+      </Block>
 
       {/* ── Word Count ── */}
-      <Section numeral="04" eyebrow="Length" title="Word Count Distribution" description="Approximate words per judgment, in six size buckets.">
-        <ChartFigure
-          figure="04"
-          eyebrow="Vocabulary"
+      <Block title="Word count distribution" description="Approximate words per judgment, in six size buckets">
+        <Figure
           title="Word-count buckets"
-          caption="Both corpora cluster in the 2–5 K word band, but a meaningful slice on each side exceeds 10 K words — useful for sizing context-window requirements when feeding rulings to an LLM."
+          caption="Both corpora cluster in the 2–5 K word band, but a meaningful slice on each side exceeds 10 K words, useful for sizing context-window requirements when feeding rulings to an LLM."
           source="6,050 UK + 6,050 PL"
         >
           <BivariateBarChart
@@ -330,16 +388,14 @@ export function DatasetComparisonSection(): React.JSX.Element {
             plData={plWords}
             xAxisTitle="Words"
           />
-        </ChartFigure>
-      </Section>
+        </Figure>
+      </Block>
 
       {/* ── Panel Size ── */}
-      <Section numeral="05" eyebrow="Judiciary" title="Judicial Panel Size" description="Number of judges who sat on each appeal.">
-        <ChartFigure
-          figure="05"
-          eyebrow="Judicial Panel"
+      <Block title="Judicial panel size" description="Number of judges who sat on each appeal">
+        <Figure
           title="Panel-size distribution"
-          caption="UK panels are usually 2–3 judges (≈86 % of cases), with single-judge listings still common. Polish appeals are dominated by 3-judge panels (4,694 / 6,050 ≈ 78 %), matching the Kodeks postępowania karnego default for Sąd Apelacyjny. The PL zero-judge bucket flags 461 cases where no judge was extracted — a metadata-quality signal worth noting."
+          caption="UK panels are usually 2–3 judges (≈86 % of cases), with single-judge listings still common. Polish appeals are dominated by 3-judge panels (4,694 / 6,050 or about 78 %), matching the Kodeks postępowania karnego default for Sąd Apelacyjny. The PL zero-judge bucket flags 461 cases where no judge was extracted, a metadata-quality signal worth noting."
           source="6,050 UK + 6,050 PL"
         >
           <BivariateBarChart
@@ -347,24 +403,20 @@ export function DatasetComparisonSection(): React.JSX.Element {
             ukData={ukPanels}
             plData={plPanels}
           />
-        </ChartFigure>
-      </Section>
+        </Figure>
+      </Block>
 
       {/* ── Court Distribution ── */}
-      <Section numeral="06" eyebrow="Jurisdiction" title="Court Distribution" description="Originating courts: a Crown Court-dominated UK pipeline vs. ten regional Polish appellate divisions.">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ChartFigure
-            figure="06"
-            eyebrow="Jurisdiction · UK"
+      <Block title="Court distribution" description="Where the appeals come from: mostly the Crown Court in the UK, ten regional courts of appeal in Poland">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <Figure
             title="UK courts of origin"
             caption="Crown Court provides 5,369 of 6,050 UK cases (89 %), as expected for the Court of Appeal (Criminal Division), with Supreme Court referrals contributing most of the remainder."
             source="6,050 UK · Court of Appeal, Criminal Division"
           >
             <HorizontalBarChart items={ukCourts} color={UK} />
-          </ChartFigure>
-          <ChartFigure
-            figure="07"
-            eyebrow="Jurisdiction · PL"
+          </Figure>
+          <Figure
             title="Polish appellate courts"
             caption="Warsaw, Katowice and Wrocław together produce nearly half the Polish sample. The two Wrocław spellings in the source data have been normalized and merged here."
             source="6,050 PL · Sąd Apelacyjny"
@@ -375,48 +427,42 @@ export function DatasetComparisonSection(): React.JSX.Element {
               leftMargin={250}
               height={Math.max(320, plCourts.length * 28)}
             />
-          </ChartFigure>
+          </Figure>
         </div>
-      </Section>
+      </Block>
 
       {/* ── Top Judges ── */}
-      <Section numeral="07" eyebrow="Judiciary" title="Most Active Judges" description="Most prolific authors in each jurisdiction (top 10 by case count).">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ChartFigure
-            figure="08"
-            eyebrow="Judiciary · UK"
-            title="UK top-10 judges"
-            caption="Most-cited UK criminal-appellate judges in the sample. The long tail behind these names is large — 1,766 unique UK judges across the corpus."
+      <Block title="Most active judges" description="Top 10 judges in each jurisdiction by number of judgments">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <Figure
+            title="UK, top 10 judges"
+            caption="Most-cited UK criminal-appellate judges in the sample. The long tail behind these names is large. 1,766 unique UK judges across the corpus."
             source="Top 10 of 1,766 UK judges"
           >
             <RankedList items={ukJudges} color={UK} />
-          </ChartFigure>
-          <ChartFigure
-            figure="09"
-            eyebrow="Judiciary · PL"
-            title="Polish top-10 judges"
+          </Figure>
+          <Figure
+            title="Poland, top 10 judges"
             caption="Top contributors in Polish criminal appellate jurisprudence. With 876 unique PL judges overall, this top 10 represents a small but disproportionately influential cohort."
             source="Top 10 of 876 PL judges"
           >
             <RankedList items={plJudges} color={PL} />
-          </ChartFigure>
+          </Figure>
         </div>
-      </Section>
+      </Block>
 
       {/* ── Vocabulary & Language ── */}
-      <Section numeral="08" eyebrow="Vocabulary" title="Vocabulary Analysis" description="Lexical diversity and most frequent domain terms after stop-word filtering.">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-          <DualStatCard label="Total Tokens (sample)" ukValue={stats.uk.vocabulary.total_tokens_sample} plValue={stats.pl.vocabulary.total_tokens_sample} />
-          <DualStatCard label="Unique Tokens" ukValue={stats.uk.vocabulary.unique_tokens_sample} plValue={stats.pl.vocabulary.unique_tokens_sample} />
-          <DualStatCard label="Type-Token Ratio" ukValue={stats.uk.vocabulary.type_token_ratio} plValue={stats.pl.vocabulary.type_token_ratio} />
-          <DualStatCard label="Avg. Sentence Length" ukValue={stats.uk.avg_sentence_length} plValue={stats.pl.avg_sentence_length} format=" words" />
+      <Block title="Vocabulary analysis" description="Lexical diversity and the most frequent legal terms, with stop words removed">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
+          <DualStat label="Total tokens (sample)" ukValue={stats.uk.vocabulary.total_tokens_sample} plValue={stats.pl.vocabulary.total_tokens_sample} />
+          <DualStat label="Unique tokens" ukValue={stats.uk.vocabulary.unique_tokens_sample} plValue={stats.pl.vocabulary.unique_tokens_sample} />
+          <DualStat label="Type-token ratio" ukValue={stats.uk.vocabulary.type_token_ratio} plValue={stats.pl.vocabulary.type_token_ratio} />
+          <DualStat label="Average sentence length" ukValue={stats.uk.avg_sentence_length} plValue={stats.pl.avg_sentence_length} format=" words" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ChartFigure
-            figure="10"
-            eyebrow="Vocabulary · UK"
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <Figure
             title="UK domain keywords"
-            caption="Most frequent English domain terms after stop-word filtering — the everyday legal lexicon (court, appeal, evidence, sentence) that dominates criminal-appeal prose."
+            caption="Most frequent English domain terms after stop-word filtering, the everyday legal lexicon (court, appeal, evidence, sentence) that dominates criminal-appeal prose."
             source="Top 50 sample tokens · UK"
           >
             <HorizontalBarChart
@@ -428,12 +474,10 @@ export function DatasetComparisonSection(): React.JSX.Element {
               xAxisTitle="Frequency"
               showCounts
             />
-          </ChartFigure>
-          <ChartFigure
-            figure="11"
-            eyebrow="Vocabulary · PL"
+          </Figure>
+          <Figure
             title="Polish domain keywords"
-            caption="Polish counterparts of the same vocabulary stratum — useful for tuning embeddings, building synonym lists, or verifying corpus coverage of everyday legal prose."
+            caption="Polish counterparts of the same vocabulary stratum, useful for tuning embeddings, building synonym lists, or verifying corpus coverage of everyday legal prose."
             source="Top 50 sample tokens · PL"
           >
             <HorizontalBarChart
@@ -445,17 +489,15 @@ export function DatasetComparisonSection(): React.JSX.Element {
               xAxisTitle="Frequency"
               showCounts
             />
-          </ChartFigure>
+          </Figure>
         </div>
-      </Section>
+      </Block>
 
       {/* ── Polish Crime Topics ── */}
-      <Section numeral="09" eyebrow="Criminology" title="Polish Crime Categories" description="Subject-matter tags attached to Polish appeals (4,639 of 6,050 tagged).">
-        <ChartFigure
-          figure="12"
-          eyebrow="Criminology · PL"
+      <Block title="Polish crime categories" description="Subject tags on Polish appeals; 4,639 of 6,050 judgments are tagged">
+        <Figure
           title="Top 15 Polish legal keywords"
-          caption="Offence mix of Polish criminal appeals — fraud (Oszustwo), drug crimes (Narkomania), homicide (Zabójstwo) and robbery (Rozbój) lead. The UK side has no comparable structured tagging, which is why this chart is jurisdiction-specific."
+          caption="Offence mix of Polish criminal appeals, fraud (Oszustwo), drug crimes (Narkomania), homicide (Zabójstwo) and robbery (Rozbój) lead. The UK side has no comparable structured tagging, which is why this chart is jurisdiction-specific."
           source="4,639 / 6,050 PL cases tagged"
         >
           <HorizontalBarChart
@@ -465,16 +507,14 @@ export function DatasetComparisonSection(): React.JSX.Element {
             height={520}
             showCounts
           />
-        </ChartFigure>
-      </Section>
+        </Figure>
+      </Block>
 
       {/* ── Judgment Types (PL) ── */}
-      <Section numeral="10" eyebrow="Document Type" title="Polish Judgment Types" description="Document-type composition of the Polish corpus.">
-        <ChartFigure
-          figure="13"
-          eyebrow="Document Type · PL"
+      <Block title="Polish judgment types" description="Document types in the Polish corpus">
+        <Figure
           title="Judgment-type breakdown"
-          caption="Most Polish entries are combined Sentence + Reason documents (3,724 of 6,050 ≈ 62 %), followed by sentence-only and reason-only filings — a structural fact that affects how text should be chunked for retrieval."
+          caption="Most Polish entries are combined Sentence + Reason documents (3,724 of 6,050 or about 62 %), followed by sentence-only and reason-only filings, a structural fact that affects how text should be chunked for retrieval."
           source="6,050 PL · top 5 of 10 type combinations + rollup"
         >
           <Plot
@@ -489,7 +529,7 @@ export function DatasetComparisonSection(): React.JSX.Element {
               },
               textinfo: 'label+percent',
               textposition: 'outside',
-              textfont: { family: 'Geist, system-ui, sans-serif', size: 11, color: '#000000' },
+              textfont: { family: 'Geist, system-ui, sans-serif', size: 11, color: '#18181B' },
               hoverlabel: { font: { family: 'Geist, system-ui, sans-serif', size: 12, color: '#FFFFFF' } },
             }]}
             layout={{
@@ -502,16 +542,14 @@ export function DatasetComparisonSection(): React.JSX.Element {
             useResizeHandler
             style={{ width: '100%' }}
           />
-        </ChartFigure>
-      </Section>
+        </Figure>
+      </Block>
 
       {/* ── Decade Distribution ── */}
-      <Section numeral="11" eyebrow="Temporal" title="Decade Distribution" description="Coarse-grained temporal shape of each corpus.">
-        <ChartFigure
-          figure="14"
-          eyebrow="Temporal"
+      <Block title="Decade distribution" description="Each corpus by decade">
+        <Figure
           title="Judgments by decade"
-          caption="Aggregates the year chart into decade bands. The UK corpus has meaningful 2000s coverage (2,192 cases); the Polish corpus is concentrated post-2010 — a constraint for any longitudinal cross-jurisdictional comparison earlier than 2012."
+          caption="Aggregates the year chart into decade bands. The UK corpus has meaningful 2000s coverage (2,192 cases); the Polish corpus is concentrated post-2010, a constraint for any longitudinal cross-jurisdictional comparison earlier than 2012."
           source="6,050 UK + 6,050 PL · decade aggregation"
         >
           <BivariateBarChart
@@ -521,48 +559,38 @@ export function DatasetComparisonSection(): React.JSX.Element {
             xAxisTitle="Decade"
             showCounts
           />
-        </ChartFigure>
-      </Section>
+        </Figure>
+      </Block>
 
       {/* ── Methodology ── */}
-      <Section numeral="12" eyebrow="Method" title="Methodology">
-        <div className="editorial-card p-6 sm:p-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-[color:var(--ink-soft)]">
-                UK Dataset
-              </span>
-              <h3 className="mt-1.5 font-serif text-xl text-[color:var(--ink)] leading-tight">
-                Court of Appeal, <em>Criminal Division</em>
-              </h3>
-              <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[color:var(--ink-soft)]">
-                <li><span className="text-[color:var(--ink-soft)]">Source ·</span> <code className="font-mono text-[color:var(--ink)]">JuDDGES/en-court-raw</code></li>
-                <li><span className="editorial-numeral text-[color:var(--ink)]">6,050</span> criminal appellate judgments</li>
-                <li>Period <span className="editorial-numeral text-[color:var(--ink)]">2003</span>&ndash;<span className="editorial-numeral text-[color:var(--ink)]">2024</span></li>
+      <Block title="Methodology">
+        <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <p className="text-[13px] text-ink-soft">UK dataset</p>
+              <h3 className="text-base font-medium text-foreground">Court of Appeal, Criminal Division</h3>
+              <ul className="mt-3 flex flex-col gap-2 text-sm leading-5 text-ink-soft">
+                <li>Source: <code className="font-mono text-foreground">JuDDGES/en-court-raw</code></li>
+                <li><span className="tabular-nums text-foreground">6,050</span> criminal appeal judgments</li>
+                <li>Period <span className="tabular-nums text-foreground">2003</span> to <span className="tabular-nums text-foreground">2024</span></li>
               </ul>
             </div>
-            <div>
-              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-[color:var(--oxblood)]">
-                Polish Dataset
-              </span>
-              <h3 className="mt-1.5 font-serif text-xl text-[color:var(--ink)] leading-tight">
-                S&#261;d Apelacyjny, <em>Wydzia&#322; Karny</em>
-              </h3>
-              <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[color:var(--ink-soft)]">
-                <li><span className="text-[color:var(--ink-soft)]">Source ·</span> <code className="font-mono text-[color:var(--ink)]">JuDDGES/pl-court-raw</code> <span className="text-[color:var(--ink-soft)]">(437,450 total)</span></li>
-                <li>Stratified sample <span className="editorial-numeral text-[color:var(--oxblood)]">6,050</span> of <span className="editorial-numeral text-[color:var(--ink)]">14,930</span> matches</li>
-                <li>Published as <code className="font-mono text-[color:var(--ink)]">JuDDGES/pl-appealcourt-criminal</code></li>
-                <li>Period <span className="editorial-numeral text-[color:var(--ink)]">2003</span>&ndash;<span className="editorial-numeral text-[color:var(--ink)]">2024</span> (matching UK range)</li>
+            <div className="flex flex-col gap-1">
+              <p className="text-[13px] text-ink-soft">Polish dataset</p>
+              <h3 className="text-base font-medium text-foreground">Sąd Apelacyjny, Wydział Karny</h3>
+              <ul className="mt-3 flex flex-col gap-2 text-sm leading-5 text-ink-soft">
+                <li>Source: <code className="font-mono text-foreground">JuDDGES/pl-court-raw</code> (<span className="tabular-nums">437,450</span> in total)</li>
+                <li>Stratified sample of <span className="tabular-nums text-foreground">6,050</span> from <span className="tabular-nums text-foreground">14,930</span> matches</li>
+                <li>Published as <code className="font-mono text-foreground">JuDDGES/pl-appealcourt-criminal</code></li>
+                <li>Period <span className="tabular-nums text-foreground">2003</span> to <span className="tabular-nums text-foreground">2024</span>, the same as the UK set</li>
               </ul>
             </div>
           </div>
-          <hr className="my-6 border-0 border-t border-[color:var(--rule)]" />
-          <p className="text-sm leading-[1.7] text-[color:var(--ink-soft)]">
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--gold-text)]">Note</span>{' '}
-            Vocabulary statistics computed on a representative sample. Type-Token Ratio (TTR) measures lexical diversity &mdash; Polish&apos;s <span className="editorial-numeral text-[color:var(--oxblood)]">2.8&times;</span> higher TTR reflects its rich morphological system (case inflections, verb conjugations).
+          <p className="mt-6 border-t border-border pt-4 text-sm leading-6 text-ink-soft">
+            Vocabulary figures come from a representative sample. The type-token ratio (TTR) measures lexical diversity. Polish has a <span className="tabular-nums text-foreground">2.8×</span> higher TTR because of its rich inflection: noun cases and verb conjugations.
           </p>
         </div>
-      </Section>
+      </Block>
     </section>
   );
 }

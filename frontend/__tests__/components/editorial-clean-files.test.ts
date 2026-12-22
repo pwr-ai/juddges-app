@@ -297,8 +297,8 @@ describe('app/globals.css', () => {
     expect(css).toMatch(/--shadow-2xl:\s*var\(--shadow-lg\)/);
   });
 
-  it('keeps rounded-xl inside the 0–2 px radius rule', () => {
-    expect(css).toMatch(/--radius-xl:\s*var\(--radius\)/);
+  it('caps rounded-xl at the 16px panel radius (Registry system)', () => {
+    expect(css).toMatch(/--radius-xl:\s*16px/);
   });
 
   it('declares the editorial motion tokens', () => {

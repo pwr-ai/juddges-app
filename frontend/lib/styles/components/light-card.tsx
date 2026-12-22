@@ -75,10 +75,10 @@ export const LightCard = memo(function LightCard({
         }
       } : undefined}
       className={cn(
-        "relative overflow-hidden rounded-none bg-card transition-colors",
-        showBorder && "border border-rule",
+        "relative overflow-hidden rounded-md bg-card transition-colors",
+        showBorder && "border border-border",
         showShadow && "shadow-xs",
-        isClickable && "cursor-pointer hover:bg-parchment-deep hover:-translate-y-px transition-[background-color,transform] duration-180",
+        isClickable && "cursor-pointer hover:bg-muted transition-[background-color,transform] duration-180",
         isClickable && "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
         paddingClasses[padding],
         cleanClassName
@@ -86,11 +86,11 @@ export const LightCard = memo(function LightCard({
     >
       {title && (
         typeof title === 'string' ? (
-          <h3 className="font-serif font-medium text-sm mb-3 text-ink">
+          <h3 className="font-medium text-sm mb-3 text-ink">
             {title}
           </h3>
         ) : (
-          <div className="font-serif font-medium text-sm mb-3 text-ink">
+          <div className="font-medium text-sm mb-3 text-ink">
             {title}
           </div>
         )

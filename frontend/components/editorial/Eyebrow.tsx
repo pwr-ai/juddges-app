@@ -2,7 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 interface EyebrowProps extends React.HTMLAttributes<HTMLSpanElement> {
-  /** Hide the leading hairline rule. */
+  /** Kept for API compatibility; the eyebrow no longer draws a rule. */
   noRule?: boolean;
   /** Tone — neutral ink-soft (default) or oxblood for emphasis. */
   tone?: "default" | "oxblood" | "gold";
@@ -11,8 +11,8 @@ interface EyebrowProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 /**
- * Editorial eyebrow / kicker — small-caps mono label preceded by a hairline
- * rule. Used above headlines as a section label or category marker.
+ * Eyebrow — quiet sentence-case label above a headline. Used as a section
+ * label or category marker.
  *
  * @example
  *   <Eyebrow>About the Project</Eyebrow>
@@ -28,7 +28,7 @@ export function Eyebrow({
 }: EyebrowProps) {
   const toneClass =
     tone === "oxblood"
-      ? "text-[color:var(--oxblood)]"
+      ? "text-[color:var(--ink-soft)]"
       : tone === "gold"
         ? "text-[color:var(--gold-text)]"
         : "text-[color:var(--ink-soft)]";
@@ -36,7 +36,7 @@ export function Eyebrow({
   return (
     <Tag
       className={cn(
-        noRule ? "inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.18em]" : "editorial-eyebrow",
+        "editorial-eyebrow",
         toneClass,
         className,
       )}

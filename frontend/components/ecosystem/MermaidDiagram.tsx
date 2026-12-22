@@ -28,12 +28,16 @@ export function MermaidDiagram({ chart, className, ariaLabel }: Props) {
           flowchart: { curve: "basis", htmlLabels: true },
           themeVariables: {
             fontFamily: "inherit",
-            primaryColor: "#eef2ff",
-            primaryTextColor: "#1e293b",
-            primaryBorderColor: "#6366f1",
-            lineColor: "#94a3b8",
-            secondaryColor: "#f1f5f9",
-            tertiaryColor: "#fafafa",
+            primaryColor: "#FFFFFF",
+            primaryTextColor: "#1A1B19",
+            primaryBorderColor: "#C6C7C1",
+            lineColor: "#6D6F68",
+            secondaryColor: "#F1F1F3",
+            tertiaryColor: "#F8F8F9",
+            clusterBkg: "#F8F8F9",
+            clusterBorder: "#E4E4E7",
+            titleColor: "#565851",
+            edgeLabelBackground: "#FFFFFF",
           },
         });
         const id = `mermaid-${baseId}`;
@@ -58,7 +62,7 @@ export function MermaidDiagram({ chart, className, ariaLabel }: Props) {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+      <div className="rounded-md border border-destructive/30 px-4 py-3 text-sm text-destructive">
         Could not render diagram: {error}
       </div>
     );

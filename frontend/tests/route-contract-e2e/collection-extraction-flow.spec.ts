@@ -15,7 +15,7 @@ import {
  *
  * `extraction-path.spec.ts` covers the back half from `/extract` onwards. This
  * spec starts at `/search` and walks to `/extract` the way a user does — save
- * popover, "View Collection" toast action, collection page, then the collection
+ * popover, "View collection" toast action, collection page, then the collection
  * picker on `/extract` — so a regression in result selection, the save popover,
  * the toast action or the collection page fails here, and nowhere else on a
  * pull request.
@@ -105,7 +105,7 @@ async function flowCollection(
 /**
  * Search, select the same five results, and save them to the flow
  * collection. Shared by both tests below: the toast that results from this
- * carries both "View Collection" and "Start Extraction", and each test
+ * carries both "View collection" and "Run extraction", and each test
  * exercises one of the two actions.
  */
 async function searchSelectAndSave(
@@ -189,16 +189,16 @@ test.describe.serial('collection → extraction flow contract', () => {
     await searchSelectAndSave(page, request);
 
     await test.step('the toast action opens the collection with the five documents', async () => {
-      // The toast carries both actions (#709); "Start Extraction" is covered
-      // by the sibling test below, so this one takes the "View Collection"
+      // The toast carries both actions (#709); "Run extraction" is covered
+      // by the sibling test below, so this one takes the "View collection"
       // path.
       await expect(
-        page.getByRole('button', { name: 'View Collection' }),
+        page.getByRole('button', { name: 'View collection' }),
       ).toBeVisible();
       await expect(
-        page.getByRole('button', { name: 'Start Extraction', exact: true }),
+        page.getByRole('button', { name: 'Run extraction', exact: true }),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'View Collection' }).click();
+      await page.getByRole('button', { name: 'View collection' }).click();
       await expect(page).toHaveURL(
         `${APP_BASE_URL}/collections/${FLOW_COLLECTION_ID}`,
       );
@@ -228,9 +228,8 @@ test.describe.serial('collection → extraction flow contract', () => {
           response.url() === `${APP_BASE_URL}/api/extractions` &&
           response.request().method() === 'POST',
       );
-      await page
-        .getByRole('button', { name: 'Start Extraction (5 documents)' })
-        .click();
+      await expect(page.getByText('5 judgments selected', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Start extraction', exact: true }).click();
       const submissionResponse = await submission;
       expect(submissionResponse.status()).toBe(202);
       const body = (await submissionResponse.json()) as { job_id?: unknown };
@@ -272,7 +271,7 @@ test.describe.serial('collection → extraction flow contract', () => {
     await page.close();
   });
 
-  test('the toast "Start Extraction" action preselects the collection on /extract', async ({
+  test('the toast "Run extraction" action preselects the collection on /extract', async ({
     context,
     request,
   }) => {
@@ -281,17 +280,17 @@ test.describe.serial('collection → extraction flow contract', () => {
 
     await searchSelectAndSave(page, request);
 
-    await test.step('Start Extraction navigates to /extract with the collection preselected', async () => {
+    await test.step('Run extraction navigates to /extract with the collection preselected', async () => {
       await expect(
-        page.getByRole('button', { name: 'Start Extraction', exact: true }),
+        page.getByRole('button', { name: 'Run extraction', exact: true }),
       ).toBeVisible();
       await page
-        .getByRole('button', { name: 'Start Extraction', exact: true })
+        .getByRole('button', { name: 'Run extraction', exact: true })
         .click();
       await expect(page).toHaveURL(
         `${APP_BASE_URL}/extract?collection=${FLOW_COLLECTION_ID}`,
       );
-      await expect(page.getByText('Pre-selected from URL')).toBeVisible();
+      await expect(page.getByText('Collection and schema taken from the link')).toBeVisible();
       // The collection picker shows the preselected collection's name, not
       // the placeholder — the `?collection=` branch in useExtract.ts actually
       // ran, not just navigation to the right URL.

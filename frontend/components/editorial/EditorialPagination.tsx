@@ -37,7 +37,7 @@ export function EditorialPagination({
             "flex items-center gap-1 px-3 py-1.5 text-xs font-mono border transition-colors",
             currentPage === 1
               ? "border-rule/50 text-ink-soft/40 cursor-not-allowed"
-              : "border-rule text-ink hover:border-rule-strong hover:bg-parchment-deep"
+              : "border-rule text-ink hover:border-rule-strong hover:bg-muted"
           )}
           aria-label="Previous page"
         >
@@ -67,7 +67,7 @@ export function EditorialPagination({
                       "w-8 h-8 text-xs font-mono border transition-colors",
                       currentPage === page
                         ? "bg-ink text-parchment border-ink font-semibold"
-                        : "border-rule text-ink hover:border-rule-strong hover:bg-parchment-deep"
+                        : "border-rule text-ink hover:border-rule-strong hover:bg-muted"
                     )}
                     aria-label={`Page ${page}`}
                     aria-current={currentPage === page ? "page" : undefined}
@@ -86,7 +86,7 @@ export function EditorialPagination({
             "flex items-center gap-1 px-3 py-1.5 text-xs font-mono border transition-colors",
             currentPage === totalPages
               ? "border-rule/50 text-ink-soft/40 cursor-not-allowed"
-              : "border-rule text-ink hover:border-rule-strong hover:bg-parchment-deep"
+              : "border-rule text-ink hover:border-rule-strong hover:bg-muted"
           )}
           aria-label="Next page"
         >

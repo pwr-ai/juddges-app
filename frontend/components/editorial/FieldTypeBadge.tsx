@@ -50,7 +50,7 @@ export function FieldTypeBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border bg-transparent font-mono text-xs uppercase',
+        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border bg-transparent text-xs normal-case',
         isAiCreated ? 'border-gold text-gold-text' : 'border-rule text-ink',
         className
       )}

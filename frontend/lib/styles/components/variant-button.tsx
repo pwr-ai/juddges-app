@@ -161,11 +161,11 @@ function renderText(props: TextProps): React.JSX.Element {
       className={textButtonClassName(disabled, className)}
     >
       {Icon && iconPosition === "left" && (
-        <Icon className="h-4 w-4 group-hover:-translate-x-1 transition-transform duration-200" />
+        <Icon className="size-4" />
       )}
       <span>{children}</span>
       {Icon && iconPosition === "right" && (
-        <Icon className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-200" />
+        <Icon className="size-4" />
       )}
     </button>
   );
@@ -236,7 +236,7 @@ function renderPrimary(props: PrimaryProps): React.JSX.Element {
       ) : (
         <>
           {Icon && <Icon className="h-4 w-4 mr-2" />}
-          <span>{children}</span>
+          <span className="inline-flex items-center gap-1.5">{children}</span>
         </>
       )}
     </>

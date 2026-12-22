@@ -54,12 +54,17 @@ describe('status-tone semantic map', () => {
   describe('STATUS_TONE_STYLES', () => {
     const tones: StatusTone[] = ['ink', 'gold', 'oxblood'];
 
+    // The `oxblood` tone keeps its name but renders in the destructive red: in the
+    // Registry palette the oxblood token is the green accent, which must never
+    // mark an error.
+    const colourFor: Record<StatusTone, string> = { ink: 'ink', gold: 'gold', oxblood: 'destructive' };
+
     it('defines styles for all StatusTone variants', () => {
       tones.forEach((tone) => {
         const style = STATUS_TONE_STYLES[tone];
         expect(style).toBeDefined();
-        expect(style.text).toContain(`text-${tone}`);
-        expect(style.dot).toContain(`bg-${tone}`);
+        expect(style.text).toContain(`text-${colourFor[tone]}`);
+        expect(style.dot).toContain(`bg-${colourFor[tone]}`);
         expect(style.border).toBe('border-rule');
       });
     });

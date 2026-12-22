@@ -64,9 +64,9 @@ function timeline(trend: string): ReasoningLineTimeline {
 describe('OutcomeTimeline trend badge', () => {
   it.each([
     ['shifting', 'Zmiana kierunku'],
-    ['emerging_consensus', 'Ksztaltujacy sie konsensus'],
-    ['stable_split', 'Stabilny podzial'],
-    ['insufficient_data', 'Niewystarczajace dane'],
+    ['emerging_consensus', 'Kształtujący się konsensus'],
+    ['stable_split', 'Stabilny podział'],
+    ['insufficient_data', 'Niewystarczające dane'],
   ])('labels trend %s as %s', (trend, label) => {
     render(<OutcomeTimeline data={timeline(trend)} />);
 
@@ -76,7 +76,7 @@ describe('OutcomeTimeline trend badge', () => {
   it('does not show the insufficient-data badge for a shifting line', () => {
     render(<OutcomeTimeline data={timeline('shifting')} />);
 
-    expect(screen.queryByText('Niewystarczajace dane')).not.toBeInTheDocument();
+    expect(screen.queryByText('Niewystarczające dane')).not.toBeInTheDocument();
   });
 });
 
