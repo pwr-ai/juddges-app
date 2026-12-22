@@ -2598,40 +2598,6 @@
         "title": "ContentStats",
         "type": "object"
       },
-      "ConversationMessage": {
-        "description": "Message in conversation history.",
-        "properties": {
-          "content": {
-            "description": "Message content",
-            "title": "Content",
-            "type": "string"
-          },
-          "role": {
-            "description": "Message role: 'user' or 'assistant'",
-            "title": "Role",
-            "type": "string"
-          },
-          "schema_state": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Schema state at this message",
-            "title": "Schema State"
-          }
-        },
-        "required": [
-          "role",
-          "content"
-        ],
-        "title": "ConversationMessage",
-        "type": "object"
-      },
       "ConvertGuestRequest": {
         "description": "Request model for converting guest to registered user.",
         "properties": {
@@ -2668,7 +2634,7 @@
             "type": "string"
           },
           "searches_migrated": {
-            "description": "Number of searches migrated from guest session",
+            "description": "Number of search-history rows re-keyed to the registered user",
             "title": "Searches Migrated",
             "type": "integer"
           },
@@ -2827,6 +2793,22 @@
               }
             ],
             "title": "Name"
+          },
+          "scopes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scopes to grant, from: judgments:read, search:read. Omit for every read scope (all current tools). Duplicates are collapsed; an unknown value or an empty list is a 422.",
+            "title": "Scopes"
           }
         },
         "title": "CreateKeyRequest",
@@ -5036,7 +5018,7 @@
         "type": "object"
       },
       "DocumentSearchResponse": {
-        "description": "Paginated document search response (Meilisearch-backed text mode).\n\n``search_mode`` indicates which ranking strategy was used:\n\n- ``\"keyword\"`` \u2014 pure keyword search (``semantic_ratio == 0``).\n- ``\"hybrid\"`` \u2014 hybrid semantic+keyword search ran successfully.\n- ``\"keyword_fallback\"`` \u2014 hybrid was requested but Meilisearch returned\n  4xx (e.g. the ``bge-m3`` embedder is not registered); the response\n  contains keyword results only.  Ops should treat this as an ops alert.",
+        "description": "Paginated document search response (Meilisearch-backed text mode).\n\n``search_mode`` indicates which ranking strategy was used:\n\n- ``\"keyword\"`` \u2014 pure keyword search (``semantic_ratio == 0``).\n- ``\"hybrid\"`` \u2014 hybrid semantic+keyword search ran successfully.\n- ``\"keyword_fallback\"`` \u2014 hybrid was requested but Meilisearch returned\n  4xx (e.g. the ``bge-m3`` embedder is not registered); the response\n  contains keyword results only.  Ops should treat this as an ops alert.\n- ``\"db_fallback\"`` \u2014 Meilisearch was unavailable; results come from\n  Postgres (no facet counts, keyword-only for guests).  Ops alert.",
         "properties": {
           "documents": {
             "items": {
@@ -5115,7 +5097,8 @@
             "enum": [
               "hybrid",
               "keyword",
-              "keyword_fallback"
+              "keyword_fallback",
+              "db_fallback"
             ],
             "title": "Search Mode",
             "type": "string"
@@ -8529,6 +8512,285 @@
         "title": "McpKeySummary",
         "type": "object"
       },
+      "McpPlanInfo": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "daily_call_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None = unlimited",
+            "title": "Daily Call Limit"
+          },
+          "monthly_call_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None = unlimited",
+            "title": "Monthly Call Limit"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "daily_call_limit",
+          "monthly_call_limit"
+        ],
+        "title": "McpPlanInfo",
+        "type": "object"
+      },
+      "McpQuotaWindow": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None = unlimited",
+            "title": "Limit"
+          },
+          "resets_at": {
+            "description": "ISO 8601, UTC",
+            "title": "Resets At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "calls",
+          "limit",
+          "resets_at"
+        ],
+        "title": "McpQuotaWindow",
+        "type": "object"
+      },
+      "McpUsageByDay": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageByDay",
+        "type": "object"
+      },
+      "McpUsageByKey": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefix"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key_id",
+          "name",
+          "prefix",
+          "revoked",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageByKey",
+        "type": "object"
+      },
+      "McpUsageByTool": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageByTool",
+        "type": "object"
+      },
+      "McpUsageResponse": {
+        "properties": {
+          "by_day": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageByDay"
+            },
+            "title": "By Day",
+            "type": "array"
+          },
+          "by_key": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageByKey"
+            },
+            "title": "By Key",
+            "type": "array"
+          },
+          "by_tool": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageByTool"
+            },
+            "title": "By Tool",
+            "type": "array"
+          },
+          "counter_source": {
+            "description": "Where today/month come from: the live Redis quota counters, or the Postgres rollup when Redis is unavailable (lags by one flush window).",
+            "enum": [
+              "redis",
+              "rollup"
+            ],
+            "title": "Counter Source",
+            "type": "string"
+          },
+          "month": {
+            "$ref": "#/components/schemas/McpQuotaWindow"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/McpPlanInfo"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/McpUsageRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          },
+          "today": {
+            "$ref": "#/components/schemas/McpQuotaWindow"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plan",
+          "today",
+          "month",
+          "counter_source",
+          "window_days",
+          "since",
+          "by_day",
+          "by_tool",
+          "by_key",
+          "rows"
+        ],
+        "title": "McpUsageResponse",
+        "type": "object"
+      },
+      "McpUsageRow": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "key_id",
+          "tool",
+          "calls",
+          "errors"
+        ],
+        "title": "McpUsageRow",
+        "type": "object"
+      },
       "NLFilterRequest": {
         "description": "Request for translating a natural-language question into base-schema filters.",
         "properties": {
@@ -11090,167 +11352,6 @@
         "title": "SampleCase",
         "type": "object"
       },
-      "SchemaChatRequest": {
-        "description": "Request model matching frontend schema-chat page expectations.",
-        "properties": {
-          "agent_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Legacy agent ID (backward compatibility)",
-            "title": "Agent Id"
-          },
-          "collection_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Collection ID for context",
-            "title": "Collection Id"
-          },
-          "conversation_history": {
-            "description": "Previous messages in conversation",
-            "items": {
-              "$ref": "#/components/schemas/ConversationMessage"
-            },
-            "title": "Conversation History",
-            "type": "array"
-          },
-          "current_schema": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Current schema being refined",
-            "title": "Current Schema"
-          },
-          "document_type": {
-            "default": "judgment",
-            "description": "Document type for schema generation",
-            "title": "Document Type",
-            "type": "string"
-          },
-          "message": {
-            "description": "User's message",
-            "minLength": 1,
-            "title": "Message",
-            "type": "string"
-          },
-          "mode": {
-            "default": "rabbit",
-            "description": "Agent mode: 'rabbit' or 'thinking'",
-            "title": "Mode",
-            "type": "string"
-          },
-          "session_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Existing session ID for continuation",
-            "title": "Session Id"
-          }
-        },
-        "required": [
-          "message"
-        ],
-        "title": "SchemaChatRequest",
-        "type": "object"
-      },
-      "SchemaChatResponse": {
-        "description": "Response model matching frontend expectations.",
-        "properties": {
-          "agent_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Agent ID (backward compatibility)",
-            "title": "Agent Id"
-          },
-          "confidence": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Confidence score (0.0-1.0)",
-            "title": "Confidence"
-          },
-          "data_refinement_rounds": {
-            "default": 0,
-            "description": "Number of data refinement iterations",
-            "title": "Data Refinement Rounds",
-            "type": "integer"
-          },
-          "message": {
-            "description": "AI's response message",
-            "title": "Message",
-            "type": "string"
-          },
-          "needs_refinement": {
-            "default": false,
-            "description": "Whether schema needs further refinement",
-            "title": "Needs Refinement",
-            "type": "boolean"
-          },
-          "refinement_rounds": {
-            "default": 0,
-            "description": "Number of refinement iterations",
-            "title": "Refinement Rounds",
-            "type": "integer"
-          },
-          "schema": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Generated or refined schema",
-            "title": "Schema"
-          },
-          "session_id": {
-            "description": "Session ID for future requests",
-            "title": "Session Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "message",
-          "session_id"
-        ],
-        "title": "SchemaChatResponse",
-        "type": "object"
-      },
       "SchemaCompileRequest": {
         "description": "Request model for compiling fields to JSON Schema.",
         "properties": {
@@ -13103,55 +13204,6 @@
         "title": "ServiceStatus",
         "type": "string"
       },
-      "SetActiveModelRequest": {
-        "description": "Request to set the active embedding model.",
-        "properties": {
-          "model_id": {
-            "description": "Model ID to activate (e.g., 'tei/bge-m3')",
-            "title": "Model Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "model_id"
-        ],
-        "title": "SetActiveModelRequest",
-        "type": "object"
-      },
-      "SetActiveModelResponse": {
-        "description": "Response after setting active model.",
-        "properties": {
-          "dimensions": {
-            "title": "Dimensions",
-            "type": "integer"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          },
-          "model_id": {
-            "title": "Model Id",
-            "type": "string"
-          },
-          "model_name": {
-            "title": "Model Name",
-            "type": "string"
-          },
-          "provider": {
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "model_id",
-          "provider",
-          "model_name",
-          "dimensions",
-          "message"
-        ],
-        "title": "SetActiveModelResponse",
-        "type": "object"
-      },
       "SimilarDocumentResult": {
         "properties": {
           "country": {
@@ -13778,72 +13830,6 @@
         ],
         "title": "SystemStatus",
         "type": "string"
-      },
-      "TestEmbeddingRequest": {
-        "description": "Request to test embedding generation.",
-        "properties": {
-          "model_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Model to test (uses active model if not specified)",
-            "title": "Model Id"
-          },
-          "text": {
-            "description": "Text to generate a test embedding for",
-            "maxLength": 2000,
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "title": "TestEmbeddingRequest",
-        "type": "object"
-      },
-      "TestEmbeddingResponse": {
-        "description": "Response for test embedding generation.",
-        "properties": {
-          "dimensions": {
-            "title": "Dimensions",
-            "type": "integer"
-          },
-          "embedding_preview": {
-            "description": "First 10 dimensions of the embedding",
-            "items": {
-              "type": "number"
-            },
-            "title": "Embedding Preview",
-            "type": "array"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          },
-          "model_id": {
-            "title": "Model Id",
-            "type": "string"
-          },
-          "success": {
-            "title": "Success",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "model_id",
-          "dimensions",
-          "embedding_preview",
-          "success",
-          "message"
-        ],
-        "title": "TestEmbeddingResponse",
-        "type": "object"
       },
       "TimePeriod": {
         "description": "Topic prevalence in a specific time period.",
@@ -17791,7 +17777,7 @@
     },
     "/api/legal/data-deletion": {
       "post": {
-        "description": "Request deletion of your personal data (GDPR right to erasure).\n\nCreates a data deletion request that will be processed within 30 days\nas required by GDPR Article 17.\n\nOptions:\n- **full_deletion**: Complete account and data deletion\n- **partial_deletion**: Delete specific data types only\n- **anonymization**: Anonymize data instead of deleting (preserves analytics)\n\nNote: Some data may need to be retained for legal compliance (e.g., audit logs\nfor tax purposes). In such cases, data will be anonymized instead of deleted.\n\nArgs:\n    request: Data deletion request details\n    user: Authenticated user (from JWT token)\n\nReturns:\n    DataDeletionResponse with request status",
+        "description": "Request deletion of your personal data (GDPR right to erasure).\n\nCreates a data deletion request that will be processed within 30 days\nas required by GDPR Article 17.\n\nOptions:\n- **full_deletion**: Deletes your account and everything you own (collections,\n  schemas, chats, searches, feedback, analytics, consent, MCP keys). Published\n  content such as blog posts and publications is kept without attribution.\n  The request record itself is kept as evidence of compliance.\n- **partial_deletion**: Delete specific data types only\n- **anonymization**: Anonymize data instead of deleting (preserves analytics)\n\nNote: Some data may need to be retained for legal compliance (e.g., audit logs\nfor tax purposes). In such cases, data will be anonymized instead of deleted.\n\nArgs:\n    request: Data deletion request details\n    user: Authenticated user (from JWT token)\n\nReturns:\n    DataDeletionResponse with request status",
         "operationId": "request_data_deletion_api_legal_data_deletion_post",
         "requestBody": {
           "content": {
@@ -21385,7 +21371,7 @@
     },
     "/compare/pairs/{pair_id}": {
       "get": {
-        "description": "Base fields over the pair's two collections, plus the extension tally.\n\nNo request filters are accepted: the membership is the pair's own\n`pl_collection_id`/`uk_collection_id`, and the pair must belong to the\ncaller (`find_pair` scopes by user; anything else is a 404). `filters` in\nthe response is the server-built `{\"collection_ids\": [pl, uk]}`, which\n`POST /compare/export` accepts for the CSV of the same numbers.",
+        "description": "Base fields over the pair's two collections, plus the extension tally.\n\nNo request filters are accepted: the membership is the pair's own\n`pl_collection_id`/`uk_collection_id`, and the pair must belong to the\ncaller (`find_pair` scopes by user; anything else is a 404). `filters` in\nthe response is the server-built `{\"collection_ids\": [pl, uk]}`, which\n`GET /compare/pairs/{pair_id}/export` serves as CSV.",
         "operationId": "compare_pair_compare_pairs__pair_id__get",
         "parameters": [
           {
@@ -21429,6 +21415,55 @@
           }
         ],
         "summary": "Comparison of a saved PL/UK collection pair (base + extension schema fields)",
+        "tags": [
+          "compare"
+        ]
+      }
+    },
+    "/compare/pairs/{pair_id}/export": {
+      "get": {
+        "description": "Same CSV contract as `POST /compare/export`, plus the extension rows.",
+        "operationId": "compare_pair_export_compare_pairs__pair_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pair_id",
+            "required": true,
+            "schema": {
+              "title": "Pair Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Long-format CSV of a saved pair (base + extension schema fields)",
         "tags": [
           "compare"
         ]
@@ -22341,99 +22376,6 @@
           }
         ],
         "summary": "Get the currently active embedding model",
-        "tags": [
-          "embeddings"
-        ]
-      },
-      "post": {
-        "description": "Set the global model; requires a service API key and admin Bearer token.",
-        "operationId": "set_active_model_endpoint_embeddings_models_active_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetActiveModelRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SetActiveModelResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "APIKeyHeader": [],
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Set the active embedding model",
-        "tags": [
-          "embeddings"
-        ]
-      }
-    },
-    "/embeddings/test": {
-      "post": {
-        "description": "Test a model without changing global state; API-key auth is sufficient.",
-        "operationId": "test_embedding_embeddings_test_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TestEmbeddingRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TestEmbeddingResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "APIKeyHeader": []
-          }
-        ],
-        "summary": "Test embedding generation",
         "tags": [
           "embeddings"
         ]
@@ -24921,7 +24863,7 @@
         ]
       },
       "post": {
-        "description": "Mint a key for the caller and return its plaintext exactly once.",
+        "description": "Mint a key for the caller and return its plaintext exactly once.\n\n`scopes` was validated against `juddges_mcp.scopes.KNOWN_SCOPES` by the\nrequest model; omitted, the key gets `DEFAULT_KEY_SCOPES`.",
         "operationId": "create_key_mcp_keys_post",
         "requestBody": {
           "content": {
@@ -25011,6 +24953,36 @@
           }
         ],
         "summary": "Revoke Key",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/mcp/usage": {
+      "get": {
+        "description": "The caller's plan, today/month against the limits, and the last 30 days.",
+        "operationId": "get_usage_mcp_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpUsageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Usage",
         "tags": [
           "mcp"
         ]
@@ -26770,7 +26742,7 @@
     },
     "/reasoning-lines/": {
       "get": {
-        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status.",
+        "description": "Return a paginated list of saved reasoning lines, ordered by creation date\n(newest first). Optionally filter by status and by member judgments.",
         "operationId": "list_reasoning_lines_reasoning_lines__get",
         "parameters": [
           {
@@ -26816,6 +26788,24 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+            "in": "query",
+            "name": "judgment_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated judgment UUIDs; only lines with at least one of them as a member",
+              "title": "Judgment Ids"
             }
           }
         ],
@@ -27455,56 +27445,6 @@
         "summary": "Get temporal outcome distribution for a reasoning line",
         "tags": [
           "reasoning-lines"
-        ]
-      }
-    },
-    "/schema-generator/chat": {
-      "post": {
-        "description": "Process conversational messages for schema generation.\n\nThis endpoint provides a chat-based interface for creating and refining\nextraction schemas. It maintains conversation state across requests using\nsession IDs scoped to the authenticated user.\n\nArgs:\n    params: Chat request with message and context\n    request: FastAPI request object\n    user: Authenticated user (from Bearer JWT)\n\nReturns:\n    Chat response with AI message and schema state\n\nExample:\n    ```\n    POST /api/schema-generator/chat\n    {\n        \"message\": \"I need to extract drug information from court documents\",\n        \"collection_id\": \"drug-cases\",\n        \"document_type\": \"judgment\",\n        \"mode\": \"rabbit\"\n    }\n    ```",
-        "operationId": "schema_chat_schema_generator_chat_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SchemaChatRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SchemaChatResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "APIKeyHeader": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Schema Chat",
-        "tags": [
-          "schema-generator-chat"
         ]
       }
     },

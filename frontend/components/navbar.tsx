@@ -51,13 +51,12 @@ export function Navbar(): React.ReactElement {
   const searchParams = useSearchParams();
   const { collectionDetail, setCollectionDetail } = useCollectionDetail();
   const [isUserCardOpen, setIsUserCardOpen] = React.useState(false);
-  const [documentMetadata, setDocumentMetadata] = React.useState<{ document_number?: string | null; document_id?: string } | null>(null);
   const [collectionName, setCollectionName] = React.useState<string | null>(null);
   const [isEditingTitle, setIsEditingTitle] = React.useState(false);
   const [editingTitle, setEditingTitle] = React.useState("");
   const [isDeletingCollection, setIsDeletingCollection] = React.useState(false);
-  const [htmlUrl, setHtmlUrl] = React.useState<string>('');
-  const [fullMetadata, setFullMetadata] = React.useState<any>(null);
+  // Fetched document metadata, keyed by the document id it was fetched for.
+  const [fetchedMetadata, setFetchedMetadata] = React.useState<{ id: string; data: any } | null>(null);
   const [isCollectionPopoverOpen, setIsCollectionPopoverOpen] = React.useState(false);
 
   // Check if we're on the dashboard page, chat page, search page, collections page, extractions page, or schemas page
@@ -67,7 +66,6 @@ export function Navbar(): React.ReactElement {
   const isCollections = pathname === "/collections" || pathname.startsWith("/collections/");
   const isCollectionDetail = pathname?.startsWith("/collections/") && pathname !== "/collections" && params?.id;
   const isDocumentPage = pathname?.startsWith("/documents/") && params?.id;
-  const isSchemaChat = pathname === "/schema-chat" || pathname.startsWith("/schema-chat");
   const isSchemas = pathname === "/schemas" || pathname.startsWith("/schemas/");
   const isPrecedents = pathname === "/precedents";
   const isExtract = pathname === "/extract";
@@ -77,29 +75,32 @@ export function Navbar(): React.ReactElement {
   // Get search type from store to show AI badge when thinking mode is active
   const searchType = useSearchStore((state) => state.searchType);
 
-  // Fetch document metadata when on document page
+  // Fetch document metadata when on document page. Everything shown is derived
+  // from the route + the id-keyed fetch result, so nothing is reset in the effect.
+  const documentId = isDocumentPage && params?.id && user ? String(params.id) : null;
   React.useEffect(() => {
-    if (isDocumentPage && params?.id && user) {
-      const fetchMetadata = async () => {
-        try {
-          const res = await fetch(`/api/documents/${params.id}/metadata`, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            setDocumentMetadata(data);
-            setFullMetadata(data);
-          }
-        } catch (error) {
-          logger.error('Failed to fetch document metadata for navbar:', error);
+    if (!documentId) return;
+    let cancelled = false;
+    const fetchMetadata = async () => {
+      try {
+        const res = await fetch(`/api/documents/${documentId}/metadata`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) setFetchedMetadata({ id: documentId, data });
         }
-      };
-      fetchMetadata();
-      setHtmlUrl(`/api/documents/${params.id}/html`);
-    } else {
-      setDocumentMetadata(null);
-      setFullMetadata(null);
-      setHtmlUrl('');
-    }
-  }, [isDocumentPage, params?.id, user]);
+      } catch (error) {
+        logger.error('Failed to fetch document metadata for navbar:', error);
+      }
+    };
+    fetchMetadata();
+    return () => {
+      cancelled = true;
+    };
+  }, [documentId]);
+
+  const fullMetadata = documentId && fetchedMetadata?.id === documentId ? fetchedMetadata.data : null;
+  const documentMetadata: { document_number?: string | null; document_id?: string } | null = fullMetadata;
+  const htmlUrl = documentId ? `/api/documents/${documentId}/html` : '';
 
   const collectionId = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const collectionData =
@@ -107,14 +108,13 @@ export function Navbar(): React.ReactElement {
       ? collectionDetail
       : null;
 
-  // Keep the editable label aligned with the page-hydrated collection.
-  React.useEffect(() => {
-    if (collectionData) {
-      setCollectionName(collectionData.name);
-    } else {
-      setCollectionName(null);
-    }
-  }, [collectionData]);
+  // Keep the editable label aligned with the page-hydrated collection
+  // (adjusted during render when collectionData changes, not in an effect).
+  const [prevCollectionData, setPrevCollectionData] = React.useState(collectionData);
+  if (prevCollectionData !== collectionData) {
+    setPrevCollectionData(collectionData);
+    setCollectionName(collectionData ? collectionData.name : null);
+  }
 
   const handleTitleClick = (): void => {
     if (collectionData) {
@@ -398,9 +398,6 @@ export function Navbar(): React.ReactElement {
       )}
 
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        {isSchemaChat && user && (
-          <NavbarHeading asHeading>Schema Studio</NavbarHeading>
-        )}
         {isExtract && user && (
           <NavbarHeading>Configure extraction</NavbarHeading>
         )}
@@ -564,12 +561,16 @@ export function Navbar(): React.ReactElement {
         ) : (
           // Unauthenticated user controls
           <>
-            <nav aria-label={t('navigation.publicLabel')} className="mr-2 hidden items-center gap-1 sm:flex">
+            <nav aria-label={t('navigation.publicLabel')} className="mr-2 hidden items-center gap-1 md:flex">
               {/* Guests only: every link here must be on the public route
-                  policy. /changelog is auth-gated, so it is not offered. */}
+                  policy (all four are). The public /changelog is reached
+                  through the footer. Signed-in users reach these through the
+                  footer too. */}
               {[
                 { href: "/about", label: t('navigation.about') },
                 { href: "/publications", label: t('navigation.publications') },
+                { href: "/blog", label: t('navigation.blog') },
+                { href: "/onboarding", label: t('navigation.gettingStarted') },
               ].map((item) => (
                 <Link
                   key={item.href}

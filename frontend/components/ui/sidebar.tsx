@@ -58,6 +58,26 @@ function useSidebar(): SidebarContextProps {
  return context
 }
 
+// Icon-mode cookie as an external store: the server snapshot is always false
+// (so SSR and hydration agree) and the client snapshot reads the cookie.
+const iconModeListeners = new Set<() => void>()
+
+function subscribeIconMode(listener: () => void): () => void {
+  iconModeListeners.add(listener)
+  return () => {
+    iconModeListeners.delete(listener)
+  }
+}
+
+function getIconModeSnapshot(): boolean {
+  const iconModeCookie = document.cookie
+    .split(";")
+    .find((c) => c.trim().startsWith(`${SIDEBAR_ICON_MODE_COOKIE_NAME}=`))
+  return iconModeCookie ? iconModeCookie.split("=")[1] === "true" : false
+}
+
+const subscribeNever = (): (() => void) => () => {}
+
 function SidebarProvider({
  defaultOpen = true,
  open: openProp,
@@ -78,9 +98,27 @@ function SidebarProvider({
  // We use openProp and setOpenProp for control from outside the component.
  const [_open, _setOpen] = React.useState(defaultOpen)
  const open = openProp ?? _open
- const setOpen = React.useCallback(
- (value: boolean | ((value: boolean) => boolean)) => {
- const openState = typeof value === "function"? value(open) : value
+ // True once mounted on the client (false on the server and during hydration).
+ const hydrated = React.useSyncExternalStore(subscribeNever, () => true, () => false)
+ const iconMode = React.useSyncExternalStore(subscribeIconMode, getIconModeSnapshot, () => false)
+
+ // On desktop (after hydration) the open state follows icon mode: icon mode
+ // forces it closed, and otherwise a sidebar that defaults to open stays open.
+ const enforceDesktop = hydrated && !isMobile
+ const clampOpen = React.useCallback(
+ (value: boolean): boolean => {
+ if (!enforceDesktop) return value
+ if (iconMode) return false
+ if (defaultOpen) return true
+ return value
+ },
+ [enforceDesktop, iconMode, defaultOpen]
+ )
+ const effectiveOpen = clampOpen(open)
+
+ // Unclamped writer: updates the controlled/uncontrolled state and the cookie.
+ const applyOpen = React.useCallback(
+ (openState: boolean) => {
  if (setOpenProp) {
  setOpenProp(openState)
  } else {
@@ -90,58 +128,30 @@ function SidebarProvider({
  // This sets the cookie to keep the sidebar state.
  document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
  },
- [setOpenProp, open]
+ [setOpenProp]
  )
 
- // Icon mode state - initialize to false to prevent hydration mismatch
- // Read from cookie after mount (client-only) to ensure server and client render the same initially
- const [iconMode, setIconModeState] = React.useState(false)
-
- // Track if we've read the cookie to avoid running the sync effect before cookie is read
- const cookieRead = React.useRef(false)
-
- // Read icon mode from cookie after mount (client-only)
- React.useEffect(() => {
- if (typeof document !=="undefined") {
- const cookies = document.cookie.split(";")
- const iconModeCookie = cookies.find((c) => c.trim().startsWith(`${SIDEBAR_ICON_MODE_COOKIE_NAME}=`))
- const cookieValue = iconModeCookie ? iconModeCookie.split("=")[1] === "true": false
- setIconModeState(cookieValue)
- cookieRead.current = true
- }
- }, []) // Only run once on mount
-
- // When icon mode is loaded from cookie, ensure sidebar is in correct state
- // Only run after cookie has been read to avoid premature state updates
- React.useEffect(() => {
- if (cookieRead.current && !isMobile) {
- if (iconMode && open) {
- // If icon mode is enabled but sidebar is open, collapse it
- setOpen(false)
- } else if (!iconMode && !open && defaultOpen) {
- // If icon mode is disabled but sidebar is closed and default is open, expand it
- setOpen(true)
- }
- }
- }, [iconMode, open, isMobile, setOpen, defaultOpen])
+ const setOpen = React.useCallback(
+ (value: boolean | ((value: boolean) => boolean)) => {
+ const requested = typeof value === "function"? value(effectiveOpen) : value
+ applyOpen(clampOpen(requested))
+ },
+ [applyOpen, clampOpen, effectiveOpen]
+ )
 
  const setIconMode = React.useCallback(
  (value: boolean | ((value: boolean) => boolean)) => {
  const iconModeState = typeof value === "function"? value(iconMode) : value
- setIconModeState(iconModeState)
- // Store in cookie
+ // Store in cookie, then tell the store so iconMode re-reads it
  document.cookie = `${SIDEBAR_ICON_MODE_COOKIE_NAME}=${iconModeState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+ iconModeListeners.forEach((listener) => listener())
  // When enabling icon mode, collapse the sidebar
  // When disabling icon mode, expand the sidebar
  if (!isMobile) {
- if (iconModeState) {
- setOpen(false)
- } else {
- setOpen(true)
- }
+ applyOpen(!iconModeState)
  }
  },
- [iconMode, isMobile, setOpen]
+ [iconMode, isMobile, applyOpen]
  )
 
  const toggleIconMode = React.useCallback(() => {
@@ -171,12 +181,12 @@ function SidebarProvider({
 
  // We add a state so that we can do data-state="expanded"or"collapsed".
  // This makes it easier to style the sidebar with Tailwind classes.
- const state = open ? "expanded": "collapsed"
+ const state = effectiveOpen ? "expanded": "collapsed"
 
  const contextValue = React.useMemo<SidebarContextProps>(
  () => ({
  state,
- open,
+ open: effectiveOpen,
  setOpen,
  isMobile,
  openMobile,
@@ -186,7 +196,7 @@ function SidebarProvider({
  setIconMode,
  toggleIconMode,
  }),
- [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar, iconMode, setIconMode, toggleIconMode]
+ [state, effectiveOpen, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar, iconMode, setIconMode, toggleIconMode]
  )
 
  return (

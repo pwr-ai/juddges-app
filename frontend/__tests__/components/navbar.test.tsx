@@ -175,6 +175,14 @@ describe('Navbar', () => {
       expect(nav.querySelector('a[href="/changelog"]')).toBeNull();
     });
 
+    // AC-4: header links to /blog and /onboarding
+    it('AC-4 offers Blog and Getting started in the public nav', () => {
+      render(<Navbar />);
+      const nav = screen.getByRole('navigation', { name: 'Public pages' });
+      expect(within(nav).getByText('Blog').closest('a')).toHaveAttribute('href', '/blog');
+      expect(within(nav).getByText('Getting started').closest('a')).toHaveAttribute('href', '/onboarding');
+    });
+
     it('renders About link', () => {
       render(<Navbar />);
       expect(screen.getByText('About')).toBeInTheDocument();
@@ -284,10 +292,11 @@ describe('Navbar', () => {
       expect(screen.getByText('Precedent search')).toBeInTheDocument();
     });
 
-    it('shows Schema Studio title on /schema-chat', () => {
-      mockPathname = '/schema-chat';
+    it('shows the Schemas title on the studio panel at /schemas/new', () => {
+      mockPathname = '/schemas/new';
       render(<Navbar />);
-      expect(screen.getByText('Schema Studio')).toBeInTheDocument();
+      expect(screen.getByText('Schemas')).toBeInTheDocument();
+      expect(screen.queryByText('Schema Studio')).not.toBeInTheDocument();
     });
 
     it('shows Configure extraction title on /extract', () => {

@@ -10,6 +10,7 @@ import CookiesPage from '@/app/cookies/page';
 import TermsPage from '@/app/terms/page';
 import TeamPage from '@/app/team/page';
 import HelpPage from '@/app/help/page';
+import DevelopersPage from '@/app/developers/page';
 import { firstHeadingJump, headingLevels } from '../helpers/heading-order';
 
 jest.mock('@/lib/store/tourStore', () => ({ useTourStore: () => jest.fn() }));
@@ -21,6 +22,7 @@ describe.each([
   ['/terms', TermsPage],
   ['/team', TeamPage],
   ['/help', HelpPage],
+  ['/developers', DevelopersPage],
 ])('%s heading order', (_route, Page) => {
   it('never skips a heading level', () => {
     const { container } = render(<Page />);

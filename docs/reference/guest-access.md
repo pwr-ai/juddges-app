@@ -13,6 +13,8 @@ The corpus is public court rulings, so reading it requires no identity.
 | Surface | Anonymous | Notes |
 |---|---|---|
 | `/` landing, `/about`, `/blog`, … | yes | unchanged |
+| `/changelog`, `/changelog/<version>`, `/changelog/feed.xml` | yes | release notes are public product information (#578) |
+| `/status` | yes | data comes from `GET /api/health/status`, the BFF that adds the backend API key server-side |
 | `/search` | yes | curated engine only (text and hybrid modes); metered, see below. The full-corpus engine is locked for guests |
 | `/documents/<id>` | yes | full judgment detail page |
 | `GET /api/search/documents` | yes | the metered endpoint |
@@ -164,6 +166,24 @@ replica then counts on its own and the route's own 60/minute is replaced by the
 fallback's 100/minute. Unit tests pin `RATE_LIMIT_STORAGE_URI=memory://` so they
 exercise the configured limit rather than that fallback.
 
+The budgets that cannot use `@limiter.limit` behave the same way but keep their
+own limit. They are `Budget` instances from `backend/app/rate_limiter.py`, each
+with its own bucket name and env var, read on every call:
+
+| Budget | Bucket | Env var (default) | Keyed on | Defined in |
+|---|---|---|---|---|
+| LangServe LLM routes, `POST /schema-generator/test` | `llm` | `LLM_RATE_LIMIT` (`20/hour`) | `get_client_ip` | `app/llm_rate_limit.py` |
+| MCP, per key | `mcp` | `MCP_RATE_LIMIT` (`120/hour`) | MCP key id | `app/mcp_rate_limit.py` |
+| MCP, rejected keys per IP (only with `TRUSTED_PROXY=true`) | `mcp-auth-fail` | `MCP_IP_RATE_LIMIT` (`20/minute`) | `get_client_ip` | `app/mcp_rate_limit.py` |
+
+On a storage error each one falls back to one shared process-local counter
+(`hit_with_fallback` / `test_with_fallback`) that enforces the **same** limit,
+so a Redis outage neither fails open nor closed; each replica then counts on its
+own. A new budget of this kind should be a `Budget`, and one charged once per
+request a `make_budget_dependency(...)`, rather than another hand-built
+`limits` limiter. `backend/tests/app/test_rate_budget_characterization.py` pins
+the limits, keys, 429 bodies and Redis-down behaviour of the three above.
+
 ## Guest identity and sign-up stitching
 
 Guest activity is recorded against `guest_session_id` in `app_events`
@@ -171,7 +191,37 @@ Guest activity is recorded against `guest_session_id` in `app_events`
 envelope carries the same field after login, so pre-signup and post-signup
 activity can be joined.
 
-`POST /api/guest/convert` migrates a session to a new account. Note its search
-history migration is still a `TODO` in `backend/app/guest_sessions.py` — it
-deletes the guest session and reports the count, but does not yet re-key
-`search_analytics` rows, which have no `guest_session_id` column.
+Anonymous `GET /api/search/documents` calls that are charged against the guest
+quota also write the cookie session id to `search_analytics.guest_session_id`
+(migration `20261127000002`; nullable `text`, partial index on non-null values).
+Signed-in callers and sessions whose quota is not enforced (Redis down) store
+`NULL`.
+
+`POST /api/guest/convert` re-keys that history to the account:
+
+- The cookie and the verified JWT user are checked first; a mismatch returns 403
+  before any database write.
+- Rows with `guest_session_id = <session> AND user_id IS NULL` get `user_id` set
+  to the verified user and `guest_session_id` cleared, so the cookie id does not
+  stay next to the account. The re-key runs even when the 24h Redis session has
+  expired, because the rows outlive it.
+- The Redis session is deleted only after the re-key commits. If the re-key
+  fails the response is `failed` and the session stays, so the call can be
+  retried. If only the Redis delete fails, the committed count is still
+  reported and the cleanup failure is logged.
+- `searches_migrated` is the number of rows actually updated, not the Redis
+  `searches_used` counter. Zero rows is `success` with `searches_migrated = 0`
+  and a message that claims no migration. `session_not_found` means neither a
+  Redis session nor any row existed.
+
+Limits:
+
+- The analytics insert runs as a background task after the response. A convert
+  call that lands before it finishes misses that last search; it stays unowned.
+- No frontend caller of `/api/guest/convert` exists yet, so guests do not see
+  pre-signup searches in `/history` until sign-up calls it.
+- Retention: `RetentionConfig.ANALYTICS_DATA` (730 days, `retention_service.py`)
+  is the declared period for these rows and is shown to users, but no job
+  enforces it for `search_analytics`. Enforcement is tracked in #193 and deletion
+  in #506. Until then an unconverted guest row keeps the cookie session id. The
+  retention PII scrub also nulls `guest_session_id`.

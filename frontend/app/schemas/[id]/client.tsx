@@ -18,7 +18,7 @@ import {
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { Pencil, Download, Trash2, ArrowLeft, Copy, Play } from 'lucide-react';
+import { Pencil, Download, Trash2, Copy, Play } from 'lucide-react';
 import YAML from 'yaml';
 import { parseSchemaToFields, flattenSchemaFields, parseSchemaText, getFieldTypeLabel, formatSchemaFieldName } from '@/lib/schema-utils';
 import { SchemaFieldsTable } from '@/components/schemas/SchemaFieldsTable';
@@ -29,6 +29,8 @@ import { Button } from '@/components/ui/button';
 import { Headline } from '@/components/editorial';
 import { cn } from '@/lib/utils';
 import { SchemaStatus } from '@/types/extraction_schemas';
+import { schemaStudioHref } from '@/lib/schemas/studio-url';
+import { SchemaPanelNav } from '@/components/schemas/SchemaPanelNav';
 
 interface SchemaDetailClientProps {
  initialSchema: ExtractionSchema;
@@ -56,12 +58,12 @@ export default function SchemaDetailClient({ initialSchema }: SchemaDetailClient
 
  const handleOpenInStudio = () => {
  if (!schema) return;
- router.push(`/schema-chat?schemaId=${schema.id}`);
+ router.push(schemaStudioHref(schema.id));
  };
 
  const handleDuplicate = () => {
  if (!schema) return;
- router.push(`/schema-chat?schemaId=${schema.id}&duplicate=true`);
+ router.push(schemaStudioHref(schema.id, { duplicate: 'true' }));
  };
 
  const handleExportSchema = () => {
@@ -127,10 +129,13 @@ export default function SchemaDetailClient({ initialSchema }: SchemaDetailClient
  return (
  <PageContainer fillViewport width="standard">
  <header className="flex flex-col gap-4">
- <Button variant="ghost" size="sm" className="-ml-2 w-fit text-ink-soft" onClick={() => router.push('/schemas')}>
- <ArrowLeft aria-hidden />
- Schemas
- </Button>
+ {/* Panel switch: overview / studio of the same schema */}
+ <SchemaPanelNav
+ schemaId={schema.id}
+ active="overview"
+ showStudio={isSchemaOwner()}
+ className="-mt-1 border-b border-rule"
+ />
  <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
  <div className="flex max-w-3xl flex-col gap-2">
  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

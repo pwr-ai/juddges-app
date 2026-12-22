@@ -43,34 +43,33 @@ for the measurements.
 The budget is *tested* before resolution (no database work if it is spent) and
 *charged* only after a resolution failure.
 
-Both budgets follow ``app/llm_rate_limit.py``: module-level limiters on the
-app's storage URI, with the limit parsed on every call so an env override
-applies without a restart.
+Both budgets are ``Budget`` instances from ``app.rate_limiter`` (the same
+helper behind ``app/llm_rate_limit.py``): limiters on the app's storage URI,
+the limit parsed on every call so an env override applies without a restart,
+and the in-memory fallback when storage is down. They live in separate buckets,
+so neither bleeds into the other nor into the UI's budget. They are also
+separate from the per-user plan quotas in ``juddges_mcp/metering.py``: those
+count tool calls in their own Redis keys (``mcp:quota:*``) at tool
+registration, while these count HTTP requests at the transport, so the two
+never charge the same counter.
 """
 
-import os
-
-from limits import RateLimitItem, parse
-from limits.storage import storage_from_string
-from limits.strategies import MovingWindowRateLimiter
+from limits import parse
 from loguru import logger
 
-from app.rate_limiter import (
-    RATE_LIMIT_STORAGE_URI,
-    _is_trusted_proxy,
-    hit_with_fallback,
-    test_with_fallback,
-)
+from app.rate_limiter import Budget, _is_trusted_proxy
 
 DEFAULT_MCP_RATE_LIMIT = "120/hour"
 DEFAULT_MCP_IP_RATE_LIMIT = "20/minute"
 
-# Distinct bucket names: the per-key and rejected-key budgets must never bleed
-# into each other, nor into the UI's budget.
-_KEY_BUCKET = "mcp"
-_AUTH_FAIL_BUCKET = "mcp-auth-fail"
-
-_limiter = MovingWindowRateLimiter(storage_from_string(RATE_LIMIT_STORAGE_URI))
+MCP_KEY_BUDGET = Budget(
+    bucket="mcp", env_var="MCP_RATE_LIMIT", default=DEFAULT_MCP_RATE_LIMIT
+)
+MCP_AUTH_FAIL_BUDGET = Budget(
+    bucket="mcp-auth-fail",
+    env_var="MCP_IP_RATE_LIMIT",
+    default=DEFAULT_MCP_IP_RATE_LIMIT,
+)
 
 # The skip is logged once per process, not once per request.
 _ip_gate_skip_warned = False
@@ -84,28 +83,16 @@ class McpRateLimitExceeded(RuntimeError):
         self.retry_after = retry_after
 
 
-def _configured_limit() -> str:
-    return os.getenv("MCP_RATE_LIMIT", DEFAULT_MCP_RATE_LIMIT)
-
-
-def _current_ip_limit() -> RateLimitItem:
-    """Parse the rejected-key budget on every call so env overrides apply."""
-    return parse(os.getenv("MCP_IP_RATE_LIMIT", DEFAULT_MCP_IP_RATE_LIMIT))
-
-
 def enforce_mcp_rate_limit(key_id: str) -> None:
     """Charge one MCP call against `key_id`'s budget, or raise."""
     # One parse for both the check and the message, so they cannot disagree.
-    configured = _configured_limit()
+    configured = MCP_KEY_BUDGET.configured()
     item = parse(configured)
-    if not hit_with_fallback(_limiter, item, _KEY_BUCKET, key_id):
+    if not MCP_KEY_BUDGET.hit(key_id, item):
         raise McpRateLimitExceeded(
             f"MCP rate limit exceeded for this key (limit: {configured}). "
             "Wait for the window to roll over and try again.",
-            # The whole window: a deliberate conservative over-estimate. The
-            # exact remainder (get_window_stats) is a storage call, and an
-            # error path must not make a call that can throw.
-            retry_after=int(item.get_expiry()),
+            retry_after=MCP_KEY_BUDGET.retry_after(item),
         )
 
 
@@ -133,9 +120,7 @@ def mcp_auth_failures_exhausted(client_ip: str) -> bool:
     """
     if not _ip_gate_enabled():
         return False
-    return not test_with_fallback(
-        _limiter, _current_ip_limit(), _AUTH_FAIL_BUCKET, client_ip
-    )
+    return not MCP_AUTH_FAIL_BUDGET.test(client_ip)
 
 
 def record_mcp_auth_failure(client_ip: str) -> None:
@@ -145,9 +130,9 @@ def record_mcp_auth_failure(client_ip: str) -> None:
     """
     if not _ip_gate_enabled():
         return
-    hit_with_fallback(_limiter, _current_ip_limit(), _AUTH_FAIL_BUCKET, client_ip)
+    MCP_AUTH_FAIL_BUDGET.hit(client_ip)
 
 
 def mcp_auth_failure_retry_after() -> int:
     """Seconds a throttled IP should wait: the whole window, as for keys."""
-    return int(_current_ip_limit().get_expiry())
+    return MCP_AUTH_FAIL_BUDGET.retry_after()

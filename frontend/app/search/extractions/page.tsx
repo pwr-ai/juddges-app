@@ -10,6 +10,7 @@ import { QuickFilters } from "@/components/search/QuickFilters";
 import { SaveAsCollectionDialog } from "@/components/search/SaveAsCollectionDialog";
 import { ScopeFilters } from "@/components/search/ScopeFilters";
 import { Headline } from "@/components/editorial";
+import { useOptionalTranslation } from "@/contexts/LanguageContext";
 import { Pagination } from "@/lib/styles/components";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorCard } from "@/lib/styles/components";
 import logger from "@/lib/logger";
+import { pluralizeEn } from "@/lib/utils";
 import {
   useExtractionFacet,
   singleJurisdiction,
@@ -25,8 +27,7 @@ import {
 import { useExtractedDataFilters } from "@/lib/extractions/use-extracted-data-filters";
 import type { FilterUrlState } from "@/lib/extractions/use-extracted-data-filters";
 import { buildDocumentHref } from "@/lib/extractions/document-href";
-import { applyDrawerChange, toDrawerFilters } from "@/lib/extractions/drawer-adapter";
-import { isCoreFilterField } from "@/lib/extractions/base-schema-filter-config";
+import { applyDrawerChange, resetDrawerFilters as resetDrawerFields, toDrawerFilters } from "@/lib/extractions/drawer-adapter";
 import type {
   BaseSchemaFilterRequest,
   BaseSchemaFilterResultRow,
@@ -231,10 +232,9 @@ function ExtractionSearchPage() {
 
   // The list query only runs behind the list view; the statistics view owns
   // its own aggregate query (#708).
-  const { data, isLoading, isFetching, error, refetch } = useExtractionResults(
-    request,
-    view === "list",
-  );
+  const { t } = useOptionalTranslation();
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
+    useExtractionResults(request, view === "list");
 
   // Never render the raw exception: it leaks internals and gives the reader
   // nothing to act on. Keep it in the console instead.
@@ -284,18 +284,9 @@ function ExtractionSearchPage() {
   };
 
   const resetDrawerFilters = () => {
-    // Reset only non-substring, non-core fields — a drawer reset must not
-    // clear jurisdiction/decision_date, which live outside the drawer.
-    const next = { ...filters };
-    Object.keys(filters).forEach(field => {
-      if (field !== "case_name" &&
-          field !== "appeal_court_judges_names" &&
-          field !== "offender_representative_name" &&
-          !isCoreFilterField(field)) {
-        delete (next as Record<string, unknown>)[field];
-      }
-    });
-    setFilters(next);
+    // A drawer reset must not clear substring or core fields (jurisdiction /
+    // decision_date), which live outside the drawer.
+    setFilters(resetDrawerFields(filters));
   };
 
   return (
@@ -353,8 +344,8 @@ function ExtractionSearchPage() {
         never overlaps this bar — no top-* offset needed.
       */}
       <div className="sticky top-0 z-10 border-b border-border bg-background py-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div data-testid="results-bar" className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <ViewToggle view={view} onChange={setView} />
             {/* In the statistics view the cohort line replaces this count. */}
             {view === "list" && (
@@ -363,8 +354,8 @@ function ExtractionSearchPage() {
                   ? "Searching…"
                   : total === 0
                     ? "No results"
-                    : `${total.toLocaleString()} judgment${total === 1 ? "" : "s"}`}
-                {isFetching && !isLoading && " (updating…)"}
+                    : `${total.toLocaleString()} ${pluralizeEn(total, "judgment")}`}
+                {isFetching && !isLoading && ` ${t("extraction.statsUpdating")}`}
               </p>
             )}
           </div>
@@ -375,7 +366,7 @@ function ExtractionSearchPage() {
                 textQuery={textQuery}
                 total={total}
                 defaultName={nlQuestion ?? ""}
-                disabled={isLoading || Boolean(error)}
+                disabled={isFetching || isPlaceholderData || Boolean(error)}
               />
             )}
             {view === "list" && error && (

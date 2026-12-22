@@ -33,6 +33,8 @@ class ErrorCode(str, Enum):
     DATABASE_UNAVAILABLE = "DATABASE_UNAVAILABLE"
     VECTOR_DB_UNAVAILABLE = "VECTOR_DB_UNAVAILABLE"
     LLM_SERVICE_UNAVAILABLE = "LLM_SERVICE_UNAVAILABLE"
+    LLM_QUOTA_EXCEEDED = "LLM_QUOTA_EXCEEDED"
+    SEARCH_UNAVAILABLE = "SEARCH_UNAVAILABLE"
 
     # Task/Processing errors (500/503)
     TASK_SUBMISSION_FAILED = "TASK_SUBMISSION_FAILED"
@@ -41,6 +43,7 @@ class ErrorCode(str, Enum):
 
     # Rate limiting (429)
     RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
+    LLM_RATE_LIMITED = "LLM_RATE_LIMITED"
 
     # Authentication/Authorization (401/403)
     UNAUTHORIZED = "UNAUTHORIZED"
@@ -308,6 +311,23 @@ class RateLimitError(AppException):
     ) -> None:
         super().__init__(
             message=message, code=ErrorCode.RATE_LIMIT_EXCEEDED, status_code=429
+        )
+
+
+class SearchUnavailableError(AppException):
+    """Raised when document search is down and no safe fallback can answer.
+
+    ``reason`` is a short enum-like token (never exception text).
+    """
+
+    def __init__(self, reason: str = "backend_unavailable") -> None:
+        super().__init__(
+            message=(
+                "Search is temporarily unavailable. Please try again in a minute."
+            ),
+            code=ErrorCode.SEARCH_UNAVAILABLE,
+            status_code=503,
+            details={"reason": reason},
         )
 
 

@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { EmbeddingModelsSection } from "./_components/embedding-models-section";
 import { McpKeysSection } from "./_components/mcp-keys-section";
 import { DataDeletionSection } from "./_components/data-deletion-section";
+import { OnboardingSection } from "./_components/onboarding-section";
 
 /** Channel labels and icons for the digest list and form */
 const CHANNEL_CONFIG: Record<string, { label: string; icon: React.ReactNode }> = {
@@ -403,7 +404,6 @@ const TAB_TRIGGER = "flex-none px-3 font-normal text-ink-soft data-[state=active
 
 export default function SettingsPage() {
  const { user } = useAuth();
- const isAdmin = user?.app_metadata?.is_admin === true || user?.role === "service_role";
 
  return (
  <div className="w-full max-w-page-compact px-4 py-8 sm:px-6 lg:px-8">
@@ -475,19 +475,20 @@ export default function SettingsPage() {
  <TabsContent value="ai-models" className="space-y-6">
  <SettingsSection
  title="Embedding models"
- description="The embedding model turns text into vectors for semantic search and similarity. Models differ in quality, speed and cost."
+ description="The embedding model behind semantic search and similarity. It is fixed at deploy time."
  >
- <EmbeddingModelsSection isAdmin={isAdmin} />
+ <EmbeddingModelsSection />
  </SettingsSection>
 
  <div className="max-w-2xl space-y-2 px-1 text-sm leading-6 text-ink-soft">
  <p>
- Switching models changes how new searches run. Documents that are already embedded are not embedded again.
+ Embedding models convert text into numerical vectors used for semantic search.
  </p>
  <p>
- The platform uses <span className="font-mono text-foreground">BAAI/bge-m3</span>, a multilingual model that
- works well on Polish legal text. OpenAI, Cohere and other local models are listed for reference; we plan to
- compare them on this corpus.
+ The platform uses <span className="font-mono text-foreground">BAAI/bge-m3</span> (1024 dimensions), a multilingual
+ model that works well on Polish legal text. The model cannot be switched here: stored judgment vectors come
+ from the same model, so a different query model would make search results meaningless. Changing it means
+ re-embedding the whole corpus.
  </p>
  </div>
  </TabsContent>
@@ -510,6 +511,8 @@ export default function SettingsPage() {
  </SettingsRow>
  </SettingsSection>
 
+ <OnboardingSection />
+
  <SettingsSection>
  <DataDeletionSection />
  </SettingsSection>
@@ -519,13 +522,13 @@ export default function SettingsPage() {
  <TabsContent value="admin" className="space-y-6">
  <SettingsSection title="Administrative tools">
  <Link
- href="/statistics"
+ href="/search/extractions?view=stats"
  className="group -mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-muted active:bg-border/70"
  >
  <PieChart className="size-4 shrink-0 text-ink-muted" aria-hidden />
  <span className="min-w-0 flex-1">
- <span className="block text-sm font-medium text-foreground">Database statistics</span>
- <span className="block text-sm text-ink-soft">Metrics and analytics for the database</span>
+ <span className="block text-sm font-medium text-foreground">Corpus statistics</span>
+ <span className="block text-sm text-ink-soft">Chart extracted fields across the corpus</span>
  </span>
  <ArrowRight className="size-4 shrink-0 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
  </Link>

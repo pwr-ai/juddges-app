@@ -110,4 +110,27 @@ test.describe('precedents cohort contract', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByText('R v Allowed')).toBeVisible();
   });
+
+  test('selects ranked precedents and exposes the reasoning-lines continue link (#728)', async ({
+    page,
+    context,
+  }) => {
+    await setSyntheticSession(context);
+
+    await page.goto('/precedents');
+    await page
+      .getByPlaceholder(/describe the fact pattern/i)
+      .fill('a juvenile drug appeal with three co-defendants');
+    await page.getByRole('button', { name: /search for precedents/i }).click();
+
+    await page.getByRole('checkbox', { name: /select .*R v Dismissed/i }).check();
+    await page.getByRole('checkbox', { name: /select .*R v Allowed/i }).check();
+
+    await expect(page.getByText('2 selected')).toBeVisible();
+    // Link builder does not UUID-filter; only the reading side does.
+    await expect(page.getByRole('link', { name: /open reasoning lines/i })).toHaveAttribute(
+      'href',
+      '/reasoning-lines?judgments=' + encodeURIComponent('p-dismissed,p-allowed'),
+    );
+  });
 });

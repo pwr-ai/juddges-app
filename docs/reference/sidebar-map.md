@@ -17,7 +17,7 @@ current page belongs to. This page mirrors that config; a Jest test
 |---|---|---|
 | 1. Search Judgments | `/search` | Keyword (Meilisearch) and semantic (pgvector) search over the corpus; anonymous. |
 | 2. Chat | `/chat` | RAG chat over retrieved judgments, with citations. |
-| 3. Search History | `/history` | Your past queries. |
+| 3. Search History | `/history` | Your last 50 executed curated searches (keystroke autocomplete rows hidden; full-corpus searches are not recorded). Open one in search with its jurisdiction and extracted-field filters restored, or clear the history. A **Pin** toggle (any signed-in user) saves a search as a row of `saved_searches`; pinned searches, plus searches other users shared, are listed above the history. The retired Saved Searches page redirects here (prune plan B9). |
 
 ## Explore — cohorts and statistics
 
@@ -50,12 +50,32 @@ current page belongs to. This page mirrors that config; a Jest test
 
 | Item | Route | What it does |
 |---|---|---|
-| Saved Searches | `/saved-searches` | Persisted queries and filters. |
 | Topic Modeling | `/topic-modeling` | UMAP topic map (empty until `judgments.umap_x` is populated). |
 | Admin Panel | `/admin` | Users, stats, system, content. |
 
 ## Not in the sidebar
 
 Reachable by URL or in-page link only: `/documents/[id]` (the reader — every
-result row links here), the static PL/UK comparison, `/schema-chat`,
-`/settings`, `/statistics`, `/help`, `/about`, `/changelog`.
+result row links here), the Schema Studio (`/schemas/new`,
+`/schemas/[id]?view=studio`), `/settings`, `/help`, `/about`, `/changelog`.
+The static PL/UK comparison is a section of `/use-cases`
+(`/use-cases#dataset-comparison`), linked from the footer and the command
+palette.
+
+Retired routes answer with a permanent (308) redirect, configured in
+`frontend/lib/navigation/legacy-redirects.ts`:
+
+| Old URL | Redirects to |
+|---|---|
+| `/statistics` | `/search/extractions?view=stats` (query string kept) |
+| `/dataset-comparison` | `/use-cases#dataset-comparison` |
+| `/saved-searches` | `/history` (pinned searches live there) |
+
+`/schema-chat` is not in that list: its page (`frontend/app/schema-chat/page.tsx`)
+redirects to the matching Schema Studio view, keeping the schema id and mode.
+
+## Header and footer links
+
+- Guest header (`navbar.tsx`, from the `md` breakpoint up): About, Publications, Blog, Getting started. Every link is on the public route policy.
+- Signed-in header: no link row (avatar only, to keep the title bar clear). Signed-in users reach these pages through the footer.
+- Footer (`CompactFooter.tsx`, every app page, all labels localized): About, Team, Publications, Blog, Getting started, Datasets, Help, Changelog, Contact, Status | Privacy, Terms. Help is auth-gated, so guests do not see it. Changelog is public (#578), and Datasets points at the public `/use-cases#dataset-comparison` section, so guests see both.

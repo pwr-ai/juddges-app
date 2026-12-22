@@ -361,6 +361,23 @@ function AboutProjectSection() {
           Explore the ecosystem
         </EditorialButton>
       </div>
+
+      {/* Developers callout (wave 3, MCP product) */}
+      <div className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-6 md:flex-row md:items-start md:justify-between md:gap-10">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <h3 className="text-base font-medium text-foreground">
+            Bring the corpus into your AI tools
+          </h3>
+          <p className="text-[15px] leading-6 text-ink-soft">
+            Connect Claude, Cursor or any MCP client to Polish and UK
+            judgments through a read-only MCP server with checkable
+            citations.
+          </p>
+        </div>
+        <EditorialButton href="/developers" variant="secondary" size="sm" arrow className="shrink-0 self-start">
+          MCP server for developers
+        </EditorialButton>
+      </div>
     </Section>
   );
 }
@@ -397,7 +414,7 @@ const capabilities: ReadonlyArray<{
       "Batch processing",
       "Export of structured data",
     ],
-    href: "/schema-chat",
+    href: "/schemas/new",
     cta: "Create a schema",
   },
 ];

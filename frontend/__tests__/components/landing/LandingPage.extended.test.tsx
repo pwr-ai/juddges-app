@@ -190,10 +190,10 @@ describe('LandingPage', () => {
   });
 
   describe('navigation links', () => {
-    it('routes the schema-extraction CTA to /schema-chat', () => {
+    it('routes the schema-extraction CTA to the blank Schema Studio', () => {
       render(<LandingPage />);
       const schemaLink = screen.getByRole('link', { name: /create a schema/i });
-      expect(schemaLink).toHaveAttribute('href', '/schema-chat');
+      expect(schemaLink).toHaveAttribute('href', '/schemas/new');
     });
 
     it('routes the hero CTAs to search and sign-up respectively', () => {

@@ -28,11 +28,6 @@ describe("FLOWS inventory", () => {
     expect([...allHrefs].sort()).toEqual([...expected].sort());
   });
 
-  it("does not promote hidden routes", () => {
-    expect(allHrefs).not.toContain("/dataset-comparison");
-    expect(allHrefs).not.toContain("/statistics");
-  });
-
   it("marks judge fingerprint and argumentation analysis admin-only", () => {
     const caseFlow = FLOWS.find((f) => f.id === "case")!;
     const adminOnly = caseFlow.steps.filter((s) => s.adminOnly).map((s) => s.href);
@@ -60,6 +55,32 @@ describe("isStepActive", () => {
     expect(isStepActive(prefix as never, "/collections")).toBe(true);
     expect(isStepActive(prefix as never, "/collections/abc")).toBe(true);
     expect(isStepActive(prefix as never, "/collectionsX")).toBe(false);
+  });
+});
+
+describe("isStepActive query parsing (#720)", () => {
+  const list = FLOWS.flatMap((f) => f.steps).find((s) => s.href === "/search/extractions")!;
+  const stats = FLOWS.flatMap((f) => f.steps).find((s) => s.href === "/search/extractions?view=stats")!;
+  const P = "/search/extractions";
+
+  // AC-6
+  it("stats step is active for view=stats among other params", () => {
+    expect(isStepActive(stats, P, "?view=stats")).toBe(true);
+    expect(isStepActive(stats, P, "?fields=a&view=stats&n=10")).toBe(true);
+  });
+
+  // AC-6
+  it("stats step is not active for look-alike or missing view params", () => {
+    expect(isStepActive(stats, P, "?preview=stats")).toBe(false);
+    expect(isStepActive(stats, P, "?view=statsX")).toBe(false);
+    expect(isStepActive(stats, P, "")).toBe(false);
+  });
+
+  // AC-6
+  it("list step is active unless view=stats exactly", () => {
+    expect(isStepActive(list, P, "")).toBe(true);
+    expect(isStepActive(list, P, "?preview=stats")).toBe(true);
+    expect(isStepActive(list, P, "?view=stats")).toBe(false);
   });
 });
 

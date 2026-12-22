@@ -60,7 +60,8 @@ noted — do not mark any of these done just because the variable is present
 in `.env`.
 
 - [ ] `LLM_RATE_LIMIT` (default `20/hour`) — budget on `/qa`, `/chat`,
-      `/enhance_query`, the only OpenAI-billed endpoints. Verify it fires:
+      `/enhance_query` and `/schema-generator/test`, the OpenAI-billed
+      endpoints. Verify it fires:
       ```bash
       for i in $(seq 1 21); do
         curl -s -o /dev/null -w "%{http_code} " \
@@ -81,7 +82,10 @@ in `.env`.
 - [ ] `LLM_NAME` — pin to a dated OpenAI snapshot before the pilot.
       Currently unset, so extraction and chat run on the code default
       `"gpt-6.2-sol"` (mid tier of GPT-6.2; the mini model for rewrites and
-      classification stays `"gpt-5-mini"` via `LLM_MINI_NAME`). It is a
+      classification is `"gpt-5.4-mini"` via `LLM_MINI_NAME`; OpenAI
+      retired `gpt-5`, `gpt-5-mini` and `gpt-5-nano`, and
+      `resolve_model_name()` maps those names, from env or a request's
+      `llm_name`, to their `gpt-5.4-*` successors, #1013). It is a
       floating alias OpenAI can repoint without notice — an extracted
       dataset from before and after that happens is not reproducible.
       GPT-6.x rejects `reasoning_effort="minimal"` and any non-default
@@ -91,25 +95,23 @@ in `.env`.
       `LLM_NAME` (`backend/packages/juddges_search/juddges_search/llms.py`)
       is the live variable. Do not edit `OPENAI_MODEL` expecting an effect.
 - [ ] `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` — Sentry is fully wired
-      (`backend/app/sentry.py`, `frontend/sentry.*.config.ts`, including the
+      (`backend/app/sentry.py`, `frontend/instrumentation*.ts`, including the
       Celery integration and a PII scrubber) but is a silent no-op without
-      a DSN. **`NEXT_PUBLIC_SENTRY_DSN` is baked into the JS bundle at
-      build time** — setting it on a running container does nothing; the
-      frontend image must be rebuilt. Verify the backend side:
+      a DSN. `NEXT_PUBLIC_SENTRY_DSN` is read at runtime via
+      `/runtime-env.js` — set it and restart the frontend container; no
+      rebuild. See [configure Sentry](configure-sentry.md). Verify the backend side:
       ```bash
       SENTRY_DSN=... ./scripts/test_sentry.sh
       ```
       then confirm a "JUDDGES SENTRY SMOKE TEST" event lands in the Sentry
       project within a minute. For the frontend, trigger a client error in
-      the browser after rebuilding and confirm it appears too.
-- [ ] Langfuse tracing — set `LANGFUSE_PUBLIC_KEY` and
-      `LANGFUSE_SECRET_KEY`. **`ENABLE_LANGFUSE` in `.env.example` is not
-      read by any code path** — tracing turns on automatically the moment
-      both keys above are non-empty (see
-      `backend/packages/juddges_search/juddges_search/chains/callbacks.py`
-      and `backend/app/search_telemetry.py`). Verify by running one real
-      chat query, then confirming a trace with a cost figure appears in the
-      Langfuse project — no trace means the keys did not take.
+      the browser and confirm it appears too.
+- [ ] Langfuse tracing — set real `LANGFUSE_PUBLIC_KEY` and
+      `LANGFUSE_SECRET_KEY`, and make sure `ENABLE_LANGFUSE` is not `false`
+      (unset or `true`). Placeholder keys from `.env.example` are ignored.
+      Verify by running one real chat query, then confirming a trace with a
+      cost figure appears in the Langfuse project — no trace means the keys
+      did not take. Full steps: [Self-hosted Langfuse](self-hosted-langfuse.md).
 
 ## After deploying
 
@@ -136,8 +138,8 @@ Named so nobody mistakes this checklist for full coverage:
 - The global rate-limit middleware does not cover routes mounted via
   `include_router` — tracked as #574 (see the comment above
   `app.include_router(...)` in `backend/app/server.py`). The LangServe LLM
-  routes are covered separately by `LLM_RATE_LIMIT`
-  (`backend/app/llm_rate_limit.py`), but other `include_router` routes are
+  routes and `POST /schema-generator/test` are covered separately by
+  `LLM_RATE_LIMIT` (`backend/app/llm_rate_limit.py`), but other `include_router` routes are
   not.
 - There is no per-user ceiling on extraction spend — the most expensive
   path in the app. `EXTRACTION_SUBMIT_RATE_LIMIT` and

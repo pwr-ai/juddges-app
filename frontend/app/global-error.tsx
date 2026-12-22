@@ -13,8 +13,12 @@
  * anything it pulls in is paid for on every route. `ErrorPanel` imports nothing
  * beyond React for that reason, and the logging goes straight to the console
  * instead of through the app logger.
+ * `@sentry/nextjs` is already in the client bundle via `instrumentation-client.ts`,
+ * so reporting the crash here adds no extra weight; root-layout crashes are
+ * otherwise invisible to Sentry.
  */
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 import { track } from "@/lib/analytics/track";
@@ -36,6 +40,7 @@ export default function GlobalError({
 }: GlobalErrorProps): React.JSX.Element {
   useEffect(() => {
     console.error("[GlobalErrorBoundary] root layout error caught", error);
+    Sentry.captureException(error);
 
     track("error_boundary_triggered", {
       boundary: "global",

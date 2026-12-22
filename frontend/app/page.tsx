@@ -84,25 +84,50 @@ function ViewAllAction({ href, label }: { href: string; label: string }): React.
   );
 }
 
-function OnboardingBanner(): React.JSX.Element | null {
-  const [visible, setVisible] = React.useState(false);
+const ONBOARDING_KEY = "onboarding-dismissed";
+const onboardingListeners = new Set<() => void>();
+// Set on dismiss so the banner still hides when localStorage rejects the write.
+let dismissedThisSession = false;
 
-  React.useEffect(() => {
-    try {
-      const dismissed = window.localStorage.getItem("onboarding-dismissed");
-      if (dismissed !== "true") setVisible(true);
-    } catch {
-      // Ignore — storage may be unavailable.
-    }
-  }, []);
+function subscribeOnboarding(onChange: () => void): () => void {
+  onboardingListeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    onboardingListeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function getOnboardingVisible(): boolean {
+  if (dismissedThisSession) return false;
+  try {
+    return window.localStorage.getItem(ONBOARDING_KEY) !== "true";
+  } catch {
+    // Ignore — storage may be unavailable.
+    return false;
+  }
+}
+
+// Server render and hydration render hidden; the client then reads storage.
+function getOnboardingServerVisible(): boolean {
+  return false;
+}
+
+function OnboardingBanner(): React.JSX.Element | null {
+  const visible = React.useSyncExternalStore(
+    subscribeOnboarding,
+    getOnboardingVisible,
+    getOnboardingServerVisible,
+  );
 
   const dismiss = React.useCallback(() => {
     try {
-      window.localStorage.setItem("onboarding-dismissed", "true");
+      window.localStorage.setItem(ONBOARDING_KEY, "true");
     } catch {
       // Ignore.
     }
-    setVisible(false);
+    dismissedThisSession = true;
+    onboardingListeners.forEach((listener) => listener());
   }, []);
 
   if (!visible) return null;
@@ -488,7 +513,7 @@ export default function HomePage(): React.JSX.Element {
               </>
             }
             labelledBy="coverage-heading"
-            action={<ViewAllAction href="/statistics" label={t("dashboard.viewAll")} />}
+            action={<ViewAllAction href="/search/extractions?view=stats" label={t("dashboard.viewAll")} />}
             className="lg:col-span-7"
           >
             {statsLoading ? (

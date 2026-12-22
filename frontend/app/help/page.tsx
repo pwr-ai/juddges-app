@@ -12,6 +12,7 @@ import {
 } from "@/lib/styles/components/accordion";
 import { EditorialButton } from "@/components/editorial";
 import { ContentPage, DocumentLayout, PageHeader } from "@/components/landing/content-page";
+import { QUICKSTART_GUIDE_URL } from "@/lib/onboarding/links";
 import { useTourStore } from "@/lib/store/tourStore";
 
 const categories = [
@@ -21,7 +22,7 @@ const categories = [
     questions: [
       {
         q: "I'm new. Where should I start?",
-        a: "Take the onboarding tour at /onboarding. It is a three-step walk-through with screenshots covering search, collections and the base coding schema, and takes about 20 minutes. A longer version is in the documentation under Tutorials, First 30 minutes.",
+        a: "Take the onboarding tour at /onboarding. It is a three-step walk-through with screenshots covering search, collections and the base coding schema, and takes about 20 minutes. A longer version is in the documentation under Tutorials, First 30 minutes. For a task-by-task walk-through (search, collections, extraction schemas, citation checks, feedback) read the Quickstart guide, linked at the bottom of this page.",
       },
       {
         q: "What is JuDDGES?",
@@ -297,6 +298,9 @@ export default function HelpPage() {
                 <Compass className="size-4 text-ink-muted" aria-hidden />
                 Show tour
               </span>
+            </EditorialButton>
+            <EditorialButton href={QUICKSTART_GUIDE_URL} external variant="secondary">
+              Quickstart guide
             </EditorialButton>
             <EditorialButton href="mailto:lukasz.augustyniak@pwr.edu.pl" variant="secondary">
               <span className="inline-flex items-center gap-2">

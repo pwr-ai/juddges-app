@@ -43,7 +43,6 @@ export function AppLayoutWrapper({ children }: { children: React.ReactNode }) {
     "/extractions/",
     "/extract",
     "/schemas/",
-    "/schema-chat",
   ];
 
   // Temporarily disable icon mode for the whole application

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 
 import { Headline } from "@/components/editorial";
+import { JudgmentFeedback } from "@/components/feedback/judgment-feedback";
 import { searchV2ErrorMessage } from "@/components/search/v2/SearchV2Panel";
 import { getJudgmentV2, SearchV2Error, type SearchV2Judgment } from "@/lib/api/search-v2";
 
@@ -72,6 +73,7 @@ function JudgmentBody({ judgment }: { judgment: SearchV2Judgment }): React.JSX.E
             </>
           )}
         </p>
+        <JudgmentFeedback judgmentId={judgment.judgment_id} signedIn />
       </header>
 
       {judgment.thesis && (

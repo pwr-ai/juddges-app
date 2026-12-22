@@ -7,6 +7,10 @@ point of the event is "which tools are used, by how many keys' owners", not
 what they asked. The write goes to the thread pool after the call returns,
 so a tool never waits for analytics, and a failed write never fails a tool.
 
+The same wrapper feeds the durable per-key usage rollup
+(`juddges_mcp.metering.record_tool_call` -> `mcp_usage_daily`), so the
+analytics event and the invoicing record come from one instrumentation path.
+
 The tools themselves stay transport-agnostic and untouched; the wrapper is
 applied where the server registers them (`juddges_mcp/server.py`).
 """
@@ -20,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 from loguru import logger
 
 from app.services.app_events import emit_app_event_in_background
+from juddges_mcp.metering import record_tool_call
 from juddges_mcp.principal import MissingPrincipalError, get_principal
 
 if TYPE_CHECKING:
@@ -83,5 +88,9 @@ def instrumented[**P, R](
                 )
             except Exception as exc:  # analytics must never break a tool call
                 logger.debug(f"mcp usage event failed: {exc}")
+            # The durable per-key rollup (mcp_usage_daily) rides on the same
+            # wrapper, so there is one instrumentation path. It buffers in
+            # memory and never raises.
+            record_tool_call(name, error=outcome != "ok")
 
     return wrapper

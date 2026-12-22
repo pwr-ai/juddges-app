@@ -22,6 +22,7 @@ jest.mock('@/contexts/AuthContext', () => ({
 jest.mock('next/navigation', () => ({
   useParams: () => ({ id: '11111111-1111-4111-8111-111111111111' }),
   useRouter: () => ({ push: mockPush }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 jest.mock('@/components/ui/slider', () => ({

@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 
 import { QueryHighlight } from '@/lib/styles/components/query-highlight';
+import { JudgmentFeedback } from '@/components/feedback/judgment-feedback';
 import type { DocumentMetadata } from './types';
 
 interface DocumentHeaderProps {
@@ -13,6 +14,8 @@ interface DocumentHeaderProps {
   headerCourtName: string | null;
   jurisdictionLabel: string | null;
   headerDocType: string | null;
+  documentId?: string;
+  signedIn?: boolean;
 }
 
 function MetaItem({
@@ -39,6 +42,8 @@ export function DocumentHeader({
   headerCourtName,
   jurisdictionLabel,
   headerDocType,
+  documentId,
+  signedIn = false,
 }: DocumentHeaderProps): React.JSX.Element {
   return (
     <header className="flex flex-col gap-6 border-b border-border pb-8">
@@ -77,6 +82,8 @@ export function DocumentHeader({
           </MetaItem>
         )}
       </dl>
+
+      {documentId && <JudgmentFeedback judgmentId={documentId} signedIn={signedIn} />}
     </header>
   );
 }

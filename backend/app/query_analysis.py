@@ -5,11 +5,13 @@ from __future__ import annotations
 import re
 from typing import Literal
 
+from juddges_search.llms import LLM_MINI_NAME, default_reasoning_effort
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
-AllowedJurisdiction = Literal["PL", "UK"]
+# Pydantic resolves field annotations at runtime, so this cannot sit under TYPE_CHECKING.
+from app.models import Jurisdiction  # noqa: TC001
 
 
 class QueryAnalysisResult(BaseModel):
@@ -21,7 +23,7 @@ class QueryAnalysisResult(BaseModel):
     keyword_query: str = Field(
         description="Query optimized for lexical/full-text retrieval."
     )
-    jurisdictions: list[AllowedJurisdiction] | None = Field(
+    jurisdictions: list[Jurisdiction] | None = Field(
         default=None,
         description="Inferred jurisdictions filter, only if explicitly implied by the user.",
     )
@@ -136,13 +138,13 @@ def create_query_analysis_chain(
         # it consumes the entire completion budget on hidden reasoning tokens,
         # leaving nothing for the structured output (observed 500/500 reasoning
         # with a "length limit reached" parse error). For query planning we
-        # don't need deep thinking — "minimal" keeps it close to the old
-        # gpt-4o-mini latency (~2-3s vs 5-6s).
+        # don't need deep thinking — the lowest effort the model accepts keeps
+        # it close to the old gpt-4o-mini latency (~2-3s vs 5-6s).
         # max_completion_tokens > reasoning + JSON output size; 2000 is safe.
         llm = ChatOpenAI(
-            model="gpt-5-mini",
+            model=LLM_MINI_NAME,
             max_completion_tokens=2000,
-            reasoning_effort="minimal",
+            reasoning_effort=default_reasoning_effort(LLM_MINI_NAME),
         )
 
     model = llm.with_structured_output(QueryAnalysisResult)
@@ -326,7 +328,7 @@ def _heuristic_query_analysis(query: str) -> QueryAnalysisResult:
     keyword_query = _normalize_query_for_keywords(query)
     semantic_query = _expand_semantic_query(query)
 
-    jurisdictions: list[AllowedJurisdiction] | None = None
+    jurisdictions: list[Jurisdiction] | None = None
     has_uk = bool(
         re.search(r"\buk\b", lower)
         or any(

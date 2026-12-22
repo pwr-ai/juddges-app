@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 # NumericRange is referenced in Pydantic model bodies and built at runtime
 # inside `_clamp_numerics`, so it must remain a runtime import.
 from juddges_search.chains.query_rewrite_models import NumericRange
+from juddges_search.llms import LLM_MINI_NAME
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -100,7 +101,7 @@ class FacetValidator:
     )
 
     async def validate(
-        self, result: QueryRewriteResult, model_name: str = "gpt-5-mini"
+        self, result: QueryRewriteResult, model_name: str = LLM_MINI_NAME
     ) -> RewrittenQueryEnvelope:
         started = time.monotonic()
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,15 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ONBOARDING_PAGE_PATH, QUICKSTART_GUIDE_URL } from "@/lib/onboarding/links";
 import { cn } from "@/lib/utils";
 
 interface WelcomeModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onComplete?: () => void;
+  /** When set, finishing the last step navigates here (first run only). */
+  finishHref?: string;
 }
 
 interface OnboardingStep {
@@ -104,7 +108,7 @@ const onboardingSteps: OnboardingStep[] = [
 
 const lastStep = onboardingSteps.length - 1;
 
-function StepBody({ step, active }: { step: OnboardingStep; active: boolean }) {
+function StepBody({ step, active, isLast }: { step: OnboardingStep; active: boolean; isLast: boolean }) {
   const Title = active ? DialogTitle : "h2";
   const Description = active ? DialogDescription : "p";
 
@@ -139,6 +143,27 @@ function StepBody({ step, active }: { step: OnboardingStep; active: boolean }) {
         )}
       </ul>
 
+      {isLast && (
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <a
+            href={ONBOARDING_PAGE_PATH}
+            tabIndex={active ? undefined : -1}
+            className="font-medium text-foreground underline underline-offset-4 hover:text-ink-soft"
+          >
+            Open the full walkthrough
+          </a>
+          <a
+            href={QUICKSTART_GUIDE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            tabIndex={active ? undefined : -1}
+            className="font-medium text-foreground underline underline-offset-4 hover:text-ink-soft"
+          >
+            Read the quickstart guide
+          </a>
+        </div>
+      )}
+
       {step.note === "shortcut" && (
         <p className="flex items-center gap-2 text-sm text-ink-soft">
           Press
@@ -152,12 +177,19 @@ function StepBody({ step, active }: { step: OnboardingStep; active: boolean }) {
   );
 }
 
-export function WelcomeModal({ open, onOpenChange, onComplete }: WelcomeModalProps) {
+export function WelcomeModal({ open, onOpenChange, onComplete, finishHref }: WelcomeModalProps) {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(0);
+
+  // Replaying the tour starts from step one, not wherever it was closed.
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setCurrentStep(0);
+    onOpenChange(next);
+  };
 
   const handleComplete = () => {
     onComplete?.();
-    onOpenChange(false);
+    handleOpenChange(false);
   };
 
   const handleNext = () => {
@@ -165,6 +197,7 @@ export function WelcomeModal({ open, onOpenChange, onComplete }: WelcomeModalPro
       setCurrentStep(currentStep + 1);
     } else {
       handleComplete();
+      if (finishHref) router.push(finishHref);
     }
   };
 
@@ -185,13 +218,13 @@ export function WelcomeModal({ open, onOpenChange, onComplete }: WelcomeModalPro
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="gap-8 p-8 sm:max-w-xl" onKeyDown={handleKeyDown}>
         {/* Every step is laid out in the same grid cell, so the body is always as
             tall as the longest step and the footer never moves between steps. */}
         <div className="grid">
           {onboardingSteps.map((step, index) => (
-            <StepBody key={step.title} step={step} active={index === currentStep} />
+            <StepBody key={step.title} step={step} active={index === currentStep} isLast={index === lastStep} />
           ))}
         </div>
 

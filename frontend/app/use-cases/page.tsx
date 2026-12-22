@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { ContentPage, PageHeader } from "@/components/landing/content-page";
+import {
+  DATASET_COMPARISON_ANCHOR,
+  DatasetComparisonSection,
+} from "./_components/DatasetComparisonSection";
 
 const useCases = [
   {
@@ -10,6 +14,13 @@ const useCases = [
     description:
       "Coverage of England & Wales court judgments in the comparative set, with charts of judgments per court and per year.",
     meta: "England & Wales",
+  },
+  {
+    href: `#${DATASET_COMPARISON_ANCHOR}`,
+    title: "UK vs Polish dataset comparison",
+    description:
+      "Compare 6,050 UK and 6,050 Polish judgments by year, length, panel size, court, judges and vocabulary.",
+    meta: "Corpus statistics",
   },
 ];
 
@@ -37,6 +48,8 @@ export default function UseCasesPage() {
           </li>
         ))}
       </ul>
+
+      <DatasetComparisonSection />
     </ContentPage>
   );
 }

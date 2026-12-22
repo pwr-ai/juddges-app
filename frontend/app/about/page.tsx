@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Mail } from "lucide-react";
+import { BookOpen, Code2, Mail } from "lucide-react";
 import { GithubIcon } from "@/components/icons/brand";
 import { EditorialButton } from "@/components/editorial";
 import {
@@ -257,6 +257,9 @@ export default function AboutPage(): React.JSX.Element {
             </li>
             <li>
               <LinkRow href="/use-cases" icon={<BookOpen />} title="Use cases" detail="Worked examples" />
+            </li>
+            <li>
+              <LinkRow href="/developers" icon={<Code2 />} title="Developers" detail="Connect via MCP" />
             </li>
           </ul>
         </ContentSection>

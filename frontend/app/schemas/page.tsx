@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Headline } from '@/components/editorial';
 import { useAuth } from '@/contexts/AuthContext';
+import { SchemaCreateChooser } from '@/components/schemas/SchemaCreateChooser';
 import { cn } from '@/lib/utils';
 import { logger } from "@/lib/logger";
 
@@ -55,6 +56,7 @@ function formatDateCompact(dateString: string): string {
 
 export default function SchemasPage() {
  const router = useRouter();
+ const [chooserOpen, setChooserOpen] = useState(false);
  const { user } = useAuth();
  const [schemas, setSchemas] = useState<ExtractionSchema[]>([]);
  const [allSchemas, setAllSchemas] = useState<ExtractionSchema[]>([]); // All schemas for filtering
@@ -366,7 +368,7 @@ export default function SchemasPage() {
  variant="default"
  primaryAction={offerCreate ? {
  label: "New schema",
- onClick: () => router.push('/schema-chat'),
+ onClick: () => setChooserOpen(true),
  icon: Plus,
  } : undefined}
  />
@@ -403,7 +405,7 @@ export default function SchemasPage() {
  <Button variant="outline" onClick={() => router.push('/schemas/base')}>
  Base schema
  </Button>
- <Button onClick={() => router.push('/schema-chat')}>
+ <Button onClick={() => setChooserOpen(true)}>
  <Plus aria-hidden />
  New schema
  </Button>
@@ -526,6 +528,7 @@ export default function SchemasPage() {
  pageSizeOptions={[8, 16, 32]}
  />
  )}
+ <SchemaCreateChooser open={chooserOpen} onOpenChange={setChooserOpen} />
  </PageContainer>
  );
 }

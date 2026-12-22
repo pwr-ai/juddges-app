@@ -531,7 +531,7 @@ def _build_prompts() -> SchemaGeneratorPrompts:
 def build_schema_generator(
     checkpointer: Any, llm: Any = None, retriever: Any = None
 ) -> JuddgesSchemaGenerator:
-    """Factory used by both the /schemas/generate and /schema-generator/chat endpoints."""
+    """Factory used by the /schemas/generate endpoints."""
     return JuddgesSchemaGenerator(
         llm
         if llm is not None

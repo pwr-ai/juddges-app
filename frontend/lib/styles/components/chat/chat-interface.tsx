@@ -64,7 +64,7 @@ export function ChatInterface(): React.JSX.Element {
  }
  };
 
- const [formatValue, setFormatValue] = useState(responseFormat);
+ const formatValue = responseFormat;
  const [showExportDialog, setShowExportDialog] = useState(false);
 
  // CRITICAL: Only render on chat pages
@@ -86,10 +86,6 @@ export function ChatInterface(): React.JSX.Element {
  }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
-
- useEffect(() => {
- setFormatValue(responseFormat);
- }, [responseFormat]);
 
  // Set initial position to (0,0) on mount
  useEffect(() => {
@@ -248,7 +244,6 @@ export function ChatInterface(): React.JSX.Element {
  value: formatValue,
  onChange: (value) => {
  const format = value as 'short' | 'detailed' | 'adaptive';
- setFormatValue(format);
  setResponseFormat(format);
  },
  options: [

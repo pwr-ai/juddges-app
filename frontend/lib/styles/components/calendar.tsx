@@ -121,27 +121,26 @@ export function Calendar({
  );
  const [yearView, setYearView] = React.useState(getYear(month));
 
- // Sync month with selected date or defaultMonth prop changes
- React.useEffect(() => {
- let newMonth: Date;
- if (selected) {
- if (mode === "range") {
- const range = selected as DateRange;
- newMonth = range.from || range.to || defaultMonth || new Date();
- } else {
- newMonth = selected as Date;
- }
- } else {
- newMonth = defaultMonth || new Date();
- }
+ // Sync month with selected date or defaultMonth prop changes. Adjusted during
+ // render (previous-props pattern) rather than in an effect.
+ const [prevProps, setPrevProps] = React.useState({ selected, defaultMonth, mode });
+ if (
+ prevProps.selected !== selected ||
+ prevProps.defaultMonth !== defaultMonth ||
+ prevProps.mode !== mode
+ ) {
+ setPrevProps({ selected, defaultMonth, mode });
+ const newMonth = getInitialMonth();
  setMonth(newMonth);
  setYearView(getYear(newMonth));
- }, [selected, defaultMonth, mode]);
+ }
 
- // Sync yearView when month changes
- React.useEffect(() => {
+ // Sync yearView when month changes (e.g. prev/next navigation)
+ const [prevMonth, setPrevMonth] = React.useState(month);
+ if (prevMonth !== month) {
+ setPrevMonth(month);
  setYearView(getYear(month));
- }, [month]);
+ }
 
  // Handle single date selection
  const isSelected = (date: Date): boolean => {

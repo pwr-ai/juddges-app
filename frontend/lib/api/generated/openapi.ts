@@ -802,7 +802,10 @@ export interface paths {
          *     as required by GDPR Article 17.
          *
          *     Options:
-         *     - **full_deletion**: Complete account and data deletion
+         *     - **full_deletion**: Deletes your account and everything you own (collections,
+         *       schemas, chats, searches, feedback, analytics, consent, MCP keys). Published
+         *       content such as blog posts and publications is kept without attribution.
+         *       The request record itself is kept as evidence of compliance.
          *     - **partial_deletion**: Delete specific data types only
          *     - **anonymization**: Anonymize data instead of deleting (preserves analytics)
          *
@@ -2141,9 +2144,29 @@ export interface paths {
          *     `pl_collection_id`/`uk_collection_id`, and the pair must belong to the
          *     caller (`find_pair` scopes by user; anything else is a 404). `filters` in
          *     the response is the server-built `{"collection_ids": [pl, uk]}`, which
-         *     `POST /compare/export` accepts for the CSV of the same numbers.
+         *     `GET /compare/pairs/{pair_id}/export` serves as CSV.
          */
         get: operations["compare_pair_compare_pairs__pair_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare/pairs/{pair_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Long-format CSV of a saved pair (base + extension schema fields)
+         * @description Same CSV contract as `POST /compare/export`, plus the extension rows.
+         */
+        get: operations["compare_pair_export_compare_pairs__pair_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2510,31 +2533,7 @@ export interface paths {
          */
         get: operations["get_active_model_embeddings_models_active_get"];
         put?: never;
-        /**
-         * Set the active embedding model
-         * @description Set the global model; requires a service API key and admin Bearer token.
-         */
-        post: operations["set_active_model_endpoint_embeddings_models_active_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/embeddings/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Test embedding generation
-         * @description Test a model without changing global state; API-key auth is sufficient.
-         */
-        post: operations["test_embedding_embeddings_test_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3563,6 +3562,9 @@ export interface paths {
         /**
          * Create Key
          * @description Mint a key for the caller and return its plaintext exactly once.
+         *
+         *     `scopes` was validated against `juddges_mcp.scopes.KNOWN_SCOPES` by the
+         *     request model; omitted, the key gets `DEFAULT_KEY_SCOPES`.
          */
         post: operations["create_key_mcp_keys_post"];
         delete?: never;
@@ -3586,6 +3588,26 @@ export interface paths {
          * @description Revoke one of the caller's keys. The row is kept for the audit trail.
          */
         delete: operations["revoke_key_mcp_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcp/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description The caller's plan, today/month against the limits, and the last 30 days.
+         */
+        get: operations["get_usage_mcp_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4243,7 +4265,7 @@ export interface paths {
         /**
          * List saved reasoning lines
          * @description Return a paginated list of saved reasoning lines, ordered by creation date
-         *     (newest first). Optionally filter by status.
+         *     (newest first). Optionally filter by status and by member judgments.
          */
         get: operations["list_reasoning_lines_reasoning_lines__get"];
         put?: never;
@@ -4513,49 +4535,6 @@ export interface paths {
         get: operations["get_reasoning_line_timeline_reasoning_lines__line_id__timeline_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/schema-generator/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Schema Chat
-         * @description Process conversational messages for schema generation.
-         *
-         *     This endpoint provides a chat-based interface for creating and refining
-         *     extraction schemas. It maintains conversation state across requests using
-         *     session IDs scoped to the authenticated user.
-         *
-         *     Args:
-         *         params: Chat request with message and context
-         *         request: FastAPI request object
-         *         user: Authenticated user (from Bearer JWT)
-         *
-         *     Returns:
-         *         Chat response with AI message and schema state
-         *
-         *     Example:
-         *         ```
-         *         POST /api/schema-generator/chat
-         *         {
-         *             "message": "I need to extract drug information from court documents",
-         *             "collection_id": "drug-cases",
-         *             "document_type": "judgment",
-         *             "mode": "rabbit"
-         *         }
-         *         ```
-         */
-        post: operations["schema_chat_schema_generator_chat_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6629,29 +6608,6 @@ export interface components {
             total_views: number;
         };
         /**
-         * ConversationMessage
-         * @description Message in conversation history.
-         */
-        ConversationMessage: {
-            /**
-             * Content
-             * @description Message content
-             */
-            content: string;
-            /**
-             * Role
-             * @description Message role: 'user' or 'assistant'
-             */
-            role: string;
-            /**
-             * Schema State
-             * @description Schema state at this message
-             */
-            schema_state?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /**
          * ConvertGuestRequest
          * @description Request model for converting guest to registered user.
          */
@@ -6684,7 +6640,7 @@ export interface components {
             message: string;
             /**
              * Searches Migrated
-             * @description Number of searches migrated from guest session
+             * @description Number of search-history rows re-keyed to the registered user
              */
             searches_migrated: number;
             /**
@@ -6748,6 +6704,11 @@ export interface components {
             expires_at?: string | null;
             /** Name */
             name?: string | null;
+            /**
+             * Scopes
+             * @description Scopes to grant, from: judgments:read, search:read. Omit for every read scope (all current tools). Duplicates are collapsed; an unknown value or an empty list is a 422.
+             */
+            scopes?: string[] | null;
         };
         /** CreatePromptRequest */
         CreatePromptRequest: {
@@ -7787,6 +7748,8 @@ export interface components {
          *     - ``"keyword_fallback"`` — hybrid was requested but Meilisearch returned
          *       4xx (e.g. the ``bge-m3`` embedder is not registered); the response
          *       contains keyword results only.  Ops should treat this as an ops alert.
+         *     - ``"db_fallback"`` — Meilisearch was unavailable; results come from
+         *       Postgres (no facet counts, keyword-only for guests).  Ops alert.
          */
         DocumentSearchResponse: {
             /** Documents */
@@ -7819,7 +7782,7 @@ export interface components {
              * @default keyword
              * @enum {string}
              */
-            search_mode: "hybrid" | "keyword" | "keyword_fallback";
+            search_mode: "hybrid" | "keyword" | "keyword_fallback" | "db_fallback";
             /** Total Count */
             total_count?: number | null;
         };
@@ -9464,6 +9427,108 @@ export interface components {
             /** Scopes */
             scopes: string[];
         };
+        /** McpPlanInfo */
+        McpPlanInfo: {
+            /** Code */
+            code: string;
+            /**
+             * Daily Call Limit
+             * @description None = unlimited
+             */
+            daily_call_limit: number | null;
+            /**
+             * Monthly Call Limit
+             * @description None = unlimited
+             */
+            monthly_call_limit: number | null;
+            /** Name */
+            name: string;
+        };
+        /** McpQuotaWindow */
+        McpQuotaWindow: {
+            /** Calls */
+            calls: number;
+            /**
+             * Limit
+             * @description None = unlimited
+             */
+            limit: number | null;
+            /**
+             * Resets At
+             * @description ISO 8601, UTC
+             */
+            resets_at: string;
+        };
+        /** McpUsageByDay */
+        McpUsageByDay: {
+            /** Calls */
+            calls: number;
+            /** Day */
+            day: string;
+            /** Errors */
+            errors: number;
+        };
+        /** McpUsageByKey */
+        McpUsageByKey: {
+            /** Calls */
+            calls: number;
+            /** Errors */
+            errors: number;
+            /** Key Id */
+            key_id: string;
+            /** Name */
+            name: string | null;
+            /** Prefix */
+            prefix: string | null;
+            /** Revoked */
+            revoked: boolean;
+        };
+        /** McpUsageByTool */
+        McpUsageByTool: {
+            /** Calls */
+            calls: number;
+            /** Errors */
+            errors: number;
+            /** Tool */
+            tool: string;
+        };
+        /** McpUsageResponse */
+        McpUsageResponse: {
+            /** By Day */
+            by_day: components["schemas"]["McpUsageByDay"][];
+            /** By Key */
+            by_key: components["schemas"]["McpUsageByKey"][];
+            /** By Tool */
+            by_tool: components["schemas"]["McpUsageByTool"][];
+            /**
+             * Counter Source
+             * @description Where today/month come from: the live Redis quota counters, or the Postgres rollup when Redis is unavailable (lags by one flush window).
+             * @enum {string}
+             */
+            counter_source: "redis" | "rollup";
+            month: components["schemas"]["McpQuotaWindow"];
+            plan: components["schemas"]["McpPlanInfo"];
+            /** Rows */
+            rows: components["schemas"]["McpUsageRow"][];
+            /** Since */
+            since: string;
+            today: components["schemas"]["McpQuotaWindow"];
+            /** Window Days */
+            window_days: number;
+        };
+        /** McpUsageRow */
+        McpUsageRow: {
+            /** Calls */
+            calls: number;
+            /** Day */
+            day: string;
+            /** Errors */
+            errors: number;
+            /** Key Id */
+            key_id: string;
+            /** Tool */
+            tool: string;
+        };
         /**
          * NLFilterRequest
          * @description Request for translating a natural-language question into base-schema filters.
@@ -10595,107 +10660,6 @@ export interface components {
             dominant_pattern: string;
         };
         /**
-         * SchemaChatRequest
-         * @description Request model matching frontend schema-chat page expectations.
-         */
-        SchemaChatRequest: {
-            /**
-             * Agent Id
-             * @description Legacy agent ID (backward compatibility)
-             */
-            agent_id?: string | null;
-            /**
-             * Collection Id
-             * @description Collection ID for context
-             */
-            collection_id?: string | null;
-            /**
-             * Conversation History
-             * @description Previous messages in conversation
-             */
-            conversation_history?: components["schemas"]["ConversationMessage"][];
-            /**
-             * Current Schema
-             * @description Current schema being refined
-             */
-            current_schema?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Document Type
-             * @description Document type for schema generation
-             * @default judgment
-             */
-            document_type: string;
-            /**
-             * Message
-             * @description User's message
-             */
-            message: string;
-            /**
-             * Mode
-             * @description Agent mode: 'rabbit' or 'thinking'
-             * @default rabbit
-             */
-            mode: string;
-            /**
-             * Session Id
-             * @description Existing session ID for continuation
-             */
-            session_id?: string | null;
-        };
-        /**
-         * SchemaChatResponse
-         * @description Response model matching frontend expectations.
-         */
-        SchemaChatResponse: {
-            /**
-             * Agent Id
-             * @description Agent ID (backward compatibility)
-             */
-            agent_id?: string | null;
-            /**
-             * Confidence
-             * @description Confidence score (0.0-1.0)
-             */
-            confidence?: number | null;
-            /**
-             * Data Refinement Rounds
-             * @description Number of data refinement iterations
-             * @default 0
-             */
-            data_refinement_rounds: number;
-            /**
-             * Message
-             * @description AI's response message
-             */
-            message: string;
-            /**
-             * Needs Refinement
-             * @description Whether schema needs further refinement
-             * @default false
-             */
-            needs_refinement: boolean;
-            /**
-             * Refinement Rounds
-             * @description Number of refinement iterations
-             * @default 0
-             */
-            refinement_rounds: number;
-            /**
-             * Schema
-             * @description Generated or refined schema
-             */
-            schema?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Session Id
-             * @description Session ID for future requests
-             */
-            session_id: string;
-        };
-        /**
          * SchemaCompileRequest
          * @description Request model for compiling fields to JSON Schema.
          */
@@ -11549,33 +11513,6 @@ export interface components {
          * @enum {string}
          */
         ServiceStatus: "healthy" | "degraded" | "unhealthy" | "unknown";
-        /**
-         * SetActiveModelRequest
-         * @description Request to set the active embedding model.
-         */
-        SetActiveModelRequest: {
-            /**
-             * Model Id
-             * @description Model ID to activate (e.g., 'tei/bge-m3')
-             */
-            model_id: string;
-        };
-        /**
-         * SetActiveModelResponse
-         * @description Response after setting active model.
-         */
-        SetActiveModelResponse: {
-            /** Dimensions */
-            dimensions: number;
-            /** Message */
-            message: string;
-            /** Model Id */
-            model_id: string;
-            /** Model Name */
-            model_name: string;
-            /** Provider */
-            provider: string;
-        };
         /** SimilarDocumentResult */
         SimilarDocumentResult: {
             /**
@@ -11927,41 +11864,6 @@ export interface components {
          * @enum {string}
          */
         SystemStatus: "healthy" | "degraded" | "unhealthy";
-        /**
-         * TestEmbeddingRequest
-         * @description Request to test embedding generation.
-         */
-        TestEmbeddingRequest: {
-            /**
-             * Model Id
-             * @description Model to test (uses active model if not specified)
-             */
-            model_id?: string | null;
-            /**
-             * Text
-             * @description Text to generate a test embedding for
-             */
-            text: string;
-        };
-        /**
-         * TestEmbeddingResponse
-         * @description Response for test embedding generation.
-         */
-        TestEmbeddingResponse: {
-            /** Dimensions */
-            dimensions: number;
-            /**
-             * Embedding Preview
-             * @description First 10 dimensions of the embedding
-             */
-            embedding_preview: number[];
-            /** Message */
-            message: string;
-            /** Model Id */
-            model_id: string;
-            /** Success */
-            success: boolean;
-        };
         /**
          * TimePeriod
          * @description Topic prevalence in a specific time period.
@@ -15927,6 +15829,37 @@ export interface operations {
             };
         };
     };
+    compare_pair_export_compare_pairs__pair_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pair_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dashboard_health_dashboard_health_get: {
         parameters: {
             query?: never;
@@ -16466,72 +16399,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-        };
-    };
-    set_active_model_endpoint_embeddings_models_active_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetActiveModelRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SetActiveModelResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    test_embedding_embeddings_test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TestEmbeddingRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestEmbeddingResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -18110,6 +17977,26 @@ export interface operations {
             };
         };
     };
+    get_usage_mcp_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpUsageResponse"];
+                };
+            };
+        };
+    };
     find_precedents_precedents_find_post: {
         parameters: {
             query?: never;
@@ -19169,6 +19056,8 @@ export interface operations {
                 limit?: number;
                 /** @description Offset for pagination */
                 offset?: number;
+                /** @description Comma-separated judgment UUIDs; only lines with at least one of them as a member */
+                judgment_ids?: string | null;
             };
             header?: never;
             path?: never;
@@ -19547,39 +19436,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReasoningLineTimeline"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    schema_chat_schema_generator_chat_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SchemaChatRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SchemaChatResponse"];
                 };
             };
             /** @description Validation Error */

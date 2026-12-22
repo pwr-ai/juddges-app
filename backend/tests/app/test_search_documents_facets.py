@@ -137,14 +137,17 @@ async def test_facet_query_runs_per_facet(client, valid_api_headers):
 
 
 @pytest.mark.anyio
-async def test_facet_search_failure_is_502(client, valid_api_headers, svc):
+async def test_facet_search_failure_is_typed_503(client, valid_api_headers, svc):
     svc.facet_distribution_for_query = AsyncMock(side_effect=RuntimeError("boom"))
     resp = await client.get(
         URL,
         params=[("limit", "0"), ("facets", "base_keywords"), ("facet_query", "x")],
         headers=valid_api_headers,
     )
-    assert resp.status_code == 502
+    # AC-1: a facet-only outage is a typed 503; exception text must not leak.
+    assert resp.status_code == 503
+    assert resp.json()["detail"]["code"] == "SEARCH_UNAVAILABLE"
+    assert "boom" not in resp.text
 
 
 @pytest.mark.anyio
@@ -227,11 +230,14 @@ async def test_facet_only_does_not_touch_guest_quota(
 
 
 @pytest.mark.anyio
-async def test_meili_facet_failure_is_502(client, valid_api_headers, svc):
+async def test_meili_facet_failure_is_typed_503(client, valid_api_headers, svc):
     svc.search.side_effect = RuntimeError("boom")
     resp = await client.get(
         URL,
         params=[("limit", "0"), ("facets", "base_keywords")],
         headers=valid_api_headers,
     )
-    assert resp.status_code == 502
+    # AC-1: a facet-only outage is a typed 503; exception text must not leak.
+    assert resp.status_code == 503
+    assert resp.json()["detail"]["code"] == "SEARCH_UNAVAILABLE"
+    assert "boom" not in resp.text

@@ -21,7 +21,12 @@ from app.core.auth_jwt import (
     require_admin,
 )
 from app.services.audit_service import log_audit_background
-from app.services.retention_service import RetentionService
+from app.services.retention_service import (
+    DeletionRequestAlreadyCompletedError,
+    DeletionRequestNotFoundError,
+    RetentionService,
+    SelfDeletionNotAllowedError,
+)
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
@@ -883,14 +888,22 @@ async def process_data_deletion_request(
         result = await RetentionService.process_deletion_request(
             request_id=request_id, processed_by=admin.id
         )
-    except ValueError as e:
-        # ValueError means "not found": it is the only one the service raises
-        # (retention_service.py:337). If another is ever added there, this
-        # would mislabel it as a missing request, which for an erasure queue
-        # would read as "already handled" — narrow this catch at that point.
+    except DeletionRequestNotFoundError as e:
         logger.warning(f"Deletion request {request_id} not found: {e}")
         raise HTTPException(
             status_code=404, detail=f"Deletion request {request_id} not found"
+        ) from e
+    except DeletionRequestAlreadyCompletedError as e:
+        logger.warning(f"Deletion request {request_id} already completed: {e}")
+        raise HTTPException(
+            status_code=409,
+            detail=f"Deletion request {request_id} is already completed",
+        ) from e
+    except SelfDeletionNotAllowedError as e:
+        logger.warning(f"Admin attempted to erase own account via {request_id}: {e}")
+        raise HTTPException(
+            status_code=400,
+            detail="An admin cannot process a deletion request for their own account",
         ) from e
     except Exception as e:
         # The service already marked the request failed and recorded the cause.

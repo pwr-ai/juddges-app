@@ -17,6 +17,7 @@ import { findPrecedents, type FindPrecedentsResponse, type PrecedentMatch } from
 import { cleanDocumentIdForUrl } from '@/lib/document-utils';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { CohortInsights } from '@/app/precedents/_components/CohortInsights';
+import { ContinueActions } from '@/app/precedents/_components/ContinueActions';
 import {
   type CohortFilter,
   projectRankedPrecedents,
@@ -55,11 +56,16 @@ function PrecedentResultCard({
   precedent,
   rank,
   onViewDocument,
+  selected,
+  onToggleSelected,
 }: {
   precedent: PrecedentMatch;
   rank: number;
   onViewDocument: (documentId: string) => void;
+  selected: boolean;
+  onToggleSelected: (documentId: string) => void;
 }) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const scorePercent = Math.round(
@@ -74,7 +80,18 @@ function PrecedentResultCard({
   return (
     <article className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
       <div className="flex items-start gap-3">
-        <span className="w-7 shrink-0 pt-0.5 text-sm tabular-nums text-ink-muted">#{rank}</span>
+        <div className="flex w-7 shrink-0 flex-col items-center gap-1.5 pt-0.5">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggleSelected(precedent.document_id)}
+            aria-label={t('continueActions.selectPrecedent', {
+              title: precedent.title || precedent.document_id,
+            })}
+            className="size-4 accent-primary"
+          />
+          <span className="text-sm tabular-nums text-ink-muted">#{rank}</span>
+        </div>
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 text-[15px] font-medium leading-6 text-foreground">
             {precedent.title || precedent.document_id}
@@ -168,6 +185,7 @@ export default function PrecedentsPage() {
   const [results, setResults] = useState<FindPrecedentsResponse | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [cohortFilter, setCohortFilter] = useState<CohortFilter | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Filter state
   const [filterDocTypes, setFilterDocTypes] = useState<string[]>([]);
@@ -201,6 +219,7 @@ export default function PrecedentsPage() {
 
       setResults(response);
       setCohortFilter(null);
+      setSelectedIds(new Set());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred.');
     } finally {
@@ -226,6 +245,14 @@ export default function PrecedentsPage() {
     [router]
   );
 
+  const toggleSelected = useCallback((documentId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(documentId)) next.add(documentId);
+      return next;
+    });
+  }, []);
+
   const toggleDocType = (type: string) => {
     setFilterDocTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
@@ -239,6 +266,10 @@ export default function PrecedentsPage() {
   );
 
   const activeFilters = filterDocTypes.length + (filterLanguage ? 1 : 0);
+  const selectAllVisible = useCallback(() => {
+    setSelectedIds(new Set(visiblePrecedents.map(({ precedent }) => precedent.document_id)));
+  }, [visiblePrecedents]);
+  const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
 
   return (
     <PageContainer width="medium" fillViewport>
@@ -365,6 +396,12 @@ export default function PrecedentsPage() {
             onFilterChange={setCohortFilter}
           />
 
+          <ContinueActions
+            selectedIds={Array.from(selectedIds)}
+            onSelectAllVisible={selectAllVisible}
+            onClear={clearSelection}
+          />
+
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
             <div className="flex min-w-0 flex-col gap-1">
               <h2 className="text-lg font-medium text-foreground">
@@ -388,6 +425,8 @@ export default function PrecedentsPage() {
                   precedent={precedent}
                   rank={rank}
                   onViewDocument={handleViewDocument}
+                  selected={selectedIds.has(precedent.document_id)}
+                  onToggleSelected={toggleSelected}
                 />
               ))}
             </div>

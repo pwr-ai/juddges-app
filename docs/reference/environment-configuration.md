@@ -282,12 +282,27 @@ startup. `PYTHON_ENV=production` switches the stricter prod rules on.
 | `REDIS_HOST` / `REDIS_PORT` | Optional | Optional | |
 | `MEILISEARCH_URL` / `MEILISEARCH_INDEX_NAME` | Optional | Optional | |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | Optional | Optional | Observability only. |
+| `ENABLE_LANGFUSE` | Optional | Optional | Master switch for Langfuse tracing. `false`/`0`/`no`/`off` disables it even with keys set. Unset: on iff both Langfuse keys are real (placeholders are ignored). See [Self-hosted Langfuse](../how-to/self-hosted-langfuse.md). |
 | `PYTHON_ENV` | Optional | Optional | Selects dev vs prod rules above (`production` enables strict mode). |
 | `GUNICORN_WORKERS` / `GUNICORN_MAX_WORKERS` | n/a | Optional | Prod image only (`backend/docker/start-gunicorn.sh`). Unset workers → `(2 * cgroup CPU limit) + 1`, capped at `GUNICORN_MAX_WORKERS` (default 8). Read by the entrypoint, not `validate_environment_variables`. |
 
 Genuinely-optional misses log at **INFO** in dev (quiet local startup) and
 **WARNING** in prod (so real gaps are visible). Production-required misses are
 **fatal** — the process exits rather than silently degrading.
+
+## Sentry
+
+All optional; Sentry is a no-op without a DSN. Procedure:
+[configure Sentry](../how-to/configure-sentry.md).
+
+| Variable | Surface | Notes |
+|---|---|---|
+| `SENTRY_DSN` | backend, worker, beat, frontend server/edge | Runtime. |
+| `NEXT_PUBLIC_SENTRY_DSN` | browser | Runtime, served by `/runtime-env.js`; restart, no rebuild. |
+| `SENTRY_TRACES_SAMPLE_RATE` / `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | server / browser | Fraction in 0-1, default `0.1`; invalid values fall back to `0.1`. |
+| `SENTRY_RELEASE` | all | Optional override. Default: `prod-v<APP_VERSION>`, then `GIT_SHA`. Keep empty in prod. |
+| `NEXT_PUBLIC_SENTRY_RELEASE` | browser | Optional; defaults to the server-side resolved release. |
+| `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | release build only | Source-map upload; all three required, otherwise skipped. Token is a BuildKit secret, never a runtime variable. |
 
 ## Database connection pooling (`DATABASE_URL`)
 

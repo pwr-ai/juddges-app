@@ -10,13 +10,12 @@
  * - Fuzzy search across all routes and actions
  * - Keyboard navigation (arrow keys, enter, escape)
  * - Search-first navigation shortcuts
- * - Admin-only saved searches entry
+ * - Search history, where pinned (saved) searches live
  */
 
 import { useEffect, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useCommandPalette } from "@/contexts/CommandPaletteContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import {
   CommandDialog,
@@ -25,13 +24,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import {
   Search,
   FolderOpen,
   FileInput,
-  Bookmark,
+  History,
   FileSearch,
   FileJson,
   BarChart3,
@@ -46,7 +44,7 @@ interface CommandItem {
   href?: string;
   action?: () => void;
   keywords?: string[];
-  category: "navigation" | "admin";
+  category: "navigation";
 }
 
 const navigationItems: CommandItem[] = [
@@ -109,7 +107,7 @@ const navigationItems: CommandItem[] = [
     label: "Dataset comparison",
     description: "The UK and Polish datasets side by side",
     icon: <BarChart3 className="size-4" />,
-    href: "/dataset-comparison",
+    href: "/use-cases#dataset-comparison",
     keywords: ["dataset", "comparison", "statistics", "analytics", "charts", "polish", "uk"],
     category: "navigation",
   },
@@ -122,17 +120,14 @@ const navigationItems: CommandItem[] = [
     keywords: ["compare", "comparison", "pl", "uk", "jurisdiction", "coverage", "porównaj"],
     category: "navigation",
   },
-];
-
-const adminItems: CommandItem[] = [
   {
-    id: "saved-searches",
-    label: "Saved searches",
-    description: "Review and manage saved searches",
-    icon: <Bookmark className="size-4" />,
-    href: "/saved-searches",
-    keywords: ["saved searches", "saved", "queries", "admin"],
-    category: "admin",
+    id: "history",
+    label: "Search history",
+    description: "Re-run recent searches and pin the ones you keep",
+    icon: <History className="size-4" />,
+    href: "/history",
+    keywords: ["history", "recent", "saved searches", "saved", "pinned", "queries"],
+    category: "navigation",
   },
 ];
 
@@ -140,11 +135,9 @@ const GROUP = "[&_[cmdk-group-heading]]:normal-case! [&_[cmdk-group-heading]]:tr
 
 export function CommandPalette(): React.JSX.Element {
   const { isOpen, open, close, toggle } = useCommandPalette();
-  const { user } = useAuth();
   const router = useRouter();
   const requestNavigation = useNavigationGuardStore((state) => state.request);
   const pathname = usePathname();
-  const isAdmin = user?.app_metadata?.is_admin === true;
 
 
   // Keyboard shortcut to open command palette
@@ -209,32 +202,6 @@ export function CommandPalette(): React.JSX.Element {
             </CommandItem>
           ))}
         </CommandGroup>
-
-        {isAdmin && (
-          <>
-            <CommandSeparator />
-
-            <CommandGroup heading="Administration" className={GROUP}>
-              {adminItems.map((item) => (
-                <CommandItem
-                  key={item.id}
-                  value={`${item.label} ${item.description} ${item.keywords?.join(" ")}`}
-                  onSelect={() => handleSelect(item)}
-                >
-                  <span className="text-ink-muted">{item.icon}</span>
-                  <div className="min-w-0 flex-1">
-                    <div>{item.label}</div>
-                    {item.description && (
-                      <div className="truncate text-xs text-ink-muted">
-                        {item.description}
-                      </div>
-                    )}
-                  </div>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
-        )}
       </CommandList>
     </CommandDialog>
   );

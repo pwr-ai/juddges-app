@@ -6,32 +6,37 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import openai
-from celery import Celery, Task
-from celery.exceptions import Retry
-from celery.schedules import crontab
 from dotenv import load_dotenv
-from juddges_search.info_extraction.extractor import InformationExtractor
-from juddges_search.info_extraction.oai_schema_validation import (
+
+# Must run before any juddges_search import: chains/callbacks.py reads
+# ENABLE_LANGFUSE / LANGFUSE_* from the environment at import time, so loading
+# .env afterwards would ignore the switch for extraction chains.
+load_dotenv()
+
+import openai  # noqa: E402
+from celery import Celery, Task  # noqa: E402
+from celery.exceptions import Retry  # noqa: E402
+from celery.schedules import crontab  # noqa: E402
+from juddges_search.info_extraction.extractor import InformationExtractor  # noqa: E402
+from juddges_search.info_extraction.oai_schema_validation import (  # noqa: E402
     OaiSchemaValidationError,
 )
-from juddges_search.info_extraction.schema_utils import (
+from juddges_search.info_extraction.schema_utils import (  # noqa: E402
     SchemaProcessingError,
     prepare_schema_from_db,
 )
-from juddges_search.llms import get_llm
-from loguru import logger
+from juddges_search.llms import get_llm  # noqa: E402
+from loguru import logger  # noqa: E402
 
-from app.core.supabase import supabase_client
-from app.models import (
+from app.core.supabase import supabase_client  # noqa: E402
+from app.models import (  # noqa: E402
     DocumentExtractionRequest,
     DocumentExtractionResponse,
     DocumentProcessingStatus,
 )
-from app.schemas_pkg import _fetch_schema_from_db
-from app.utils.judgment_fetcher import get_documents_by_id
+from app.schemas_pkg import _fetch_schema_from_db  # noqa: E402
+from app.utils.judgment_fetcher import get_documents_by_id  # noqa: E402
 
-load_dotenv()
 # Safe defaults so `import app.workers` succeeds in environments without Celery
 # config (CI test collection, schema/type tooling). Real workers/beat set these
 # explicitly; production compose files pass them through.
@@ -637,6 +642,8 @@ def extract_information_from_documents_task(
     # the loop in a finally block.
     loop = asyncio.new_event_loop()
     try:
+        from celery.exceptions import SoftTimeLimitExceeded
+
         # Track job start time
         job_start_time = time.time()
         started_at = datetime.now(UTC)
@@ -797,6 +804,9 @@ def extract_information_from_documents_task(
                             extracted_data=extracted_data,
                         ).model_dump(mode="json")
                     )
+                except SoftTimeLimitExceeded:
+                    # A timeout aborts the whole task; it is not a per-document failure.
+                    raise
                 except Exception as doc_error:
                     # Individual document failed - mark it as failed but continue with other documents
                     logger.exception(
@@ -908,6 +918,27 @@ def extract_information_from_documents_task(
         logger.warning(
             f"Retryable transient error (attempt {self.request.retries + 1}/{self.max_retries + 1}): {type(e).__name__}: {e}"
         )
+        if self.request.retries >= self.max_retries:
+            # Autoretry is exhausted: record FAILURE with retry guidance so the
+            # row does not sit in STARTED until the reaper finds it.
+            try:
+                from app.extraction_domain.failure_guidance import (
+                    classify_extraction_failure,
+                    format_failure_message,
+                )
+
+                saved = _fetch_job_results_from_supabase(self.request.id) or []
+                _update_job_results_in_supabase(
+                    job_id=self.request.id,
+                    results=saved,
+                    completed_documents=len(saved),
+                    status="FAILURE",
+                    error_message=format_failure_message(
+                        classify_extraction_failure(e)
+                    ),
+                )
+            except Exception:
+                logger.exception("Failed to record exhausted-retry failure")
         raise  # Let Celery's autoretry_for handle it
     except Exception as e:
         # For non-retryable errors, fail all documents
@@ -919,6 +950,16 @@ def extract_information_from_documents_task(
         )
 
         logger.exception(f"Error in extraction task: {full_error_msg}")
+
+        guidance: str | None = None
+        if isinstance(e, SoftTimeLimitExceeded):
+            from app.extraction_domain.failure_guidance import (
+                classify_extraction_failure,
+                format_failure_message,
+            )
+
+            guidance = format_failure_message(classify_extraction_failure(e))
+            full_error_msg = guidance
 
         # Read completed results back from Supabase rather than relying on
         # this invocation's local `results`: under task_acks_late, a failure
@@ -943,6 +984,7 @@ def extract_information_from_documents_task(
             results=failed_results,
             completed_documents=len(failed_results),
             status="FAILURE",
+            error_message=guidance,
         )
 
         return failed_results

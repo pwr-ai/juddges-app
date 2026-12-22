@@ -11,7 +11,7 @@ import path from "path";
 import { FLOWS } from "@/lib/navigation/flows";
 
 const DOC = path.resolve(__dirname, "../../../docs/reference/sidebar-map.md");
-const ALWAYS = ["/", "/saved-searches", "/topic-modeling", "/admin"]; // dashboard + admin group, defined in app-sidebar.tsx
+const ALWAYS = ["/", "/topic-modeling", "/admin"]; // dashboard + admin group, defined in app-sidebar.tsx
 
 function routesInDoc(): string[] {
   const md = readFileSync(DOC, "utf8");

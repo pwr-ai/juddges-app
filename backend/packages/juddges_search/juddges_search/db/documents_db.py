@@ -88,6 +88,11 @@ _JUDGMENT_COHORT_COLS = (
 # filters read them from `judgments` (the source of truth) in one batched select.
 _JUDGMENT_FILTER_COLS = "id, court_name, cited_legislation"
 
+# Exact case-number lookup (MCP `get_judgment_by_case_number`): the citation a
+# caller needs to tell same-docket rows apart, never the body. Several rows can
+# share a docket, so this is fetched as a list.
+_JUDGMENT_CITATION_COLS = "id, case_number, jurisdiction, court_name, decision_date, title, decision_type, source_url"
+
 _UUID_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     re.IGNORECASE,
@@ -307,6 +312,35 @@ class SupabaseVectorDB(SupabaseClientMixin):
         except (PostgrestAPIError, StorageException) as e:
             logger.error(f"Failed to look up case_number {case_number}: {e}")
             return None
+
+    async def find_documents_by_case_number(
+        self,
+        case_number: str,
+        *,
+        court_name: str | None = None,
+        jurisdiction: str | None = None,
+        limit: int = 10,
+    ) -> list[dict[str, Any]]:
+        """Every judgment whose `case_number` equals `case_number` exactly.
+
+        The list sibling of `get_document_by_case_number`: Polish appellate
+        dockets repeat across courts, so a caller that must not pick the wrong
+        case gets all matches (newest first) and narrows with `court_name` /
+        `jurisdiction`, both exact. Uses `idx_judgments_case_number`.
+
+        Returns the slim `_JUDGMENT_CITATION_COLS` projection. A database error
+        is **not** swallowed: an empty list must mean "no such docket", not
+        "the lookup failed".
+        """
+        query = self.client.table("judgments").select(_JUDGMENT_CITATION_COLS).eq("case_number", case_number)
+        if court_name is not None:
+            query = query.eq("court_name", court_name)
+        if jurisdiction is not None:
+            query = query.eq("jurisdiction", jurisdiction)
+        # nullsfirst=False: Postgres puts NULLs first in a DESC sort, and an
+        # undated row must not outrank the dated decisions under the docket.
+        r = query.order("decision_date", desc=True, nullsfirst=False).limit(limit).execute()
+        return list(r.data or [])
 
     async def get_embedding_stats(self) -> dict[str, Any]:
         """Statistics about embedding coverage on `judgments`.

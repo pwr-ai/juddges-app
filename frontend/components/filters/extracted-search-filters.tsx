@@ -417,7 +417,11 @@ function describeActive(config: FilterFieldConfig, value: unknown): string | nul
     }
     return `${value.length}`;
   }
-  if (typeof value === "string") return value.trim() === "" ? null : "•";
+  if (typeof value === "string") {
+    if (value.trim() === "") return null;
+    // Scalar date (valid ones survive decodeFilters as strings): show it like a range bound.
+    return config.control === "date_range" ? value : "•";
+  }
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return String(value);
   if (isNumericRange(value)) {

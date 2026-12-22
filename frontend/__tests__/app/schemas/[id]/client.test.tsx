@@ -64,10 +64,10 @@ describe("SchemaDetailClient", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit in studio" }));
-    expect(push).toHaveBeenCalledWith(`/schema-chat?schemaId=${schema.id}`);
+    expect(push).toHaveBeenCalledWith(`/schemas/${schema.id}?view=studio`);
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
     expect(push).toHaveBeenCalledWith(
-      `/schema-chat?schemaId=${schema.id}&duplicate=true`
+      `/schemas/${schema.id}?view=studio&duplicate=true`
     );
     fireEvent.click(screen.getByRole("button", { name: "Run extraction" }));
     expect(push).toHaveBeenCalledWith(`/extract?schema=${schema.id}`);

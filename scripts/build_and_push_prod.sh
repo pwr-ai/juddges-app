@@ -311,7 +311,7 @@ generate_release_notes() {
     # loudly -- the same key powers every LLM feature in production.
     if [[ -n "${OPENAI_API_KEY:-}" ]]; then
         info "Generating release notes for prod-v${version} ..."
-        if python3 "${REPO_ROOT}/scripts/generate_release_notes.py" \
+        if uv run --quiet --script "${REPO_ROOT}/scripts/generate_release_notes.py" \
             --version "${version}" \
             --output "${output_file}"; then
             ok "Release notes saved to ${output_file}"
@@ -326,7 +326,7 @@ generate_release_notes() {
     fi
 
     warn "Falling back to release notes built from commit subjects."
-    python3 "${REPO_ROOT}/scripts/generate_release_notes.py" \
+    uv run --quiet --script "${REPO_ROOT}/scripts/generate_release_notes.py" \
         --version "${version}" \
         --output "${output_file}" \
         --no-llm
@@ -355,6 +355,17 @@ build_and_push() {
         done
         # /changelog reads release-notes/, outside the frontend build context (#879)
         build_args+=(--build-context "release-notes=${REPO_ROOT}/release-notes")
+        # Sentry release + source-map upload (#194). The token goes in as a
+        # BuildKit secret (never a build arg). Upload needs org + project too.
+        build_args+=(--build-arg "SENTRY_RELEASE=prod-v${version}")
+        build_args+=(--build-arg "SENTRY_ORG=${SENTRY_ORG:-}")
+        build_args+=(--build-arg "SENTRY_PROJECT=${SENTRY_PROJECT:-}")
+        if [[ -n "${SENTRY_AUTH_TOKEN:-}" ]]; then
+            build_args+=(--secret "id=sentry_auth_token,env=SENTRY_AUTH_TOKEN")
+            info "Sentry source maps: upload (release prod-v${version})"
+        else
+            info "Sentry source maps: skipped (SENTRY_AUTH_TOKEN not set)"
+        fi
     else
         build_args=(--build-arg "APP_VERSION=${version}")
     fi
@@ -448,6 +459,16 @@ main() {
 
     if [[ -n "$(git status --porcelain)" ]]; then
         err "Working tree has uncommitted changes; the release commit would not match the images."
+        exit 1
+    fi
+
+    # Release notes run through `uv run --script`, which installs the script's
+    # inline dependencies (openai, pydantic) on the fly. Check for uv before
+    # sync_version rewrites the version files, so a missing uv never leaves a
+    # dirty tree behind.
+    if ! command -v uv >/dev/null 2>&1; then
+        err "uv not found on PATH; it runs scripts/generate_release_notes.py."
+        err "  Install: https://docs.astral.sh/uv/getting-started/installation/"
         exit 1
     fi
 
