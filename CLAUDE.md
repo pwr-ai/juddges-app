@@ -86,37 +86,42 @@ Router-per-domain (`documents.py`, `collections.py`, `analytics.py`, `feedback.p
 - React Query (`@tanstack/react-query`) for server state, fetching, caching
 - Radix UI primitives + custom components; TipTap for rich-text annotations
 
-### Frontend design system — *Editorial Jurisprudence*
+### Frontend design system — *Registry*
 
-Full spec: [`docs/reference/DESIGN.md`](docs/reference/DESIGN.md). Use the
-shared primitives in `frontend/components/editorial/` (barrel re-export at
-`@/components/editorial`) for all new surfaces — do not introduce new
-glassmorphism cards, purple gradients, or `bg-{indigo,purple,violet}-100`
-icon-pill motifs.
+Full spec: [`docs/reference/DESIGN.md`](docs/reference/DESIGN.md) (the
+"Registry" section at the top wins; the Editorial Jurisprudence / PWr
+sections below it are archive). Character: exact, sober, archival — a court
+registry and a law library. Colour lives in the judgment text and the charts,
+not in the chrome. Signature: the case number in mono, the same everywhere.
 
-Canonical tokens live in `frontend/app/globals.css` — the PWr identity layer
-(SIW 2025-12); the editorial names are aliases kept for existing utilities:
+Shared primitives (`PageHeader`, `Headline`, `Citation`, …) live in
+`frontend/components/editorial/` (barrel `@/components/editorial`); reuse
+them for new surfaces. Canonical tokens live in `frontend/app/globals.css`; use the semantic
+utilities:
 
-| Token | Hex | Use | Alias |
-|---|---|---|---|
-| `--pwr-red` | `#9A342D` | Pantone 484 — authority, primary action, bars | `--oxblood` |
-| `--pwr-red-deep` | `#7E2A25` | Hover for red | `--oxblood-deep` |
-| `--pwr-sand` | `#F1D1A2` | Pantone 156 — tinted accents | `--gold-soft` |
-| `--pwr-gold` | `#B49A5E` | Pantone 873 (web approx.) — borders, rules, fills, decorative icons | `--gold` |
-| `--pwr-gold-text` | `#7A6638` | Derived — the only gold allowed as text (5.55:1 on white) | `--gold-text` / `text-gold-text` |
-| `--pwr-black` | `#000000` | Text, strong rules | `--ink` |
-| `--pwr-grey` | `#5A5A5A` | Secondary text | `--ink-soft` |
-| `--pwr-paper` | `#FFFFFF` | Page surface | `--parchment` |
-| `--pwr-panel` | `#EFEFEF` | Grey info panels, `--muted` | `--parchment-deep` |
-| `--pwr-line` | `#D9D9D9` | Hairline borders | `--rule` |
-| `--pwr-line-strong` | `#9A9A9A` | Medium dividers | `--rule-strong` |
+| Role | Utility | Value |
+|---|---|---|
+| Page / card | `bg-background` / `bg-card` | `#F8F8F9` / `#FFFFFF` |
+| Raised (inputs, hover rows) | `bg-muted` | `#F1F1F3` |
+| Hairline / strong divider | `border-border` / `border-input` | `#E4E4E7` / `#C8C8CE` |
+| Text: primary / secondary / muted | `text-foreground` / `text-ink-soft` / `text-ink-muted` | `#18181B` / `#52525B` / `#6B6B74` |
+| Accent (law-library green) | `bg-primary`, `text-primary` | `#2E5A4B` |
+| Accent tint (selection, active nav) | `bg-selection` | `#E7EEEA` |
+| Brass (citation markers only) | `text-gold-text`, `border-gold` | `#765C26`, `#A8874A` |
+| Destructive | `text-destructive` | `#B3261E` |
 
-Gold is never a text colour on paper — use `--pwr-gold-text` (`#B49A5E` is 2.72:1, fails WCAG AA).
+Legacy names (`oxblood`/`pwr-red`, `parchment`, `ink`, `rule`, …) still
+resolve to the new values; do not add new uses — move a line to the semantic
+name when you touch it.
 
-Typography: `Tenor Sans` (display, `--font-display`; `--font-serif` aliases
-it) · `Geist Sans` (body) · `Geist Mono` (citations / eyebrows / tabular
-numerals). The PWr logotype is **not** used (no permission) — palette, type
-and patterns only.
+Rules in brief: graphite neutrals, no beige/cream fills; accent only for the
+primary action, the selection and at most one key figure; `rounded-md`
+controls, `rounded-lg` cards; Geist for UI, Newsreader (`font-display`) only
+for the page `h1` and landing headline, Geist Mono only for case numbers,
+citations, IDs and code; weights 400/500, sentence case, no uppercase
+tracked labels; lucide icons at `size-4`, never coloured; no glassmorphism,
+gradients or coloured icon tiles; copy without em dashes, exclamation marks
+or hype, PL and EN changed together.
 
 ### Database
 PostgreSQL via Supabase. Main schema: `supabase/migrations/20260209000001_create_judgments_table.sql` and follow-on migrations. The `judgments` table has full-text (GIN) and semantic (pgvector HNSW) indexes — combine for hybrid search.
