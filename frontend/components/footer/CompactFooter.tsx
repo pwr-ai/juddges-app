@@ -47,20 +47,20 @@ export function CompactFooter({ className }: { className?: string }) {
             <Link href="/team" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.team')}
             </Link>
-            <Link href="/publications" className="hidden min-h-6 items-center transition-colors hover:text-foreground sm:inline-flex">
+            <Link href="/publications" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.publications')}
             </Link>
-            <Link href="/blog" className="hidden min-h-6 items-center transition-colors hover:text-foreground sm:inline-flex">
+            <Link href="/blog" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.blog')}
             </Link>
-            <Link href="/onboarding" className="hidden min-h-6 items-center transition-colors hover:text-foreground sm:inline-flex">
+            <Link href="/onboarding" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.gettingStarted')}
             </Link>
-            <Link href="/developers" className="hidden min-h-6 items-center transition-colors hover:text-foreground sm:inline-flex">
+            <Link href="/developers" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.developers')}
             </Link>
             {/* Public since B7: the comparison is a section of /use-cases. */}
-            <Link href="/use-cases#dataset-comparison" className="hidden min-h-6 items-center transition-colors hover:text-foreground sm:inline-flex">
+            <Link href="/use-cases#dataset-comparison" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.datasets')}
             </Link>
             {showGatedLinks && (
@@ -69,13 +69,13 @@ export function CompactFooter({ className }: { className?: string }) {
               </Link>
             )}
             {/* /changelog is public (#578), so it is shown to everyone. */}
-            <Link href="/changelog" className="hidden min-h-6 items-center transition-colors hover:text-foreground sm:inline-flex">
+            <Link href="/changelog" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.changelog')}
             </Link>
             <Link href="/contact" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.contact')}
             </Link>
-            <Link href="/status" className="hidden min-h-6 items-center transition-colors hover:text-foreground sm:inline-flex">
+            <Link href="/status" className="inline-flex min-h-6 items-center transition-colors hover:text-foreground">
               {t('navigation.status')}
             </Link>
             <span aria-hidden className="hidden h-3 w-px bg-border sm:block" />
