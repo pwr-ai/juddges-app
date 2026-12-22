@@ -94,7 +94,7 @@ sections below it are archive). Character: exact, sober, archival — a court
 registry and a law library. Colour lives in the judgment text and the charts,
 not in the chrome. Signature: the case number in mono, the same everywhere.
 
-Shared primitives (`PageHeader`, `Headline`, `Citation`, …) live in
+Shared primitives (`Headline`, `Citation`, `Eyebrow`, …) live in
 `frontend/components/editorial/` (barrel `@/components/editorial`); reuse
 them for new surfaces. Canonical tokens live in `frontend/app/globals.css`; use the semantic
 utilities:
