@@ -1385,7 +1385,7 @@ wheels = [
 
 [[package]]
 name = "juddges"
-version = "1.5.55"
+version = "1.5.56"
 source = { editable = "." }
 dependencies = [
     { name = "cachetools" },
