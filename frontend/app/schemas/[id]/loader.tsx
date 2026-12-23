@@ -20,10 +20,17 @@ export default function SchemaDetailLoader({
   const [schema, setSchema] = useState<ExtractionSchema | null>(null);
   const [failureStatus, setFailureStatus] = useState<number | null>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  // A different schemaId starts a fresh load: drop the previous result during
+  // render instead of from the effect.
+  const [loadedSchemaId, setLoadedSchemaId] = useState(schemaId);
+  if (loadedSchemaId !== schemaId) {
+    setLoadedSchemaId(schemaId);
     setSchema(null);
     setFailureStatus(null);
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
 
     const load = async () => {
       try {
