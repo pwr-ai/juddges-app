@@ -81,3 +81,61 @@ describe('CollectionsPage accessibility semantics', () => {
     await waitFor(() => expect(firstHeadingJump(container)).toBeNull());
   });
 });
+
+describe('CollectionsPage loading and paging', () => {
+  const many = Array.from({ length: 13 }, (_, i) =>
+    collection(`m${i + 1}`, `Coll ${String(i + 1).padStart(2, '0')}`, []),
+  );
+
+  beforeEach(() => {
+    (getCollections as jest.Mock).mockReset();
+  });
+
+  it('fetches once on mount and shows the list only after the fetch resolves', async () => {
+    let resolve!: (value: unknown[]) => void;
+    (getCollections as jest.Mock).mockReturnValue(
+      new Promise((res) => {
+        resolve = res;
+      }),
+    );
+    render(<CollectionsPage />);
+
+    expect(screen.queryByRole('link', { name: 'Alpha collection' })).not.toBeInTheDocument();
+    expect(getCollections).toHaveBeenCalledTimes(1);
+
+    resolve([collection('c1', 'Alpha collection', [])]);
+    expect(await screen.findByRole('link', { name: 'Alpha collection' })).toBeInTheDocument();
+    expect(getCollections).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the loading state with no collections when the fetch fails', async () => {
+    (getCollections as jest.Mock).mockRejectedValue(new Error('down'));
+    render(<CollectionsPage />);
+
+    await waitFor(() => expect(getCollections).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: /collection/i })).not.toBeInTheDocument(),
+    );
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('returns to page 1 when the search text or the sort changes', async () => {
+    (getCollections as jest.Mock).mockResolvedValue(many);
+    render(<CollectionsPage />);
+    await screen.findByRole('link', { name: 'Coll 01' });
+    expect(screen.queryByRole('link', { name: 'Coll 13' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByRole('link', { name: 'Coll 13' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Coll 01' })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('searchbox'), 'Coll');
+    expect(await screen.findByRole('link', { name: 'Coll 01' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Coll 13' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByRole('link', { name: 'Coll 13' })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /sort by/i }), 'name');
+    expect(await screen.findByRole('link', { name: 'Coll 01' })).toBeInTheDocument();
+  });
+});

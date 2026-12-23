@@ -239,10 +239,19 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  // settled once it turns terminal.
  const jobIsTerminal = isTerminalExtractionStatus(jobData.status);
  const progressCompleted = jobData.progress?.completed ?? null;
+ // Flag the table busy in the same render in which a fetch input changes, so
+ // the old rows never show as settled while the replacement request starts.
+ const resultsFetchKey = JSON.stringify([
+ jobId, page, pageSize, resultsFilter, jobIsTerminal, progressCompleted, retryToken,
+ ]);
+ const [prevResultsFetchKey, setPrevResultsFetchKey] = useState(resultsFetchKey);
+ if (resultsFetchKey !== prevResultsFetchKey) {
+ setPrevResultsFetchKey(resultsFetchKey);
+ setResultsLoading(true);
+ }
  useEffect(() => {
  let active = true;
  const controller = new AbortController();
- setResultsLoading(true);
  const query = new URLSearchParams({
  offset: String((page - 1) * pageSize),
  limit: String(pageSize),
@@ -378,12 +387,13 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  }, [pageResults, resultsFilter]);
 
  // Keep a selection that lives on the current page; otherwise pick its first row
- useEffect(() => {
+ const [prevPageResults, setPrevPageResults] = useState(pageResults);
+ if (pageResults !== prevPageResults) {
+ setPrevPageResults(pageResults);
  if (!selectedResult && pageResults.length > 0) {
  setSelectedResultId(pageResults[0].document_id);
  }
- // eslint-disable-next-line react-hooks/exhaustive-deps
- }, [pageResults]);
+ }
 
  // Get status badge for a result
  const getStatusBadge = (result: DocumentExtractionResult) => {
