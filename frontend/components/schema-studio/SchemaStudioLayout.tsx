@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useSyncExternalStore } from "react";
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -53,6 +53,9 @@ interface SchemaStudioLayoutProps {
  * />
  * ```
  */
+// localStorage is only read on the client and never notifies, so no subscription.
+const subscribeNoop = () => () => {};
+
 export function SchemaStudioLayout({
   sessionId,
   collectionId,
@@ -66,8 +69,38 @@ export function SchemaStudioLayout({
   // Default layout: 60% canvas (left), 40% chat (right)
   const DEFAULT_SIZES = [60, 40];
 
-  // State for panel sizes with localStorage persistence
-  const [panelSizes, setPanelSizes] = useState<number[]>(DEFAULT_SIZES);
+  // Saved sizes come from localStorage. useSyncExternalStore renders the
+  // server snapshot (null) while hydrating and the stored value right after,
+  // so there is no hydration mismatch and no setState-in-effect.
+  const savedRaw = useSyncExternalStore(
+    subscribeNoop,
+    () => {
+      try {
+        return localStorage.getItem(STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+  const savedSizes = useMemo(() => {
+    if (!savedRaw) return null;
+    try {
+      const sizes = JSON.parse(savedRaw);
+      if (Array.isArray(sizes) && sizes.length === 2) {
+        // Clamp chat pane size to max 40%
+        const chatSize = Math.min(sizes[1], 40);
+        return [100 - chatSize, chatSize];
+      }
+    } catch (error) {
+      logger.error("Failed to parse saved layout sizes:", error);
+    }
+    return null;
+  }, [savedRaw]);
+
+  // Sizes set by the user in this session win over the saved ones
+  const [userSizes, setPanelSizes] = useState<number[] | null>(null);
+  const panelSizes = userSizes ?? savedSizes ?? DEFAULT_SIZES;
 
   // Get store state and actions
   const { fields, metadata, setFields, markDirty, addField } = useSchemaEditorStore();
@@ -138,26 +171,6 @@ export function SchemaStudioLayout({
     },
     [fields, existingFieldNames, sessionId, addField]
   );
-
-  // Load saved sizes on mount
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        const sizes = JSON.parse(saved);
-        if (Array.isArray(sizes) && sizes.length === 2) {
-          // Clamp chat pane size to max 40%
-          const chatSize = Math.min(sizes[1], 40);
-          const canvasSize = 100 - chatSize;
-          setPanelSizes([canvasSize, chatSize]);
-        }
-      } catch (error) {
-        logger.error("Failed to parse saved layout sizes:", error);
-      }
-    }
-  }, []);
 
   // Save sizes when they change
   const handleLayoutChange = (sizes: number[]) => {

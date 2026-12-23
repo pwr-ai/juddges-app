@@ -62,7 +62,11 @@ export function useCollection(
   const [fullTableProgress, setFullTableProgress] = useState<{ loaded: number; total: number } | null>(null);
 
   // Reset tip dismissal state when collection ID changes
-  useEffect(() => {
+  const [prevId, setPrevId] = useState(id);
+  const [prevInitialCollection, setPrevInitialCollection] = useState(initialCollection);
+  if (id !== prevId || initialCollection !== prevInitialCollection) {
+    setPrevId(id);
+    setPrevInitialCollection(initialCollection);
     setCollection(initialCollection ?? null);
     setDocuments(new Map());
     setLoadingDocuments(new Set());
@@ -85,12 +89,14 @@ export function useCollection(
     setTotalDocumentCount(documentCount);
     setViewMode('cards');
     setFullTableProgress(null);
-  }, [id, initialCollection]);
+  }
 
   // Reset page when search changes
-  useEffect(() => {
+  const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
+  if (searchQuery !== prevSearchQuery) {
+    setPrevSearchQuery(searchQuery);
     setCurrentPage(1);
-  }, [searchQuery]);
+  }
 
   // Filter documents based on search query
   const filteredDocumentIds = useMemo(() => {
@@ -216,46 +222,50 @@ export function useCollection(
     }
   }, [pageLogger]);
 
-  const loadCollection = useCallback(async (loadAll = false): Promise<void> => {
+  // Promise chain rather than try/catch/finally: every setState runs inside a
+  // settled-promise callback, so none is reachable synchronously from the
+  // mount effect that calls this.
+  const loadCollection = useCallback((loadAll = false): Promise<void> => {
     pageLogger.debug('Loading collection', { id, loadAll });
-    try {
-      // Load with pagination - first 20 documents initially, or all if loadAll is true
-      const options = loadAll ? {} : { limit: INITIAL_LOAD_LIMIT };
-      const data = await getCollection(id, options);
+    // Load with pagination - first 20 documents initially, or all if loadAll is true
+    const options = loadAll ? {} : { limit: INITIAL_LOAD_LIMIT };
+    return getCollection(id, options)
+      .then((data) => {
+        // document_count from backend is the total count
+        const total = data.document_count || data.documents.length;
+        setTotalDocumentCount(total);
 
-      // document_count from backend is the total count
-      const total = data.document_count || data.documents.length;
-      setTotalDocumentCount(total);
+        // Check if all documents are loaded
+        const isAllLoaded = loadAll || data.documents.length >= total;
+        setAllDocumentsLoaded(isAllLoaded);
 
-      // Check if all documents are loaded
-      const isAllLoaded = loadAll || data.documents.length >= total;
-      setAllDocumentsLoaded(isAllLoaded);
+        pageLogger.info('Collection loaded successfully', {
+          id: data.id,
+          name: data.name,
+          loadedDocuments: data.documents.length,
+          totalDocuments: total,
+          allLoaded: isAllLoaded
+        });
+        setCollection(data);
+        setEditName(data.name);
+        setEditDescription(data.description ?? "");
 
-      pageLogger.info('Collection loaded successfully', {
-        id: data.id,
-        name: data.name,
-        loadedDocuments: data.documents.length,
-        totalDocuments: total,
-        allLoaded: isAllLoaded
+        // Load document details for each document in the collection
+        data.documents.forEach((docId) => {
+          loadDocument(String(docId));
+        });
+      })
+      .catch((error) => {
+        pageLogger.error('Failed to load collection', error, {
+          id,
+          context: 'loadCollection'
+        });
+      })
+      .finally(() => {
+        setIsLoading(false);
+        setIsLoadingAll(false);
+        pageLogger.debug('Collection loading completed');
       });
-      setCollection(data);
-      setEditName(data.name);
-      setEditDescription(data.description ?? "");
-
-      // Load document details for each document in the collection
-      data.documents.forEach((docId) => {
-        loadDocument(String(docId));
-      });
-    } catch (error) {
-      pageLogger.error('Failed to load collection', error, {
-        id,
-        context: 'loadCollection'
-      });
-    } finally {
-      setIsLoading(false);
-      setIsLoadingAll(false);
-      pageLogger.debug('Collection loading completed');
-    }
   }, [id, pageLogger, loadDocument]);
 
   const handleLoadAllDocuments = useCallback(async (): Promise<void> => {

@@ -94,8 +94,9 @@ export function SchemaStudio(): React.JSX.Element {
  : pathname;
  const [selectedCollection] = useState<string>("");
  const [collections, setCollections] = useState<Collection[]>([]);
- const [sessionId, setSessionId] = useState<string>("");
- const [isInitializing, setIsInitializing] = useState(true);
+ const [sessionId, setSessionId] = useState<string>(
+ () => `session-${Date.now()}-${Math.random().toString(36).substring(7)}`
+ );
  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
  const [showNewSchemaDialog, setShowNewSchemaDialog] = useState(false);
 
@@ -103,6 +104,7 @@ export function SchemaStudio(): React.JSX.Element {
  setFields,
  updateMetadata,
  initializeSession,
+ sessionId: storeSessionId,
  schemaId,
  fields,
  metadata,
@@ -112,6 +114,15 @@ export function SchemaStudio(): React.JSX.Element {
  markClean,
  setError,
  } = useSchemaEditorStore();
+
+ // The editor store adopts this studio's session id in the mount effect below.
+ // One-way latch: once adopted the studio stays initialised, even if the store
+ // later switches to another session id (duplicate, save, load).
+ const [initialized, setInitialized] = useState(false);
+ if (!initialized && storeSessionId === sessionId) {
+ setInitialized(true);
+ }
+ const isInitializing = !initialized;
 
  const schemaName = metadata?.name || "Untitled Schema Project";
  const displayName = schemaName;
@@ -195,17 +206,19 @@ export function SchemaStudio(): React.JSX.Element {
 
  // --- Session initialization ---
 
- const fetchCollections = async (): Promise<void> => {
- try {
- const response = await fetch("/api/collections");
+ const fetchCollections = (): Promise<void> =>
+ fetch("/api/collections")
+ .then((response) => {
  if (!response.ok) throw new Error("Failed to fetch collections");
- const data = await response.json();
+ return response.json();
+ })
+ .then((data) => {
  setCollections(data);
- } catch (error) {
+ })
+ .catch((error) => {
  logger.error("Error fetching collections: ", error);
  toast.error("Failed to load collections");
- }
- };
+ });
 
  const createNewSchema = (): void => {
  const newSessionId = `session-${Date.now()}-${Math.random().toString(36).substring(7)}`;
@@ -235,13 +248,10 @@ export function SchemaStudio(): React.JSX.Element {
  };
 
  useEffect(() => {
- const newSessionId = `session-${Date.now()}-${Math.random().toString(36).substring(7)}`;
- setSessionId(newSessionId);
  const store = useSchemaEditorStore.getState();
- if (!store.sessionId || store.sessionId !== newSessionId) {
- initializeSession(newSessionId, null);
+ if (!store.sessionId || store.sessionId !== sessionId) {
+ initializeSession(sessionId, null);
  }
- setIsInitializing(false);
  fetchCollections();
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
