@@ -80,21 +80,21 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
  container: "gap-2"
  },
  md: {
- input: "h-12 text-base pl-12 pr-4",
+ input: "h-10 text-sm pl-10 pr-4",
  iconSize: "h-5 w-5",
  iconLeft: "left-5",
  iconRight: "right-5",
  container: "gap-4"
  },
  lg: {
- input: "h-14 text-base pl-12 pr-4",
+ input: "h-11 text-[15px] pl-10 pr-4",
  iconSize: "h-5 w-5",
  iconLeft: "left-5",
  iconRight: "right-5",
  container: "gap-4"
  },
  xl: {
- input: "h-16 text-base pl-12 pr-4",
+ input: "h-12 text-base pl-11 pr-4",
  iconSize: "h-5 w-5",
  iconLeft: "left-5",
  iconRight: "right-5",
@@ -135,13 +135,13 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
  )
  ),
  // Focus states - add ring for subtle emphasis
-"focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink focus-visible:ring-offset-0",
+"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-offset-0",
  // Background - based on variant
  variant === 'transparent'
  ? "!bg-transparent" // Force transparent to override Input's default
  : searchInputColors.background.light,
  // Border radius
-"rounded-none",
+"rounded-md",
  // Transitions
 "transition-colors",
  className

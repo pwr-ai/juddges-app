@@ -145,9 +145,9 @@ export function DeleteConfirmationDialog({
  // Animations
  "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
  // Layout
- "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-none p-6 duration-200 sm:max-w-[425px]",
+ "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-md p-6 duration-200 sm:max-w-[425px]",
  // Border and shadow
- "border border-rule shadow-md",
+ "border border-border shadow-md",
  className
  )}
  onInteractOutside={(e) => {
@@ -182,18 +182,18 @@ export function DeleteConfirmationDialog({
  <DialogHeader className="space-y-4">
  <div className="flex items-center gap-3">
  {/* Warning icon container */}
- <div className="flex-shrink-0 w-9 h-9 rounded-none flex items-center justify-center bg-parchment-deep border border-rule">
- <AlertTriangle className="h-4 w-4 text-oxblood" />
+ <div className="flex-shrink-0 w-9 h-9 rounded-md flex items-center justify-center bg-muted border border-border">
+ <AlertTriangle className="h-4 w-4 text-destructive" />
  </div>
- <DialogTitle className="text-left text-lg font-serif font-medium text-ink">{title}</DialogTitle>
+ <DialogTitle className="text-left text-lg font-medium text-ink">{title}</DialogTitle>
  </div>
  <DialogDescription className="text-left space-y-2 text-ink-soft text-sm leading-relaxed break-words [overflow-wrap:anywhere]">
  {itemTitle ? (
  <>
  Are you sure you want to{' '}
- <span className="font-semibold text-ink">delete</span>
+ <span className="font-medium text-ink">delete</span>
  {' '}the {itemName || 'item'}{' '}
- <span className="font-semibold text-ink">
+ <span className="font-medium text-ink">
  &quot;{itemTitle}&quot;
  </span>
  ?

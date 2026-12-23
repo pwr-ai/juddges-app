@@ -571,7 +571,7 @@ export function ExtractedFilterDrawer({
               return (
                 <div key={group}>
                   {idx > 0 && <Separator className="my-2" />}
-                  <h4 className="px-2 mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h4 className="px-2 mb-1 text-[13px] font-medium text-muted-foreground">
                     {GROUP_LABELS[group]}
                   </h4>
                   {fields.map((c) => (

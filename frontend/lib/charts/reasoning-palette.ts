@@ -56,7 +56,7 @@ export const rechartsTheme = {
   tooltip: {
     backgroundColor: parchment,
     border: `1px solid ${rule}`,
-    borderRadius: 0,
+    borderRadius: 8,
     fontSize: '12px',
     color: ink,
   },

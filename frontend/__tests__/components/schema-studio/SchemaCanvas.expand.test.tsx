@@ -45,7 +45,7 @@ function mk(id: string, parent?: string): SchemaField {
 
 function toggleFor(name: string) {
   const row = screen.getByTestId(`card-${name}`).closest(".group") as HTMLElement;
-  return row.querySelector("button:not([aria-label])") as HTMLButtonElement;
+  return row.querySelector("button[aria-expanded]") as HTMLButtonElement;
 }
 
 describe("SchemaCanvas auto-expand", () => {

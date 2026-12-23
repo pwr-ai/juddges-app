@@ -3,6 +3,8 @@
 import React from "react";
 
 import { cn } from "@/lib/utils";
+import { useOptionalTranslation } from "@/contexts/LanguageContext";
+import type { TranslationKey } from "@/lib/i18n/types";
 import type { SearchMode } from "@/lib/store/searchStore";
 
 export interface SearchModeToggleProps {
@@ -12,10 +14,10 @@ export interface SearchModeToggleProps {
   className?: string;
 }
 
-const OPTIONS: Array<{ value: SearchMode; label: string; hint: string }> = [
-  { value: "text", label: "Text", hint: "Lexical full-text via Meilisearch" },
-  { value: "hybrid", label: "Hybrid", hint: "Keyword + BGE-M3 semantic via Meilisearch" },
-  { value: "vector", label: "Vector", hint: "Semantic similarity via pgvector" },
+const OPTIONS: Array<{ value: SearchMode; label: TranslationKey; hint: TranslationKey }> = [
+  { value: "text", label: "search.modeText", hint: "search.modeTextHint" },
+  { value: "hybrid", label: "search.modeHybrid", hint: "search.modeHybridHint" },
+  { value: "vector", label: "search.modeVector", hint: "search.modeVectorHint" },
 ];
 
 export function SearchModeToggle({
@@ -24,38 +26,40 @@ export function SearchModeToggle({
   disabled,
   className,
 }: SearchModeToggleProps): React.JSX.Element {
+  const { t } = useOptionalTranslation();
   return (
     <div
       role="radiogroup"
-      aria-label="Search mode"
+      aria-label={t("search.filterSearchMode")}
       className={cn(
-        "inline-flex w-full items-stretch rounded-md border border-[color:var(--rule)]",
-        "bg-[color:var(--parchment)] p-0.5 font-mono text-[11px] uppercase tracking-wider",
+        "inline-flex h-9 w-full items-stretch rounded-md bg-muted p-0.5 text-sm",
         className
       )}
     >
       {OPTIONS.map((opt) => {
         const selected = mode === opt.value;
+        const label = t(opt.label);
+        const hint = t(opt.hint);
         return (
           <button
             key={opt.value}
             type="button"
             role="radio"
             aria-checked={selected}
-            aria-label={`${opt.label} — ${opt.hint}`}
-            title={opt.hint}
+            aria-label={`${label} — ${hint}`}
+            title={hint}
             disabled={disabled}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "flex-1 rounded-sm px-3 py-2 transition-colors",
-              "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--oxblood)]",
+              "flex-1 rounded-sm px-3 font-medium transition-[background-color,color,box-shadow] duration-150",
+              "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
               selected
-                ? "bg-[color:var(--ink)] text-[color:var(--parchment)]"
-                : "text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]",
+                ? "bg-card text-foreground shadow-xs"
+                : "text-ink-soft hover:text-foreground",
               disabled && "cursor-not-allowed opacity-50"
             )}
           >
-            {opt.label}
+            {label}
           </button>
         );
       })}

@@ -90,7 +90,7 @@ export function Logo({
       </div>
       {showText && (
         <h1
-          className={cn('font-serif font-normal text-ink relative', textSize)}
+          className={cn('font-normal text-ink relative', textSize)}
         >
           {brandName}
         </h1>

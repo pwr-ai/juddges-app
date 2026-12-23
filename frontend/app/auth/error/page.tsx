@@ -1,36 +1,33 @@
 "use client";
 
-import { ErrorCard } from '@/lib/styles/components';
-import { useRouter } from 'next/navigation';
-import { Home, LogIn } from 'lucide-react';
+import Link from 'next/link';
 import { use } from 'react';
+import { Button } from '@/components/ui/button';
+import { AuthFrame, AuthHeading } from '@/components/layouts/AuthFrame';
 
 export default function Page({ searchParams }: { searchParams: Promise<{ error: string }> }) {
   const params = use(searchParams);
-  const router = useRouter();
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10 bg-parchment">
-      <div className="w-full max-w-md">
-        <ErrorCard
-          title="Authentication Error"
-          message={
-            params?.error
-              ? `An error occurred during authentication: ${params.error}`
-              : "An unspecified authentication error occurred. Please try again."
-          }
-          onRetry={() => router.push("/auth/login")}
-          retryLabel="Back to Login"
-          secondaryAction={{
-            label: "Go Home",
-            onClick: () => router.push("/"),
-            icon: Home,
-          }}
-        />
-        <p className="text-sm text-muted-foreground text-center mt-4">
-          If this problem persists, please contact support.
+    <AuthFrame>
+      <AuthHeading
+        title="Couldn't sign you in"
+        description="The link may have expired or already been used. Sign in again, or ask for a new link."
+      />
+      {params?.error && (
+        <p className="mb-6 rounded-md border border-border bg-card px-3 py-2.5 text-sm text-ink-soft">
+          <span className="text-ink-muted">Error code </span>
+          <code className="font-mono text-foreground">{params.error}</code>
         </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button asChild size="lg">
+          <Link href="/auth/login">Sign in again</Link>
+        </Button>
+        <Button asChild size="lg" variant="outline">
+          <Link href="/">Go to the home page</Link>
+        </Button>
       </div>
-    </div>
+    </AuthFrame>
   );
 }

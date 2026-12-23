@@ -44,11 +44,14 @@ export function UserAvatar({
 }: UserAvatarProps): React.JSX.Element {
  const profileImage = useCurrentUserImage();
  const name = useCurrentUserName();
- const initials = name
- ?.split("")
- ?.map((word) => word[0])
- ?.join("")
- ?.toUpperCase() || "? ";
+ const initials =
+ name
+ ?.split(/\s+/)
+ .filter(Boolean)
+ .slice(0, 2)
+ .map((word) => word[0])
+ .join("")
+ .toUpperCase() || "?";
 
  const sizeClasses = {
  sm: "h-8 w-8",
@@ -60,13 +63,12 @@ export function UserAvatar({
  <Avatar
  className={cn(
  sizeClasses[size],
- "bg-parchment",
- "border border-rule",
+ "bg-muted",
  "shadow-none",
  "transition-colors duration-150",
  clickable && [
- "hover:border-ink",
- "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
+ "hover:bg-accent",
+ "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
  ],
  clickable && "cursor-pointer",
  className
@@ -75,7 +77,7 @@ export function UserAvatar({
  {profileImage && <AvatarImage src={profileImage} alt={initials} />}
  <AvatarFallback
  className={cn(
- "bg-parchment-deep text-ink font-mono font-medium text-xs",
+ "bg-muted text-foreground font-medium text-xs",
  "border-0"
  )}
  >

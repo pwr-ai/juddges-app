@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button';
 import { ChartFigure } from '@/components/editorial';
 import { editorialPalette, FONT_SANS } from '@/lib/charts/editorial-plot';
 import { DAG_EDGE_STYLE, DAG_NODE_STYLE } from '@/lib/charts/reasoning-palette';
+import { useTranslation } from '@/contexts/LanguageContext';
+import type { TranslationKey } from '@/lib/i18n/types';
 import type { DAGNode, DAGEdge, DAGNodeStatus, DAGEdgeEventType } from '@/types/reasoning-lines';
 
 // Dynamically import ForceGraph2D to avoid SSR issues (canvas-based)
@@ -30,19 +32,19 @@ const ForceGraph2D = dynamic(() => import('react-force-graph-2d'), {
 // Labels — colours live in lib/charts/reasoning-palette.ts
 // ---------------------------------------------------------------------------
 
-/** Polish labels for legend */
-const STATUS_LABELS: Record<DAGNodeStatus, string> = {
-  active: 'Aktywna',
-  merged: 'Polaczona',
-  superseded: 'Zastapiona',
-  dormant: 'Uspionia',
+/** i18n keys for the legend */
+const STATUS_LABEL_KEYS: Record<DAGNodeStatus, TranslationKey> = {
+  active: 'reasoningLines.dagNodeActive',
+  merged: 'reasoningLines.dagNodeMerged',
+  superseded: 'reasoningLines.dagNodeSuperseded',
+  dormant: 'reasoningLines.dagNodeDormant',
 };
 
-const EVENT_LABELS: Record<DAGEdgeEventType, string> = {
-  branch: 'Rozgalezienie',
-  merge: 'Polaczenie',
-  influence: 'Wplyw',
-  drift: 'Dryf',
+const EVENT_LABEL_KEYS: Record<DAGEdgeEventType, TranslationKey> = {
+  branch: 'reasoningLines.dagEdgeBranch',
+  merge: 'reasoningLines.dagEdgeMerge',
+  influence: 'reasoningLines.dagEdgeInfluence',
+  drift: 'reasoningLines.dagEdgeDrift',
 };
 
 // ---------------------------------------------------------------------------
@@ -78,6 +80,7 @@ interface ReasoningDAGProps {
 }
 
 export function ReasoningDAG({ nodes, edges, height = 500 }: ReasoningDAGProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const graphRef = useRef<any>(null);
@@ -261,20 +264,21 @@ export function ReasoningDAG({ nodes, edges, height = 500 }: ReasoningDAGProps) 
         <Button
           size="icon"
           variant="secondary"
-          className="h-8 w-8 bg-parchment"
+          className="size-8 border border-border bg-card"
           onClick={handleCenterGraph}
-          title="Wycentruj graf"
+          title={t('reasoningLines.dagCenter')}
+          aria-label={t('reasoningLines.dagCenter')}
         >
-          <Target className="h-4 w-4" />
+          <Target className="size-4" aria-hidden />
         </Button>
       </div>
 
       {/* Legend — bottom left */}
-      <div className="absolute bottom-3 left-3 bg-parchment border border-rule p-3 text-xs space-y-2 max-w-[220px]">
+      <div className="absolute bottom-3 left-3 max-w-[15rem] space-y-2 rounded-md border border-border bg-card p-3 text-xs shadow-sm">
         {/* Node statuses */}
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-soft">Wezly (status)</p>
+        <p className="font-medium text-ink-soft">{t('reasoningLines.dagLegendNodes')}</p>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-          {(Object.keys(STATUS_LABELS) as DAGNodeStatus[]).map((status) => (
+          {(Object.keys(STATUS_LABEL_KEYS) as DAGNodeStatus[]).map((status) => (
             <div key={status} className="flex items-center gap-1.5">
               <svg width="10" height="10" viewBox="0 0 10 10" className="flex-shrink-0" aria-hidden>
                 <circle
@@ -286,15 +290,15 @@ export function ReasoningDAG({ nodes, edges, height = 500 }: ReasoningDAGProps) 
                   strokeWidth="1.5"
                 />
               </svg>
-              <span className="text-ink-soft">{STATUS_LABELS[status]}</span>
+              <span className="text-ink-soft">{t(STATUS_LABEL_KEYS[status])}</span>
             </div>
           ))}
         </div>
 
         {/* Edge types */}
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-soft pt-1">Krawedzie (typ)</p>
+        <p className="pt-1 font-medium text-ink-soft">{t('reasoningLines.dagLegendEdges')}</p>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-          {(Object.keys(EVENT_LABELS) as DAGEdgeEventType[]).map((eventType) => (
+          {(Object.keys(EVENT_LABEL_KEYS) as DAGEdgeEventType[]).map((eventType) => (
             <div key={eventType} className="flex items-center gap-1.5">
               <svg width="20" height="4" viewBox="0 0 20 4" className="flex-shrink-0" aria-hidden>
                 <line
@@ -307,7 +311,7 @@ export function ReasoningDAG({ nodes, edges, height = 500 }: ReasoningDAGProps) 
                   strokeDasharray={DAG_EDGE_STYLE[eventType].dash.join(' ') || undefined}
                 />
               </svg>
-              <span className="text-ink-soft">{EVENT_LABELS[eventType]}</span>
+              <span className="text-ink-soft">{t(EVENT_LABEL_KEYS[eventType])}</span>
             </div>
           ))}
         </div>

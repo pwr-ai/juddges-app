@@ -82,7 +82,10 @@ in `.env`.
 - [ ] `LLM_NAME` — pin to a dated OpenAI snapshot before the pilot.
       Currently unset, so extraction and chat run on the code default
       `"gpt-6.2-sol"` (mid tier of GPT-6.2; the mini model for rewrites and
-      classification stays `"gpt-5-mini"` via `LLM_MINI_NAME`). It is a
+      classification is `"gpt-5.4-mini"` via `LLM_MINI_NAME`; OpenAI
+      retired `gpt-5`, `gpt-5-mini` and `gpt-5-nano`, and
+      `resolve_model_name()` maps those names, from env or a request's
+      `llm_name`, to their `gpt-5.4-*` successors, #1013). It is a
       floating alias OpenAI can repoint without notice — an extracted
       dataset from before and after that happens is not reproducible.
       GPT-6.x rejects `reasoning_effort="minimal"` and any non-default

@@ -110,6 +110,12 @@ GROUP BY 1
 ORDER BY visitors DESC;
 ```
 
+Redirected routes stop producing rows of their own: the tracker reads the
+pathname after the redirect. `/statistics` views count under
+`/search/extractions` and `/dataset-comparison` views under `/use-cases`
+(since B7, see `frontend/lib/navigation/legacy-redirects.ts`). Rows for the
+old routes before the change are history, not live traffic.
+
 Admin-only pages (judge fingerprint, argumentation, topic modeling) only ever
 show admin traffic; a near-zero row there is the expected default, and a
 reason to remove them.

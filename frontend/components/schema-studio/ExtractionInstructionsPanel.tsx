@@ -2,15 +2,9 @@
 
 import * as React from "react";
 import { useState, useEffect, useCallback } from "react";
-import { ChevronDown, ChevronRight, FileText, Info } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 /**
  * Props for the ExtractionInstructionsPanel component
@@ -40,7 +34,7 @@ export function ExtractionInstructionsPanel({
   value,
   onChange,
   disabled = false,
-  placeholder = "Enter context about your documents (e.g., 'These are Polish appellate judgments from 2020-2024 concerning contractual liability and damages')...",
+  placeholder = "For example: Polish appellate judgments from 2020 to 2024 on contractual liability and damages",
   maxLength = 5000,
   debounceMs = 500,
 }: ExtractionInstructionsPanelProps) {
@@ -79,78 +73,44 @@ export function ExtractionInstructionsPanel({
   const isNearLimit = characterCount > maxLength * 0.9;
 
   return (
-    <div className="border-b border-rule bg-parchment">
-      {/* Header - Clickable to expand/collapse */}
+    <div className="rounded-md border border-border bg-card">
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
         disabled={disabled}
+        aria-expanded={isExpanded}
         className={cn(
-          "w-full px-4 py-2.5 flex items-center gap-2",
-          "text-left text-sm font-medium",
-          "hover:bg-parchment-deep",
-          "transition-colors duration-150",
-          "focus:outline-none focus:ring-1 focus:ring-ink focus:ring-inset",
-          disabled && "opacity-50 cursor-not-allowed"
+          "flex h-9 w-full items-center gap-2 rounded-md px-3 text-left text-sm",
+          "transition-colors duration-150 hover:bg-muted active:bg-muted",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          disabled && "cursor-not-allowed opacity-50"
         )}
       >
-        {isExpanded ? (
-          <ChevronDown className="h-4 w-4 text-ink-soft flex-shrink-0" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-ink-soft flex-shrink-0" />
-        )}
-        <FileText className="h-4 w-4 text-oxblood flex-shrink-0" />
-        <span className="font-mono text-xs uppercase tracking-wider text-ink">Extraction Context</span>
+        <ChevronRight
+          className={cn("size-4 shrink-0 text-ink-muted transition-transform duration-200 ease-out-editorial", isExpanded && "rotate-90")}
+          aria-hidden
+        />
+        <span className="shrink-0 text-foreground">About these judgments</span>
         {localValue && !isExpanded && (
-          <span className="text-xs text-ink-soft ml-auto truncate max-w-[150px]">
-            {localValue.slice(0, 50)}
-            {localValue.length > 50 && "..."}
-          </span>
+          <span className="ml-auto min-w-0 truncate text-ink-muted">{localValue}</span>
         )}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Info className="h-3.5 w-3.5 text-ink-soft ml-auto flex-shrink-0" />
-            </TooltipTrigger>
-            <TooltipContent side="left" className="max-w-xs rounded-none border border-rule bg-parchment text-ink shadow-md text-xs">
-              <p>
-                Provide context about your documents to help the AI generate
-                better extraction schemas. Include document type, time period,
-                language, and any specific extraction requirements.
-              </p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
       </button>
 
-      {/* Expandable content */}
-      <div
-        className={cn(
-          "overflow-hidden transition-[max-height,opacity] duration-200 ease-in-out",
-          isExpanded ? "max-h-[200px] opacity-100" : "max-h-0 opacity-0"
-        )}
-      >
-        <div className="px-4 pb-3">
-          <Textarea
-            value={localValue}
-            onChange={handleChange}
-            placeholder={placeholder}
-            disabled={disabled}
-            rows={3}
-            className="resize-none text-xs bg-parchment border border-rule text-ink placeholder:text-ink-soft/50 rounded-none focus-visible:ring-1 focus-visible:ring-ink shadow-none"
-          />
-          <div className="flex justify-between items-center mt-1.5 font-mono text-[10px]">
-            <span className="text-ink-soft">
-              This context will be included in schema generation prompts
-            </span>
-            <span
-              className={cn(
-                isNearLimit ? "text-oxblood font-bold" : "text-ink-soft"
-              )}
-            >
-              {characterCount}/{maxLength}
-            </span>
-          </div>
+      <div className={cn("px-3 pb-3", !isExpanded && "hidden")}>
+        <Textarea
+          value={localValue}
+          onChange={handleChange}
+          placeholder={placeholder}
+          disabled={disabled}
+          rows={3}
+          aria-label="About these judgments"
+          className="resize-none bg-card text-sm"
+        />
+        <div className="mt-1.5 flex items-start justify-between gap-3 text-sm">
+          <span className="text-ink-muted">The assistant reads this with every request.</span>
+          <span className={cn("shrink-0 tabular-nums", isNearLimit ? "text-destructive" : "text-ink-muted")}>
+            {characterCount}/{maxLength}
+          </span>
         </div>
       </div>
     </div>

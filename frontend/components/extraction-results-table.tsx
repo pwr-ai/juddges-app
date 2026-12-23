@@ -90,13 +90,13 @@ interface SortState {
  */
 function formatBoolean(value: boolean): React.ReactNode {
  return value ? (
- <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-none border border-rule text-ink font-mono text-xs">
- <Check className="h-3.5 w-3.5"/>
+ <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
+ <Check className="size-3.5 text-primary" aria-hidden />
  <span>Yes</span>
  </span>
  ) : (
- <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-none border border-rule text-oxblood font-mono text-xs">
- <XCircle className="h-3.5 w-3.5"/>
+ <span className="inline-flex items-center gap-1.5 text-sm text-ink-soft">
+ <XCircle className="size-3.5 text-ink-muted" aria-hidden />
  <span>No</span>
  </span>
  );
@@ -107,7 +107,7 @@ function formatBoolean(value: boolean): React.ReactNode {
  */
 function formatLabel(value: string): React.ReactNode {
  return (
- <span className="inline-flex items-center px-2 py-0.5 rounded-none text-xs font-mono border border-rule text-ink bg-transparent">
+ <span className="inline-flex items-center rounded-sm border border-border px-1.5 py-0.5 text-xs text-foreground">
  {value}
  </span>
  );
@@ -140,7 +140,7 @@ function formatCellValue(value: unknown): React.ReactNode {
  }
 
  if (typeof value === "number") {
- return <span className="font-mono tabular-nums">{value.toLocaleString()}</span>;
+ return <span className="tabular-nums">{Math.abs(value) >= 10000 ? value.toLocaleString() : String(value)}</span>;
  }
 
  if (typeof value === "string") {
@@ -247,7 +247,7 @@ interface ColumnFilterProps {
 function ColumnFilter({
   value,
   onChange,
-  placeholder = "Filter...",
+  placeholder = "Filter",
 }: ColumnFilterProps): React.JSX.Element {
   return (
     <div className="relative mt-1.5">
@@ -258,7 +258,7 @@ function ColumnFilter({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         onClick={(e) => e.stopPropagation()}
-        className="w-full pl-7 pr-7 py-1.5 text-xs border border-rule rounded-none bg-parchment text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink font-mono"
+        className="w-full rounded-md border border-input bg-card py-1.5 pl-7 pr-7 text-xs font-normal text-foreground placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       {value && (
         <button
@@ -298,13 +298,13 @@ function Pagination({
   const endItem = Math.min(currentPage * pageSize, totalItems);
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-rule bg-parchment-deep">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground font-mono">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-border bg-muted">
+      <div className="flex items-center gap-2 text-sm text-ink-muted">
         <span>Show</span>
         <select
           value={pageSize}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className="px-2 py-1.5 border border-rule rounded-none bg-parchment text-foreground focus:outline-none focus:border-ink cursor-pointer font-mono"
+          className="cursor-pointer rounded-md border border-input bg-card px-2 py-1 text-foreground tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {pageSizeOptions.map((size) => (
             <option key={size} value={size}>
@@ -315,12 +315,12 @@ function Pagination({
         <span>per page</span>
       </div>
 
-      <div className="text-sm font-mono text-muted-foreground">
+      <div className="text-sm text-ink-muted">
         {totalItems > 0 ? (
           <>
-            Showing <span className="font-semibold text-foreground tabular-nums">{startItem}</span> to{" "}
-            <span className="font-semibold text-foreground tabular-nums">{endItem}</span> of{" "}
-            <span className="font-semibold text-foreground tabular-nums">{totalItems}</span> results
+            Showing <span className="font-medium text-foreground tabular-nums">{startItem}</span> to{" "}
+            <span className="font-medium text-foreground tabular-nums">{endItem}</span> of{" "}
+            <span className="font-medium text-foreground tabular-nums">{totalItems}</span> results
           </>
         ) : (
           "No results"
@@ -331,7 +331,7 @@ function Pagination({
         <button
           onClick={() => onPageChange(1)}
           disabled={currentPage === 1}
-          className="p-2 rounded-none border border-rule hover:bg-parchment disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-2 border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="First page"
         >
           <ChevronsLeft className="h-4 w-4" />
@@ -339,7 +339,7 @@ function Pagination({
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="p-2 rounded-none border border-rule hover:bg-parchment disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-2 border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="Previous page"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -363,10 +363,10 @@ function Pagination({
                 key={pageNum}
                 onClick={() => onPageChange(pageNum)}
                 className={cn(
-                  "min-w-[36px] h-9 px-3 rounded-none border border-rule text-sm font-medium font-mono transition-colors",
+                  "h-8 min-w-8 rounded-md px-2.5 text-sm tabular-nums transition-colors",
                   currentPage === pageNum
-                    ? "bg-ink text-parchment shadow-xs"
-                    : "hover:bg-parchment text-foreground"
+                    ? "bg-selection font-medium text-foreground"
+                    : "text-ink-soft hover:bg-muted hover:text-foreground"
                 )}
               >
                 {pageNum}
@@ -378,7 +378,7 @@ function Pagination({
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages || totalPages === 0}
-          className="p-2 rounded-none border border-rule hover:bg-parchment disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-2 border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="Next page"
         >
           <ChevronRight className="h-4 w-4" />
@@ -386,7 +386,7 @@ function Pagination({
         <button
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage === totalPages || totalPages === 0}
-          className="p-2 rounded-none border border-rule hover:bg-parchment disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-2 border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="Last page"
         >
           <ChevronsRight className="h-4 w-4" />
@@ -429,11 +429,11 @@ function ExportDropdown({
         onClick={() => setIsOpen(!isOpen)}
         disabled={isExporting || itemCount === 0}
         className={cn(
-          "inline-flex items-center gap-2 px-3 py-2 text-xs font-mono font-medium rounded-none border transition-colors",
-          "bg-parchment border-rule text-ink",
-          "hover:bg-parchment-deep",
+          "inline-flex h-8 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors",
+          "bg-card border-border text-foreground",
+          "hover:bg-muted",
           "disabled:opacity-50 disabled:cursor-not-allowed",
-          "focus:outline-none focus:border-ink"
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         )}
       >
         {isExporting ? (
@@ -441,7 +441,7 @@ function ExportDropdown({
         ) : (
           <Download className="h-4 w-4" />
         )}
-        <span>{isExporting ? "Exporting..." : `Export (${itemCount})`}</span>
+        <span>{isExporting ? "Exporting" : `Export (${itemCount})`}</span>
         <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")} />
       </button>
 
@@ -453,7 +453,7 @@ function ExportDropdown({
             onClick={() => setIsOpen(false)}
           />
           {/* Dropdown menu */}
-          <div className="absolute right-0 mt-1 w-48 py-1 bg-parchment border border-rule rounded-none shadow-sm z-50">
+          <div className="absolute right-0 mt-1 w-48 py-1 bg-card border border-border shadow-sm z-50">
             {formats.map((format) => (
               <button
                 key={format}
@@ -461,7 +461,7 @@ function ExportDropdown({
                   onExport(format);
                   setIsOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-xs font-mono text-ink hover:bg-parchment-deep transition-colors"
+                className="flex w-full items-center gap-3 px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted"
               >
                 {formatIcons[format]}
                 <span>{formatLabels[format]}</span>
@@ -645,21 +645,21 @@ export function ExtractionResultsTable({
       return <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground/60" />;
     }
     return sortState.direction === "asc" ? (
-      <ChevronUp className="h-3.5 w-3.5 text-ink" />
+      <ChevronUp className="h-3.5 w-3.5 text-foreground" />
     ) : (
-      <ChevronDown className="h-3.5 w-3.5 text-ink" />
+      <ChevronDown className="h-3.5 w-3.5 text-foreground" />
     );
   };
 
   return (
-    <div className={cn("border border-rule rounded-none overflow-hidden bg-parchment", className)}>
+    <div className={cn("overflow-hidden rounded-lg border border-border bg-card", className)}>
       {/* Toolbar with export */}
       {exportEnabled && (
-        <div className="flex items-center justify-between px-4 py-3 border-b border-rule bg-parchment-deep">
-          <div className="text-sm font-mono text-muted-foreground">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted">
+          <div className="text-sm tabular-nums text-ink-muted">
             {sortedRows.length} {sortedRows.length === 1 ? "result" : "results"}
             {Object.values(filters).some(Boolean) && (
-              <span className="ml-1 text-oxblood">(filtered)</span>
+              <span className="ml-1 text-destructive">(filtered)</span>
             )}
           </div>
           <ExportDropdown
@@ -674,23 +674,23 @@ export function ExtractionResultsTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead className="sticky top-0 z-20">
-            <tr className="bg-parchment-deep">
+            <tr className="bg-muted">
               {allColumns.map((column) => {
                 const isDocId = column === "document_id";
                 return (
                   <th
                     key={column}
                     className={cn(
-                      "text-left p-3 font-mono font-medium text-xs uppercase tracking-wide",
-                      "border-b border-rule",
-                      "border-r border-rule last:border-r-0",
-                      isDocId && "sticky left-0 z-30 bg-parchment-deep min-w-[200px]"
+                      "text-left p-3 font-medium text-xs",
+                      "border-b border-border",
+                      "border-r border-border last:border-r-0",
+                      isDocId && "sticky left-0 z-30 bg-muted min-w-[200px]"
                     )}
                     style={{ minWidth: isDocId ? "200px" : "150px" }}
                   >
                     <div className="space-y-1">
                       <div
-                        className="flex items-center gap-2 cursor-pointer hover:text-ink transition-colors select-none"
+                        className="flex items-center gap-2 cursor-pointer hover:text-foreground transition-colors select-none"
                         onClick={() => handleSort(column)}
                       >
                         <span>{isDocId ? "Document ID" : column}</span>
@@ -699,7 +699,7 @@ export function ExtractionResultsTable({
                       <ColumnFilter
                         value={filters[column] || ""}
                         onChange={(value) => handleFilterChange(column, value)}
-                        placeholder={serverPagination ? "Filter page..." : "Filter..."}
+                        placeholder={serverPagination ? "Filter page" : "Filter"}
                       />
                     </div>
                   </th>
@@ -724,7 +724,7 @@ export function ExtractionResultsTable({
               paginatedRows.map((row) => (
                 <tr
                   key={row.document_id}
-                  className="border-b border-rule last:border-0 hover:bg-parchment-deep/60 transition-colors"
+                  className="border-b border-border last:border-0 hover:bg-muted transition-colors"
                 >
                   {allColumns.map((column) => {
                     const isDocId = column === "document_id";
@@ -735,8 +735,8 @@ export function ExtractionResultsTable({
                         key={column}
                         className={cn(
                           "p-3 align-top text-sm",
-                          "border-r border-rule last:border-r-0",
-                          isDocId && "sticky left-0 z-10 bg-parchment font-mono text-xs"
+                          "border-r border-border last:border-r-0",
+                          isDocId && "sticky left-0 z-10 bg-card font-mono text-xs"
                         )}
                         onClick={isDocId ? undefined : () => onRowClick?.(row)}
                       >
@@ -746,9 +746,10 @@ export function ExtractionResultsTable({
                               e.stopPropagation();
                               onDocumentClick?.(row.document_id);
                             }}
-                            className="flex items-center gap-2 font-mono text-xs text-ink hover:text-oxblood hover:underline transition-colors group"
+                            title={row.document_id}
+                            className="group flex max-w-[11rem] items-center gap-2 font-mono text-xs text-foreground transition-colors hover:text-primary hover:underline"
                           >
-                            <span className="break-all text-left">{row.document_id}</span>
+                            <span className="truncate text-left">{row.document_id}</span>
                             <ExternalLink className="h-3 w-3 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </button>
                         ) : (

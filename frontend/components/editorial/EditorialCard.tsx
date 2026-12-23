@@ -67,12 +67,12 @@ export function EditorialCard({
         <header className="mb-4 flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1.5">
             {eyebrow && (
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
+              <span className="text-xs font-medium tracking-[0.18em] text-[color:var(--ink-soft)]">
                 {eyebrow}
               </span>
             )}
             {title && (
-              <h3 className="editorial-display font-serif text-xl sm:text-2xl leading-[1.1] tracking-[-0.01em] text-[color:var(--ink)]">
+              <h3 className="editorial-display text-xl sm:text-2xl leading-[1.1] tracking-[-0.01em] text-[color:var(--ink)]">
                 {title}
               </h3>
             )}

@@ -15,7 +15,8 @@ import { useSchemaEditorStore } from "@/hooks/schema-editor/useSchemaEditorStore
 import { schemaService } from "@/lib/schema-editor/service";
 import { buildExistingFieldProperties } from "@/lib/schema-editor/existing-fields";
 import { toast } from "sonner";
-import { Layers, History } from "lucide-react";
+import { Layers, History, MessageSquare } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { SchemaField } from "@/hooks/schema-editor/types";
 import { logger } from "@/lib/logger";
 
@@ -92,7 +93,7 @@ export function SchemaStudioLayout({
         return [100 - chatSize, chatSize];
       }
     } catch (error) {
-      logger.error("Failed to parse saved layout sizes: ", error);
+      logger.error("Failed to parse saved layout sizes:", error);
     }
     return null;
   }, [savedRaw]);
@@ -139,8 +140,8 @@ export function SchemaStudioLayout({
       );
 
       if (newFields.length === 0) {
-        toast.info("No new fields to add", {
-          description: "The AI suggestions overlap with existing fields.",
+        toast.info("No new fields", {
+          description: "Every suggested field is already in the schema.",
         });
         return;
       }
@@ -164,7 +165,7 @@ export function SchemaStudioLayout({
       });
 
       // Show success toast
-      toast.success(`Added ${newFields.length} AI-generated field(s)`, {
+      toast.success(`Added ${newFields.length} suggested ${newFields.length === 1 ? "field" : "fields"}`, {
         description: `Fields: ${newFields.map((f) => f.field_name).join(", ")}`,
       });
     },
@@ -186,8 +187,74 @@ export function SchemaStudioLayout({
   // Get schemaId from store
   const { schemaId } = useSchemaEditorStore();
 
-  // Active tab state
-  const [activeTab, setActiveTab] = useState<'fields' | 'versions'>('fields');
+  const isMobile = useIsMobile();
+  const [activeTab, setActiveTab] = useState<'fields' | 'versions' | 'assistant'>('fields');
+  const visibleTab = !isMobile && activeTab === 'assistant' ? 'fields' : activeTab;
+
+  const tabTrigger =
+    "h-10 flex-none gap-2 rounded-md border-0 px-1 text-sm font-normal text-ink-soft shadow-none transition-colors duration-150 hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_-2px_0_0_var(--color-foreground)]";
+
+  const chatPane = (
+    <ChatPane
+      sessionId={sessionId}
+      collectionId={collectionId}
+      collectionName={collectionName}
+      schemaName={metadata.name}
+      schemaDescription={metadata.description}
+      currentSchemaFields={currentSchemaFields}
+      onSchemaGenerated={handleSchemaGenerated}
+      autoFocusChat={autoFocusChat}
+    />
+  );
+
+  const canvasTabs = (
+    <Tabs
+      value={visibleTab}
+      onValueChange={(value) => setActiveTab(value as 'fields' | 'versions' | 'assistant')}
+      className="flex h-full flex-col gap-0"
+    >
+      <div className="flex-shrink-0 border-b border-border bg-card px-4 sm:px-6">
+        <TabsList className="h-10 w-auto gap-5 rounded-md border-0 bg-transparent p-0">
+          <TabsTrigger value="fields" className={tabTrigger}>
+            <Layers className="size-4" aria-hidden />
+            Fields
+          </TabsTrigger>
+          <TabsTrigger value="versions" className={tabTrigger}>
+            <History className="size-4" aria-hidden />
+            Versions
+          </TabsTrigger>
+          {isMobile && (
+            <TabsTrigger value="assistant" className={tabTrigger}>
+              <MessageSquare className="size-4" aria-hidden />
+              Assistant
+            </TabsTrigger>
+          )}
+        </TabsList>
+      </div>
+
+      <TabsContent value="fields" className="m-0 flex-1 overflow-hidden">
+        <CanvasPane
+          sessionId={sessionId}
+          collectionId={collectionId}
+          onPreviewClick={onPreviewClick}
+        />
+      </TabsContent>
+
+      <TabsContent value="versions" className="m-0 flex-1 overflow-hidden">
+        <VersionsTab schemaId={schemaId} />
+      </TabsContent>
+
+      {isMobile && (
+        <TabsContent value="assistant" className="m-0 flex-1 overflow-hidden">
+          {chatPane}
+        </TabsContent>
+      )}
+    </Tabs>
+  );
+
+  if (isMobile) {
+    return <div className="h-full w-full overflow-hidden">{canvasTabs}</div>;
+  }
 
   return (
     <div className="h-full w-full overflow-hidden" style={{ height: '100%' }}>
@@ -197,7 +264,6 @@ export function SchemaStudioLayout({
         className="h-full w-full"
         style={{ height: '100%' }}
       >
-        {/* Left pane: Visual canvas with tabs */}
         <ResizablePanel
           defaultSize={panelSizes[0]}
           minSize={20}
@@ -211,54 +277,13 @@ export function SchemaStudioLayout({
             height: '100%',
           }}
         >
-          <div className="h-full w-full overflow-hidden relative flex flex-col" style={{ maxWidth: '100%', width: '100%', height: '100%' }}>
-            <Tabs
-              value={activeTab}
-              onValueChange={(value) => setActiveTab(value as 'fields' | 'versions')}
-              className="h-full flex flex-col"
-            >
-              {/* Tab Navigation */}
-              <div className="flex-shrink-0 px-4 pt-3 pb-2 border-b border-rule bg-parchment">
-                <TabsList className="w-auto bg-transparent border-0 p-0 h-auto gap-4">
-                  <TabsTrigger
-                    value="fields"
-                    className="gap-1.5 rounded-none px-2 py-1.5 text-xs font-mono uppercase tracking-wider text-ink-soft hover:text-ink data-[state=active]:text-ink data-[state=active]:border-b-2 data-[state=active]:border-ink data-[state=active]:bg-transparent shadow-none"
-                  >
-                    <Layers className="h-3.5 w-3.5" />
-                    <span>Fields</span>
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="versions"
-                    className="gap-1.5 rounded-none px-2 py-1.5 text-xs font-mono uppercase tracking-wider text-ink-soft hover:text-ink data-[state=active]:text-ink data-[state=active]:border-b-2 data-[state=active]:border-ink data-[state=active]:bg-transparent shadow-none"
-                  >
-                    <History className="h-3.5 w-3.5" />
-                    <span>Versions</span>
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              {/* Tab Content */}
-              <TabsContent value="fields" className="flex-1 overflow-hidden m-0">
-                <CanvasPane
-                  sessionId={sessionId}
-                  collectionId={collectionId}
-                  onPreviewClick={onPreviewClick}
-                />
-              </TabsContent>
-
-              <TabsContent value="versions" className="flex-1 overflow-hidden m-0">
-                <VersionsTab
-                  schemaId={schemaId}
-                />
-              </TabsContent>
-            </Tabs>
+          <div className="relative flex h-full w-full flex-col overflow-hidden">
+            {canvasTabs}
           </div>
         </ResizablePanel>
 
-        {/* Resizable divider */}
         <ResizableHandle withHandle />
 
-        {/* Right pane: Chat interface */}
         <ResizablePanel
           defaultSize={panelSizes[1]}
           minSize={15}
@@ -272,17 +297,8 @@ export function SchemaStudioLayout({
             height: '100%',
           }}
         >
-          <div className="h-full w-full overflow-hidden relative" style={{ maxWidth: '100%', width: '100%', height: '100%' }}>
-            <ChatPane
-              sessionId={sessionId}
-              collectionId={collectionId}
-              collectionName={collectionName}
-              schemaName={metadata.name}
-              schemaDescription={metadata.description}
-              currentSchemaFields={currentSchemaFields}
-              onSchemaGenerated={handleSchemaGenerated}
-              autoFocusChat={autoFocusChat}
-            />
+          <div className="relative h-full w-full overflow-hidden">
+            {chatPane}
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
@@ -298,7 +314,7 @@ export function SchemaStudioLayout({
  * [x] Add ChatPane and CanvasPane components
  * [ ] Add keyboard shortcuts for layout control (Ctrl+[ to focus chat, Ctrl+] to focus canvas)
  * [ ] Add reset layout button (restore to 40/60 default)
- * [ ] Handle mobile responsive behavior (collapse to tabs instead of split)
+ * [x] Handle mobile responsive behavior (collapse to tabs instead of split)
  * [ ] Add layout state to zustand store for cross-component access
  * [ ] Implement panel collapse/expand animations
  */

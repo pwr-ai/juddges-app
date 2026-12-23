@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
-import { Stat } from "@/components/editorial";
+import { formatNumber } from "@/lib/format-stats";
 import { SkeletonCard } from "@/components/ui/skeletons";
 import { toast } from "sonner";
 import {
@@ -135,25 +135,24 @@ export default function AdminBlogPage(): React.JSX.Element {
   };
 
   return (
-    <PageContainer width="standard" className="py-12">
+    <PageContainer width="standard" className="py-8 lg:py-12">
       {/* Header */}
       <div className="mb-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 mb-6">
           <Header
-            title="Blog Management"
-            description="Manage your blog posts, create new content, and track engagement."
-            size="4xl"
+            title="Blog posts"
+            description="Write, edit and publish posts, and see how they are read."
+            size="3xl"
           />
           <div className="flex flex-wrap gap-3">
-            <VariantButton intent="secondary" size="lg" icon={Settings}>
+            <VariantButton intent="secondary" icon={Settings}>
               Settings
             </VariantButton>
             <VariantButton intent="primary"
-              size="lg"
               icon={Plus}
               onClick={() => router.push("/blog/admin/new")}
             >
-              New Post
+              New post
             </VariantButton>
           </div>
         </div>
@@ -162,47 +161,22 @@ export default function AdminBlogPage(): React.JSX.Element {
       {/* Stats Section */}
       <div className="mb-8">
         {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="border border-rule bg-parchment-deep/30 p-5 space-y-2">
-                <div className="h-8 w-20 bg-rule/50 animate-pulse" />
-                <div className="h-3 w-28 bg-rule/40 animate-pulse" />
+          <div className="h-[178px] animate-pulse rounded-lg bg-muted lg:h-[89px]" />
+        ) : stats ? (
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
+            {[
+              { label: "Published posts", value: formatNumber(stats.published), detail: `${formatNumber(stats.total_posts)} in total` },
+              { label: "Total views", value: formatNumber(stats.total_views) },
+              { label: "Total likes", value: formatNumber(stats.total_likes) },
+              { label: "Average read time", value: `${Math.round(stats.avg_read_time)} min` },
+            ].map((item) => (
+              <div key={item.label} className="flex flex-col gap-1 bg-card px-5 py-4">
+                <dt className="text-[13px] text-ink-soft">{item.label}</dt>
+                <dd className="text-2xl font-medium tabular-nums text-foreground">{item.value}</dd>
+                {item.detail && <dd className="text-[13px] text-ink-muted">{item.detail}</dd>}
               </div>
             ))}
-          </div>
-        ) : stats ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="border border-rule bg-parchment-deep/30 p-5">
-              <Stat
-                value={stats.published}
-                label="Published Posts"
-                detail={`${stats.total_posts} total`}
-                size="sm"
-              />
-            </div>
-            <div className="border border-rule bg-parchment-deep/30 p-5">
-              <Stat
-                value={stats.total_views}
-                label="Total Views"
-                size="sm"
-              />
-            </div>
-            <div className="border border-rule bg-parchment-deep/30 p-5">
-              <Stat
-                value={stats.total_likes}
-                label="Total Likes"
-                size="sm"
-              />
-            </div>
-            <div className="border border-rule bg-parchment-deep/30 p-5">
-              <Stat
-                value={Math.round(stats.avg_read_time)}
-                suffix=" min"
-                label="Avg. Read Time"
-                size="sm"
-              />
-            </div>
-          </div>
+          </dl>
         ) : null}
       </div>
 
@@ -213,7 +187,7 @@ export default function AdminBlogPage(): React.JSX.Element {
           <div className="w-full lg:max-w-md">
             <SearchInput
               type="search"
-              placeholder="Search posts..."
+              placeholder="Search posts"
               size="md"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -224,10 +198,10 @@ export default function AdminBlogPage(): React.JSX.Element {
             {/* Status Filter */}
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-[180px] h-11">
-                <SelectValue placeholder="All Status" />
+                <SelectValue placeholder="All statuses" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="all">All statuses</SelectItem>
                 <SelectItem value="published">Published</SelectItem>
                 <SelectItem value="draft">Draft</SelectItem>
                 <SelectItem value="scheduled">Scheduled</SelectItem>
@@ -317,9 +291,9 @@ export default function AdminBlogPage(): React.JSX.Element {
           <EmptyState
             icon={FileText}
             title="No posts found"
-            description="Try adjusting your search or filter criteria"
+            description="Change the search or the status filter."
             secondaryAction={{
-              label: "Clear Filters",
+              label: "Clear filters",
               onClick: () => {
                 setSearchQuery("");
                 setStatusFilter("all");

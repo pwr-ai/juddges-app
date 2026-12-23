@@ -7,9 +7,9 @@ import { sanitizeNextPath } from "@/lib/auth/next-path";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Sign In",
+  title: "Sign in",
   description:
-    "Sign in to your JuDDGES account to access AI-powered judgments analysis and extraction tools.",
+    "Sign in to JuDDGES to search, collect and extract data from Polish and England & Wales judgments.",
 };
 
 type LoginSearchParams = { next?: string | string[] };
@@ -17,64 +17,44 @@ type LoginSearchParams = { next?: string | string[] };
 /**
  * Placeholder shown while the interactive sign-in form loads.
  *
- * It mirrors the two-column layout of `LoginFormEnhanced` (marketing panel on
- * the left from `lg` upwards, sign-in form on the right) so the page does not
- * flash a blank screen, and it announces what is happening for screen readers.
+ * It mirrors the layout of `LoginFormEnhanced` (raised context column from
+ * `lg` upwards, sign-in form on the right) at the final sizes, so nothing
+ * moves when the form arrives, and it announces what is happening for screen
+ * readers.
  */
 function LoginFormFallback() {
   return (
-    <div
-      className="flex w-full"
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-    >
+    <div className="flex min-h-svh w-full" role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">Loading the sign-in form…</span>
 
-      {/* Left: marketing panel */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between gap-12 bg-parchment-deep/40 border-r border-rule p-12">
-        <div className="space-y-6">
-          <Skeleton className="h-12 w-40" />
-          <Skeleton className="h-10 w-4/5" />
-          <div className="space-y-2">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-11/12" />
+      <div className="hidden w-[44%] max-w-2xl shrink-0 flex-col border-r border-border bg-muted px-12 py-10 lg:flex">
+        <Skeleton className="h-8 w-28" />
+        <div className="my-auto max-w-md space-y-10 py-12">
+          <div className="space-y-3">
+            <Skeleton className="h-8 w-4/5" />
+            <Skeleton className="h-14 w-full" />
           </div>
-        </div>
-        <div className="space-y-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-start gap-4 p-4">
-              <Skeleton className="size-9 rounded-lg" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-1/3" />
-                <Skeleton className="h-3 w-4/5" />
-              </div>
-            </div>
-          ))}
+          <div className="space-y-5">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-11 w-full" />
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Right: sign-in form */}
-      <div className="flex w-full lg:w-1/2 items-center justify-center p-6 md:p-12">
-        <div className="w-full max-w-md space-y-6">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="h-4 w-64" />
+      <div className="flex min-w-0 flex-1 flex-col px-6 py-8 sm:px-10 sm:py-10">
+        <Skeleton className="h-8 w-28 lg:invisible" />
+        <div className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-sm space-y-5">
+            <div className="mb-8 space-y-2">
+              <Skeleton className="h-9 w-56" />
+              <Skeleton className="h-6 w-64" />
+            </div>
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-11 w-full" />
           </div>
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-11 w-full rounded-lg" />
-          </div>
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-11 w-full rounded-lg" />
-          </div>
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-4 w-28" />
-          </div>
-          <Skeleton className="h-11 w-full rounded-lg" />
-          <Skeleton className="h-4 w-56 mx-auto" />
         </div>
       </div>
     </div>

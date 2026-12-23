@@ -53,7 +53,7 @@ describe('auth forms under the pl locale', () => {
     renderPl(<SignUpForm />);
 
     expect(screen.getByRole('heading', { name: 'Zarejestruj się' })).toBeInTheDocument();
-    expect(screen.getByText('Utwórz nowe konto')).toBeInTheDocument();
+    expect(screen.getByText('Konta zakładamy na zaproszenie. Wpisz otrzymany kod.')).toBeInTheDocument();
     expect(screen.getByLabelText('Kod zaproszenia')).toBeInTheDocument();
     expect(screen.getByLabelText('Hasło')).toBeInTheDocument();
     expect(screen.getByLabelText('Powtórz hasło')).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('auth forms under the pl locale', () => {
 
     expect(
       await screen.findByText(
-        'Hasła nie są zgodne — wpisz je ponownie, aby oba pola były identyczne.'
+        'Hasła się różnią'
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/sign up|password|invite code/i)).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('auth forms under the pl locale', () => {
     });
     renderPl(<LoginFormEnhanced />);
 
-    expect(screen.getByText('Witaj ponownie')).toBeInTheDocument();
+    expect(screen.getByText('Zaloguj się do JuDDGES')).toBeInTheDocument();
     expect(screen.getByLabelText('Adres email')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nie pamiętasz hasła?' })).toBeInTheDocument();
     expect(screen.getByLabelText('Zapamiętaj mnie na 30 dni')).toBeInTheDocument();

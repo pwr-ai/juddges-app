@@ -22,9 +22,9 @@ export function DateRangeControl({
   };
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-[color:var(--ink)]">{label}</label>
+      <label className="mb-1 block text-[13px] font-medium text-foreground">{label}</label>
       {description && (
-        <div className="mb-1 text-[11px] text-[color:var(--ink-soft)]">{description}</div>
+        <div className="mb-1.5 text-xs leading-5 text-ink-muted">{description}</div>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -32,15 +32,15 @@ export function DateRangeControl({
           value={epochSecondsToDate(range.min)}
           aria-label={`${label} minimum`}
           onChange={(e) => emit("min", e.target.value)}
-          className="min-w-0 flex-1 basis-[130px] rounded border border-[color:var(--rule)] bg-white px-2 py-1 text-xs text-[color:var(--ink)] focus:outline-none focus:ring-1 focus:ring-[color:var(--oxblood)] disabled:opacity-50"
+          className="h-9 min-w-0 flex-1 basis-[130px] rounded-md border border-input bg-card px-2.5 text-sm tabular-nums text-foreground transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
         />
-        <span className="text-[color:var(--ink-soft)]">–</span>
+        <span className="text-ink-muted" aria-hidden>–</span>
         <input
           type="date" disabled={disabled}
           value={epochSecondsToDate(range.max)}
           aria-label={`${label} maximum`}
           onChange={(e) => emit("max", e.target.value)}
-          className="min-w-0 flex-1 basis-[130px] rounded border border-[color:var(--rule)] bg-white px-2 py-1 text-xs text-[color:var(--ink)] focus:outline-none focus:ring-1 focus:ring-[color:var(--oxblood)] disabled:opacity-50"
+          className="h-9 min-w-0 flex-1 basis-[130px] rounded-md border border-input bg-card px-2.5 text-sm tabular-nums text-foreground transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
         />
       </div>
     </div>

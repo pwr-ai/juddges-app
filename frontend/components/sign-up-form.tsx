@@ -2,15 +2,15 @@
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
-import { VariantButton, LightCard } from '@/lib/styles/components'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Logo } from '@/components/ui/logo'
+import { AuthHeading, AUTH_LINK } from '@/components/layouts/AuthFrame'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { track } from '@/lib/analytics/track'
-import { Loader2, UserPlus } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useOptionalTranslation } from '@/contexts/LanguageContext'
 
 export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>): React.ReactElement {
@@ -122,169 +122,141 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
   }
 
   return (
-    <div className={cn('flex flex-col gap-6', className)} {...props}>
-      {/* Logo */}
-      <div className="flex justify-center mb-2">
-        <Logo size="lg" />
-      </div>
+    <div className={cn('flex flex-col', className)} {...props}>
+      <AuthHeading title={t('auth.register')} description={t('auth.createNewAccount')} />
 
-      <LightCard padding="lg">
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold mb-2">{t('auth.register')}</h2>
-          <p className="text-sm text-muted-foreground">{t('auth.createNewAccount')}</p>
+      <form onSubmit={handleSignUp} className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="invite-code">{t('auth.inviteCode')}</Label>
+          <Input
+            id="invite-code"
+            name="invite-code"
+            type="text"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            value={inviteCode}
+            onChange={(event) => setInviteCode(event.target.value)}
+            disabled={isLoading}
+            className="h-10 font-mono"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">{t('auth.email')}</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@example.com"
+            required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              if (emailError) setEmailError(null)
+            }}
+            onBlur={(e) => validateEmail(e.target.value)}
+            disabled={isLoading}
+            className="h-10"
+            aria-invalid={!!emailError}
+            aria-describedby={emailError ? 'signup-email-error' : undefined}
+          />
+          {emailError && (
+            <p id="signup-email-error" role="alert" className="text-sm text-destructive">
+              {emailError}
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">{t('auth.password')}</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              if (passwordError) setPasswordError(null)
+            }}
+            onBlur={(e) => validatePassword(e.target.value)}
+            disabled={isLoading}
+            className="h-10"
+            aria-invalid={!!passwordError}
+            aria-describedby={passwordError ? 'signup-password-error' : undefined}
+          />
+          {passwordError && (
+            <p id="signup-password-error" role="alert" className="text-sm text-destructive">
+              {passwordError}
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="repeat-password">{t('auth.confirmPassword')}</Label>
+          <Input
+            id="repeat-password"
+            name="repeat-password"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={repeatPassword}
+            onChange={(e) => {
+              setRepeatPassword(e.target.value)
+              if (repeatPasswordError) setRepeatPasswordError(null)
+            }}
+            onBlur={(e) => validateRepeatPassword(e.target.value, password)}
+            disabled={isLoading}
+            className="h-10"
+            aria-invalid={!!repeatPasswordError}
+            aria-describedby={repeatPasswordError ? 'signup-repeat-password-error' : undefined}
+          />
+          {repeatPasswordError && (
+            <p id="signup-repeat-password-error" role="alert" className="text-sm text-destructive">
+              {repeatPasswordError}
+            </p>
+          )}
         </div>
 
-        <form onSubmit={handleSignUp}>
-          <div className="flex flex-col gap-5">
-              <div className="grid gap-2">
-                <Label htmlFor="invite-code" className="text-sm font-medium">{t('auth.inviteCode')}</Label>
-                <Input
-                  id="invite-code"
-                  name="invite-code"
-                  type="text"
-                  required
-                  value={inviteCode}
-                  onChange={(event) => setInviteCode(event.target.value)}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="email" className="text-sm font-medium">{t('auth.email')}</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    if (emailError) setEmailError(null)
-                  }}
-                  onBlur={(e) => validateEmail(e.target.value)}
-                  disabled={isLoading}
-                  aria-invalid={!!emailError}
-                  aria-describedby={emailError ? 'signup-email-error' : undefined}
-                />
-                {emailError && (
-                  <p id="signup-email-error" role="alert" className="text-sm text-destructive">
-                    {emailError}
-                  </p>
-                )}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password" className="text-sm font-medium">{t('auth.password')}</Label>
-                <Input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    if (passwordError) setPasswordError(null)
-                  }}
-                  onBlur={(e) => validatePassword(e.target.value)}
-                  disabled={isLoading}
-                  aria-invalid={!!passwordError}
-                  aria-describedby={passwordError ? 'signup-password-error' : undefined}
-                />
-                {passwordError && (
-                  <p id="signup-password-error" role="alert" className="text-sm text-destructive">
-                    {passwordError}
-                  </p>
-                )}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="repeat-password" className="text-sm font-medium">{t('auth.confirmPassword')}</Label>
-                <Input
-                  id="repeat-password"
-                  name="repeat-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={repeatPassword}
-                  onChange={(e) => {
-                    setRepeatPassword(e.target.value)
-                    if (repeatPasswordError) setRepeatPasswordError(null)
-                  }}
-                  onBlur={(e) => validateRepeatPassword(e.target.value, password)}
-                  disabled={isLoading}
-                  aria-invalid={!!repeatPasswordError}
-                  aria-describedby={
-                    repeatPasswordError ? 'signup-repeat-password-error' : undefined
-                  }
-                />
-                {repeatPasswordError && (
-                  <p
-                    id="signup-repeat-password-error"
-                    role="alert"
-                    className="text-sm text-destructive"
-                  >
-                    {repeatPasswordError}
-                  </p>
-                )}
-              </div>
-
-              {error && (
-                <p
-                  id="signup-form-error"
-                  role="alert"
-                  aria-live="assertive"
-                  className="text-sm text-destructive"
-                >
-                  {error}
-                </p>
-              )}
-              <VariantButton intent="primary"
-                type="submit"
-                className="w-full"
-                disabled={isLoading}
-                icon={isLoading ? undefined : UserPlus}
-                size="md"
-                aria-label={isLoading ? t('auth.creatingAccount') : t('auth.register')}
-              >
-                {isLoading ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="size-4 animate-spin" />
-                    <span>{t('auth.creatingAccount')}</span>
-                  </span>
-                ) : (
-                  <span>{t('auth.register')}</span>
-                )}
-              </VariantButton>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              {t('auth.haveAccount')}{' '}
-              <Link
-                href="/auth/login"
-                className="inline-flex min-h-6 items-center underline underline-offset-4"
-              >
-                {t('auth.login')}
-              </Link>
-            </div>
-          </form>
-      </LightCard>
-
-      {/* Terms and Privacy - Outside the card */}
-      <div className="text-center text-xs text-muted-foreground">
-        {t('auth.agreeToTerms')}{' '}
-        <Link
-          href="/terms"
-          className="inline-flex min-h-6 items-center text-primary underline underline-offset-4"
+        {error && (
+          <p
+            id="signup-form-error"
+            role="alert"
+            aria-live="assertive"
+            className="rounded-md border border-destructive/30 bg-card px-3 py-2.5 text-sm text-destructive"
+          >
+            {error}
+          </p>
+        )}
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={isLoading}
+          aria-label={isLoading ? t('auth.creatingAccount') : t('auth.register')}
         >
+          {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {isLoading ? t('auth.creatingAccount') : t('auth.register')}
+        </Button>
+      </form>
+
+      <p className="mt-6 text-sm text-ink-soft">
+        {t('auth.haveAccount')}{' '}
+        <Link href="/auth/login" className={AUTH_LINK}>
+          {t('auth.login')}
+        </Link>
+      </p>
+
+      <p className="mt-4 text-xs leading-5 text-ink-muted">
+        {t('auth.agreeToTerms')}{' '}
+        <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
           {t('auth.termsOfService')}
         </Link>
         {' '}{t('auth.and')}{' '}
-        <Link
-          href="/privacy"
-          className="inline-flex min-h-6 items-center text-primary underline underline-offset-4"
-        >
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
           {t('auth.privacyPolicy')}
         </Link>
-      </div>
+      </p>
     </div>
   )
 }

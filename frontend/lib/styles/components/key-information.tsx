@@ -157,19 +157,19 @@ const FieldCell = memo(function FieldCell({
     <div
       data-matched={matched ? 'true' : 'false'}
       className={cn(
-        'flex items-start gap-3 rounded-none border border-rule bg-parchment p-3',
+        'flex items-start gap-3 rounded-md border border-border bg-card p-3',
         wide && 'sm:col-span-2 lg:col-span-2 xl:col-span-2 2xl:col-span-3',
         matched &&
           'border-[color:var(--gold)] bg-[color:var(--gold-soft)]/40 ring-1 ring-[color:var(--gold)]',
       )}
     >
       <div className="flex-shrink-0 mt-0.5">
-        <div className="rounded-none p-1.5 bg-parchment-deep border border-rule">
+        <div className="rounded-md p-1.5 bg-muted border border-border">
           <Icon className="h-3.5 w-3.5 text-ink-soft" />
         </div>
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[0.7rem] font-mono uppercase tracking-wider text-ink-soft mb-1">
+        <div className="text-[0.7rem] font-mono  text-ink-soft mb-1">
           {config.label}
         </div>
         {matched && <span className="sr-only">Matched filter</span>}
@@ -221,14 +221,14 @@ export const KeyInformation = memo(function KeyInformation({
     <section
       id={id}
       className={cn(
-        'rounded-none border border-rule bg-parchment p-6',
+        'rounded-md border border-border bg-card p-6',
         className,
       )}
       aria-label={title ?? 'Document metadata'}
     >
       {title && (
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-serif font-medium text-lg text-ink">{title}</h2>
+          <h2 className="font-medium text-lg text-ink">{title}</h2>
           <span className="text-xs font-mono text-ink-soft">
             {fields.length} {fields.length === 1 ? 'field' : 'fields'}
           </span>
@@ -236,7 +236,7 @@ export const KeyInformation = memo(function KeyInformation({
       )}
 
       {highlightCaption && (
-        <p className="mb-3 font-mono text-[11px] uppercase tracking-wider text-[color:var(--gold-text)]">
+        <p className="mb-3 font-mono text-[11px]  text-[color:var(--gold-text)]">
           {highlightCaption}
         </p>
       )}

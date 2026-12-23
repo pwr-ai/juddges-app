@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { Search, Loader2, X, UserRound } from 'lucide-react';
+import { Search, Loader2, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { searchJudges } from '@/lib/api/judge-fingerprint';
 import type { JudgeSearchResult } from '@/types/judge-fingerprint';
-import { Badge } from '@/lib/styles/components';
 import { useTranslation } from '@/contexts/LanguageContext';
 
 interface JudgeSearchProps {
@@ -79,20 +78,24 @@ export function JudgeSearch({
   }, []);
 
   const canAddMore = selectedJudges.length < maxSelections;
+  const showDropdown = isDropdownOpen && debouncedQuery.length >= 2;
 
   return (
-    <div className="space-y-3">
-      {/* Search input */}
+    <div className="flex flex-col gap-3">
       <div ref={containerRef} className="relative">
-        <div className="flex items-center gap-2 px-3 py-2 rounded-none bg-parchment border border-rule focus-within:border-ink transition-colors">
+        <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-card px-3 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
           {isLoading ? (
-            <Loader2 className="h-4 w-4 text-muted-foreground animate-spin flex-shrink-0" />
+            <Loader2 className="size-4 shrink-0 animate-spin text-ink-muted" aria-hidden />
           ) : (
-            <Search className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+            <Search className="size-4 shrink-0 text-ink-muted" aria-hidden />
           )}
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={showDropdown}
+            aria-controls="judge-search-results"
+            aria-label={t('judgeFingerprint.searchLabel')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -101,76 +104,80 @@ export function JudgeSearch({
             onFocus={() => {
               if (debouncedQuery.length >= 2) setIsDropdownOpen(true);
             }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setIsDropdownOpen(false);
+            }}
             placeholder={
               canAddMore
                 ? t('judgeFingerprint.searchPlaceholder')
                 : t('judgeFingerprint.searchMaxReached', { max: maxSelections })
             }
             disabled={!canAddMore}
-            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
+            className="h-full min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-ink-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
 
-        {/* Dropdown results */}
-        {isDropdownOpen && debouncedQuery.length >= 2 && (
-          <div className="absolute z-50 top-full left-0 right-0 mt-1 max-h-60 overflow-auto rounded-none bg-parchment border border-rule shadow-sm">
-            {isLoading && (
-              <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('judgeFingerprint.searching')}
-              </div>
-            )}
+        <div
+          id="judge-search-results"
+          role="listbox"
+          data-open={showDropdown ? 'true' : 'false'}
+          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 origin-top overflow-auto rounded-md border border-border bg-popover p-1 shadow-md transition-[opacity,transform] duration-200 ease-out-editorial data-[open=false]:pointer-events-none data-[open=false]:-translate-y-1 data-[open=false]:scale-[0.98] data-[open=false]:opacity-0 motion-reduce:transition-none"
+        >
+          {showDropdown && isLoading && (
+            <div className="flex h-9 items-center gap-2 px-2 text-sm text-ink-muted">
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              {t('judgeFingerprint.searching')}
+            </div>
+          )}
 
-            {!isLoading && filteredResults.length === 0 && (
-              <div className="px-3 py-3 text-sm text-muted-foreground">
-                {t('judgeFingerprint.noResults', { query: debouncedQuery })}
-              </div>
-            )}
+          {showDropdown && !isLoading && filteredResults.length === 0 && (
+            <div className="flex h-9 items-center px-2 text-sm text-ink-muted">
+              {t('judgeFingerprint.noResults', { query: debouncedQuery })}
+            </div>
+          )}
 
-            {!isLoading &&
-              filteredResults.map((judge) => (
-                <button
-                  key={judge.name}
-                  onClick={() => handleSelect(judge.name)}
-                  className="flex items-center justify-between w-full px-3 py-2.5 text-left text-sm hover:bg-parchment-deep transition-colors border-b border-rule last:border-b-0"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <UserRound className="h-4 w-4 text-ink flex-shrink-0" />
-                    <span className="text-foreground truncate">{judge.name}</span>
-                  </div>
-                  <span className="text-xs font-mono text-muted-foreground flex-shrink-0 ml-2">
-                    {t('judgeFingerprint.caseCount', { count: judge.case_count })}
-                  </span>
-                </button>
-              ))}
-          </div>
-        )}
+          {showDropdown &&
+            !isLoading &&
+            filteredResults.map((judge) => (
+              <button
+                key={judge.name}
+                type="button"
+                role="option"
+                aria-selected={false}
+                onClick={() => handleSelect(judge.name)}
+                className="flex h-9 w-full items-center justify-between gap-3 rounded-sm px-2 text-left text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none active:bg-muted"
+              >
+                <span className="truncate text-foreground">{judge.name}</span>
+                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
+                  {t('judgeFingerprint.caseCount', { count: judge.case_count })}
+                </span>
+              </button>
+            ))}
+        </div>
       </div>
 
-      {/* Selected judges pills */}
       {selectedJudges.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-2">
           {selectedJudges.map((name) => (
-            <Badge
+            <li
               key={name}
-              variant="secondary"
-              className="text-xs flex items-center gap-1.5 pr-1 py-1 rounded-none border border-rule font-mono"
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-muted pl-2.5 pr-1 text-sm text-foreground"
             >
-              <UserRound className="h-3 w-3" />
-              <span className="max-w-[200px] truncate">{name}</span>
+              <span className="max-w-[16rem] truncate">{name}</span>
               <button
+                type="button"
                 onClick={() => onRemoveJudge(name)}
-                className="p-0.5 rounded-none hover:bg-parchment-deep transition-colors"
+                className="flex size-6 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-card hover:text-foreground active:bg-card"
                 aria-label={t('judgeFingerprint.removeJudge', { name })}
               >
-                <X className="h-3 w-3" />
+                <X className="size-4" aria-hidden />
               </button>
-            </Badge>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-ink-muted">
         {t('judgeFingerprint.searchHint', { max: maxSelections })}
       </p>
     </div>

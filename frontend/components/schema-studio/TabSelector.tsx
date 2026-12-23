@@ -52,12 +52,12 @@ export function TabSelector({
 }: TabSelectorProps): React.JSX.Element {
   return (
     <Tabs value={value} onValueChange={onValueChange} className={cn("relative z-10", className)}>
-      <TabsList className="mb-3 w-full bg-transparent border-b border-rule rounded-none p-0 h-auto gap-4 justify-start">
+      <TabsList className="mb-3 h-9 w-full justify-start gap-4 rounded-md border-0 border-b border-border bg-transparent p-0">
         {tabs.map((tab) => (
           <TabsTrigger
             key={tab.value}
             value={tab.value}
-            className="relative rounded-none px-2 py-2 text-xs font-mono uppercase tracking-wider text-ink-soft hover:text-ink data-[state=active]:text-ink data-[state=active]:border-b-2 data-[state=active]:border-ink data-[state=active]:bg-transparent shadow-none"
+            className="relative h-9 flex-none rounded-md border-0 px-0 text-sm font-normal text-ink-soft shadow-none transition-colors duration-150 hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_-2px_0_0_var(--color-foreground)]"
           >
             {tab.label}
           </TabsTrigger>

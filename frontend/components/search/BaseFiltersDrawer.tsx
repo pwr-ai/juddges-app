@@ -58,7 +58,7 @@ export function BaseFiltersDrawer({
     <>
       Filters
       {activeCount > 0 && (
-        <span className="rounded-full bg-[color:var(--gold-soft)] px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-[color:var(--ink)]">
+        <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums text-foreground">
           {activeCount} active
         </span>
       )}
@@ -67,11 +67,11 @@ export function BaseFiltersDrawer({
   return (
     <div
       data-testid="advanced-filters-drawer"
-      className="space-y-4 rounded-md border border-[color:var(--rule)] bg-[color:var(--parchment)] p-3"
+      className="space-y-4 rounded-lg border border-border bg-card p-4"
     >
       <div className="flex items-center justify-between gap-2">
         {hideToggle ? (
-          <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
+          <span className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
             {label}
           </span>
         ) : (
@@ -80,11 +80,11 @@ export function BaseFiltersDrawer({
             onClick={() => setOpen((prev) => !prev)}
             aria-expanded={open}
             aria-controls={regionId}
-            className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]"
+            className="-ml-2 inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
           >
             <ChevronDown
               aria-hidden
-              className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+              className={`size-4 text-ink-muted transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
             />
             {label}
           </button>
@@ -93,7 +93,7 @@ export function BaseFiltersDrawer({
           type="button"
           onClick={onReset}
           disabled={disabled || activeCount === 0}
-          className="rounded border border-[color:var(--rule)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-[color:var(--oxblood)] hover:text-[color:var(--oxblood-deep)] disabled:opacity-50"
+          className="inline-flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
         >
           Reset{activeCount > 0 ? ` (${activeCount})` : ""}
         </button>
@@ -107,7 +107,7 @@ export function BaseFiltersDrawer({
           if (fields.length === 0) return null;
           return (
             <section key={group} className="space-y-3">
-              <h3 className="font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
+              <h3 className="text-[13px] font-medium text-ink-soft">
                 {GROUP_LABELS[group]}
               </h3>
               {fields.map((cfg) => {

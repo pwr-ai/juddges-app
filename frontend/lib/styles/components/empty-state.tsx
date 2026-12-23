@@ -126,7 +126,7 @@ export function EmptyState({
         tipPosition === 'above' ? "mb-5" : "mt-6"
       )}>
         {typeof tip === 'string' ? (
-          <div className="inline-flex items-start gap-2 px-4 py-3 bg-parchment-deep border border-rule text-left">
+          <div className="inline-flex items-start gap-2 rounded-md bg-muted px-4 py-3 text-left">
             <p className="text-sm text-ink-soft leading-relaxed">
               {tip}
             </p>
@@ -142,21 +142,18 @@ export function EmptyState({
     <div
       className={cn(
         "flex flex-col items-center justify-center",
-        "pt-4 pb-8 px-6",
+        "px-6 py-12",
         className
       )}
     >
-      <div className="flex flex-col items-center justify-center w-full max-w-md">
+      <div className="flex w-full max-w-lg flex-col items-center justify-center">
         {/* Tip card - above content */}
         {tipPosition === 'above' && renderTip()}
 
-        {/* 16px ink icon in sharp card container */}
-        <div className="mb-4 flex items-center justify-center w-10 h-10 border border-rule bg-card">
-          <Icon className="h-4 w-4 text-ink" />
-        </div>
+        <Icon className="mb-4 size-5 text-ink-muted" aria-hidden />
 
         {/* Headline */}
-        <TitleTag className="font-serif font-medium text-lg sm:text-xl text-ink mb-2 text-center">
+        <TitleTag className="mb-2 text-center text-lg font-medium text-foreground">
           {title}
         </TitleTag>
 
@@ -164,12 +161,12 @@ export function EmptyState({
         {(description || query) && (
           <div className="text-center mb-4 space-y-2">
             {description && (
-              <p className="text-sm text-ink-soft leading-relaxed">
+              <p className="text-[15px] leading-6 text-ink-soft">
                 {description}
               </p>
             )}
             {query && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-parchment-deep border border-rule text-xs font-mono text-ink">
+              <div className="inline-flex items-center gap-1.5 rounded-sm bg-muted px-2.5 py-1 text-sm text-foreground">
                 <span>&quot;{query}&quot;</span>
               </div>
             )}
@@ -178,7 +175,7 @@ export function EmptyState({
 
         {/* Action buttons */}
         {(primaryAction || secondaryAction || actions) && (
-          <div className="flex flex-col sm:flex-row gap-3 mt-2">
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             {secondaryAction && (
               <VariantButton
                 intent="secondary"

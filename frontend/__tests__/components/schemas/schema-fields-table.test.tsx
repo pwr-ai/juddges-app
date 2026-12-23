@@ -30,7 +30,7 @@ describe("SchemaFieldsTable", () => {
   it("sorts rows when the field name header is clicked", () => {
     const { container } = render(<SchemaFieldsTable fields={fields} />);
 
-    fireEvent.click(screen.getByText("Field Name"));
+    fireEvent.click(screen.getByText("Field"));
 
     expect(firstColumnValues(container)).toEqual(["Alpha", "Mango", "Zebra"]);
   });

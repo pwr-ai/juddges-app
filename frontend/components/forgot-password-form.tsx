@@ -3,16 +3,11 @@
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import Link from 'next/link'
+import { Loader2 } from 'lucide-react'
+import { AuthHeading, AUTH_LINK } from '@/components/layouts/AuthFrame'
 import { useState } from 'react'
 import { useOptionalTranslation } from '@/contexts/LanguageContext'
 
@@ -65,81 +60,64 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
   }
 
   return (
-    <div className={cn('flex flex-col gap-6', className)} {...props}>
+    <div className={cn('flex flex-col', className)} {...props}>
       {success ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">{t('auth.checkYourEmail')}</CardTitle>
-            <CardDescription>{t('auth.passwordResetSent')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              {t('auth.passwordResetNotice')}
-            </p>
-          </CardContent>
-        </Card>
+        <div role="status">
+          <AuthHeading title={t('auth.checkYourEmail')} description={t('auth.passwordResetSent')} />
+          <p className="text-sm leading-6 text-ink-soft">{t('auth.passwordResetNotice')}</p>
+        </div>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">{t('auth.resetPassword')}</CardTitle>
-            <CardDescription>
-              {t('auth.resetPrompt')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleForgotPassword}>
-              <div className="flex flex-col gap-6">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">{t('auth.email')}</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="m@example.com"
-                    required
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value)
-                      if (emailError) setEmailError(null)
-                    }}
-                    onBlur={(e) => validateEmail(e.target.value)}
-                    aria-invalid={!!emailError}
-                    aria-describedby={emailError ? 'forgot-email-error' : undefined}
-                  />
-                  {emailError && (
-                    <p id="forgot-email-error" role="alert" className="text-sm text-destructive">
-                      {emailError}
-                    </p>
-                  )}
-                </div>
-                {error && (
-                  <p
-                    id="forgot-form-error"
-                    role="alert"
-                    aria-live="assertive"
-                    className="text-sm text-destructive"
-                  >
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? t('auth.sending') : t('auth.sendResetEmail')}
-                </Button>
-              </div>
-              <div className="mt-4 text-center text-sm">
-                {t('auth.haveAccount')}{' '}
-                <Link
-                  href="/auth/login"
-                  className="inline-flex min-h-6 items-center underline underline-offset-4"
-                >
-                  {t('auth.login')}
-                </Link>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+        <>
+          <AuthHeading title={t('auth.resetPassword')} description={t('auth.resetPrompt')} />
+          <form onSubmit={handleForgotPassword} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="email">{t('auth.email')}</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="name@example.com"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (emailError) setEmailError(null)
+                }}
+                onBlur={(e) => validateEmail(e.target.value)}
+                className="h-10"
+                aria-invalid={!!emailError}
+                aria-describedby={emailError ? 'forgot-email-error' : undefined}
+              />
+              {emailError && (
+                <p id="forgot-email-error" role="alert" className="text-sm text-destructive">
+                  {emailError}
+                </p>
+              )}
+            </div>
+            {error && (
+              <p
+                id="forgot-form-error"
+                role="alert"
+                aria-live="assertive"
+                className="rounded-md border border-destructive/30 bg-card px-3 py-2.5 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+            <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+              {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {isLoading ? t('auth.sending') : t('auth.sendResetEmail')}
+            </Button>
+          </form>
+        </>
       )}
+      <p className="mt-6 text-sm text-ink-soft">
+        {t('auth.haveAccount')}{' '}
+        <Link href="/auth/login" className={AUTH_LINK}>
+          {t('auth.login')}
+        </Link>
+      </p>
     </div>
   )
 }

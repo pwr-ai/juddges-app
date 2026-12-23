@@ -89,7 +89,7 @@ describe('rechartsTheme', () => {
     expect(PALETTE).toContain(rechartsTheme.tooltip.backgroundColor);
   });
 
-  it('keeps the tooltip sharp-edged', () => {
-    expect(rechartsTheme.tooltip.borderRadius).toBe(0);
+  it('rounds the tooltip to the control radius (Registry system)', () => {
+    expect(rechartsTheme.tooltip.borderRadius).toBe(8);
   });
 });

@@ -14,9 +14,9 @@ interface ContinueActionsProps {
 }
 
 const actionClass =
-  'inline-flex items-center border px-3 py-1.5 font-mono text-xs uppercase tracking-wider';
-const enabledClass = 'border-ink bg-ink text-parchment hover:bg-oxblood hover:border-oxblood';
-const disabledClass = 'border-rule bg-parchment-deep text-ink-soft cursor-not-allowed';
+  'inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium transition-colors';
+const enabledClass = 'border-primary bg-primary text-primary-foreground hover:bg-primary/90';
+const disabledClass = 'border-border bg-muted text-ink-muted cursor-not-allowed';
 
 /** Follow-up actions for the selected precedents (spec 7.3). */
 export function ContinueActions({ selectedIds, onSelectAllVisible, onClear }: ContinueActionsProps) {
@@ -25,14 +25,14 @@ export function ContinueActions({ selectedIds, onSelectAllVisible, onClear }: Co
   const hasSelection = selectedIds.length > 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 border border-rule bg-parchment-deep px-3 py-2">
-      <span className="font-mono text-xs text-ink" role="status">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted px-3 py-2">
+      <span className="text-sm tabular-nums text-foreground" role="status">
         {t('continueActions.selectedCount', { count: selectedIds.length })}
       </span>
       <button
         type="button"
         onClick={onSelectAllVisible}
-        className="font-mono text-xs text-oxblood hover:underline"
+        className="text-sm text-primary hover:underline"
       >
         {t('continueActions.selectAllVisible')}
       </button>
@@ -40,7 +40,7 @@ export function ContinueActions({ selectedIds, onSelectAllVisible, onClear }: Co
         <button
           type="button"
           onClick={onClear}
-          className="font-mono text-xs text-ink-soft hover:underline"
+          className="text-sm text-ink-soft hover:underline"
         >
           {t('continueActions.clearSelection')}
         </button>
@@ -48,7 +48,7 @@ export function ContinueActions({ selectedIds, onSelectAllVisible, onClear }: Co
 
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {!hasSelection && (
-          <span className="text-xs text-ink-soft">{t('continueActions.selectHint')}</span>
+          <span className="text-sm text-ink-soft">{t('continueActions.selectHint')}</span>
         )}
         <Popover open={pickerOpen && hasSelection} onOpenChange={setPickerOpen}>
           <PopoverTrigger asChild>
@@ -60,7 +60,7 @@ export function ContinueActions({ selectedIds, onSelectAllVisible, onClear }: Co
               {t('continueActions.addToCollection')}
             </button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 rounded-none border-rule bg-parchment p-4">
+          <PopoverContent align="end" className="w-80 rounded-lg border-border bg-card p-4">
             <AddToCollectionPicker
               documentIds={selectedIds}
               onClose={() => setPickerOpen(false)}

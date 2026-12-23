@@ -27,7 +27,7 @@ production.
 | `mcp` | `search_judgments` over `POST /mcp` for `zachowek` returns hits that each carry an `id` and `case_number` and a snippet of at most 600 characters. Skipped unless `JUDDGES_MCP_KEY` is set (see Prerequisites) |
 
 The 5 `search` queries come from the same fixture file that powers
-`scripts/search_benchmark.py` and the pytest integration suite, so the three
+`backend/scripts/search_benchmark.py` and the pytest integration suite, so the three
 stay in sync.
 
 ## Prerequisites

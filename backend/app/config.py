@@ -31,11 +31,12 @@ class Settings:
     SEARCH_CACHE_ENABLED: bool = (
         os.getenv("SEARCH_CACHE_ENABLED", "true").lower() == "true"
     )
-    SEARCH_EMBEDDING_CACHE_TTL: int = int(
-        os.getenv("SEARCH_EMBEDDING_CACHE_TTL", "3600")
-    )  # 1 hour
-    SEARCH_RESULT_CACHE_TTL: int = int(
-        os.getenv("SEARCH_RESULT_CACHE_TTL", "300")
+    # TTL of both result-cache layers in app/search_cache.py. The legacy
+    # SEARCH_RESULT_CACHE_TTL name is still read as a fallback.
+    SEARCH_CACHE_TTL_SECONDS: int = int(
+        os.getenv("SEARCH_CACHE_TTL_SECONDS")
+        or os.getenv("SEARCH_RESULT_CACHE_TTL")
+        or "300"
     )  # 5 minutes
 
     # Reranking optimization

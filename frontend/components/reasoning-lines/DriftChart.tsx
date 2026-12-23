@@ -16,9 +16,10 @@ import { Badge } from '@/lib/styles/components';
 import { ChartFigure } from '@/components/editorial';
 import { editorialPalette } from '@/lib/charts/editorial-plot';
 import { rechartsTheme } from '@/lib/charts/reasoning-palette';
+import { chartFrameClassName } from '@/components/charts/layout';
 
 const STAT_PILL =
-  'inline-flex items-center border border-rule px-2 py-1 font-mono text-[11px] uppercase tracking-wider tabular-nums';
+  'inline-flex h-6 items-center rounded-sm border border-border px-2 text-xs tabular-nums';
 
 // ---------------------------------------------------------------------------
 // Custom dot renderer for the Area chart
@@ -105,24 +106,24 @@ export function DriftChart({ data, height = 300 }: DriftChartProps) {
       <div className="space-y-4">
         {/* Summary stats */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`${STAT_PILL} text-ink`}>
-            Sredni dryf: {data.avg_drift.toFixed(3)}
+          <span className={`${STAT_PILL} text-foreground`}>
+            Średni dryf: {data.avg_drift.toFixed(3)}
           </span>
-          <span className={`${STAT_PILL} text-oxblood`}>
+          <span className={`${STAT_PILL} text-foreground`}>
             Maks. dryf: {data.max_drift.toFixed(3)}
           </span>
           <span className={`${STAT_PILL} text-ink-soft`}>
             Analizowanych spraw: {data.total_members_analyzed}
           </span>
           {data.drift_events_created > 0 && (
-            <span className={`${STAT_PILL} text-gold-text`}>
-              Wykrytych zdarzen: {data.drift_events_created}
+            <span className={`${STAT_PILL} text-ink-soft`}>
+              Wykrytych zdarzeń: {data.drift_events_created}
             </span>
           )}
         </div>
 
         {/* Area chart */}
-        <div style={{ width: '100%', height }}>
+        <div className={chartFrameClassName} style={{ width: '100%', height }}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={rechartsTheme.grid} />
@@ -189,20 +190,20 @@ export function DriftChart({ data, height = 300 }: DriftChartProps) {
         {/* Peak detail cards */}
         {data.peaks.length > 0 && (
           <div className="space-y-2">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-soft">
+            <p className="text-[13px] font-medium text-ink-soft">
               Wykryte skoki dryfu ({data.peaks.length})
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {data.peaks.map((peak) => (
                 <div
                   key={peak.window_index}
-                  className="p-3 border border-rule"
+                  className="rounded-md border border-border p-3"
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-medium text-foreground">
-                      {peak.period_start.slice(0, 10)} - {peak.period_end.slice(0, 10)}
+                      {peak.period_start.slice(0, 10)} – {peak.period_end.slice(0, 10)}
                     </span>
-                    <span className="text-xs font-semibold text-oxblood tabular-nums">
+                    <span className="text-xs font-medium tabular-nums text-foreground">
                       {peak.drift_score.toFixed(3)}
                     </span>
                   </div>
@@ -214,7 +215,7 @@ export function DriftChart({ data, height = 300 }: DriftChartProps) {
                         <Badge
                           key={kw}
                           variant="outline"
-                          className="text-[10px] text-ink px-1.5 py-0"
+                          className="px-1.5 py-0 text-xs text-foreground"
                         >
                           + {kw}
                         </Badge>
@@ -229,7 +230,7 @@ export function DriftChart({ data, height = 300 }: DriftChartProps) {
                         <Badge
                           key={kw}
                           variant="outline"
-                          className="text-[10px] text-oxblood px-1.5 py-0"
+                          className="px-1.5 py-0 text-xs text-ink-muted"
                         >
                           - {kw}
                         </Badge>

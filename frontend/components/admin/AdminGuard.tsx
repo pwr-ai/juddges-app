@@ -19,8 +19,8 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="size-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-background" role="status" aria-label="Loading">
+        <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent motion-reduce:animate-none" />
       </div>
     );
   }
@@ -29,14 +29,19 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center max-w-md px-6">
-          <div className="mx-auto mb-6 p-4 w-fit rounded-none border border-rule bg-parchment-deep">
-            <ShieldAlert className="size-8 text-oxblood" />
-          </div>
-          <h1 className="font-serif text-2xl font-normal text-foreground mb-2">Access Denied</h1>
-          <p className="text-sm text-muted-foreground mb-6">You don&apos;t have permission to access the admin panel. Contact an administrator if you need access.</p>
-          <Link href="/" className="text-sm font-mono text-oxblood hover:underline">Back to home</Link>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="flex w-full max-w-md flex-col items-center rounded-lg border border-border bg-card px-6 py-12 text-center">
+          <ShieldAlert className="size-5 text-ink-muted" aria-hidden />
+          <h1 className="mt-4 text-lg font-medium text-foreground">Access denied</h1>
+          <p className="mt-2 text-[15px] leading-6 text-ink-soft">
+            The admin panel is open to administrators only. Ask an administrator if you need access.
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-primary transition-colors hover:bg-muted active:bg-muted"
+          >
+            Back to home
+          </Link>
         </div>
       </div>
     );

@@ -56,20 +56,20 @@ describe("SchemaDetailClient", () => {
     render(<SchemaDetailClient initialSchema={schema} />);
 
     expect(screen.getByText("creator@example.test")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit in Studio" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit in studio" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Duplicate" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Configure Extraction" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run extraction" })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit in Studio" }));
-    expect(push).toHaveBeenCalledWith(`/schema-chat?schemaId=${schema.id}`);
+    fireEvent.click(screen.getByRole("button", { name: "Edit in studio" }));
+    expect(push).toHaveBeenCalledWith(`/schemas/${schema.id}?view=studio`);
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
     expect(push).toHaveBeenCalledWith(
-      `/schema-chat?schemaId=${schema.id}&duplicate=true`
+      `/schemas/${schema.id}?view=studio&duplicate=true`
     );
-    fireEvent.click(screen.getByRole("button", { name: "Configure Extraction" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run extraction" }));
     expect(push).toHaveBeenCalledWith(`/extract?schema=${schema.id}`);
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     expect(clickAnchor).toHaveBeenCalledTimes(1);
@@ -81,11 +81,11 @@ describe("SchemaDetailClient", () => {
 
     render(<SchemaDetailClient initialSchema={schema} />);
 
-    expect(screen.queryByRole("button", { name: "Edit in Studio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit in studio" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Duplicate" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Configure Extraction" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run extraction" })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

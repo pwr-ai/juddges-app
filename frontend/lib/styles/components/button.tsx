@@ -42,7 +42,7 @@ export interface ButtonProps extends React.ComponentProps<typeof BaseButton> {
  * <Button
  *   variant="outline"
  *   size="sm"
- *   className="bg-parchment text-ink border border-rule"
+ *   className="bg-card text-ink border border-border"
  * >
  *   <Icon className="mr-1.5 h-3.5 w-3.5" /> Action
  * </Button>

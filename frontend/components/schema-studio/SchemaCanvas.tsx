@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Inbox, Trash2, FolderTree, ChevronDown, ChevronRight, GripVertical, Eye, ArrowUp, ArrowDown, Undo2, Redo2 } from "lucide-react";
+import { Plus, Inbox, Trash2, FolderTree, ChevronRight, GripVertical, Eye, ArrowUp, ArrowDown, Undo2, Redo2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { VariantButton, DropdownButton } from "@/lib/styles/components";
+import { Button } from "@/components/ui/button";
 import { getFieldTypeLabel } from "@/lib/schema-utils";
 import {
  AlertDialog,
@@ -125,8 +126,8 @@ function SortableFieldItem({
  >
  {/* Reorder controls - shown on hover */}
  <div className={cn(
-"flex flex-col items-center gap-0.5 flex-shrink-0",
-"opacity-0 group-hover:opacity-100 transition-opacity"
+"flex flex-col items-center gap-px flex-shrink-0",
+"opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
  )}>
  {/* Move up button */}
  <button
@@ -136,7 +137,7 @@ function SortableFieldItem({
  }}
  disabled={isFirst || !onMoveUp}
  className={cn(
-"p-0.5 rounded transition-colors",
+"rounded-xs transition-colors",
  isFirst || !onMoveUp
  ? "text-muted-foreground/30 cursor-not-allowed"
  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -144,7 +145,7 @@ function SortableFieldItem({
  aria-label="Move field up"
  title="Move up"
  >
- <ArrowUp className="h-3.5 w-3.5"/>
+ <ArrowUp className="size-3.5" aria-hidden/>
  </button>
 
  {/* Drag handle */}
@@ -152,13 +153,13 @@ function SortableFieldItem({
  {...attributes}
  {...listeners}
  className={cn(
-"p-0.5 rounded cursor-grab active:cursor-grabbing",
+"rounded-xs cursor-grab active:cursor-grabbing",
 "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
  )}
  aria-label="Drag to reorder"
  title="Drag to reorder"
  >
- <GripVertical className="h-4 w-4"/>
+ <GripVertical className="size-3.5" aria-hidden/>
  </button>
 
  {/* Move down button */}
@@ -169,7 +170,7 @@ function SortableFieldItem({
  }}
  disabled={isLast || !onMoveDown}
  className={cn(
-"p-0.5 rounded transition-colors",
+"rounded-xs transition-colors",
  isLast || !onMoveDown
  ? "text-muted-foreground/30 cursor-not-allowed"
  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -177,7 +178,7 @@ function SortableFieldItem({
  aria-label="Move field down"
  title="Move down"
  >
- <ArrowDown className="h-3.5 w-3.5"/>
+ <ArrowDown className="size-3.5" aria-hidden/>
  </button>
  </div>
 
@@ -185,17 +186,15 @@ function SortableFieldItem({
  {hasChildren ? (
  <button
  onClick={onToggleExpand}
- className="flex items-center justify-center w-5 h-5 rounded hover:bg-primary/10 transition-colors flex-shrink-0"
+ className="flex size-6 flex-shrink-0 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-muted hover:text-foreground"
+ aria-label={isExpanded ? "Collapse group" : "Expand group"}
+ aria-expanded={isExpanded}
  >
- {isExpanded ? (
- <ChevronDown className="h-3.5 w-3.5 text-primary"/>
- ) : (
- <ChevronRight className="h-3.5 w-3.5 text-primary"/>
- )}
+ <ChevronRight className={cn("size-4 transition-transform duration-200 ease-out-editorial", isExpanded && "rotate-90")} aria-hidden/>
  </button>
- ) : depth > 0 ? (
- <div className="w-5 flex-shrink-0"/>
- ) : null}
+ ) : (
+ <div className="w-6 flex-shrink-0"/>
+ )}
 
  {/* Field card */}
  <div className="flex-1 min-w-0">
@@ -680,87 +679,64 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
  <>
  <div className="h-full flex flex-col min-h-0">
  {/* Header with field creator button */}
- <div className="flex-shrink-0 px-4 py-3 border-b border-white/20 flex items-center justify-between gap-2">
- <div className="flex items-center gap-3">
- <h3 className="text-base font-semibold text-foreground">Schema Fields</h3>
- {/* Undo/Redo buttons */}
- <div className="flex items-center gap-1 border-l border-border/40 pl-3">
- <button
- onClick={undo}
- disabled={!canUndo}
- className={cn(
-"p-1.5 rounded-md transition-colors",
- canUndo
- ? "text-muted-foreground hover:text-foreground hover:bg-muted/50"
- : "text-muted-foreground/30 cursor-not-allowed"
- )}
- aria-label="Undo (Ctrl+Z)"
- title="Undo (Ctrl+Z)"
- >
- <Undo2 className="h-4 w-4"/>
- </button>
- <button
- onClick={redo}
- disabled={!canRedo}
- className={cn(
-"p-1.5 rounded-md transition-colors",
- canRedo
- ? "text-muted-foreground hover:text-foreground hover:bg-muted/50"
- : "text-muted-foreground/30 cursor-not-allowed"
- )}
- aria-label="Redo (Ctrl+Shift+Z)"
- title="Redo (Ctrl+Shift+Z)"
- >
- <Redo2 className="h-4 w-4"/>
- </button>
- </div>
- </div>
+ <div className="flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 sm:px-6">
  <div className="flex items-center gap-2">
+ <h3 className="hidden text-sm font-medium text-foreground sm:block">
+ Fields
+ {fields.length > 0 && <span className="ml-1.5 font-normal tabular-nums text-ink-muted">{fields.length}</span>}
+ </h3>
+ <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />
+ <Button variant="ghost" size="icon" className="-ml-2 size-8 text-ink-muted sm:ml-0" onClick={undo} disabled={!canUndo} aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
+ <Undo2 aria-hidden/>
+ </Button>
+ <Button variant="ghost" size="icon" className="size-8 text-ink-muted" onClick={redo} disabled={!canRedo} aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)">
+ <Redo2 aria-hidden/>
+ </Button>
+ </div>
+ <div className="flex items-center gap-1.5">
  {onPreviewClick && (
- <VariantButton intent="secondary" onClick={onPreviewClick} size="sm"icon={Eye}>
- Preview
- </VariantButton>
+ <Button variant="ghost" size="sm" onClick={onPreviewClick} aria-label="Preview">
+ <Eye aria-hidden />
+ <span className="hidden sm:inline">Preview</span>
+ </Button>
  )}
- <VariantButton intent="accent" onClick={handleOpenFieldGroupDialog} size="sm"icon={Plus}>
- <span className="flex items-center gap-1.5">
- <FolderTree className="h-3.5 w-3.5"/>
+ <Button variant="outline" size="sm" onClick={handleOpenFieldGroupDialog}>
+ <FolderTree aria-hidden />
  Group
- </span>
- </VariantButton>
- <VariantButton intent="accent" onClick={handleAddField} size="sm"icon={Plus}>
+ </Button>
+ <Button variant="outline" size="sm" onClick={handleAddField}>
+ <Plus aria-hidden />
  Field
- </VariantButton>
+ </Button>
  </div>
  </div>
 
  {/* Field list with glassmorphism */}
  <div className="flex-1 min-h-0 overflow-hidden">
- <ScrollArea className="h-full bg-background">
+ <ScrollArea className="h-full bg-background [&_[data-radix-scroll-area-viewport]>div]:!block">
  <div>
             {fields.length === 0 ? (
               // Empty state with editorial styling - vertically centered
-              <div className="flex items-center justify-center min-h-[300px] p-6">
-                <div className="w-full max-w-md border border-dashed border-rule p-8 text-center bg-parchment">
-                  <div className="inline-flex items-center justify-center w-10 h-10 border border-rule bg-muted/40 mb-3 text-ink">
-                    <Inbox className="h-5 w-5" />
-                  </div>
-                  <h3 className="font-display text-base font-semibold text-ink mb-1">No fields yet</h3>
-                  <p className="text-sm text-ink-soft max-w-sm mx-auto mb-5">
-                    Start by describing your needs in the chat, or manually add
-                    fields using the button below.
+              <div className="p-4 sm:p-6">
+                <div className="mx-auto flex max-w-xl flex-col items-center rounded-lg border border-border bg-card px-6 py-12 text-center">
+                  <Inbox className="size-5 text-ink-muted" aria-hidden />
+                  <h3 className="mt-4 text-base font-medium text-foreground">No fields yet</h3>
+                  <p className="mt-2 max-w-sm text-sm leading-5 text-ink-soft">
+                    Tell the assistant what to pull out of each judgment, or add the fields yourself.
                   </p>
-                  <VariantButton intent="secondary" onClick={handleAddFieldSimple} size="sm" icon={Plus}>
-                    Add Your First Field
-                  </VariantButton>
+                  <Button variant="outline" className="mt-6" onClick={handleAddFieldSimple}>
+                    <Plus aria-hidden />
+                    Add a field
+                  </Button>
                 </div>
               </div>
             ) : (
               // Field cards container
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 {/* Sticky selection bar - inside the content */}
                 {selectedFields.size > 0 && (
-                  <div className="sticky top-0 z-10 -mx-6 -mt-6 px-6 py-2 flex items-center gap-2 bg-parchment border-b border-rule mb-3">
-                    <span className="font-mono text-xs text-ink-soft">
+                  <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex h-10 items-center gap-2 border-b border-border bg-card px-4 sm:-mx-6 sm:-mt-6 sm:px-6">
+                    <span className="text-sm tabular-nums text-ink-soft">
                       {selectedFields.size} selected
                     </span>
                     <VariantButton intent="icon"
@@ -772,7 +748,7 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
                     />
                   </div>
                 )}
-                <div className="border border-rule bg-parchment p-4">
+                <div>
 
  {/* Field cards with drag and drop */}
  <DndContext
@@ -825,7 +801,7 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
 
  {/* Render nested children (not draggable for now) */}
  {hasChildren && isExpanded && (
- <div className="ml-10 mt-2 space-y-2 pl-3 border-l-2 border-primary/20">
+ <div className="ml-10 mt-2 space-y-2 border-l border-border pl-3">
  {node.children.map((child, childIndex) => (
  <SortableFieldItem
  key={child.field.id}
@@ -859,7 +835,7 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
  modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
  dropAnimation={{
  duration: 200,
- easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
+ easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
  sideEffects: defaultDropAnimationSideEffects({
  styles: {
  active: {
@@ -875,7 +851,7 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
  >
  {activeField ? (
  <div
- className="border border-ink bg-parchment shadow-md"
+ className="rounded-lg border border-rule-strong bg-card shadow-md"
  style={{
  width: 'max-content',
  minWidth: '300px',
@@ -899,14 +875,14 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
 
  {/* Quick add button at bottom */}
  <div className="mt-3">
- <VariantButton intent="secondary"
+ <Button
+ variant="outline"
  onClick={handleAddFieldSimple}
- size="sm"
- icon={Plus}
- className="w-full border-dashed"
+ className="w-full border-dashed text-ink-soft"
  >
- Add Another Field
- </VariantButton>
+ <Plus aria-hidden />
+ Add field
+ </Button>
  </div>
  </div>
  </div>

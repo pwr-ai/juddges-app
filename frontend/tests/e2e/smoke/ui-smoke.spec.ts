@@ -40,7 +40,8 @@ test('homepage renders a non-empty app shell', async ({ page }) => {
 test('site footer is not covered by the fixed sidebar overlay', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-  const footer = page.locator('footer[role="contentinfo"]');
+  // The shell mounts separate phone and desktop footers. Only one is visible.
+  const footer = page.getByRole('contentinfo', { name: 'Site footer' });
   await expect(footer).toBeVisible();
 
   // The sidebar is a `fixed inset-y-0 z-50` overlay spanning the full viewport
@@ -53,7 +54,7 @@ test('site footer is not covered by the fixed sidebar overlay', async ({ page })
   // Hit-test the leftmost piece of footer content rather than comparing
   // rectangles: what matters is that a visitor can actually see and click it,
   // whichever way the layout keeps the overlay off it.
-  const label = footer.getByText('WUST Research Project');
+  const label = footer.getByText('Wrocław University of Science and Technology');
   const box = await label.boundingBox();
   expect(box, 'footer label has no layout box').not.toBeNull();
 
@@ -69,7 +70,7 @@ test('design-system fonts resolve instead of falling back to system sans', async
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => document.fonts.ready);
 
-  // next/font declares --font-geist-sans / --font-tenor-sans on whichever
+  // next/font declares --font-geist-sans / --font-newsreader on whichever
   // element carries its generated `.variable` class. The design tokens in
   // globals.css live on :root and reference those. If the `.variable` classes
   // land below :root, the tokens reference an undefined variable, which makes
@@ -92,8 +93,7 @@ test('design-system fonts resolve instead of falling back to system sans', async
 
   // And the token must actually reach the display headline.
   const h1Font = await page
-    .locator('h1.editorial-display')
-    .first()
+    .getByRole('main').getByRole('heading', { level: 1 })
     .evaluate((el) => getComputedStyle(el).fontFamily);
-  expect(h1Font, 'display headline fell back to the system font stack').toContain('Tenor Sans');
+  expect(h1Font, 'display headline fell back to the system font stack').toContain('Newsreader');
 });

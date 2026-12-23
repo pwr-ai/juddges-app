@@ -1,8 +1,8 @@
 'use client';
 
-import { Globe, Check, ChevronDown } from 'lucide-react';
-import { useLanguage } from '@/contexts/LanguageContext';
-import type { LocaleCode, LocaleConfig } from '@/lib/i18n/types';
+import { Globe, Check, ChevronsUpDown } from 'lucide-react';
+import { useLanguage, useTranslation } from '@/contexts/LanguageContext';
+import type { LocaleCode } from '@/lib/i18n/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,11 +13,11 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface LanguageSwitcherProps {
-  /** Show full language name or just code */
+  /** Show the full language name, or just the two-letter code */
   showFullName?: boolean;
-  /** Show flag emoji */
+  /** Kept for API compatibility; flags are no longer drawn. */
   showFlag?: boolean;
-  /** Compact mode for tight spaces */
+  /** Full-width row for the sidebar footer */
   compact?: boolean;
   /** Custom className */
   className?: string;
@@ -26,35 +26,20 @@ interface LanguageSwitcherProps {
 }
 
 /**
- * Language Switcher Component
- *
- * Provides a dropdown menu to switch between available languages.
- * Automatically updates the UI language and persists the selection.
+ * Language switcher: a menu of the available interface languages.
+ * Updates the UI language and persists the selection.
  */
 export function LanguageSwitcher({
   showFullName = true,
-  showFlag = true,
   compact = false,
   className,
   align = 'end',
 }: LanguageSwitcherProps) {
   const { locale, config, availableLocales, setLocale, isRTL } = useLanguage();
+  const { t } = useTranslation();
 
   const handleLocaleChange = (newLocale: LocaleCode) => {
     setLocale(newLocale);
-  };
-
-  const renderLocaleLabel = (localeConfig: LocaleConfig, showName: boolean = true) => {
-    return (
-      <span className="flex items-center gap-2">
-        {showFlag && <span className="text-base">{localeConfig.flag}</span>}
-        {showName && (
-          <span className={cn(compact && 'sr-only sm:not-sr-only')}>
-            {showFullName ? localeConfig.nativeName : localeConfig.code.toUpperCase()}
-          </span>
-        )}
-      </span>
-    );
   };
 
   return (
@@ -62,53 +47,47 @@ export function LanguageSwitcher({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size={compact ? 'sm' : 'default'}
+          size="sm"
           className={cn(
-            'flex items-center gap-1.5',
-            compact && 'h-8 px-2',
+            'gap-2 px-2 font-normal text-ink-soft hover:bg-muted hover:text-foreground active:bg-border/70',
+            compact && 'w-full justify-start pointer-coarse:h-11',
             isRTL && 'flex-row-reverse',
             className
           )}
-          aria-label="Select language"
+          aria-label={`${t('navigation.language')}: ${config.nativeName}`}
         >
-          {compact ? (
-            <>
-              <Globe className="h-4 w-4" />
-              {showFlag && <span className="text-sm">{config.flag}</span>}
-            </>
-          ) : (
-            <>
-              <Globe className="h-4 w-4" />
-              {renderLocaleLabel(config)}
-              <ChevronDown className="h-3.5 w-3.5 opacity-50" />
-            </>
-          )}
+          <Globe className="size-4 text-ink-muted" aria-hidden />
+          <span className={cn(compact && 'flex-1 text-left')}>
+            {showFullName || compact ? config.nativeName : config.code.toUpperCase()}
+          </span>
+          <ChevronsUpDown className="size-4 text-ink-muted" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="min-w-[160px]">
+      <DropdownMenuContent
+        align={compact ? 'start' : align}
+        side={compact ? 'top' : 'bottom'}
+        className="min-w-40"
+      >
         {availableLocales.map((localeConfig) => (
           <DropdownMenuItem
             key={localeConfig.code}
             onClick={() => handleLocaleChange(localeConfig.code)}
-            className={cn(
-              'flex items-center justify-between cursor-pointer',
-              locale === localeConfig.code && 'bg-accent'
-            )}
+            lang={localeConfig.code}
+            className="flex cursor-pointer items-center justify-between gap-4"
           >
-            <span className="flex items-center gap-2">
-              {showFlag && <span className="text-base">{localeConfig.flag}</span>}
-              <span className="flex flex-col">
-                <span className="font-medium">{localeConfig.nativeName}</span>
-                {localeConfig.nativeName !== localeConfig.englishName && (
-                  <span className="text-xs text-muted-foreground">
-                    {localeConfig.englishName}
-                  </span>
-                )}
-              </span>
+            <span className="flex flex-col">
+              <span>{localeConfig.nativeName}</span>
+              {localeConfig.nativeName !== localeConfig.englishName && (
+                <span className="text-xs text-ink-muted">{localeConfig.englishName}</span>
+              )}
             </span>
-            {locale === localeConfig.code && (
-              <Check className="h-4 w-4 text-primary" />
-            )}
+            <Check
+              aria-hidden
+              className={cn(
+                'size-4 text-foreground',
+                locale === localeConfig.code ? 'opacity-100' : 'opacity-0'
+              )}
+            />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -117,17 +96,10 @@ export function LanguageSwitcher({
 }
 
 /**
- * Minimal language switcher for icon-only display
+ * Full-width language row for the sidebar footer
  */
 export function LanguageSwitcherMinimal({ className }: { className?: string }) {
-  return (
-    <LanguageSwitcher
-      compact
-      showFullName={false}
-      showFlag={true}
-      className={className}
-    />
-  );
+  return <LanguageSwitcher compact className={className} />;
 }
 
 /**
@@ -142,13 +114,14 @@ export function LanguageSwitcherButtons({ className }: { className?: string }) {
       {availableLocales.map((localeConfig) => (
         <Button
           key={localeConfig.code}
-          variant={locale === localeConfig.code ? 'default' : 'ghost'}
+          variant={locale === localeConfig.code ? 'secondary' : 'ghost'}
           size="sm"
           onClick={() => setLocale(localeConfig.code)}
-          className="h-8 px-2"
+          aria-pressed={locale === localeConfig.code}
           title={localeConfig.nativeName}
+          className="px-2"
         >
-          <span className="text-base">{localeConfig.flag}</span>
+          {localeConfig.code.toUpperCase()}
         </Button>
       ))}
     </div>
