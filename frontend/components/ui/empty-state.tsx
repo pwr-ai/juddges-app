@@ -25,7 +25,7 @@ export function EmptyState({
     <Card className={cn("border-dashed bg-muted/20", className)}>
       <CardContent className="flex flex-col items-center justify-center py-16 px-6 text-center">
         {/* Icon in a ruled frame */}
-        <div className="mb-6 border border-rule bg-parchment-deep p-6">
+        <div className="mb-6 border border-rule bg-muted p-6">
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {React.cloneElement(icon as React.ReactElement<any>, {
             className: "size-12 text-ink-soft"

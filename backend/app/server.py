@@ -61,6 +61,7 @@ from app.langchain_cache import setup_langchain_cache
 from app.llm_errors import register_llm_error_handlers
 from app.llm_rate_limit import enforce_llm_rate_limit
 from app.mcp_keys import router as mcp_keys_router
+from app.mcp_usage import router as mcp_usage_router
 from app.precedents import router as precedents_router
 from app.publications import router as publications_router
 from app.rate_limiter import (
@@ -383,18 +384,6 @@ async def _app_lifespan(app: FastAPI):
     logger.info("Application shutdown completed successfully")
 
 
-def _apply_openapi_security_contracts(openapi_schema: dict) -> dict:
-    """Express conjunctive auth requirements that FastAPI renders as OR."""
-    set_active_model = (
-        openapi_schema.get("paths", {}).get("/embeddings/models/active", {}).get("post")
-    )
-    if set_active_model is not None:
-        set_active_model["security"] = [
-            {"APIKeyHeader": [], "HTTPBearer": []},
-        ]
-    return openapi_schema
-
-
 def custom_openapi():
     """
     Custom OpenAPI schema generation that handles LangServe route issues.
@@ -415,7 +404,7 @@ def custom_openapi():
             description=app.description,
             routes=app.routes,
         )
-        app.openapi_schema = _apply_openapi_security_contracts(openapi_schema)
+        app.openapi_schema = openapi_schema
         return app.openapi_schema
     except Exception as e:
         logger.error(f"Failed to generate full OpenAPI schema: {e}")
@@ -439,7 +428,7 @@ def custom_openapi():
                 + " (Note: LangServe endpoints excluded from schema)",
                 routes=filtered_routes,
             )
-            app.openapi_schema = _apply_openapi_security_contracts(openapi_schema)
+            app.openapi_schema = openapi_schema
             return app.openapi_schema
         except Exception as fallback_error:
             logger.error(
@@ -739,6 +728,7 @@ API_KEY_PROTECTED_ROUTERS = [
     collection_pairs_router,
     collections_router,
     mcp_keys_router,
+    mcp_usage_router,
     compare_router,
     publications_router,
     extraction_router,

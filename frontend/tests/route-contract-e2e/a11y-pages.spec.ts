@@ -164,10 +164,10 @@ test.describe('page-level a11y semantics (axe)', () => {
     await page.goto('/documents/known-document');
     await expect(page.getByText('Route contract judgment').first()).toBeVisible();
     // Summary panel starts collapsed: its controls must be neither visible nor focusable.
-    await expect(page.getByRole('combobox', { name: 'Summary Type' })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Extract Key Points' })).toBeHidden();
+    await expect(page.getByRole('combobox', { name: 'Summary type' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Extract key points' })).toBeHidden();
     await page.getByRole('button', { name: 'Expand' }).first().click();
-    await expect(page.getByRole('combobox', { name: 'Summary Type' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Summary type' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Length' })).toBeVisible();
   });
 
@@ -175,7 +175,7 @@ test.describe('page-level a11y semantics (axe)', () => {
     await setSyntheticSession(context);
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/schemas/base');
-    await expect(page.getByRole('heading', { name: 'Base Judgment Extraction Schema' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Base schema', exact: true })).toBeVisible();
     await page.getByRole('tab', { name: 'JSON' }).click();
     await expect(page.getByText(/Route contract base schema EN/)).toBeVisible();
     expect(await axeViolations(page, ['scrollable-region-focusable'])).toEqual([]);

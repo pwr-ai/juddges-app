@@ -49,10 +49,10 @@ export function ExtractionFieldRenderer({
           <Badge
             variant="outline"
             className={cn(
-              "rounded-none px-2 py-0.5 font-mono text-xs uppercase tracking-wider",
+              "rounded-md px-2 py-0.5 font-mono text-xs ",
               value
-                ? "border-rule bg-parchment-deep text-ink"
-                : "border-rule bg-parchment-deep text-oxblood"
+                ? "border-border bg-muted text-ink"
+                : "border-border bg-card text-ink-soft"
             )}
           >
             {getBooleanLabel(value, language)}

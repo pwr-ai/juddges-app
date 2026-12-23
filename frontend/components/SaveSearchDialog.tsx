@@ -85,11 +85,14 @@ export function SaveSearchDialog({ trigger }: SaveSearchDialogProps) {
  };
 
  const defaultTrigger = (
- <Button variant="outline"size="sm"className="gap-1.5">
- <Bookmark className="h-4 w-4"/>
- Save Search
+ <Button variant="outline" size="sm">
+ <Bookmark aria-hidden />
+ Save search
  </Button>
  );
+
+ const languages = Array.from(searchStore.selectedLanguages).map(l => l.toUpperCase()).join(', ');
+ const activeFilterCount = searchStore.getActiveFilterCount();
 
  return (
  <Dialog open={open} onOpenChange={setOpen}>
@@ -98,51 +101,48 @@ export function SaveSearchDialog({ trigger }: SaveSearchDialogProps) {
  </DialogTrigger>
  <DialogContent className="sm:max-w-md">
  <DialogHeader>
- <DialogTitle className="flex items-center gap-2">
- <Bookmark className="h-5 w-5 text-primary"/>
- Save Search
- </DialogTitle>
+ <DialogTitle className="text-lg font-medium">Save search</DialogTitle>
  <DialogDescription>
- Bookmark this search query and its filters for quick access later.
+ Keep this query and its filters under Saved searches.
  </DialogDescription>
  </DialogHeader>
 
       {saved ? (
-        <div className="flex flex-col items-center justify-center py-8">
-          <div className="h-10 w-10 border border-rule bg-parchment-deep flex items-center justify-center mb-3">
-            <Check className="h-5 w-5 text-ink" />
-          </div>
-          <p className="text-sm font-medium font-mono">Search saved!</p>
+        <div className="flex min-h-72 flex-col items-center justify-center gap-2" role="status">
+          <Check className="size-5 text-primary" aria-hidden />
+          <p className="text-sm font-medium text-foreground">Search saved</p>
         </div>
       ) : (
  <>
- <div className="space-y-3 py-2">
- <div>
- <label className="text-sm font-medium">Name *</label>
+ <div className="flex flex-col gap-4">
+ <div className="flex flex-col gap-2">
+ <label htmlFor="save-search-name" className="text-sm font-medium">Name</label>
  <Input
+ id="save-search-name"
  value={name}
  onChange={(e) => setName(e.target.value)}
- placeholder={searchStore.query ? `"${searchStore.query.slice(0, 50)}"` : 'My saved search'}
- className="mt-1"
+ placeholder={searchStore.query ? `“${searchStore.query.slice(0, 50)}”` : 'Name this search'}
  autoFocus
  />
  </div>
- <div>
- <label className="text-sm font-medium">Description</label>
+ <div className="flex flex-col gap-2">
+ <label htmlFor="save-search-description" className="text-sm font-medium">
+ Description <span className="font-normal text-ink-muted">optional</span>
+ </label>
  <Input
+ id="save-search-description"
  value={description}
  onChange={(e) => setDescription(e.target.value)}
- placeholder="Optional description"
- className="mt-1"
  />
  </div>
- <div>
- <label className="text-sm font-medium">Folder</label>
+ <div className="flex flex-col gap-2">
+ <label htmlFor="save-search-folder" className="text-sm font-medium">
+ Folder <span className="font-normal text-ink-muted">optional</span>
+ </label>
  <Input
+ id="save-search-folder"
  value={folder}
  onChange={(e) => setFolder(e.target.value)}
- placeholder="Optional folder name"
- className="mt-1"
  list="saved-search-folders"
  />
  {folders.length > 0 && (
@@ -153,39 +153,47 @@ export function SaveSearchDialog({ trigger }: SaveSearchDialogProps) {
  </datalist>
  )}
  </div>
- <div className="flex items-center gap-2 pt-1">
+ <label htmlFor="share-search" className="flex min-h-8 items-center gap-2 text-sm text-ink-soft">
  <input
  type="checkbox"
  id="share-search"
  checked={isShared}
  onChange={(e) => setIsShared(e.target.checked)}
- className="h-4 w-4 rounded border-border"
+ className="size-4 rounded-sm border-input accent-primary"
  />
- <label htmlFor="share-search"className="text-sm text-muted-foreground">
  Share with team members
  </label>
- </div>
 
- {/* Preview of what will be saved */}
- <div className="rounded-md bg-muted/50 p-3 text-xs space-y-1">
- <p className="font-medium text-muted-foreground">Will save:</p>
- {searchStore.query && <p>Query: &quot;{searchStore.query}&quot;</p>}
- <p>Mode: {searchStore.searchType === 'thinking' ? 'AI Enhanced' : 'Fast'}</p>
- {searchStore.selectedLanguages.size > 0 && (
- <p>Languages: {Array.from(searchStore.selectedLanguages).map(l => l.toUpperCase()).join(', ')}</p>
+ <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-border pt-4 text-[13px] leading-5">
+ {searchStore.query && (
+ <>
+ <dt className="text-ink-muted">Query</dt>
+ <dd className="truncate text-foreground">“{searchStore.query}”</dd>
+ </>
  )}
- {searchStore.getActiveFilterCount() > 0 && (
- <p>{searchStore.getActiveFilterCount()} active filter(s)</p>
+ <dt className="text-ink-muted">Mode</dt>
+ <dd className="text-foreground">{searchStore.searchType === 'thinking' ? 'Thinking' : 'Fast'}</dd>
+ {languages && (
+ <>
+ <dt className="text-ink-muted">Languages</dt>
+ <dd className="text-foreground">{languages}</dd>
+ </>
  )}
- </div>
+ {activeFilterCount > 0 && (
+ <>
+ <dt className="text-ink-muted">Filters</dt>
+ <dd className="tabular-nums text-foreground">{activeFilterCount} active</dd>
+ </>
+ )}
+ </dl>
  </div>
 
  <DialogFooter>
- <Button variant="ghost"onClick={() => setOpen(false)}>
+ <Button variant="ghost" onClick={() => setOpen(false)}>
  Cancel
  </Button>
- <Button onClick={handleSave} disabled={!name.trim() || isSaving}>
- {isSaving ? 'Saving...' : 'Save Search'}
+ <Button onClick={handleSave} disabled={!name.trim() || isSaving} className="min-w-28">
+ {isSaving ? 'Saving…' : 'Save search'}
  </Button>
  </DialogFooter>
  </>

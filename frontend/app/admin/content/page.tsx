@@ -1,153 +1,91 @@
 "use client";
 
-import { BookOpen, CheckCircle2, PenLine, Eye } from "lucide-react";
 import { useAdminContentStats } from "@/lib/api/admin";
 import { ErrorCard } from "@/lib/styles/components";
+import { Stat } from "@/components/editorial";
+import { PageHeader, Panel, PanelNote, statClassName } from "@/components/charts/layout";
+import { AdminPage, StatCard, StatCardSkeleton } from "@/components/admin/admin-ui";
 import logger from "@/lib/logger";
 import { useEffect } from "react";
 
 const pageLogger = logger.child("AdminContentPage");
 
-function StatCardSkeleton() {
- return (
- <div className="rounded-none border border-rule bg-parchment p-6 animate-pulse">
- <div className="mb-4 rounded-none bg-parchment-deep p-2 size-9"/>
- <div className="h-8 w-20 rounded-none bg-parchment-deep mb-1"/>
- <div className="h-4 w-28 rounded-none bg-parchment-deep"/>
- </div>
- );
-}
-
 export default function AdminContentPage() {
- const { data, isLoading, isError, error, refetch } = useAdminContentStats();
+  const { data, isLoading, isError, error, refetch } = useAdminContentStats();
 
- // The raw exception is for us, not for the admin looking at the screen.
- useEffect(() => {
- if (error) pageLogger.error("Failed to load content stats", error);
- }, [error]);
+  // The raw exception is for us, not for the admin looking at the screen.
+  useEffect(() => {
+    if (error) pageLogger.error("Failed to load content stats", error);
+  }, [error]);
 
- const statCards = data
- ? [
- {
- label: "Total Posts",
- value: data.total_posts.toLocaleString(),
- icon: BookOpen,
- },
- {
- label: "Published",
- value: data.published.toLocaleString(),
- icon: CheckCircle2,
- },
- {
- label: "Drafts",
- value: data.drafts.toLocaleString(),
- icon: PenLine,
- },
- {
- label: "Total Views",
- value: data.total_views.toLocaleString(),
- icon: Eye,
- },
- ]
- : null;
+  const statCards = data
+    ? [
+        { label: "Posts", value: data.total_posts.toLocaleString() },
+        { label: "Published", value: data.published.toLocaleString() },
+        { label: "Drafts", value: data.drafts.toLocaleString() },
+        { label: "Views", value: data.total_views.toLocaleString() },
+      ]
+    : null;
 
- return (
- <div className="min-h-screen bg-background px-8 py-10">
- <div className="max-w-6xl mx-auto">
+  const rows = data
+    ? [
+        {
+          label: "Published share",
+          value: data.total_posts > 0 ? `${Math.round((data.published / data.total_posts) * 100)}%` : "—",
+        },
+        {
+          label: "Average views per published post",
+          value: data.published > 0 ? Math.round(data.total_views / data.published).toLocaleString() : "—",
+        },
+        { label: "Drafts awaiting review", value: data.drafts.toLocaleString() },
+      ]
+    : [];
 
- {/* Page heading */}
- <div className="mb-8">
- <h1 className="font-serif text-3xl font-normal text-foreground tracking-tight">Content</h1>
- <p className="mt-1 text-sm text-muted-foreground">
- Blog publishing statistics.
- </p>
- </div>
+  return (
+    <AdminPage>
+      <PageHeader title="Content" description="Blog posts, drafts and views." />
 
- {/* Error */}
- {isError && (
- <div role="alert"className="mb-6">
- <ErrorCard
- title="Blog statistics could not be loaded"
- message="The content statistics endpoint did not respond, so post, draft and view counts are unavailable. Published posts are unaffected — this is a reporting failure. Retry, and if it keeps failing check Admin → System for service health."
- onRetry={() => { void refetch(); }}
- retryLabel="Reload statistics"
- />
- </div>
- )}
+      {isError && (
+        <div role="alert">
+          <ErrorCard
+            title="Blog statistics could not be loaded"
+            message="The content statistics endpoint did not respond, so post, draft and view counts are unavailable. Published posts are unaffected. Retry, and if it keeps failing check Admin → System for service health."
+            onRetry={() => { void refetch(); }}
+            retryLabel="Reload statistics"
+          />
+        </div>
+      )}
 
- {/* Stat cards */}
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
- {isLoading
- ? Array.from({ length: 4 }).map((_, i) => (
- <StatCardSkeleton key={i} />
- ))
- : statCards?.map((card) => {
- const Icon = card.icon;
- return (
- <div
- key={card.label}
- className="rounded-none border border-rule bg-parchment p-6"
- >
- <div className="mb-4 rounded-none border border-rule bg-parchment-deep p-2 w-fit">
- <Icon className="size-5 text-ink"/>
- </div>
- <p className="text-3xl font-semibold text-foreground tabular-nums">
- {card.value}
- </p>
- <p className="mt-0.5 text-sm text-muted-foreground">{card.label}</p>
- </div>
- );
- })}
- </div>
+      <section aria-label="Blog figures" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {isLoading
+          ? Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)
+          : statCards?.map((card) => (
+              <StatCard key={card.label}>
+                <Stat static size="sm" value={card.value} label={card.label} className={statClassName} />
+              </StatCard>
+            ))}
+      </section>
 
- {/* Summary card */}
- {!isLoading && data && (
- <div className="rounded-none border border-rule bg-parchment p-6">
- <h2 className="font-serif text-xl text-foreground mb-4">
- Publishing Overview
- </h2>
- <div className="flex flex-col gap-3">
- <div className="flex items-center justify-between border-b border-rule pb-3">
- <span className="text-sm text-muted-foreground">
- Publication rate
- </span>
- <span className="text-sm font-medium text-foreground tabular-nums">
- {data.total_posts > 0
- ? `${Math.round((data.published / data.total_posts) * 100)}%`
- : "—"}
- </span>
- </div>
- <div className="flex items-center justify-between border-b border-rule pb-3">
- <span className="text-sm text-muted-foreground">
- Avg views per published post
- </span>
- <span className="text-sm font-medium text-foreground tabular-nums">
- {data.published > 0
- ? Math.round(data.total_views / data.published).toLocaleString()
- : "—"}
- </span>
- </div>
- <div className="flex items-center justify-between">
- <span className="text-sm text-muted-foreground">
- Drafts awaiting review
- </span>
- <span className="text-sm font-medium text-foreground tabular-nums">
- {data.drafts.toLocaleString()}
- </span>
- </div>
- </div>
- </div>
- )}
+      {!isLoading && data && (
+        <Panel title="Publishing">
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {rows.map((row) => (
+              <div key={row.label} className="flex flex-col gap-1">
+                <dt className="text-[13px] leading-5 text-ink-soft">{row.label}</dt>
+                <dd className="text-lg font-medium tabular-nums text-foreground">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      )}
 
- {!isLoading && !isError && !data && (
- <div className="rounded-none border border-rule bg-parchment py-16 text-center">
- <p className="text-sm text-muted-foreground">
- No blog posts have been created yet. Publish your first post and its statistics will appear here.
- </p>
- </div>
- )}
-
- </div>
- </div>
- );
+      {!isLoading && !isError && !data && (
+        <Panel>
+          <PanelNote className="py-8 text-center">
+            No blog posts yet. Statistics appear here once the first post is published.
+          </PanelNote>
+        </Panel>
+      )}
+    </AdminPage>
+  );
 }

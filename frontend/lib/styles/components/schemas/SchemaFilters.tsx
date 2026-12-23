@@ -93,7 +93,7 @@ export function SchemaFilters({
 
   const containerClasses = cn(
     "relative overflow-hidden w-full",
-    "border border-rule bg-parchment p-6",
+    "border border-border bg-card p-6",
     "max-h-[calc(100vh-2rem)]",
     "overflow-y-auto"
   );
@@ -101,22 +101,22 @@ export function SchemaFilters({
   const renderFilterContent = () => (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6 pb-4 border-b border-rule">
+      <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div
             className={cn(
               "flex items-center justify-center w-8 h-8",
-              "bg-parchment-deep border border-rule",
+              "bg-muted border border-border",
               "text-oxblood"
             )}
           >
             <Filter className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-base font-serif text-ink leading-none">
+            <h2 className="text-base text-ink leading-none">
               Filters
             </h2>
-            <p className="text-[10px] text-ink-soft mt-1 font-mono uppercase tracking-[0.14em]">
+            <p className="text-xs text-ink-soft mt-1 tracking-[0.14em]">
               Refine your view
             </p>
           </div>
@@ -138,7 +138,7 @@ export function SchemaFilters({
       <div className="space-y-6">
         {/* Author Filter */}
         <div className="space-y-2">
-          <Label htmlFor="filter-creator" className="text-xs font-mono uppercase tracking-[0.14em] text-ink-soft">
+          <Label htmlFor="filter-creator" className="text-xs tracking-[0.14em] text-ink-soft">
             Author
           </Label>
           <SearchableDropdownButton
@@ -148,17 +148,17 @@ export function SchemaFilters({
             options={authorOptions}
             onChange={(value) => onFiltersChange({ ...filters, creator: value })}
             searchPlaceholder="Search authors..."
-            className="!h-10 !rounded-none border border-rule bg-parchment text-ink hover:border-rule-strong"
+            className="!h-10 !rounded-md border border-border bg-card text-ink hover:border-rule-strong"
             maxHeight="max-h-[300px]"
           />
         </div>
 
         {/* Verified Filter - Editorial Segmented Control */}
         <div className="space-y-2">
-          <Label className="text-xs font-mono uppercase tracking-[0.14em] text-ink-soft">
+          <Label className="text-xs tracking-[0.14em] text-ink-soft">
             Verified Status
           </Label>
-          <div className="inline-flex h-9 w-full items-center justify-center border border-rule bg-parchment-deep/40 p-1 gap-1">
+          <div className="inline-flex h-9 w-full items-center justify-center border border-border bg-muted/40 p-1 gap-1">
             {verifiedOptions.map((option) => {
               const isActive = currentVerifiedValue === option.value;
               return (
@@ -168,11 +168,11 @@ export function SchemaFilters({
                   onClick={() => handleVerifiedChange(option.value)}
                   className={cn(
                     "relative inline-flex h-full flex-1 items-center justify-center",
-                    "px-3 py-1 font-mono text-xs uppercase tracking-[0.12em]",
+                    "px-3 py-1 text-xs tracking-[0.12em]",
                     "whitespace-nowrap transition-colors duration-150 ease-out",
                     "z-10",
                     isActive
-                      ? "text-ink font-semibold"
+                      ? "text-ink font-medium"
                       : "text-ink-soft hover:text-ink",
                     "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-oxblood",
                   )}
@@ -180,7 +180,7 @@ export function SchemaFilters({
                   {isActive && (
                     <motion.div
                       layoutId="verified-segment-indicator"
-                      className="absolute inset-0 bg-parchment border border-rule/80 shadow-sm -z-10"
+                      className="absolute inset-0 bg-card border border-border/80 shadow-sm -z-10"
                       transition={{
                         type: "spring",
                         bounce: 0.15,
@@ -197,7 +197,7 @@ export function SchemaFilters({
 
         {/* Field Count Filter */}
         <div className="space-y-2">
-          <Label className="text-xs font-mono uppercase tracking-[0.14em] text-ink-soft">
+          <Label className="text-xs tracking-[0.14em] text-ink-soft">
             Number of Fields
           </Label>
           <div className="flex gap-2 items-center">
@@ -207,7 +207,7 @@ export function SchemaFilters({
                 placeholder="Min"
                 value={filters.minFields}
                 onChange={(e) => onFiltersChange({ ...filters, minFields: e.target.value })}
-                className="!h-9 !rounded-none border border-rule bg-parchment text-center text-xs font-mono"
+                className="!h-9 !rounded-md border border-border bg-card text-center text-xs font-mono"
                 min="0"
               />
             </div>
@@ -218,7 +218,7 @@ export function SchemaFilters({
                 placeholder="Max"
                 value={filters.maxFields}
                 onChange={(e) => onFiltersChange({ ...filters, maxFields: e.target.value })}
-                className="!h-9 !rounded-none border border-rule bg-parchment text-center text-xs font-mono"
+                className="!h-9 !rounded-md border border-border bg-card text-center text-xs font-mono"
                 min="0"
               />
             </div>
@@ -227,7 +227,7 @@ export function SchemaFilters({
 
         {/* Extraction Count Filter */}
         <div className="space-y-2">
-          <Label className="text-xs font-mono uppercase tracking-[0.14em] text-ink-soft">
+          <Label className="text-xs tracking-[0.14em] text-ink-soft">
             Number of Extractions
           </Label>
           <div className="flex gap-2 items-center">
@@ -237,7 +237,7 @@ export function SchemaFilters({
                 placeholder="Min"
                 value={filters.minExtractions}
                 onChange={(e) => onFiltersChange({ ...filters, minExtractions: e.target.value })}
-                className="!h-9 !rounded-none border border-rule bg-parchment text-center text-xs font-mono"
+                className="!h-9 !rounded-md border border-border bg-card text-center text-xs font-mono"
                 min="0"
               />
             </div>
@@ -248,7 +248,7 @@ export function SchemaFilters({
                 placeholder="Max"
                 value={filters.maxExtractions}
                 onChange={(e) => onFiltersChange({ ...filters, maxExtractions: e.target.value })}
-                className="!h-9 !rounded-none border border-rule bg-parchment text-center text-xs font-mono"
+                className="!h-9 !rounded-md border border-border bg-card text-center text-xs font-mono"
                 min="0"
               />
             </div>

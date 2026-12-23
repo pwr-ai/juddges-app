@@ -78,12 +78,12 @@ export function SchemaActionsBar({
  }
  }}
  className={cn(
- "pl-10 pr-10 !h-10 !rounded-none transition-colors",
- "!bg-parchment",
- "!border !border-rule",
+ "pl-10 pr-10 !h-10 !rounded-md transition-colors",
+ "!bg-card",
+ "!border !border-border",
  "focus:!ring-1 focus:!ring-ink focus:!border-rule-strong",
  "placeholder:!text-muted-foreground",
- "hover:!bg-parchment-deep"
+ "hover:!bg-muted"
  )}
  />
  {searchValue && (
@@ -95,9 +95,9 @@ export function SchemaActionsBar({
  }}
  className={cn(
  "absolute right-3 top-1/2 transform -translate-y-1/2 z-20",
- "h-6 w-6 flex items-center justify-center rounded-none",
+ "h-6 w-6 flex items-center justify-center rounded-md",
  "text-muted-foreground",
- "bg-parchment-deep",
+ "bg-muted",
  "hover:text-ink",
  "transition-colors",
  "focus:outline-none focus:ring-1 focus:ring-ink"

@@ -95,7 +95,7 @@ export const BaseCard = memo(function BaseCard({
           onClick();
         }
       } : undefined}
-      className={cn("rounded-none border border-rule", cleanClassName)}
+      className={cn("rounded-md border border-border", cleanClassName)}
     >
       {skeleton ? (
         <div className="flex items-center justify-between gap-3">
@@ -116,7 +116,7 @@ export const BaseCard = memo(function BaseCard({
             >
               {Icon && <Icon className="h-4 w-4 text-ink shrink-0" />}
               {typeof title === 'string' ? (
-                <h3 className="font-serif font-medium text-base leading-tight text-ink">
+                <h3 className="font-medium text-base leading-tight text-ink">
                   {title}
                 </h3>
               ) : (

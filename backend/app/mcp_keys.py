@@ -11,8 +11,9 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, status
+from juddges_mcp.scopes import DEFAULT_KEY_SCOPES, KNOWN_SCOPES, normalize_scopes
 from loguru import logger
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.auth_jwt import (
     AuthenticatedUser,
@@ -25,12 +26,26 @@ from app.services.audit_service import log_audit_background
 router = APIRouter(prefix="/mcp/keys", tags=["mcp"])
 
 _TABLE = "mcp_api_keys"
-_DEFAULT_SCOPES = ["search:read"]
 
 
 class CreateKeyRequest(BaseModel):
     name: str | None = Field(default=None, max_length=120)
     expires_at: datetime | None = None
+    scopes: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "Scopes to grant, from: "
+            + ", ".join(sorted(KNOWN_SCOPES))
+            + ". Omit for every read scope (all current tools). Duplicates "
+            "are collapsed; an unknown value or an empty list is a 422."
+        ),
+    )
+
+    @field_validator("scopes")
+    @classmethod
+    def _known_scopes_only(cls, value: list[str] | None) -> list[str] | None:
+        return None if value is None else normalize_scopes(value)
 
 
 class McpKeySummary(BaseModel):
@@ -56,7 +71,11 @@ async def create_key(
     background_tasks: BackgroundTasks,
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> McpKeyCreated:
-    """Mint a key for the caller and return its plaintext exactly once."""
+    """Mint a key for the caller and return its plaintext exactly once.
+
+    `scopes` was validated against `juddges_mcp.scopes.KNOWN_SCOPES` by the
+    request model; omitted, the key gets `DEFAULT_KEY_SCOPES`.
+    """
     token = generate_mcp_key()
     now = datetime.now(UTC).isoformat()
     record = {
@@ -64,7 +83,7 @@ async def create_key(
         "token_hash": hash_mcp_key(token),
         "prefix": key_prefix(token),
         "name": request.name,
-        "scopes": _DEFAULT_SCOPES,
+        "scopes": request.scopes or list(DEFAULT_KEY_SCOPES),
         "created_at": now,
         "expires_at": request.expires_at.isoformat() if request.expires_at else None,
     }
@@ -83,7 +102,11 @@ async def create_key(
         background_tasks,
         user_id=user.id,
         action_type="mcp_key_created",
-        input_data={"key_id": rows[0]["id"], "prefix": record["prefix"]},
+        input_data={
+            "key_id": rows[0]["id"],
+            "prefix": record["prefix"],
+            "scopes": record["scopes"],
+        },
     )
 
     return McpKeyCreated(

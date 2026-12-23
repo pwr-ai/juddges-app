@@ -43,9 +43,10 @@ import { isAnonymousExtractionBffRead } from "@/lib/supabase/public-route-policy
 const DOCUMENT_PAGE_PATTERN = /^\/documents\/([^/]+)$/;
 const DOCUMENT_ID_PATTERN = /^[a-zA-Z0-9_.-]{1,255}$/;
 const EXTRACTION_DETAIL_PATTERN = /^\/extractions\/([^/]+)$/;
-// `/schemas/base` is a static sibling of `/schemas/[id]`, not a schema ID; the
-// detail preflight below would otherwise rewrite it to the not-found page.
-const SCHEMA_PAGE_PATTERN = /^\/schemas\/(?!base$)([^/]+)$/;
+// `/schemas/base` and `/schemas/new` (the blank Schema Studio) are static
+// siblings of `/schemas/[id]`, not schema IDs; the detail preflight below
+// would otherwise rewrite them to the not-found page.
+const SCHEMA_PAGE_PATTERN = /^\/schemas\/(?!(?:base|new)$)([^/]+)$/;
 
 async function rateLimitIdentity(principal: string): Promise<string> {
   const bytes = new TextEncoder().encode(principal);

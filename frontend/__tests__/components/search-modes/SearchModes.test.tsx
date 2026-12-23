@@ -16,11 +16,11 @@ describe('SearchModesOverview', () => {
   it('names the modes with the same labels as the /search switch (EN)', () => {
     render(<SearchModesOverview />);
     expect(
-      screen.getByRole('heading', { name: 'Polish native · full corpus (~2.7M judgments)' })
+      screen.getByRole('heading', { name: 'Full Polish corpus · about 2.7 million judgments' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
-        name: 'Comparative · PL + EN across jurisdictions (with extractions)',
+        name: 'Comparative set · Polish and UK, about 12,000 judgments',
       })
     ).toBeInTheDocument();
   });
@@ -32,10 +32,10 @@ describe('SearchModesOverview', () => {
       </LanguageProvider>
     );
     expect(
-      screen.getByRole('heading', { name: 'Polski natywny · pełna baza (~2,7 mln orzeczeń)' })
+      screen.getByRole('heading', { name: 'Pełna baza polska · około 2,7 mln orzeczeń' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Porównawczy · PL + EN, jurysdykcje (z ekstrakcjami)' })
+      screen.getByRole('heading', { name: 'Zbiór porównawczy · Polska i UK, około 12 tys. orzeczeń' })
     ).toBeInTheDocument();
   });
 

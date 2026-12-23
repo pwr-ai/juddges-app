@@ -1,48 +1,45 @@
-"use client";
-
-import { LightCard } from "@/lib/styles/components/light-card";
-import { Header } from "@/lib/styles/components/HeaderWithIcon";
-import { SecondaryHeader } from "@/lib/styles/components/secondary-header";
-import { SectionHeader } from "@/lib/styles/components/section-header";
-import { Separator } from "@/components/ui/separator";
-import { Shield, Lock, Eye, Database, Mail } from "lucide-react";
 import React from "react";
+import {
+  ContentPage,
+  DocumentLayout,
+  PageHeader,
+  proseClass,
+} from "@/components/landing/content-page";
+
+const toc = [
+  { id: "information-we-collect", label: "Information we collect" },
+  { id: "how-we-use-your-information", label: "How we use your information" },
+  { id: "data-storage-and-security", label: "Data storage and security" },
+  { id: "data-sharing-and-disclosure", label: "Data sharing and disclosure" },
+  { id: "your-rights-under-gdpr", label: "Your rights under GDPR" },
+  { id: "cookies-and-tracking-technologies", label: "Cookies and tracking technologies" },
+  { id: "children-s-privacy", label: "Children's privacy" },
+  { id: "changes-to-this-policy", label: "Changes to this policy" },
+  { id: "contact-us", label: "Contact us" },
+];
 
 export default function PrivacyPage(): React.ReactElement {
   return (
-    <div className="container mx-auto px-6 py-12 md:px-8 lg:px-12 max-w-4xl">
-      {/* Header */}
-      <div className="mb-8">
-        <Header
-          icon={Shield}
-          title="Privacy Policy"
-          size="4xl"
-          description={`Last updated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`}
-        />
-      </div>
-
-      {/* Introduction */}
-      <LightCard padding="lg" className="mb-8">
-        <p className="text-base leading-relaxed text-muted-foreground">
-          Wrocław University of Science and Technology and collaborators (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) operate the JuDDGES platform.
-          This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you
+    <ContentPage>
+      <PageHeader
+        eyebrow="Legal"
+        title="Privacy policy"
+        description="How the JuDDGES platform collects, uses, shares and protects your information."
+      />
+      <DocumentLayout toc={toc}>
+        <p className="text-[15px] leading-7 text-ink-soft">
+          Wrocław University of Science and Technology and collaborators (&quot;we&quot;, &quot;our&quot; or &quot;us&quot;) operate the JuDDGES platform.
+          This privacy policy explains how we collect, use, disclose and safeguard your information when you
           use our research platform.
         </p>
-      </LightCard>
 
-      <div className="space-y-8">
-        {/* Section 1: Information We Collect */}
-        <section>
-          <SecondaryHeader
-            icon={Database}
-            title="1. Information We Collect"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="information-we-collect" aria-labelledby="information-we-collect-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="information-we-collect-heading" className="text-lg font-medium leading-7 text-foreground">1. Information we collect</h2>
+          <div className={proseClass}>
             <div>
-              <SectionHeader title="1.1 Personal Information" className="mb-2" />
+              <h3>1.1 Personal information</h3>
               <p>We may collect the following personal information:</p>
-              <ul className="list-disc list-inside ml-4 mt-2 space-y-1">
+              <ul>
                 <li>Email address and name (for account registration)</li>
                 <li>University affiliation (for research purposes)</li>
                 <li>Authentication credentials</li>
@@ -50,9 +47,9 @@ export default function PrivacyPage(): React.ReactElement {
             </div>
 
             <div>
-              <SectionHeader title="1.2 Usage Data" className="mb-2" />
+              <h3>1.2 Usage data</h3>
               <p>We automatically collect certain information when you use our platform:</p>
-              <ul className="list-disc list-inside ml-4 mt-2 space-y-1">
+              <ul>
                 <li>Search queries and document interactions</li>
                 <li>Chat conversations with AI assistant</li>
                 <li>Browser type and version</li>
@@ -62,9 +59,9 @@ export default function PrivacyPage(): React.ReactElement {
             </div>
 
             <div>
-              <SectionHeader title="1.3 Research Data" className="mb-2" />
+              <h3>1.3 Research data</h3>
               <p>As a research platform, we may collect:</p>
-              <ul className="list-disc list-inside ml-4 mt-2 space-y-1">
+              <ul>
                 <li>Anonymized usage patterns for research purposes</li>
                 <li>Feedback and interaction data</li>
                 <li>Document access patterns</li>
@@ -72,41 +69,25 @@ export default function PrivacyPage(): React.ReactElement {
             </div>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 2: How We Use Your Information */}
-        <section>
-          <SecondaryHeader
-            icon={Eye}
-            title="2. How We Use Your Information"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="how-we-use-your-information" aria-labelledby="how-we-use-your-information-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="how-we-use-your-information-heading" className="text-lg font-medium leading-7 text-foreground">2. How we use your information</h2>
+          <div className={proseClass}>
             <p>We use the collected information for:</p>
-            <ul className="list-disc list-inside ml-4 space-y-2">
-              <li><strong>Platform Operation:</strong> To provide and maintain our services</li>
-              <li><strong>User Authentication:</strong> To verify your identity and manage your account</li>
-              <li><strong>Research Purposes:</strong> To conduct academic research on judgments analysis systems</li>
-              <li><strong>Service Improvement:</strong> To analyze usage patterns and improve platform features</li>
+            <ul>
+              <li><strong>Platform operation:</strong> To provide and maintain our services</li>
+              <li><strong>User authentication:</strong> To verify your identity and manage your account</li>
+              <li><strong>Research purposes:</strong> To conduct academic research on judgments analysis systems</li>
+              <li><strong>Service improvement:</strong> To analyze usage patterns and improve platform features</li>
               <li><strong>Communication:</strong> To send updates, security alerts, and support messages</li>
-              <li><strong>Legal Compliance:</strong> To comply with applicable laws and regulations</li>
+              <li><strong>Legal compliance:</strong> To comply with applicable laws and regulations</li>
             </ul>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 3: Data Storage and Security */}
-        <section>
-          <SecondaryHeader
-            icon={Lock}
-            title="3. Data Storage and Security"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="data-storage-and-security" aria-labelledby="data-storage-and-security-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="data-storage-and-security-heading" className="text-lg font-medium leading-7 text-foreground">3. Data storage and security</h2>
+          <div className={proseClass}>
             <div>
-              <SectionHeader title="3.1 Data Location" className="mb-2" />
+              <h3>3.1 Data location</h3>
               <p>
                 All data is stored on servers located within the European Union, ensuring compliance with
                 GDPR and EU data protection standards.
@@ -114,9 +95,9 @@ export default function PrivacyPage(): React.ReactElement {
             </div>
 
             <div>
-              <SectionHeader title="3.2 Security Measures" className="mb-2" />
+              <h3>3.2 Security measures</h3>
               <p>We implement industry-standard security measures including:</p>
-              <ul className="list-disc list-inside ml-4 mt-2 space-y-1">
+              <ul>
                 <li>SSL/TLS encryption for data in transit</li>
                 <li>Encrypted storage for sensitive data</li>
                 <li>Regular security audits and updates</li>
@@ -126,7 +107,7 @@ export default function PrivacyPage(): React.ReactElement {
             </div>
 
             <div>
-              <SectionHeader title="3.3 Data Retention" className="mb-2" />
+              <h3>3.3 Data retention</h3>
               <p>
                 We retain personal data only as long as necessary for the purposes outlined in this policy
                 or as required by law. Research data may be retained indefinitely in anonymized form.
@@ -134,92 +115,56 @@ export default function PrivacyPage(): React.ReactElement {
             </div>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 4: Data Sharing and Disclosure */}
-        <section>
-          <SecondaryHeader
-            icon={Shield}
-            title="4. Data Sharing and Disclosure"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="data-sharing-and-disclosure" aria-labelledby="data-sharing-and-disclosure-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="data-sharing-and-disclosure-heading" className="text-lg font-medium leading-7 text-foreground">4. Data sharing and disclosure</h2>
+          <div className={proseClass}>
             <p>We do not sell your personal information. We may share data in the following circumstances:</p>
-            <ul className="list-disc list-inside ml-4 space-y-2">
-              <li><strong>Research Collaborators:</strong> Anonymized data may be shared with academic partners</li>
-              <li><strong>Service Providers:</strong> Third-party services that help us operate the platform (with appropriate data processing agreements)</li>
-              <li><strong>Legal Requirements:</strong> When required by law or to protect our legal rights</li>
-              <li><strong>University Requirements:</strong> As required for institutional research compliance</li>
+            <ul>
+              <li><strong>Research collaborators:</strong> Anonymized data may be shared with academic partners</li>
+              <li><strong>Service providers:</strong> Third-party services that help us operate the platform (with appropriate data processing agreements)</li>
+              <li><strong>Legal requirements:</strong> When required by law or to protect our legal rights</li>
+              <li><strong>University requirements:</strong> As required for institutional research compliance</li>
             </ul>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 5: Your Rights (GDPR) */}
-        <section>
-          <SecondaryHeader
-            icon={Shield}
-            title="5. Your Rights Under GDPR"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="your-rights-under-gdpr" aria-labelledby="your-rights-under-gdpr-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="your-rights-under-gdpr-heading" className="text-lg font-medium leading-7 text-foreground">5. Your rights under GDPR</h2>
+          <div className={proseClass}>
             <p>As an EU-based service, we provide you with the following rights:</p>
-            <ul className="list-disc list-inside ml-4 space-y-2">
-              <li><strong>Right to Access:</strong> Request a copy of your personal data</li>
-              <li><strong>Right to Rectification:</strong> Correct inaccurate or incomplete data</li>
-              <li><strong>Right to Erasure:</strong> Request deletion of your personal data and your account (&quot;right to be forgotten&quot;). Published content such as blog posts is kept without attribution to you</li>
-              <li><strong>Right to Restriction:</strong> Restrict processing of your data</li>
-              <li><strong>Right to Data Portability:</strong> Receive your data in a structured format</li>
-              <li><strong>Right to Object:</strong> Object to processing based on legitimate interests</li>
-              <li><strong>Right to Withdraw Consent:</strong> Withdraw consent at any time</li>
+            <ul>
+              <li><strong>Right to access:</strong> Request a copy of your personal data</li>
+              <li><strong>Right to rectification:</strong> Correct inaccurate or incomplete data</li>
+              <li><strong>Right to erasure:</strong> Request deletion of your personal data and your account (&quot;right to be forgotten&quot;). Published content such as blog posts is kept without attribution to you</li>
+              <li><strong>Right to restriction:</strong> Restrict processing of your data</li>
+              <li><strong>Right to data portability:</strong> Receive your data in a structured format</li>
+              <li><strong>Right to object:</strong> Object to processing based on legitimate interests</li>
+              <li><strong>Right to withdraw consent:</strong> Withdraw consent at any time</li>
             </ul>
-            <p className="mt-4">
+            <p>
               To exercise these rights, please contact us at{" "}
-              <a href="mailto:lukasz.augustyniak@pwr.edu.pl" className="text-primary hover:underline">
+              <a href="mailto:lukasz.augustyniak@pwr.edu.pl" >
                 lukasz.augustyniak@pwr.edu.pl
               </a>
             </p>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 6: Cookies and Tracking */}
-        <section>
-          <SecondaryHeader
-            icon={Eye}
-            title="6. Cookies and Tracking Technologies"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="cookies-and-tracking-technologies" aria-labelledby="cookies-and-tracking-technologies-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="cookies-and-tracking-technologies-heading" className="text-lg font-medium leading-7 text-foreground">6. Cookies and tracking technologies</h2>
+          <div className={proseClass}>
             <p>We use cookies and similar technologies to:</p>
-            <ul className="list-disc list-inside ml-4 space-y-2">
+            <ul>
               <li>Maintain your session and preferences</li>
               <li>Analyze platform usage and performance</li>
               <li>Provide personalized features</li>
             </ul>
-            <p className="mt-4">
-              For detailed information, please see our{" "}
-              <a href="/cookies" className="text-primary hover:underline">
-                Cookie Policy
-              </a>
-              .
+            <p>
+              For details, see the <a href="/cookies">cookie policy</a>.
             </p>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 7: Children's Privacy */}
-        <section>
-          <SecondaryHeader
-            icon={Shield}
-            title="7. Children's Privacy"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="children-s-privacy" aria-labelledby="children-s-privacy-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="children-s-privacy-heading" className="text-lg font-medium leading-7 text-foreground">7. Children&apos;s privacy</h2>
+          <div className={proseClass}>
             <p>
               Our platform is designed for academic and professional use. We do not knowingly collect
               information from children under 16. If you believe we have collected such information,
@@ -227,17 +172,9 @@ export default function PrivacyPage(): React.ReactElement {
             </p>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 8: Changes to Policy */}
-        <section>
-          <SecondaryHeader
-            icon={Database}
-            title="8. Changes to This Policy"
-            className="mb-6"
-          />
-          <div className="space-y-4 text-muted-foreground">
+        <section id="changes-to-this-policy" aria-labelledby="changes-to-this-policy-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="changes-to-this-policy-heading" className="text-lg font-medium leading-7 text-foreground">8. Changes to this policy</h2>
+          <div className={proseClass}>
             <p>
               We may update this Privacy Policy from time to time. We will notify you of any significant
               changes by posting a notice on our platform or sending an email to registered users. Your
@@ -245,22 +182,14 @@ export default function PrivacyPage(): React.ReactElement {
             </p>
           </div>
         </section>
-
-        <Separator />
-
-        {/* Section 9: Contact Information */}
-        <section>
-          <SecondaryHeader
-            icon={Mail}
-            title="9. Contact Us"
-            className="mb-6"
-          />
-          <LightCard padding="md">
-            <p className="text-sm mb-4">For questions about this Privacy Policy or to exercise your rights, contact us at:</p>
-            <div className="space-y-2 text-sm">
+        <section id="contact-us" aria-labelledby="contact-us-heading" className="flex scroll-mt-20 flex-col gap-4">
+<h2 id="contact-us-heading" className="text-lg font-medium leading-7 text-foreground">9. Contact us</h2>
+          <div className="rounded-lg border border-border bg-card p-5">
+            <p className="mb-3 text-sm text-ink-soft">For questions about this Privacy Policy or to exercise your rights, contact us at:</p>
+            <div className="flex flex-col gap-1.5 text-sm text-ink-soft">
               <p>
                 <strong>Email:</strong>{" "}
-                <a href="mailto:lukasz.augustyniak@pwr.edu.pl" className="text-primary hover:underline">
+                <a href="mailto:lukasz.augustyniak@pwr.edu.pl" >
                   lukasz.augustyniak@pwr.edu.pl
                 </a>
               </p>
@@ -268,15 +197,14 @@ export default function PrivacyPage(): React.ReactElement {
                 <strong>Address:</strong> Wrocław University of Science and Technology, Wybrzeże Wyspiańskiego 27, 50-370 Wrocław, Poland
               </p>
             </div>
-          </LightCard>
+          </div>
         </section>
-      </div>
 
-      {/* Legal Notice */}
-      <p className="mt-8 text-sm text-muted-foreground">
-        This Privacy Policy is governed by Polish and EU law. Any disputes shall be resolved in accordance
-        with the laws of Poland and the European Union.
-      </p>
-    </div>
+        <p className="border-t border-border pt-6 text-sm text-ink-muted">
+          This privacy policy is governed by Polish and EU law. Any disputes shall be resolved in accordance
+          with the laws of Poland and the European Union.
+        </p>
+      </DocumentLayout>
+    </ContentPage>
   );
 }

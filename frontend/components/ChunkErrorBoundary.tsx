@@ -74,7 +74,7 @@ export class ChunkErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-screen items-center justify-center bg-background">
           <div className="max-w-md text-center">
-            <AlertTriangle aria-hidden className="mx-auto mb-4 size-8 text-oxblood" />
+            <AlertTriangle aria-hidden className="mx-auto mb-4 size-8 text-destructive" />
             <h2 className="mb-2 text-xl font-semibold">Something went wrong</h2>
             <p className="mb-4 text-muted-foreground">
               {this.state.error?.message || "An unexpected error occurred"}

@@ -49,8 +49,8 @@ export interface ExtractionJob {
 }
 
 const documentTypeBadgeStyles: Record<string, string> = {
-  judgment: "border border-rule bg-transparent font-mono uppercase tracking-wider text-ink",
-  default: "border border-rule bg-transparent font-mono uppercase tracking-wider text-ink-soft",
+  judgment: "border border-border bg-transparent text-foreground",
+  default: "border border-border bg-transparent text-ink-soft",
 };
 
 const formatDocumentTypeLabel = (type: string) =>

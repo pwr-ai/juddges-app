@@ -1,6 +1,7 @@
 import path from 'path';
 import { readFileSync } from 'node:fs';
 import { sentryBuildOptions } from './lib/sentry/build-options';
+import { LEGACY_REDIRECTS } from './lib/navigation/legacy-redirects';
 
 const pkg = JSON.parse(
   readFileSync(path.join(__dirname, 'package.json'), 'utf8')
@@ -81,6 +82,15 @@ const baseConfig = {
     ],
   },
   // Production optimizations
+  turbopack: {
+    resolveAlias: {
+      // unzipper >= 0.12 (pulled in by exceljs, which we only use to write
+      // XLSX) has an S3 reader that require()s @aws-sdk/client-s3 lazily. We
+      // never install the SDK, and Turbopack fails the build on the
+      // unresolvable require, so point it at a stub that throws if reached.
+      '@aws-sdk/client-s3': './lib/stubs/aws-sdk-client-s3.js',
+    },
+  },
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,
@@ -104,6 +114,10 @@ const baseConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? {
       exclude: ['error', 'warn'],
     } : false,
+  },
+  // Retired routes folded into other pages (prune plan B7).
+  async redirects() {
+    return [...LEGACY_REDIRECTS];
   },
   // PWA: Ensure service worker is served with correct headers
   async headers() {

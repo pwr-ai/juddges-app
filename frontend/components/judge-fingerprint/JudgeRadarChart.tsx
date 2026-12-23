@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import type { JudgeProfile, StyleScores } from '@/types/judge-fingerprint';
 import { useDimensionLabels } from './dimensionLabels';
+import { chartFrameClassName } from '@/components/charts/layout';
 import { JUDGE_SERIES, rechartsTheme } from '@/lib/charts/reasoning-palette';
 
 /** Color palette for up to 3 judges — see lib/charts/reasoning-palette.ts */
@@ -59,7 +60,7 @@ export function JudgeRadarChart({ profiles, height = 350 }: JudgeRadarChartProps
   if (profiles.length === 0) return null;
 
   return (
-    <div style={{ width: '100%', height }}>
+    <div className={chartFrameClassName} style={{ width: '100%', height }}>
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={chartData}>
           <PolarGrid stroke={rechartsTheme.grid} />
@@ -72,6 +73,7 @@ export function JudgeRadarChart({ profiles, height = 350 }: JudgeRadarChartProps
             domain={[0, 100]}
             tick={{ fill: rechartsTheme.tick, fontSize: 10 }}
             tickCount={5}
+            axisLine={false}
           />
 
           {profiles.map((profile, idx) => (
@@ -82,7 +84,7 @@ export function JudgeRadarChart({ profiles, height = 350 }: JudgeRadarChartProps
               stroke={JUDGE_COLORS[idx % JUDGE_COLORS.length]}
               fill={JUDGE_COLORS[idx % JUDGE_COLORS.length]}
               fillOpacity={profiles.length > 1 ? 0.15 : 0.25}
-              strokeWidth={2}
+              strokeWidth={1.5}
             />
           ))}
 
@@ -95,7 +97,9 @@ export function JudgeRadarChart({ profiles, height = 350 }: JudgeRadarChartProps
           {/* Only show legend when comparing multiple judges */}
           {profiles.length > 1 && (
             <Legend
-              wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
+              iconType="circle"
+              iconSize={8}
+              wrapperStyle={{ fontSize: '13px', paddingTop: '8px' }}
             />
           )}
         </RadarChart>

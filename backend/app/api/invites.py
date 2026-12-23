@@ -8,6 +8,7 @@ code has been atomically consumed.
 
 from __future__ import annotations
 
+import asyncio
 import os
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
@@ -81,7 +82,9 @@ async def redeem_invite(
             detail={"code": "SUPABASE_UNAVAILABLE", "message": "Try again shortly."},
         )
 
-    redeemed = supabase.rpc("redeem_invite_code", {"p_code": payload.code}).execute()
+    redeemed = await asyncio.to_thread(
+        supabase.rpc("redeem_invite_code", {"p_code": payload.code}).execute
+    )
     if not redeemed.data:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -92,12 +95,13 @@ async def redeem_invite(
         )
 
     try:
-        supabase.auth.admin.create_user(
+        await asyncio.to_thread(
+            supabase.auth.admin.create_user,
             {
                 "email": payload.email,
                 "password": payload.password,
                 "email_confirm": True,
-            }
+            },
         )
     except Exception:
         # The code is already spent. Say so plainly rather than inventing a

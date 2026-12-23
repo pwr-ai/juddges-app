@@ -7,13 +7,7 @@ import { cache } from "react";
 
 import { BlogPostCard } from "@/components/blog/blog-post-card";
 import { MarkdownRenderer } from "@/components/blog/markdown-renderer";
-import {
-  EditorialCard,
-  Eyebrow,
-  Headline,
-  PaperBackground,
-  Rule,
-} from "@/components/editorial";
+import { Headline } from "@/components/editorial";
 import {
   loadPublicBlogPost,
   type PublicBlogPost,
@@ -96,50 +90,49 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const featuredImage = normalizeBlogImageSource(post.featured_image);
 
   return (
-    <PaperBackground grain className="min-h-screen py-12 md:py-16">
-      <article className="mx-auto w-full max-w-5xl px-5 md:px-8">
+    <div className="min-h-screen w-full bg-background py-8 lg:py-12">
+      <article className="mx-auto flex w-full max-w-3xl flex-col px-6 lg:px-8">
         <Link
           href="/blog"
-          className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--ink-soft)] hover:text-[var(--oxblood)]"
+          className="-ml-2 inline-flex h-8 items-center gap-1.5 self-start rounded-md px-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          ← Back to the journal
+          <span aria-hidden>←</span> All posts
         </Link>
 
-        <header className="mt-10">
-          <Eyebrow>{post.category}</Eyebrow>
-          <Headline as="h1" size="lg" className="mt-5 max-w-4xl">
+        <header className="mt-6 flex flex-col gap-3">
+          <p className="text-[13px] font-medium text-ink-soft">{post.category}</p>
+          <Headline as="h1" size="lg">
             {post.title}
           </Headline>
-          <p className="mt-6 max-w-3xl text-lg leading-8 text-[var(--ink-soft)]">
+          <p className="text-lg leading-7 text-ink-soft">
             {post.excerpt}
           </p>
 
-          <Rule className="my-8" />
-          <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-sm text-[var(--ink-soft)]">
+          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border py-3 text-sm tabular-nums text-ink-soft">
             <span className="flex items-center gap-2">
-              <User aria-hidden="true" className="size-4" />
+              <User aria-hidden="true" className="size-4 text-ink-muted" />
               {post.author.name}
               {post.author.title ? ` · ${post.author.title}` : ""}
             </span>
             <span className="flex items-center gap-2">
-              <Calendar aria-hidden="true" className="size-4" />
+              <Calendar aria-hidden="true" className="size-4 text-ink-muted" />
               {formatDate(post.published_at)}
             </span>
             {post.read_time ? (
               <span className="flex items-center gap-2">
-                <Clock aria-hidden="true" className="size-4" />
+                <Clock aria-hidden="true" className="size-4 text-ink-muted" />
                 {post.read_time} min read
               </span>
             ) : null}
             <span className="flex items-center gap-2">
-              <Eye aria-hidden="true" className="size-4" />
+              <Eye aria-hidden="true" className="size-4 text-ink-muted" />
               {post.views.toLocaleString("en-GB")} views
             </span>
           </div>
         </header>
 
         {featuredImage ? (
-          <div className="relative mt-10 aspect-[2/1] overflow-hidden border border-[var(--rule)]">
+          <div className="relative mt-8 aspect-[2/1] overflow-hidden rounded-lg border border-border bg-muted">
             <Image
               src={featuredImage}
               alt=""
@@ -153,11 +146,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <div
             role="img"
             aria-label="Article image unavailable"
-            className="mt-10 flex aspect-[2/1] items-center justify-center border border-[var(--rule)] bg-[var(--parchment-deep)]"
+            className="mt-8 flex aspect-[2/1] items-center justify-center rounded-lg border border-border bg-muted"
           >
             <span
               aria-hidden="true"
-              className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--ink-soft)]"
+              className="text-sm text-ink-muted"
             >
               Article image unavailable
             </span>
@@ -165,21 +158,22 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         ) : null}
 
         {post.ai_summary ? (
-          <EditorialCard eyebrow="Research note" title="Article summary" className="mt-10">
-            <p className="leading-7 text-[var(--ink-soft)]">{post.ai_summary}</p>
-          </EditorialCard>
+          <aside className="mt-8 flex flex-col gap-1 rounded-lg bg-muted px-5 py-4">
+            <p className="text-sm font-medium text-foreground">Summary</p>
+            <p className="text-[15px] leading-7 text-ink-soft">{post.ai_summary}</p>
+          </aside>
         ) : null}
 
-        <div className="mt-12 border-y border-[var(--rule)] bg-[var(--parchment)] px-5 py-8 md:px-10 md:py-12">
+        <div className="mt-8">
           <MarkdownRenderer content={post.content ?? ""} />
           {post.tags.length ? (
-            <footer className="mt-12 flex flex-wrap gap-3 border-t border-[var(--rule)] pt-6">
+            <footer className="mt-10 flex flex-wrap gap-2 border-t border-border pt-6">
               {post.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="font-mono text-xs uppercase tracking-wider text-[var(--oxblood)]"
+                  className="rounded-sm bg-muted px-1.5 py-0.5 text-xs text-ink-soft"
                 >
-                  #{tag}
+                  {tag}
                 </span>
               ))}
             </footer>
@@ -187,12 +181,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </div>
 
         {post.related_posts.length ? (
-          <section aria-labelledby="related-posts" className="mt-16">
-            <Eyebrow>Further reading</Eyebrow>
-            <Headline as="h2" size="sm" id="related-posts" className="mt-4">
+          <section aria-labelledby="related-posts" className="mt-16 flex flex-col gap-4 border-t border-border pt-8">
+            <h2 id="related-posts" className="text-lg font-medium text-foreground">
               Related articles
-            </Headline>
-            <div className="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            </h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
               {post.related_posts.map((related) => (
                 <BlogPostCard key={related.id} post={toBlogPost(related)} />
               ))}
@@ -200,6 +193,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </section>
         ) : null}
       </article>
-    </PaperBackground>
+    </div>
   );
 }

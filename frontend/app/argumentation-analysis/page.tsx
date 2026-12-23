@@ -22,10 +22,10 @@ import {
  Badge,
  AIDisclaimerBadge,
  LoadingIndicator,
- EmptyState,
  ErrorCard,
  Button,
 } from '@/lib/styles/components';
+import { PageHeader } from '@/components/charts/layout';
 import {
  analyzeArguments,
  type AnalyzeArgumentsResponse,
@@ -42,9 +42,9 @@ const REASONING_PATTERN_LABELS: Record<string, { label: string; description: str
 };
 
 const STRENGTH_CONFIG: Record<string, { icon: React.ElementType; color: string; bgColor: string }> = {
-  strong: { icon: CheckCircle, color: 'text-ink', bgColor: 'bg-parchment-deep' },
-  moderate: { icon: Shield, color: 'text-gold', bgColor: 'bg-sand/20' },
-  weak: { icon: AlertTriangle, color: 'text-oxblood', bgColor: 'bg-oxblood/10' },
+  strong: { icon: CheckCircle, color: 'text-foreground', bgColor: 'bg-foreground' },
+  moderate: { icon: Shield, color: 'text-ink-soft', bgColor: 'bg-ink-muted' },
+  weak: { icon: AlertTriangle, color: 'text-ink-muted', bgColor: 'bg-rule-strong' },
 };
 
 const ArgumentCard = React.memo(function ArgumentCard({
@@ -67,17 +67,15 @@ const ArgumentCard = React.memo(function ArgumentCard({
  };
 
  return (
- <BaseCard clickable={false} variant="light"className="rounded-none border border-rule">
+ <BaseCard clickable={false} variant="light" className="rounded-lg border border-border">
  <div className="space-y-3">
  {/* Header row */}
  <div className="flex items-start justify-between gap-3">
  <div className="flex items-start gap-3 min-w-0 flex-1">
- <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
- <span className="text-sm font-bold text-primary">#{index + 1}</span>
- </div>
+ <span className="w-6 shrink-0 pt-0.5 text-sm tabular-nums text-ink-muted">{index + 1}</span>
  <div className="min-w-0 flex-1">
  <div className="flex items-center gap-2">
- <h3 className="font-semibold text-base leading-tight text-foreground">
+ <h3 className="font-medium text-base leading-tight text-foreground">
  {argument.title}
  </h3>
  {isStrongest && (
@@ -98,8 +96,8 @@ const ArgumentCard = React.memo(function ArgumentCard({
  </div>
 
  {/* Strength badge */}
- <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full ${strengthConfig.bgColor}`}>
- <StrengthIcon className={`h-3.5 w-3.5 ${strengthConfig.color}`} />
+ <div className="flex shrink-0 items-center gap-1.5">
+ <StrengthIcon className="size-4 text-ink-muted" aria-hidden />
  <span className={`text-xs font-medium capitalize ${strengthConfig.color}`}>
  {argument.strength}
  </span>
@@ -107,11 +105,11 @@ const ArgumentCard = React.memo(function ArgumentCard({
  </div>
 
  {/* Conclusion */}
- <div className="pl-11">
+ <div className="pl-9">
  <div className="flex items-start gap-2">
- <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0"/>
+ <Target className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
  <div>
- <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+ <span className="text-[13px] font-medium text-ink-soft">
  Conclusion
  </span>
  <p className="text-sm text-foreground mt-0.5 leading-relaxed">
@@ -122,17 +120,17 @@ const ArgumentCard = React.memo(function ArgumentCard({
  </div>
 
  {/* Strength explanation */}
- <p className="pl-11 text-xs text-muted-foreground leading-relaxed">
+ <p className="pl-9 text-xs text-muted-foreground leading-relaxed">
  {argument.strength_explanation}
  </p>
 
  {/* Expandable details */}
- <div className="pl-11">
+ <div className="pl-9">
  <button
  onClick={() => setIsExpanded(!isExpanded)}
- className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors"
+ className="-ml-2 flex h-8 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary transition-colors hover:bg-muted active:bg-muted"
  >
- {isExpanded ? <ChevronUp className="h-3 w-3"/> : <ChevronDown className="h-3 w-3"/>}
+ {isExpanded ? <ChevronUp className="size-3.5"/> : <ChevronDown className="size-3.5"/>}
  {isExpanded ? 'Hide details' : 'Show premises, counter-arguments & references'}
  </button>
 
@@ -141,8 +139,8 @@ const ArgumentCard = React.memo(function ArgumentCard({
  {/* Factual premises */}
  {argument.factual_premises.length > 0 && (
  <div>
- <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Factual Premises
+ <span className="text-[13px] font-medium text-ink-soft">
+ Factual premises
  </span>
  <ul className="mt-1.5 space-y-1">
  {argument.factual_premises.map((premise, idx) => (
@@ -158,13 +156,13 @@ const ArgumentCard = React.memo(function ArgumentCard({
  {/* Legal premises */}
  {argument.legal_premises.length > 0 && (
  <div>
- <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Legal Premises
+ <span className="text-[13px] font-medium text-ink-soft">
+ Legal premises
  </span>
  <ul className="mt-1.5 space-y-1">
  {argument.legal_premises.map((premise, idx) => (
  <li key={idx} className="text-sm text-foreground flex items-start gap-2">
- <BookOpen className="h-3.5 w-3.5 text-primary mt-0.5 flex-shrink-0"/>
+ <BookOpen className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
  <span>{premise}</span>
  </li>
  ))}
@@ -175,13 +173,13 @@ const ArgumentCard = React.memo(function ArgumentCard({
  {/* Counter-arguments */}
  {argument.counter_arguments.length > 0 && (
  <div>
- <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Counter-Arguments
+ <span className="text-[13px] font-medium text-ink-soft">
+ Counter-arguments
  </span>
  <ul className="mt-1.5 space-y-1">
  {argument.counter_arguments.map((counter, idx) => (
  <li key={idx} className="text-sm text-foreground flex items-start gap-2">
- <AlertTriangle className="h-3.5 w-3.5 text-gold mt-0.5 flex-shrink-0"/>
+ <AlertTriangle className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
  <span>{counter}</span>
  </li>
  ))}
@@ -192,8 +190,8 @@ const ArgumentCard = React.memo(function ArgumentCard({
  {/* Legal references */}
  {argument.legal_references.length > 0 && (
  <div>
- <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Legal References
+ <span className="text-[13px] font-medium text-ink-soft">
+ Legal references
  </span>
  <div className="flex flex-wrap gap-1.5 mt-1.5">
  {argument.legal_references.map((ref, idx) => (
@@ -228,33 +226,33 @@ function OverallAnalysisCard({
  argumentCount: number;
 }) {
  return (
- <BaseCard clickable={false} variant="light"className="rounded-none border border-rule">
+ <BaseCard clickable={false} variant="light" className="rounded-lg border border-border">
  <div className="space-y-4">
- <h3 className="font-semibold text-base text-foreground">Overall Analysis</h3>
+ <h3 className="font-medium text-base text-foreground">Overall analysis</h3>
 
  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
- <div className="text-center p-3 rounded-none bg-parchment-deep/40 border border-rule">
- <div className="text-2xl font-bold text-ink font-display">{argumentCount}</div>
- <div className="text-xs text-muted-foreground mt-0.5">Arguments Found</div>
+ <div className="flex flex-col gap-0.5 rounded-md border border-border p-3">
+ <div className="text-[13px] text-ink-soft">Arguments found</div>
+ <div className="text-xl font-medium tabular-nums text-foreground">{argumentCount}</div>
  </div>
- <div className="text-center p-3 rounded-none bg-parchment-deep/40 border border-rule">
- <div className="text-sm font-semibold text-ink capitalize font-display">
+ <div className="flex flex-col-reverse justify-end gap-0.5 rounded-md border border-border p-3">
+ <div className="text-base font-medium capitalize text-foreground">
  {REASONING_PATTERN_LABELS[analysis.dominant_reasoning_pattern]?.label || analysis.dominant_reasoning_pattern}
  </div>
- <div className="text-xs text-muted-foreground mt-0.5">Dominant Pattern</div>
+ <div className="text-[13px] text-ink-soft">Dominant pattern</div>
  </div>
- <div className="text-center p-3 rounded-none bg-parchment-deep/40 border border-rule col-span-2">
- <div className="text-sm font-semibold text-ink font-display">
+ <div className="col-span-2 flex flex-col-reverse justify-end gap-0.5 rounded-md border border-border p-3">
+ <div className="text-xl font-medium tabular-nums text-foreground">
  {analysis.key_disputes.length}
  </div>
- <div className="text-xs text-muted-foreground mt-0.5">Key Disputes</div>
+ <div className="text-[13px] text-ink-soft">Key disputes</div>
  </div>
  </div>
 
  {/* Argument flow */}
  <div>
- <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Argument Flow
+ <span className="text-[13px] font-medium text-ink-soft">
+ Argument flow
  </span>
  <p className="text-sm text-foreground mt-1 leading-relaxed">
  {analysis.argument_flow}
@@ -264,8 +262,8 @@ function OverallAnalysisCard({
  {/* Key disputes */}
  {analysis.key_disputes.length > 0 && (
  <div>
- <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Key Disputes
+ <span className="text-[13px] font-medium text-ink-soft">
+ Key disputes
  </span>
  <ul className="mt-1.5 space-y-1">
  {analysis.key_disputes.map((dispute, idx) => (
@@ -379,32 +377,23 @@ export default function ArgumentationAnalysisPage() {
  }, [results]);
 
  return (
- <PageContainer width="medium"fillViewport>
+ <PageContainer width="standard" fillViewport>
  {/* Header */}
- <div className="space-y-2">
- <div className="flex items-center gap-3">
- <div className="p-2 rounded-none bg-parchment-deep border border-rule">
- <GitBranch className="h-6 w-6 text-oxblood"/>
- </div>
- <div>
- <h1 className="text-2xl font-bold text-ink font-display">
- Argumentation Analysis
- </h1>
- <p className="text-sm text-muted-foreground">
- Analyze legal arguments identifying premises, conclusions, reasoning patterns, and counter-arguments
- </p>
- </div>
- </div>
+ <div className="flex flex-col gap-4">
+ <PageHeader
+ title="Argumentation analysis"
+ description="Breaks the arguments in chosen judgments into premises, conclusions, reasoning patterns and counter-arguments."
+ />
  <AIDisclaimerBadge />
  </div>
 
  {/* Configuration */}
  <div className="space-y-4">
  {/* Document IDs input */}
- <BaseCard clickable={false} variant="light"className="rounded-none border border-rule">
+ <BaseCard clickable={false} variant="light" className="rounded-lg border border-border">
  <div className="space-y-3">
- <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Document IDs to Analyze
+ <label className="text-[13px] font-medium text-ink-soft">
+ Judgments to analyze, by document ID
  </label>
  <div className="flex gap-2">
  <input
@@ -412,13 +401,12 @@ export default function ArgumentationAnalysisPage() {
  value={currentDocId}
  onChange={(e) => setCurrentDocId(e.target.value)}
  onKeyDown={handleKeyDownDocId}
- placeholder="Enter a document ID and press Enter..."
- className="flex-1 px-3 py-2 rounded-none bg-background border border-rule text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-oxblood transition-colors"
+ placeholder="Document ID, then Enter"
+ className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-sm text-foreground placeholder:text-ink-muted transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
  />
  <Button
  onClick={handleAddDocumentId}
  disabled={!currentDocId.trim()}
- size="sm"
  >
  Add
  </Button>
@@ -429,32 +417,33 @@ export default function ArgumentationAnalysisPage() {
  <Badge
  key={id}
  variant="outline"
- className="text-xs flex items-center gap-1 pr-1 rounded-none border-rule"
+ className="text-xs flex items-center gap-1 pr-1 rounded-md border-border"
  >
  {id}
  <button
  onClick={() => handleRemoveDocumentId(id)}
- className="p-0.5 rounded-none hover:bg-muted-foreground/20 transition-colors"
+ aria-label={`Remove ${id}`}
+ className="p-0.5 rounded-md hover:bg-muted-foreground/20 transition-colors"
  >
- <X className="h-3 w-3"/>
+ <X className="size-4" aria-hidden />
  </button>
  </Badge>
  ))}
  </div>
  )}
- <p className="text-xs text-muted-foreground">
- Add up to 5 document IDs to analyze their argumentation structure. You can find document IDs from the Search or Documents pages.
+ <p className="text-xs leading-5 text-ink-muted">
+ Add up to 5 document IDs. You can find IDs on the Search and Documents pages.
  </p>
  </div>
  </BaseCard>
 
  {/* Focus areas and detail level */}
- <BaseCard clickable={false} variant="light"className="rounded-none border border-rule">
+ <BaseCard clickable={false} variant="light" className="rounded-lg border border-border">
  <div className="space-y-4">
  {/* Focus areas */}
  <div className="space-y-2">
- <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Focus Areas (Optional)
+ <label className="text-[13px] font-medium text-ink-soft">
+ Focus areas <span className="font-normal text-ink-muted">optional</span>
  </label>
  <div className="flex gap-2">
  <input
@@ -462,13 +451,12 @@ export default function ArgumentationAnalysisPage() {
  value={currentFocusArea}
  onChange={(e) => setCurrentFocusArea(e.target.value)}
  onKeyDown={handleKeyDownFocusArea}
- placeholder="e.g., VAT deductions, transfer pricing..."
- className="flex-1 px-3 py-2 rounded-none bg-background border border-rule text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-oxblood transition-colors"
+ placeholder="For example VAT deductions or transfer pricing"
+ className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-sm text-foreground placeholder:text-ink-muted transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
  />
  <Button
  onClick={handleAddFocusArea}
  disabled={!currentFocusArea.trim()}
- size="sm"
  variant="outline"
  >
  Add
@@ -480,14 +468,15 @@ export default function ArgumentationAnalysisPage() {
  <Badge
  key={area}
  variant="outline"
- className="text-xs flex items-center gap-1 pr-1 rounded-none border-rule"
+ className="text-xs flex items-center gap-1 pr-1 rounded-md border-border"
  >
  {area}
  <button
  onClick={() => handleRemoveFocusArea(area)}
- className="p-0.5 rounded-none hover:bg-muted-foreground/20 transition-colors"
+ aria-label={`Remove ${area}`}
+ className="p-0.5 rounded-md hover:bg-muted-foreground/20 transition-colors"
  >
- <X className="h-3 w-3"/>
+ <X className="size-4" aria-hidden />
  </button>
  </Badge>
  ))}
@@ -497,21 +486,22 @@ export default function ArgumentationAnalysisPage() {
 
  {/* Detail level */}
  <div className="space-y-2">
- <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
- Detail Level
+ <label className="text-[13px] font-medium text-ink-soft">
+ Detail level
  </label>
- <div className="flex gap-2">
+ <div className="flex flex-wrap gap-2">
  {(['basic', 'detailed'] as const).map((level) => (
  <button
  key={level}
  onClick={() => setDetailLevel(level)}
- className={`px-3 py-1.5 rounded-none text-xs font-medium border transition-colors ${
+ aria-pressed={detailLevel === level}
+ className={`h-9 whitespace-nowrap rounded-md border px-3 text-sm transition-colors active:scale-[0.98] ${
  detailLevel === level
- ? 'bg-oxblood text-white border-oxblood'
- : 'bg-parchment-deep text-ink-soft border-rule hover:bg-parchment-deep/80'
+ ? 'border-primary bg-selection font-medium text-foreground'
+ : 'border-input bg-card text-ink-soft hover:bg-muted hover:text-foreground'
  }`}
  >
- {level === 'basic' ? 'Basic (main arguments)' : 'Detailed (full analysis)'}
+ {level === 'basic' ? 'Main arguments' : 'Full analysis'}
  </button>
  ))}
  </div>
@@ -521,14 +511,14 @@ export default function ArgumentationAnalysisPage() {
  <Button
  onClick={handleAnalyze}
  disabled={isLoading || documentIds.length === 0}
- className="w-full"
+ className="w-full sm:w-auto sm:min-w-44 sm:self-start"
  >
  {isLoading ? (
- <Loader2 className="h-4 w-4 animate-spin mr-2"/>
+ <Loader2 className="animate-spin" aria-hidden />
  ) : (
- <Search className="h-4 w-4 mr-2"/>
+ <Search aria-hidden />
  )}
- Analyze Arguments
+ Analyze arguments
  </Button>
  </div>
  </BaseCard>
@@ -580,7 +570,7 @@ export default function ArgumentationAnalysisPage() {
 
  {/* Arguments list */}
  <div className="space-y-3">
- <h2 className="text-lg font-semibold text-foreground">
+ <h2 className="text-lg font-medium text-foreground">
  Arguments ({results.argument_count})
  </h2>
  {results.arguments.map((argument, idx) => (
@@ -602,9 +592,9 @@ export default function ArgumentationAnalysisPage() {
  <button
  key={docId}
  onClick={() => handleViewDocument(docId)}
- className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors"
+ className="-ml-2 flex h-8 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary transition-colors hover:bg-muted active:bg-muted"
  >
- <ExternalLink className="h-3 w-3"/>
+ <ExternalLink className="size-4" aria-hidden />
  <span className="max-w-[150px] truncate">{docId}</span>
  </button>
  ))}
@@ -615,46 +605,31 @@ export default function ArgumentationAnalysisPage() {
 
  {/* Empty state before analysis */}
  {!results && !isLoading && !error && (
- <div className="space-y-6">
- <EmptyState
- title="Analyze legal arguments"
- description="Add document IDs to decompose legal arguments into premises, conclusions, reasoning patterns, and counter-arguments."
- icon={GitBranch}
- />
-
- {/* How it works */}
- <BaseCard clickable={false} variant="light"className="rounded-none border border-rule">
- <div className="space-y-3">
- <h3 className="text-sm font-medium text-foreground">How it works</h3>
- <div className="grid gap-3 sm:grid-cols-2">
- <div className="space-y-1">
- <div className="text-xs font-medium text-primary">Premises</div>
- <p className="text-xs text-muted-foreground">
- Identifies factual claims and legal rules that form the basis of each argument.
+ <section aria-labelledby="argument-empty-title" className="rounded-lg border border-border bg-card px-6 py-12 sm:px-12">
+ <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+ <GitBranch className="size-5 text-ink-muted" aria-hidden />
+ <h2 id="argument-empty-title" className="mt-4 text-lg font-medium text-foreground">No judgments added</h2>
+ <p className="mt-2 text-[15px] leading-6 text-ink-soft">
+ Add document IDs above to break their arguments into premises, conclusions, reasoning patterns and counter-arguments.
  </p>
  </div>
- <div className="space-y-1">
- <div className="text-xs font-medium text-primary">Conclusions</div>
- <p className="text-xs text-muted-foreground">
- Extracts the conclusions reached by each party from their premises.
- </p>
+ <div className="mx-auto mt-12 max-w-4xl border-t border-border pt-8">
+ <h3 className="text-sm font-medium text-foreground">What the analysis finds</h3>
+ <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+ {[
+ ['Premises', 'The factual claims and legal rules each argument rests on.'],
+ ['Conclusions', 'What each party concludes from its premises.'],
+ ['Reasoning patterns', 'Whether the reasoning is deductive, analogical, policy-based, textual or teleological.'],
+ ['Counter-arguments', 'Weak points and counter-arguments for each position.'],
+ ].map(([term, text]) => (
+ <div key={term} className="flex flex-col gap-1">
+ <dt className="text-sm font-medium text-foreground">{term}</dt>
+ <dd className="text-sm leading-5 text-ink-soft">{text}</dd>
  </div>
- <div className="space-y-1">
- <div className="text-xs font-medium text-primary">Reasoning Patterns</div>
- <p className="text-xs text-muted-foreground">
- Classifies reasoning as deductive, analogical, policy-based, textual, or teleological.
- </p>
+ ))}
+ </dl>
  </div>
- <div className="space-y-1">
- <div className="text-xs font-medium text-primary">Counter-Arguments</div>
- <p className="text-xs text-muted-foreground">
- Identifies potential weaknesses and counter-arguments for each position.
- </p>
- </div>
- </div>
- </div>
- </BaseCard>
- </div>
+ </section>
  )}
  </PageContainer>
  );

@@ -64,19 +64,18 @@ export function AIDisclaimerBadge({
 }: AIDisclaimerBadgeProps): React.JSX.Element {
  return (
  <div className={cn(
- showBorder && 'mt-4 pt-4 border-t border-border/50',
+ showBorder && 'mt-4',
  className
  )}>
  <div className={cn(
- 'flex items-center gap-2.5 px-3 py-2.5',
- // Advisory notice: gold rule marks AI provenance, not an error state
- 'border-l-2 border-l-gold bg-parchment-deep',
+ 'flex items-center gap-2.5 rounded-md px-3 py-2.5',
+ 'bg-muted',
  'transition-colors duration-150',
  badgeClassName
  )}>
  <AlertTriangle className={cn(
  'h-4 w-4 flex-shrink-0',
- 'text-gold-text'
+ 'text-ink-muted'
  )} />
  <span className={cn(
  'text-xs font-medium',
@@ -87,8 +86,8 @@ export function AIDisclaimerBadge({
  <Link
  href={disclaimerUrl}
  className={cn(
- 'text-xs font-semibold ml-auto inline-block transition-colors duration-150',
- 'text-oxblood hover:text-oxblood-deep',
+ 'text-xs font-medium ml-auto inline-block transition-colors duration-150',
+ 'text-primary hover:text-oxblood-deep',
  // Focus state for accessibility
  'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink'
  )}

@@ -85,7 +85,7 @@ class TestCreateKey:
         assert stored["token_hash"] != plaintext
         assert plaintext not in str(stored)
         assert stored["user_id"] == "user-123"
-        assert stored["scopes"] == ["search:read"]
+        assert stored["scopes"] == ["search:read", "judgments:read"]
 
     def test_writes_an_audit_record(self, client):
         with (
@@ -94,6 +94,69 @@ class TestCreateKey:
         ):
             client.post("/mcp/keys", json={"name": "laptop"})
         assert audit.call_args.kwargs["action_type"] == "mcp_key_created"
+
+
+@pytest.mark.unit
+class TestCreateKeyScopes:
+    def _create(self, client, body):
+        admin = _admin_stub()
+        with (
+            patch("app.mcp_keys.get_admin_supabase_client", return_value=admin),
+            patch("app.mcp_keys.log_audit_background") as audit,
+        ):
+            response = client.post("/mcp/keys", json=body)
+        return response, admin, audit
+
+    def test_omitted_scopes_grant_every_read_scope(self, client):
+        from juddges_mcp.scopes import DEFAULT_KEY_SCOPES, TOOL_SCOPES
+
+        response, admin, _ = self._create(client, {"name": "laptop"})
+        assert response.status_code == 201
+        assert response.json()["scopes"] == list(DEFAULT_KEY_SCOPES)
+        # A default key can call every registered tool.
+        assert set(TOOL_SCOPES.values()) <= set(DEFAULT_KEY_SCOPES)
+
+    def test_null_scopes_mean_the_default(self, client):
+        response, _, _ = self._create(client, {"name": "laptop", "scopes": None})
+        assert response.status_code == 201
+        assert response.json()["scopes"] == ["search:read", "judgments:read"]
+
+    def test_requested_subset_is_stored_and_returned(self, client):
+        response, admin, audit = self._create(
+            client, {"name": "search-only", "scopes": ["search:read"]}
+        )
+        assert response.status_code == 201
+        assert response.json()["scopes"] == ["search:read"]
+        stored = admin.table.return_value.insert.call_args[0][0]
+        assert stored["scopes"] == ["search:read"]
+        assert audit.call_args.kwargs["input_data"]["scopes"] == ["search:read"]
+
+    def test_duplicates_collapse_into_canonical_order(self, client):
+        response, _, _ = self._create(
+            client,
+            {"scopes": ["judgments:read", "search:read", "judgments:read"]},
+        )
+        assert response.status_code == 201
+        assert response.json()["scopes"] == ["search:read", "judgments:read"]
+
+    def test_unknown_scope_is_422_and_mints_nothing(self, client):
+        response, admin, _ = self._create(
+            client, {"scopes": ["search:read", "judgments:write"]}
+        )
+        assert response.status_code == 422
+        assert "judgments:write" in response.text
+        admin.table.return_value.insert.assert_not_called()
+
+    def test_empty_scope_list_is_422(self, client):
+        # A key with no scopes could call nothing; refuse it rather than mint it.
+        response, admin, _ = self._create(client, {"scopes": []})
+        assert response.status_code == 422
+        admin.table.return_value.insert.assert_not_called()
+
+    def test_non_string_scope_is_422(self, client):
+        response, admin, _ = self._create(client, {"scopes": [1]})
+        assert response.status_code == 422
+        admin.table.return_value.insert.assert_not_called()
 
 
 @pytest.mark.unit

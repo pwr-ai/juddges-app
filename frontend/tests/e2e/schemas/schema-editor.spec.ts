@@ -9,7 +9,7 @@ import { test, expect, Page } from '@playwright/test';
 
 // Test constants
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3006';
-const SCHEMA_CHAT_URL = `${BASE_URL}/schema-chat`;
+const SCHEMA_CHAT_URL = `${BASE_URL}/schemas/new`;
 
 // Test timeouts
 const TIMEOUT = {

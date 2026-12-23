@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import { EmbeddingModelsSection } from "@/app/settings/_components/embedding-models-section";
 
@@ -12,54 +12,31 @@ const modelsResponse = {
       max_input_length: 8192,
       description: "Multilingual embeddings",
       is_default: true,
-      is_active: false,
+      is_active: true,
       api_key_configured: true,
     },
   ],
-  active_model_id: "other/model",
+  active_model_id: "tei/bge-m3",
 };
 
-describe("EmbeddingModelsSection role policy", () => {
-  beforeEach(() => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => modelsResponse,
-    });
-  });
-
-  it("does not expose the global activation control to a non-admin", async () => {
-    render(<EmbeddingModelsSection isAdmin={false} />);
+describe("EmbeddingModelsSection is read-only", () => {
+  it("shows the active model and offers no activate or test control", async () => {
+    // The model is fixed at deploy time; stored vectors are vector(1024)
+    // BGE-M3, so the UI must never let anyone switch or probe models.
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => modelsResponse });
+    render(<EmbeddingModelsSection />);
 
     expect(await screen.findByText("BAAI/bge-m3")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Activate" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Test" })).toBeInTheDocument();
-    expect(screen.getByText(/Only administrators can change/)).toBeInTheDocument();
-  });
-
-  it("allows an admin to activate an allowed model", async () => {
-    (global.fetch as jest.Mock)
-      .mockResolvedValueOnce({ ok: true, json: async () => modelsResponse })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ model_id: "tei/bge-m3" }),
-      });
-
-    render(<EmbeddingModelsSection isAdmin />);
-    fireEvent.click(await screen.findByRole("button", { name: "Activate" }));
-
-    await waitFor(() =>
-      expect(global.fetch).toHaveBeenCalledWith(
-        "/api/embeddings?action=set-active",
-        expect.objectContaining({ method: "POST" }),
-      ),
-    );
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("1,024 dimensions")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
 describe("EmbeddingModelsSection loading", () => {
   it("fetches the model list exactly once on mount", async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => modelsResponse });
-    render(<EmbeddingModelsSection isAdmin={false} />);
+    render(<EmbeddingModelsSection />);
     await screen.findByText("BAAI/bge-m3");
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(global.fetch).toHaveBeenCalledWith("/api/embeddings?endpoint=models");
@@ -67,8 +44,8 @@ describe("EmbeddingModelsSection loading", () => {
 
   it("shows the unavailable message and stops loading when the fetch fails", async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
-    render(<EmbeddingModelsSection isAdmin={false} />);
-    expect(await screen.findByText(/Couldn't load embedding models/)).toBeInTheDocument();
+    render(<EmbeddingModelsSection />);
+    expect(await screen.findByText(/Couldn't load the embedding models/)).toBeInTheDocument();
     expect(screen.queryByText("BAAI/bge-m3")).not.toBeInTheDocument();
   });
 });

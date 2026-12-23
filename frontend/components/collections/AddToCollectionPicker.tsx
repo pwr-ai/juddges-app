@@ -98,8 +98,8 @@ export function AddToCollectionPicker({
   };
 
   return (
-    <div className="space-y-3 text-sm text-ink">
-      <h3 className="font-mono text-xs uppercase tracking-wider text-ink-soft">
+    <div className="space-y-3 text-sm text-foreground">
+      <h3 className="text-[13px] font-medium text-ink-soft">
         {t('continueActions.pickerTitle')}
       </h3>
 
@@ -107,7 +107,7 @@ export function AddToCollectionPicker({
         <p className="text-ink-soft">{t('continueActions.pickerLoading')}</p>
       )}
       {loadFailed && (
-        <p className="text-oxblood">{t('continueActions.pickerLoadError')}</p>
+        <p className="text-destructive">{t('continueActions.pickerLoadError')}</p>
       )}
       {collections !== null && collections.length === 0 && !loadFailed && (
         <p className="text-ink-soft">{t('continueActions.pickerEmpty')}</p>
@@ -123,10 +123,10 @@ export function AddToCollectionPicker({
                   setSelectedId(c.id);
                   setNewName('');
                 }}
-                className={`w-full border px-3 py-2 text-left ${
+                className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${
                   selectedId === c.id
-                    ? 'border-ink bg-ink text-parchment'
-                    : 'border-rule bg-parchment text-ink hover:border-ink'
+                    ? 'border-primary bg-selection text-foreground'
+                    : 'border-input bg-card text-foreground hover:bg-muted'
                 }`}
               >
                 {c.name}
@@ -137,7 +137,7 @@ export function AddToCollectionPicker({
       )}
 
       <label className="block space-y-1">
-        <span className="font-mono text-xs uppercase tracking-wider text-ink-soft">
+        <span className="text-[13px] font-medium text-ink-soft">
           {t('continueActions.pickerNewLabel')}
         </span>
         <input
@@ -148,12 +148,12 @@ export function AddToCollectionPicker({
             if (e.target.value) setSelectedId(null);
           }}
           placeholder={t('continueActions.pickerNewPlaceholder')}
-          className="w-full border border-rule bg-parchment px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
+          className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
 
       {error && (
-        <p role="alert" className="text-oxblood">
+        <p role="alert" className="text-destructive">
           {t('continueActions.pickerError')}
         </p>
       )}
@@ -162,7 +162,7 @@ export function AddToCollectionPicker({
         type="button"
         onClick={handleSubmit}
         disabled={!canSubmit}
-        className="w-full bg-oxblood px-3 py-2 font-mono text-xs uppercase tracking-wider text-parchment hover:bg-oxblood-deep disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitting
           ? t('continueActions.pickerAdding')

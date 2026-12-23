@@ -14,5 +14,12 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, size = 'md', showText = true }: StatusBadgeProps) {
-  return <EditorialStatusBadge status={status} size={size} showText={showText} />;
+  return (
+    <EditorialStatusBadge
+      status={status}
+      size={size}
+      showText={showText}
+      className="rounded-md font-sans"
+    />
+  );
 }

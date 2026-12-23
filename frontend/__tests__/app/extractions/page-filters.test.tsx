@@ -41,7 +41,7 @@ describe("ExtractionsPage page reset", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Page 2" }));
     await waitFor(() => expect(window.location.search).toContain("page=2"));
 
-    fireEvent.change(screen.getByPlaceholderText(/Search by schema/), {
+    fireEvent.change(screen.getByPlaceholderText(/Search schema, collection or job ID/), {
       target: { value: "Alpha" },
     });
 

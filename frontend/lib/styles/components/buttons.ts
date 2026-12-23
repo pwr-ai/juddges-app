@@ -19,7 +19,7 @@ export const getActiveButtonStyle = (
 ): string => {
   return cn(
     size,
-    "bg-parchment-deep text-ink border border-ink font-mono text-xs uppercase tracking-wider rounded-none shadow-none transition-colors duration-150",
+    "bg-selection text-foreground border border-transparent text-sm rounded-md shadow-none transition-colors duration-150",
     "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
     additionalClasses
   );
@@ -39,7 +39,7 @@ export const getInactiveButtonStyle = (
 ): string => {
   return cn(
     size,
-    "bg-parchment text-ink-soft hover:text-ink hover:bg-parchment-deep border border-rule font-mono text-xs uppercase tracking-wider rounded-none shadow-none transition-colors duration-150",
+    "bg-card text-ink-soft hover:text-foreground hover:bg-muted border border-border text-sm rounded-md shadow-none transition-colors duration-150",
     "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
     additionalClasses
   );

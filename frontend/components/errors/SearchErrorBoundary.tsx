@@ -1,6 +1,7 @@
 'use client';
 
 import { ErrorBoundary } from './ErrorBoundary';
+import { ErrorDetails } from './ErrorPanel';
 import { Search, AlertCircle } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
@@ -33,23 +34,18 @@ function SearchErrorFallback({ error, reset }: { error: Error; reset: () => void
  }
  description={
  isNetworkError
- ? "We're having trouble connecting to the search service. Please check your internet connection and try again."
+ ? "Can't reach the search service. Check your internet connection and try again."
  : isTimeoutError
- ? "Your search query took too long to process. Try simplifying your query or using more specific terms."
- : "We're having trouble loading search results. This is usually temporary - please try again."
+ ? "The search ran out of time. Try simplifying your query or using more specific terms."
+ : "The results didn't load. This is usually temporary, so try again."
  }
  action={{ label: 'Retry search', onClick: reset }}
  />
 
  {process.env.NODE_ENV === 'development' && (
- <details className="mt-4 max-w-2xl mx-auto">
- <summary className="text-xs font-mono text-ink-soft cursor-pointer hover:text-ink text-center">
- Error details (development only)
- </summary>
- <pre className="mt-2 text-xs font-mono bg-parchment-deep border border-rule p-4 rounded-none overflow-auto text-ink-soft">
- {error.stack}
- </pre>
- </details>
+ <div className="mx-auto mt-4 max-w-2xl">
+ <ErrorDetails error={error} label="Error details (development only)" />
+ </div>
  )}
  </div>
  );

@@ -10,32 +10,21 @@ export function SanitizedHtmlView({
   htmlString,
   metadata,
 }: Props): React.JSX.Element {
-  const { purified, extractedStyles } = useMemo(() => {
-    if (!htmlString) return { purified: '', extractedStyles: '' };
+  const { purified } = useMemo(() => {
+    if (!htmlString) return { purified: '' };
     // DOMPurify has no `sanitize` without a DOM. The body HTML is fetched on
     // the client, so this branch is only a guard against a future SSR path
     // handing us content before hydration.
     if (typeof window === 'undefined' || !DOMPurify.isSupported) {
-      return { purified: '', extractedStyles: '' };
+      return { purified: '' };
     }
 
     // Check if it's a full HTML document
     const isFullDocument = /<!doctype\s+html|<\s*html[\s>]/i.test(htmlString);
 
     let bodyContent = htmlString;
-    let styles = '';
 
     if (isFullDocument) {
-      // Extract all styles from <head> (handle multiple style tags)
-      const styleMatches = htmlString.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi);
-      const styleArray: string[] = [];
-      for (const match of styleMatches) {
-        if (match[1]) {
-          styleArray.push(match[1]);
-        }
-      }
-      styles = styleArray.join('\n');
-
       // Extract body content
       const bodyMatch = htmlString.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
       if (bodyMatch) {
@@ -81,33 +70,33 @@ export function SanitizedHtmlView({
     // Replace with empty string to clean up the content
     purified = purified.replace(/<unk>/gi, '');
 
-    return { purified, extractedStyles: styles };
+    return { purified };
   }, [htmlString]);
 
   if (!htmlString) {
     return (
-      <div className="p-12 text-center text-ink-soft">
-        <p>Document content not available</p>
-      </div>
+      <p className="py-12 text-center text-sm text-ink-soft">
+        The judgment text is not available
+      </p>
     );
   }
 
   return (
-    <div className="rounded-none border border-rule bg-parchment">
+    <>
+      {/* The source document's own <head> styles are not injected: they set
+          `body` and `*` fonts and leak into the whole app. The law-report
+          styles below are scoped to .document-content. */}
       <style>{`
-        /* Extracted document styles */
-        ${extractedStyles}
-
-        /* Theme-aware overrides */
         .document-content {
-          background-color: var(--parchment, #FFFFFF) !important;
-          color: var(--ink, #000000) !important;
+          font-family: var(--font-display);
+          font-size: 1.0625rem;
+          line-height: 1.7;
+          color: var(--foreground);
+          font-variant-numeric: oldstyle-nums proportional-nums;
+          hyphens: auto;
+          overflow-wrap: break-word;
         }
-        /* Override white backgrounds in the HTML content */
-        .document-content [style*="background"][style*="white"i],
-        .document-content [style*="background"][style*="#fff"i],
-        .document-content [style*="background"][style*="#ffffff"i],
-        .document-content [style*="background"][style*="rgb(255,255,255)"i] {
+        .document-content [style*="background"] {
           background-color: transparent !important;
         }
         .document-content table,
@@ -115,25 +104,78 @@ export function SanitizedHtmlView({
         .document-content td {
           background-color: transparent !important;
         }
-        /* Ensure document styles are scoped to document-content */
         .document-content .doc-container {
           max-width: 100% !important;
           padding: 0 !important;
           margin: 0 !important;
         }
-        /* Override prose styles for last element to reduce bottom spacing */
-        .document-content > *:last-child {
-          margin-bottom: 0 !important;
+        .document-content p {
+          margin: 0 0 1em;
         }
-        .document-content p:last-child {
-          margin-bottom: 0 !important;
+        .document-content h1,
+        .document-content h2,
+        .document-content h3,
+        .document-content h4,
+        .document-content h5,
+        .document-content h6 {
+          font-family: var(--font-sans);
+          font-size: 0.9375rem;
+          font-weight: 500;
+          line-height: 1.5;
+          letter-spacing: 0;
+          color: var(--foreground);
+          text-transform: none;
+          margin: 2em 0 0.75em;
+          padding: 0;
+          border: 0;
         }
-        /* Ensure document content has proper bottom padding */
-        .document-content {
-          padding-bottom: 1rem !important;
+        .document-content > *:first-child {
+          margin-top: 0;
+        }
+        .document-content a {
+          color: var(--primary);
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          text-decoration-thickness: 1px;
+        }
+        .document-content code,
+        .document-content pre {
+          font-family: var(--font-mono);
+          font-size: 0.875rem;
+        }
+        .document-content table {
+          width: 100%;
+          margin: 1.5em 0;
+          border-collapse: collapse;
+          font-family: var(--font-sans);
+          font-size: 0.875rem;
+          line-height: 1.5;
+        }
+        .document-content th,
+        .document-content td {
+          border-bottom: 1px solid var(--border);
+          padding: 0.5rem 0.75rem 0.5rem 0;
+          text-align: left;
+          vertical-align: top;
+        }
+        .document-content blockquote {
+          margin: 1.25em 0;
+          padding-left: 1.25em;
+          border-left: 2px solid var(--border);
+          color: var(--muted-foreground);
+        }
+        .document-content hr {
+          margin: 2em 0;
+          border: 0;
+          border-top: 1px solid var(--border);
+        }
+        .document-content mark {
+          background: var(--selection);
+          color: inherit;
+          border-radius: 2px;
+          padding: 0 0.1em;
         }
 
-        /* Ensure bullet lists are visible */
         .document-content ul,
         .document-content ol {
           list-style-type: disc !important;
@@ -154,10 +196,12 @@ export function SanitizedHtmlView({
           list-style-position: outside !important;
           margin: 0.25rem 0 !important;
         }
+        .document-content > *:last-child,
+        .document-content p:last-child {
+          margin-bottom: 0 !important;
+        }
 
-        /* Print-specific styles - CRITICAL for preventing text cutoff */
         @media print {
-          /* Remove ALL height and overflow restrictions on document-content and its parents */
           .document-content,
           div.document-content,
           [role="document"] {
@@ -169,7 +213,6 @@ export function SanitizedHtmlView({
             visibility: visible !important;
           }
 
-          /* Remove ALL restrictions from everything inside */
           .document-content *,
           .document-content * * {
             overflow: visible !important;
@@ -181,11 +224,11 @@ export function SanitizedHtmlView({
       `}</style>
       {/* Content is sanitized with DOMPurify above before being rendered */}
       <div
-        className="document-content w-full px-6 pt-6 pb-4 prose prose-slate max-w-none text-ink"
+        className="document-content w-full max-w-[68ch]"
         role="document"
         aria-label={metadata?.title || 'Document'}
         dangerouslySetInnerHTML={{ __html: purified }}
       />
-    </div>
+    </>
   );
 }
