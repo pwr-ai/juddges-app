@@ -12,6 +12,7 @@ const PUBLIC_HTML_PAGES = [
   '/',
   '/about',
   '/ecosystem',
+  '/developers',
   '/onboarding',
   '/status',
   '/accessibility',

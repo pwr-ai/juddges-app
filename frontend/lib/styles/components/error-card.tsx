@@ -1,7 +1,7 @@
 /**
  * Error Card Component
  * Reusable error display component following Editorial Jurisprudence styling.
- * Uses EditorialCard with oxblood authority border to clearly indicate error state.
+ * A destructive-red left rule marks the error state.
  */
 
 import React, { memo } from 'react';
@@ -93,18 +93,18 @@ export const ErrorCard = memo(function ErrorCard({
     <EditorialCard
       flat
       className={cn(
-        "rounded-none border border-rule border-l-2 border-l-oxblood bg-card",
+        "rounded-md border border-border border-l-2 border-l-destructive bg-card",
         cleanClassName
       )}
     >
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0 pt-0.5">
-          <AlertCircle className="h-5 w-5 text-oxblood" />
+          <AlertCircle className="h-5 w-5 text-destructive" />
         </div>
 
         <div className="flex-1 min-w-0 space-y-1">
           {title && (
-            <h3 className="font-serif font-medium text-base text-ink leading-tight">
+            <h3 className="font-medium text-base text-ink leading-tight">
               {title}
             </h3>
           )}
@@ -131,14 +131,14 @@ export const ErrorCard = memo(function ErrorCard({
       )}
 
       {(showRetry && onRetry) || secondaryAction || (onDismiss && !showDismissIcon) ? (
-        <div className="flex items-center gap-3 justify-start mt-4 pt-3 border-t border-rule">
+        <div className="flex items-center gap-3 justify-start mt-4 pt-3 border-t border-border">
           {showRetry && onRetry && (
             <VariantButton
               intent="primary"
               onClick={onRetry}
               size="sm"
+              icon={RefreshCw}
             >
-              <RefreshCw className="h-4 w-4 mr-1.5" />
               {retryLabel}
             </VariantButton>
           )}

@@ -73,6 +73,11 @@ FULL_DELETION_INVENTORY: dict[tuple[str, str], tuple[str, str]] = {
     ("notifications", "user_id"): ("delete", "personal notifications"),
     ("blog_likes", "user_id"): ("delete", "personal reactions"),
     ("blog_bookmarks", "user_id"): ("delete", "personal bookmarks"),
+    # Usage before keys: its (key_id, user_id) FK points at mcp_api_keys.
+    # Erased with the account: invoice from it BEFORE processing an erasure
+    # (docs/how-to/manage-mcp-plans.md); issued invoices live in accounting.
+    ("mcp_usage_daily", "user_id"): ("delete", "personal MCP usage records"),
+    ("mcp_user_plans", "user_id"): ("delete", "personal plan assignment"),
     ("mcp_api_keys", "user_id"): ("delete", "personal credentials"),
     ("profiles", "id"): ("delete", "the account profile"),
     ("blog_posts", "author_id"): (

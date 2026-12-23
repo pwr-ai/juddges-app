@@ -28,7 +28,7 @@ export function Masthead({
   return (
     <div
       className={cn(
-        "pwr-bar flex items-center justify-between gap-4 py-3 font-mono text-[11px] uppercase tracking-[0.18em]",
+        "pwr-bar flex items-center justify-between gap-4 py-3 text-xs tracking-[0.18em]",
         ruled && "border-b border-pwr-black",
         className,
       )}

@@ -368,7 +368,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  return (
  <form onSubmit={handleSubmit} className="space-y-6">
  {error && (
- <div className="border-l-2 border-l-oxblood bg-parchment-deep px-4 py-3 text-sm text-ink">
+ <div className="rounded-md bg-muted px-4 py-3 text-sm text-foreground">
  {error}
  </div>
  )}
@@ -376,7 +376,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {/* Basic Info */}
  <Card>
  <CardHeader>
- <CardTitle>Basic Information</CardTitle>
+ <CardTitle>Basic information</CardTitle>
  </CardHeader>
  <CardContent className="space-y-4">
  <div>
@@ -414,7 +414,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  />
  </div>
  <div>
- <Label htmlFor="venueShort">Venue Short</Label>
+ <Label htmlFor="venueShort">Venue short name</Label>
  <Input
  id="venueShort"
  value={venueShort}
@@ -498,7 +498,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  </div>
  ))}
  <Button type="button"variant="outline"onClick={addAuthor}>
- <Plus className="h-4 w-4 mr-2"/> Add Author
+ <Plus className="h-4 w-4 mr-2"/> Add author
  </Button>
  </CardContent>
  </Card>
@@ -533,7 +533,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  <SelectContent>
  <SelectItem value={PublicationStatus.PUBLISHED}>Published</SelectItem>
  <SelectItem value={PublicationStatus.ACCEPTED}>Accepted</SelectItem>
- <SelectItem value={PublicationStatus.UNDER_REVIEW}>Under Review</SelectItem>
+ <SelectItem value={PublicationStatus.UNDER_REVIEW}>Under review</SelectItem>
  <SelectItem value={PublicationStatus.PREPRINT}>Preprint</SelectItem>
  </SelectContent>
  </Select>
@@ -594,8 +594,8 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {/* Schemas Section */}
  <div className="space-y-3">
  <div className="flex items-center gap-2">
- <FileText className="h-4 w-4 text-oxblood"/>
- <Label className="text-base font-semibold">Extraction Schemas</Label>
+ <FileText className="h-4 w-4 text-ink-muted"/>
+ <Label className="text-base font-medium">Extraction schemas</Label>
  </div>
 
  {/* Linked Schemas */}
@@ -604,7 +604,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {linkedSchemas.map((schema) => (
  <div
  key={schema.schemaId}
- className="flex items-center justify-between p-3 bg-parchment-deep border border-rule rounded-none"
+ className="flex items-center justify-between p-3 bg-muted border border-border"
  >
  <div>
  <span className="font-medium">{resolveResourceName(schema.schemaId, schema.schemaName, availableSchemas)}</span>
@@ -664,8 +664,8 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {/* Collections Section */}
  <div className="space-y-3">
  <div className="flex items-center gap-2">
- <Database className="h-4 w-4 text-oxblood"/>
- <Label className="text-base font-semibold">Document Collections</Label>
+ <Database className="h-4 w-4 text-ink-muted"/>
+ <Label className="text-base font-medium">Document collections</Label>
  </div>
 
  {/* Linked Collections */}
@@ -674,7 +674,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {linkedCollections.map((collection) => (
  <div
  key={collection.collectionId}
- className="flex items-center justify-between p-3 bg-parchment-deep border border-rule rounded-none"
+ className="flex items-center justify-between p-3 bg-muted border border-border"
  >
  <div>
  <span className="font-medium">
@@ -736,8 +736,8 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {/* Extraction Jobs Section */}
  <div className="space-y-3">
  <div className="flex items-center gap-2">
- <Briefcase className="h-4 w-4 text-oxblood"/>
- <Label className="text-base font-semibold">Extraction Jobs</Label>
+ <Briefcase className="h-4 w-4 text-ink-muted"/>
+ <Label className="text-base font-medium">Extraction jobs</Label>
  </div>
 
  {/* Linked Jobs */}
@@ -746,7 +746,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {linkedJobs.map((job) => (
  <div
  key={job.jobId}
- className="flex items-center justify-between p-3 bg-parchment-deep border border-rule rounded-none"
+ className="flex items-center justify-between p-3 bg-muted border border-border"
  >
  <div>
  <span className="font-medium" title={job.jobId}>
@@ -883,7 +883,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  {/* Additional Info */}
  <Card>
  <CardHeader>
- <CardTitle>Additional Information</CardTitle>
+ <CardTitle>Additional information</CardTitle>
  </CardHeader>
  <CardContent className="space-y-4">
  <div className="grid grid-cols-2 gap-4">
@@ -898,7 +898,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  />
  </div>
  <div>
- <Label htmlFor="manuscriptNumber">Manuscript Number</Label>
+ <Label htmlFor="manuscriptNumber">Manuscript number</Label>
  <Input
  id="manuscriptNumber"
  value={manuscriptNumber}
@@ -917,7 +917,7 @@ export function PublicationForm({ publication, onSuccess }: PublicationFormProps
  </Button>
  <Button type="submit"disabled={loading}>
  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
- {isEditing ? "Update Publication": "Create Publication"}
+ {isEditing ? "Save changes": "Create publication"}
  </Button>
  </div>
  </form>

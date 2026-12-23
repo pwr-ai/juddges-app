@@ -89,7 +89,7 @@ describe.each(guardedLayouts)("%s layout", (_name, pathname, Layout) => {
       </Layout>,
     );
 
-    expect(screen.getByRole("heading", { name: "Access Denied" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Access denied" })).toBeInTheDocument();
     expect(screen.queryByText("Protected route data")).not.toBeInTheDocument();
     expect(mockDataRequest).not.toHaveBeenCalled();
   });

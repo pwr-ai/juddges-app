@@ -1,8 +1,8 @@
-import { FileText, FolderOpen, ChevronUp, ChevronDown } from "lucide-react";
+import { FileText, FolderOpen, ChevronDown, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  VariantButton,
   LoadingIndicator,
   EmptyState,
 } from "@/lib/styles/components";
@@ -32,134 +32,95 @@ export function DocumentSelector({
   onSelectAll,
   onNavigateToCollection,
 }: DocumentSelectorProps) {
+  const total = collectionDocuments.length;
+  const selected = selectedDocuments.size;
+
   return (
-    <div className={cn(
-      "border border-rule",
-      "bg-parchment-deep",
-      "overflow-hidden"
-    )}>
-      {collectionDocuments.length > 0 && (
+    <div className="overflow-hidden rounded-md border border-border">
+      {total > 0 && (
         <button
           type="button"
           onClick={onToggleExpanded}
-          className={cn(
-            "w-full flex items-center justify-between gap-2 p-3",
-            "hover:bg-parchment",
-            "transition-colors",
-            "border-b border-rule"
-          )}
+          aria-expanded={isDocumentsExpanded}
+          className="flex h-11 w-full items-center justify-between gap-2 px-3 text-left transition-colors duration-150 hover:bg-muted active:bg-muted"
         >
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Select Documents</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {!isLoadingDocuments && !documentsError && selectedDocuments.size > 0 && (
-              <Badge variant="outline" className="gap-1 font-mono text-xs tabular-nums">
-                <FileText className="h-3 w-3" />
-                {selectedDocuments.size}
-              </Badge>
-            )}
+          <span className="text-sm font-medium text-foreground">Judgments</span>
+          <span className="flex items-center gap-2 text-sm tabular-nums text-ink-muted">
+            {!isLoadingDocuments && !documentsError && `${selected} of ${total}`}
             {isLoadingDocuments ? (
-              <div className="h-3.5 w-3.5 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin" />
-            ) : isDocumentsExpanded ? (
-              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+              <Loader2 className="size-4 animate-spin" aria-hidden />
             ) : (
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <ChevronDown
+                className={cn("size-4 transition-transform duration-200 ease-out-editorial", isDocumentsExpanded && "rotate-180")}
+                aria-hidden
+              />
             )}
-          </div>
+          </span>
         </button>
       )}
 
-      {(isDocumentsExpanded || collectionDocuments.length === 0) && (
-        <div className="p-3">
+      {(isDocumentsExpanded || total === 0) && (
+        <div className={cn("p-3", total > 0 && "border-t border-border")}>
           {isLoadingDocuments ? (
-            <LoadingIndicator
-              message="Loading documents..."
-              variant="inline"
-              size="sm"
-              className="py-8"
-            />
+            <LoadingIndicator message="Loading judgments" variant="inline" size="sm" className="py-8" />
           ) : documentsError ? (
-            <div className="py-4 text-sm text-destructive text-center">
-              {documentsError}
-            </div>
-          ) : collectionDocuments.length === 0 ? (
+            <p className="py-4 text-center text-sm text-destructive">{documentsError}</p>
+          ) : total === 0 ? (
             <EmptyState
-              title="No documents in this collection"
-              description="Add documents to this collection to start extraction"
+              title="This collection is empty"
+              description="Add judgments to the collection, then come back to extract from them."
               icon={FileText}
               variant="default"
               primaryAction={{
-                label: "Go to Collection",
+                label: "Open collection",
                 onClick: onNavigateToCollection,
                 icon: FolderOpen,
               }}
             />
           ) : (
             <>
-              <div className="flex items-center justify-between mb-3">
-                <div className="text-xs text-muted-foreground">
-                  {selectedDocuments.size > 0
-                    ? `${selectedDocuments.size} ${selectedDocuments.size === 1 ? 'document' : 'documents'} selected`
-                    : 'No documents selected'
-                  }
-                </div>
-                <VariantButton
-                  intent="text"
-                  onClick={onSelectAll}
-                  className="text-xs"
-                >
-                  {selectedDocuments.size === collectionDocuments.length ? 'Deselect All' : 'Select All'}
-                </VariantButton>
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm text-ink-muted">
+                  {selected > 0 ? `${selected} selected` : 'None selected'}
+                </span>
+                <Button variant="ghost" size="sm" onClick={onSelectAll} className="-mr-2 min-w-24">
+                  {selected === total ? 'Clear all' : 'Select all'}
+                </Button>
               </div>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
+              <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
                 {collectionDocuments.map((doc) => {
-                  // Display docket_number if available, otherwise document_number, fallback to document_id
                   const displayNumber = doc.docket_number || doc.document_number || doc.document_id;
-
                   const { label: typeLabel, className: typeClassName } = getDocumentTypeBadge(doc.document_type);
 
                   return (
-                    <div
+                    <li
                       key={doc.id}
-                      className={cn(
-                        "flex items-center gap-3 p-3 transition-colors cursor-pointer",
-                        "bg-parchment",
-                        "hover:bg-parchment-deep",
-                        "border border-rule"
-                      )}
+                      className="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 transition-colors duration-150 hover:bg-muted"
                       onClick={() => onToggleDocument(doc.document_id)}
                     >
                       <Checkbox
                         checked={selectedDocuments.has(doc.document_id)}
                         onCheckedChange={() => onToggleDocument(doc.document_id)}
                         onClick={(e) => e.stopPropagation()}
+                        aria-label={`Select ${displayNumber}`}
                       />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className={cn(
-                            "text-sm font-medium truncate",
-                            (!doc.docket_number && !doc.document_number) && "text-muted-foreground"
-                          )}>
-                            {displayNumber}
-                          </span>
-                          {doc.document_type && (
-                            <Badge
-                              className={cn(
-                                "text-xs font-medium shrink-0 px-2.5 py-1",
-                                typeClassName
-                              )}
-                            >
-                              {typeLabel}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                      <span
+                        className={cn(
+                          "min-w-0 flex-1 truncate font-mono text-sm",
+                          (!doc.docket_number && !doc.document_number) ? "text-ink-muted" : "text-foreground"
+                        )}
+                      >
+                        {displayNumber}
+                      </span>
+                      {doc.document_type && (
+                        <Badge className={cn("shrink-0 text-xs font-normal", typeClassName)}>
+                          {typeLabel}
+                        </Badge>
+                      )}
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </>
           )}
         </div>

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -34,7 +33,7 @@ export function ProfessionalAcknowledgment({
 
  const handleAccept = async () => {
  if (!accepted) {
- toast.error("Please accept the terms to continue");
+ toast.error("Accept the terms to continue");
  return;
  }
 
@@ -62,14 +61,14 @@ export function ProfessionalAcknowledgment({
  if (error) throw error;
 
  modalLogger.info("Professional acknowledgment accepted", { userId: user.id });
- toast.success("Terms accepted successfully");
+ toast.success("Terms accepted");
 
  // Close modal and refresh
  onOpenChange?.(false);
  router.refresh();
  } catch (error) {
  modalLogger.error("Error accepting acknowledgment", error);
- toast.error("Failed to save acknowledgment. Please try again.");
+ toast.error("The acknowledgment could not be saved. Try again.");
  } finally {
  setIsLoading(false);
  }
@@ -77,112 +76,93 @@ export function ProfessionalAcknowledgment({
 
   const terms = [
     {
-      icon: AlertTriangle,
-      title: "AI Assistance, Not Legal Advice",
+      title: "Research assistance, not legal advice",
       description:
-        "This tool provides AI-powered assistance for research and analysis. It does not provide legal advice and should not be relied upon as a substitute for professional judgment.",
-      color: "text-ink",
+        "This tool assists with research and analysis. It does not give legal advice and does not replace professional judgment.",
     },
     {
-      icon: Shield,
-      title: "Professional Responsibility",
+      title: "You are responsible for the output",
       description:
-        "You are solely responsible for verifying all AI-generated outputs before using them in any professional or legal context. Always apply your professional judgment.",
-      color: "text-ink",
+        "Verify every AI-generated output before you use it in a professional or legal context.",
     },
     {
-      icon: AlertTriangle,
-      title: "No Attorney-Client Privilege",
+      title: "No attorney-client privilege",
       description:
-        "Use of this tool does not create an attorney-client relationship, and communications through this platform may not be privileged or confidential.",
-      color: "text-oxblood",
+        "Using this tool does not create an attorney-client relationship. What you enter may not be privileged or confidential.",
     },
     {
-      icon: CheckCircle2,
-      title: "Verification Required",
+      title: "Verification is required",
       description:
-        "All AI-generated content must be independently verified. The AI may produce incomplete, incorrect, or outdated information. Professional verification is mandatory.",
-      color: "text-ink",
+        "AI-generated content can be incomplete, wrong or out of date. Check it against primary sources.",
     },
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-none border border-rule bg-parchment"
+        className="max-h-[90vh] max-w-xl gap-4 overflow-y-auto"
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        <DialogHeader>
-          <DialogTitle className="font-serif text-2xl font-normal text-foreground flex items-center gap-2">
-            <Shield className="h-6 w-6 text-oxblood" />
-            Professional Use Acknowledgment
+        <DialogHeader className="gap-1.5">
+          <DialogTitle className="text-lg font-medium text-foreground">
+            Before you start
           </DialogTitle>
-          <DialogDescription className="text-base pt-2 text-muted-foreground">
-            Before using JuDDGES, please review and acknowledge these important
-            professional responsibility terms.
+          <DialogDescription className="text-sm leading-6 text-ink-soft">
+            JuDDGES is a research tool. Read and accept these terms for professional use.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {terms.map((term, index) => (
-            <div
-              key={index}
-              className="flex gap-4 p-4 rounded-none border border-rule bg-parchment-deep"
-            >
-              <div className="flex-shrink-0 mt-0.5">
-                <term.icon className={`h-5 w-5 ${term.color}`} />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-serif text-sm font-medium text-foreground">{term.title}</h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {term.description}
-                </p>
-              </div>
-            </div>
+        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+          {terms.map((term) => (
+            <li key={term.title} className="flex flex-col gap-0.5 px-4 py-2.5">
+              <h3 className="text-sm font-medium text-foreground">{term.title}</h3>
+              <p className="text-sm leading-5 text-ink-soft">{term.description}</p>
+            </li>
           ))}
+        </ul>
 
-          <div className="bg-parchment-deep border border-rule border-l-2 border-l-oxblood rounded-none p-4 mt-6">
-            <p className="text-sm text-foreground font-medium mb-2">Important Reminders:</p>
-            <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-              <li>AI outputs are for research and reference only</li>
-              <li>Always verify information with primary sources</li>
-              <li>Maintain professional liability insurance</li>
-              <li>Follow your jurisdiction&apos;s professional conduct rules</li>
-            </ul>
-          </div>
+        <div className="flex flex-col gap-1.5 rounded-md bg-muted px-4 py-3">
+          <p className="text-sm font-medium text-foreground">Keep in mind</p>
+          <ul className="flex list-disc flex-col gap-0.5 pl-5 text-sm leading-5 text-ink-soft">
+            <li>AI output is for research and reference only</li>
+            <li>Check information against primary sources</li>
+            <li>Keep professional liability insurance</li>
+            <li>Follow the professional conduct rules of your jurisdiction</li>
+          </ul>
+        </div>
 
- <div className="flex items-start gap-3 pt-4">
- <Checkbox
- id="accept-terms"
- checked={accepted}
- onCheckedChange={(checked) => setAccepted(checked === true)}
- disabled={isLoading}
- aria-label="Accept professional acknowledgment terms"
- />
- <Label
- htmlFor="accept-terms"
- className="text-sm font-medium leading-relaxed cursor-pointer select-none"
- >
- I understand and accept these terms. I acknowledge that this tool provides AI
- assistance, not legal advice, and that I am responsible for verifying all AI outputs
- before use. I understand that attorney-client privilege may not apply, and that this
- does not replace my professional judgment.
- </Label>
- </div>
- </div>
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="accept-terms"
+            checked={accepted}
+            onCheckedChange={(checked) => setAccepted(checked === true)}
+            disabled={isLoading}
+            aria-label="Accept professional acknowledgment terms"
+            className="mt-0.5"
+          />
+          <Label
+            htmlFor="accept-terms"
+            className="cursor-pointer select-none text-sm font-normal leading-6 text-foreground"
+          >
+            I understand that this tool gives AI assistance, not legal advice, that I am
+            responsible for verifying its output, that attorney-client privilege may not apply,
+            and that it does not replace my professional judgment.
+          </Label>
+        </div>
 
- <DialogFooter className="flex-col sm:flex-row gap-2">
- <Button
- type="button"
- onClick={handleAccept}
- disabled={!accepted || isLoading}
- className="w-full sm:w-auto"
- >
- {isLoading ? "Accepting...": "Accept and Continue"}
- </Button>
- </DialogFooter>
- </DialogContent>
- </Dialog>
- );
+        <DialogFooter>
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleAccept}
+            disabled={!accepted || isLoading}
+            className="w-full min-w-44 sm:w-auto"
+          >
+            {isLoading ? "Saving…" : "Accept and continue"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

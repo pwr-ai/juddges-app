@@ -110,10 +110,10 @@ describe('DocumentPage public AI actions', () => {
     await userEvent.click(screen.getAllByRole('button', { name: /Expand/i })[0]);
     expect(screen.getAllByRole('link', { name: /Sign in/i }).length).toBeGreaterThan(0);
     expect(
-      screen.queryByRole('button', { name: /Generate Summary/i })
+      screen.queryByRole('button', { name: /Generate summary/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Extract Key Points/i })
+      screen.queryByRole('button', { name: /Extract key points/i })
     ).not.toBeInTheDocument();
   });
 });

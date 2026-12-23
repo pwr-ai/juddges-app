@@ -53,28 +53,28 @@ const statusConfig: Record<SchemaStatus, StatusConfig> = {
     description: 'Work in progress, not visible to others',
     icon: FileText,
     className: 'text-ink',
-    badgeClassName: 'bg-parchment border-rule text-ink font-mono',
+    badgeClassName: 'bg-card border-border text-ink font-mono',
   },
   published: {
     label: 'Published',
     description: 'Active and visible to all users',
     icon: Globe,
-    className: 'text-oxblood font-semibold',
-    badgeClassName: 'bg-parchment-deep border-rule-strong text-oxblood font-mono',
+    className: 'text-oxblood font-medium',
+    badgeClassName: 'bg-muted border-rule-strong text-oxblood font-mono',
   },
   review: {
     label: 'In Review',
     description: 'Pending approval from experts',
     icon: Eye,
     className: 'text-ink',
-    badgeClassName: 'bg-parchment border-rule text-ink font-mono',
+    badgeClassName: 'bg-card border-border text-ink font-mono',
   },
   archived: {
     label: 'Archived',
     description: 'Deprecated, no longer in active use',
     icon: Archive,
     className: 'text-muted-foreground',
-    badgeClassName: 'bg-parchment border-rule text-muted-foreground font-mono',
+    badgeClassName: 'bg-card border-border text-muted-foreground font-mono',
   },
 };
 
@@ -120,7 +120,7 @@ export function SchemaStatusSelector({
           <Badge
             variant="outline"
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-none cursor-default',
+              'inline-flex items-center gap-1.5 rounded-md cursor-default',
               config.badgeClassName,
               size === 'sm' && 'text-xs px-2 py-0.5',
               size === 'md' && 'text-sm px-2.5 py-1',
@@ -153,13 +153,13 @@ export function SchemaStatusSelector({
         <button
           className={cn(
             'inline-flex items-center gap-1.5',
-            'border rounded-none',
+            'border rounded-md',
             'transition-colors',
             'focus:outline-none focus:ring-1 focus:ring-ink',
             config.badgeClassName,
             size === 'sm' && 'text-xs px-2 py-0.5',
             size === 'md' && 'text-sm px-2.5 py-1',
-            !disabled && !isLoading && 'hover:bg-parchment-deep cursor-pointer',
+            !disabled && !isLoading && 'hover:bg-muted cursor-pointer',
             (disabled || isLoading) && 'opacity-50 cursor-not-allowed',
             className
           )}
@@ -178,7 +178,7 @@ export function SchemaStatusSelector({
           )} />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56 rounded-none border border-rule-strong bg-parchment">
+      <DropdownMenuContent align="start" className="w-56 rounded-md border border-rule-strong bg-card">
         {statusOrder.map((statusOption) => {
           const optionConfig = statusConfig[statusOption];
           const OptionIcon = optionConfig.icon;
@@ -189,8 +189,8 @@ export function SchemaStatusSelector({
               key={statusOption}
               onClick={() => handleStatusChange(statusOption)}
               className={cn(
-                'flex items-center gap-3 py-2 cursor-pointer rounded-none',
-                isSelected && 'bg-parchment-deep'
+                'flex items-center gap-3 py-2 cursor-pointer rounded-md',
+                isSelected && 'bg-muted'
               )}
             >
               <OptionIcon className={cn('h-4 w-4', optionConfig.className)} />

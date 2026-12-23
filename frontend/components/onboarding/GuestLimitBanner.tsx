@@ -1,6 +1,7 @@
 "use client";
 
-import { EditorialButton, Eyebrow } from "@/components/editorial";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   type GuestAllowance,
   isGuestLimitReached,
@@ -33,11 +34,13 @@ export function GuestLimitBanner({
     <aside
       role="status"
       aria-live="polite"
-      className="mb-6 flex flex-col gap-4 border-l-2 border-[color:var(--oxblood)] bg-[color:var(--parchment-deep)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-6 flex flex-col gap-4 rounded-lg border border-border bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div>
-        <Eyebrow>{limitReached ? "Free searches used" : "Guest access"}</Eyebrow>
-        <p className="mt-1 text-[15px] text-[color:var(--ink)]">
+      <div className="min-w-0 space-y-1">
+        <p className="text-sm font-medium text-foreground">
+          {limitReached ? "Free searches used" : "Guest access"}
+        </p>
+        <p className="text-sm leading-6 text-foreground">
           {limitReached ? (
             <>
               You have used all of your free searches. Create a free account to
@@ -45,25 +48,24 @@ export function GuestLimitBanner({
             </>
           ) : (
             <>
-              <span className="font-medium">
+              <span className="font-medium tabular-nums">
                 {remaining} {remaining === 1 ? "search" : "searches"}
               </span>{" "}
               left as a guest.
             </>
           )}
         </p>
-        <p className="mt-0.5 text-[13px] text-[color:var(--ink-soft)]">
-          An account adds unlimited search, saved collections, and extraction.
+        <p className="text-sm text-ink-soft">
+          An account adds unlimited search, saved collections and extraction.
         </p>
       </div>
-      <EditorialButton
-        href={SIGN_UP_HREF}
-        variant={limitReached ? "primary" : "secondary"}
-        size="sm"
-        className="shrink-0"
+      <Button
+        asChild
+        variant={limitReached ? "default" : "outline"}
+        className="shrink-0 self-start sm:self-auto"
       >
-        Create free account
-      </EditorialButton>
+        <Link href={SIGN_UP_HREF}>Create free account</Link>
+      </Button>
     </aside>
   );
 }

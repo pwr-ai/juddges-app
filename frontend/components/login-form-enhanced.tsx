@@ -2,11 +2,11 @@
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
-import { VariantButton } from '@/lib/styles/components'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Logo } from '@/components/ui/logo'
+import { AuthBrand, AuthFrame, AuthHeading, AUTH_LINK } from '@/components/layouts/AuthFrame'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
@@ -14,17 +14,13 @@ import logger from '@/lib/logger'
 import { sanitizeNextPath } from '@/lib/auth/next-path'
 import { useOptionalTranslation } from '@/contexts/LanguageContext'
 import {
-  Mail,
-  Lock,
-  ArrowRight,
-  Shield,
-  Clock,
-  FileSearch,
-  Brain,
-  CheckCircle2,
   AlertCircle,
+  ArrowRight,
+  FileJson,
+  FolderOpen,
   Loader2,
-  BookOpen,
+  Search,
+  ShieldCheck,
 } from 'lucide-react'
 
 export function LoginFormEnhanced({
@@ -149,299 +145,186 @@ export function LoginFormEnhanced({
 
   const features = [
     {
-      icon: FileSearch,
+      icon: Search,
       title: t('auth.featureSearchTitle'),
       description: t('auth.featureSearchDescription'),
     },
     {
-      icon: Brain,
+      icon: FileJson,
       title: t('auth.featureAiTitle'),
       description: t('auth.featureAiDescription'),
     },
     {
-      icon: Shield,
+      icon: FolderOpen,
       title: t('auth.featureSecureTitle'),
       description: t('auth.featureSecureDescription'),
     },
     {
-      icon: Clock,
+      icon: ShieldCheck,
       title: t('auth.featureFastTitle'),
       description: t('auth.featureFastDescription'),
     },
   ]
 
+  const aside = (
+    <>
+      <AuthBrand />
+      <div className="my-auto max-w-md space-y-10 py-12">
+        <div className="space-y-3">
+          <p className="text-2xl font-medium leading-snug text-foreground">
+            {t('auth.heroTitle')}
+          </p>
+          <p className="text-base leading-7 text-ink-soft">
+            {t('auth.heroDescription')}
+          </p>
+        </div>
+
+        <ul className="space-y-5">
+          {features.map((feature) => (
+            <li key={feature.title} className="flex gap-3">
+              <feature.icon className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-foreground">{feature.title}</p>
+                <p className="text-sm leading-6 text-ink-soft">{feature.description}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <Link
+          href="/use-cases"
+          className="group inline-flex min-h-8 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('auth.useCasesTitle')}
+          <ArrowRight
+            className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </Link>
+      </div>
+      <p className="text-xs text-ink-muted">{t('auth.gdprCompliant')}</p>
+    </>
+  )
+
   return (
     <div className={cn('flex w-full', className)} {...props}>
-      {/* Left Side - Editorial Context Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-parchment-deep border-r border-rule p-12 relative overflow-hidden">
-        <div className="relative z-10 flex flex-col justify-between max-w-lg">
-          {/* Logo and Tagline */}
-          <div className="space-y-6">
-            <Logo size="xl" />
-            <div className="space-y-3">
-              <h1 className="font-serif text-4xl font-bold tracking-tight text-ink">
-                {t('auth.heroTitle')}
-              </h1>
-              <p className="text-base text-ink-soft leading-relaxed">
-                {t('auth.heroDescription')}
-              </p>
-            </div>
-          </div>
+      <AuthFrame aside={aside}>
+        <AuthHeading title={t('auth.welcomeBack')} description={t('auth.signInToContinue')} />
 
-          {/* Features List */}
-          <div className="space-y-6">
-            <div className="space-y-3">
-              {/* Explore Use Cases Card */}
-              <Link href="/use-cases" className="block group">
-                <div className="flex items-start gap-4 p-4 rounded-none bg-parchment border border-rule hover:border-oxblood transition-colors">
-                  <div className="p-2 rounded-none bg-parchment-deep text-oxblood border border-rule">
-                    <BookOpen className="size-5" />
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-serif font-bold text-sm text-ink group-hover:text-oxblood transition-colors">
-                        {t('auth.useCasesTitle')}
-                      </h2>
-                      <span className="font-mono text-xs text-oxblood font-medium">
-                        {t('auth.useCasesOpen')}
-                      </span>
-                    </div>
-                    <p className="text-xs text-ink-soft leading-relaxed">
-                      {t('auth.useCasesDescription')}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-
-              {features.map((feature, index) => (
-                <div
-                  key={index}
-                  className="flex items-start gap-4 p-4 rounded-none bg-parchment border border-rule hover:border-rule-strong transition-colors"
-                >
-                  <div className="p-2 rounded-none bg-parchment-deep text-ink-soft border border-rule">
-                    <feature.icon className="size-5" />
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <h2 className="font-serif font-bold text-sm text-ink">
-                      {feature.title}
-                    </h2>
-                    <p className="text-xs text-ink-soft leading-relaxed">
-                      {feature.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Trust Indicators */}
-            <div className="flex items-center gap-4 pt-4 border-t border-rule font-mono text-xs text-ink-soft">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="size-4 text-ink-soft" />
-                <span>{t('auth.gdprCompliant')}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Side - Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12">
-        <div className="w-full max-w-md space-y-8 animate-fade-in">
-          {/* Mobile Logo */}
-          <div className="lg:hidden flex justify-center">
-            <Logo size="lg" />
-          </div>
-
-          {/* Form Header */}
-          <div className="text-center space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight">{t('auth.welcomeBack')}</h2>
-            <p className="text-muted-foreground">
-              {t('auth.signInToContinue')}
-            </p>
-          </div>
-
-          {/* Login Form */}
-          <form onSubmit={handleLogin} className="space-y-6">
-            {/* Email Field */}
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium">
-                {t('auth.emailAddress')}
-              </Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    if (emailError) setEmailError(null)
-                  }}
-                  onBlur={handleEmailBlur}
-                  required
-                  disabled={isLoading}
-                  className="pl-10"
-                  aria-invalid={!!emailError}
-                  aria-describedby={emailError ? 'email-error' : undefined}
-                />
-              </div>
-              {emailError && (
-                <div
-                  id="email-error"
-                  className="flex items-center gap-2 text-sm text-destructive animate-fade-in-down"
-                  role="alert"
-                >
-                  <AlertCircle className="size-4" />
-                  <span>{emailError}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Password Field */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-sm font-medium">
-                  {t('auth.password')}
-                </Label>
-                {/* Was tabIndex={-1}, which made password recovery unreachable
-                    by keyboard. Kept in the tab order with a 24px hit area. */}
-                <Link
-                  href="/auth/forgot-password"
-                  className="inline-flex min-h-6 items-center text-sm text-primary hover:text-primary/80 font-medium transition-colors"
-                >
-                  {t('auth.forgotPassword')}
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                <Input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder={t('auth.enterPassword')}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    if (passwordError) setPasswordError(null)
-                  }}
-                  onBlur={handlePasswordBlur}
-                  required
-                  disabled={isLoading}
-                  className="pl-10"
-                  aria-invalid={!!passwordError}
-                  aria-describedby={passwordError ? 'password-error' : undefined}
-                />
-              </div>
-              {passwordError && (
-                <div
-                  id="password-error"
-                  className="flex items-center gap-2 text-sm text-destructive animate-fade-in-down"
-                  role="alert"
-                >
-                  <AlertCircle className="size-4" />
-                  <span>{passwordError}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Remember Me */}
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="remember"
-                name="remember"
-                checked={rememberMe}
-                onCheckedChange={(checked) => setRememberMe(checked === true)}
-                disabled={isLoading}
-                // Radix renders the checkbox as a <button>, so keep an explicit
-                // name that matches the visible label text verbatim (SC 2.5.3).
-                aria-label={t('auth.rememberMe')}
-                // The glyph stays 16px; the ::after pseudo-element extends the
-                // pointer target to 28px so it clears the 24px WCAG 2.5.8 floor.
-                className="relative after:absolute after:-inset-1.5 after:content-['']"
-              />
-              <Label
-                htmlFor="remember"
-                className="flex min-h-6 items-center text-sm text-muted-foreground cursor-pointer select-none"
-              >
-                {t('auth.rememberMe')}
-              </Label>
-            </div>
-
-            {/* Error Message */}
-            {error && (
-              <div
-                id="login-form-error"
-                className="flex items-center gap-3 p-4 rounded-none bg-parchment-deep border border-oxblood animate-fade-in-down"
-                role="alert"
-                aria-live="assertive"
-              >
-                <AlertCircle className="size-5 text-oxblood shrink-0" />
-                <p className="text-sm text-oxblood font-medium">{error}</p>
-              </div>
-            )}
-
-            {/* Submit Button */}
-            <VariantButton intent="primary"
-              type="submit"
-              className="w-full group"
+        <form onSubmit={handleLogin} className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="email">{t('auth.emailAddress')}</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                if (emailError) setEmailError(null)
+              }}
+              onBlur={handleEmailBlur}
+              required
               disabled={isLoading}
-              icon={isLoading ? undefined : ArrowRight}
-              size="md"
-              aria-label={isLoading ? t('auth.signingIn') : t('auth.signIn')}
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <Loader2 className="size-4 animate-spin" />
-                  <span>{t('auth.signingIn')}</span>
-                </span>
-              ) : (
-                <span>{t('auth.signIn')}</span>
-              )}
-            </VariantButton>
-
-            {/* Sign Up Link */}
-            <div className="text-center text-sm">
-              <span className="text-muted-foreground">
-                {t('auth.noAccount')}{' '}
-              </span>
-              <Link
-                href="/auth/sign-up"
-                className="inline-flex min-h-6 items-center text-primary hover:text-primary/80 font-semibold transition-colors"
-              >
-                {t('auth.register')}
-              </Link>
-            </div>
-          </form>
-
-          {/* Footer Links */}
-          <div className="pt-6 border-t border-border">
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-              <Link
-                href="/privacy"
-                className="inline-flex min-h-6 items-center hover:text-foreground transition-colors underline-offset-4 hover:underline"
-              >
-                {t('auth.privacyPolicy')}
-              </Link>
-              <span className="text-border">•</span>
-              <Link
-                href="/terms"
-                className="inline-flex min-h-6 items-center hover:text-foreground transition-colors underline-offset-4 hover:underline"
-              >
-                {t('auth.termsOfService')}
-              </Link>
-              <span className="text-border">•</span>
-              <div className="flex items-center gap-1.5">
-                <Shield className="size-3 text-success" />
-                <span>{t('auth.secureLogin')}</span>
-              </div>
-            </div>
+              className="h-10"
+              aria-invalid={!!emailError}
+              aria-describedby={emailError ? 'email-error' : undefined}
+            />
+            {emailError && (
+              <p id="email-error" className="text-sm text-destructive" role="alert">
+                {emailError}
+              </p>
+            )}
           </div>
-        </div>
-      </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">{t('auth.password')}</Label>
+              {/* Was tabIndex={-1}, which made password recovery unreachable
+                  by keyboard. Kept in the tab order with a 24px hit area. */}
+              <Link href="/auth/forgot-password" className={cn(AUTH_LINK, 'text-sm font-normal')}>
+                {t('auth.forgotPassword')}
+              </Link>
+            </div>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                if (passwordError) setPasswordError(null)
+              }}
+              onBlur={handlePasswordBlur}
+              required
+              disabled={isLoading}
+              className="h-10"
+              aria-invalid={!!passwordError}
+              aria-describedby={passwordError ? 'password-error' : undefined}
+            />
+            {passwordError && (
+              <p id="password-error" className="text-sm text-destructive" role="alert">
+                {passwordError}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="remember"
+              name="remember"
+              checked={rememberMe}
+              onCheckedChange={(checked) => setRememberMe(checked === true)}
+              disabled={isLoading}
+              // Radix renders the checkbox as a <button>, so keep an explicit
+              // name that matches the visible label text verbatim (SC 2.5.3).
+              aria-label={t('auth.rememberMe')}
+              // The glyph stays 16px; the ::after pseudo-element extends the
+              // pointer target to 28px so it clears the 24px WCAG 2.5.8 floor.
+              className="relative after:absolute after:-inset-1.5 after:content-['']"
+            />
+            <Label
+              htmlFor="remember"
+              className="flex min-h-6 cursor-pointer select-none items-center font-normal text-ink-soft"
+            >
+              {t('auth.rememberMe')}
+            </Label>
+          </div>
+
+          {error && (
+            <div
+              id="login-form-error"
+              className="flex items-start gap-2 rounded-md border border-destructive/30 bg-card px-3 py-2.5 text-sm text-destructive"
+              role="alert"
+              aria-live="assertive"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p>{error}</p>
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={isLoading}
+            aria-label={isLoading ? t('auth.signingIn') : t('auth.signIn')}
+          >
+            {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {isLoading ? t('auth.signingIn') : t('auth.signIn')}
+          </Button>
+        </form>
+
+        <p className="mt-6 text-sm text-ink-soft">
+          {t('auth.noAccount')}{' '}
+          <Link href="/auth/sign-up" className={AUTH_LINK}>
+            {t('auth.register')}
+          </Link>
+        </p>
+      </AuthFrame>
     </div>
   )
 }

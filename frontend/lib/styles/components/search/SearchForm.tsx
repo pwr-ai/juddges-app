@@ -254,7 +254,7 @@ export const SearchForm = forwardRef<HTMLInputElement, SearchFormProps>(function
   return (
     <form
       onSubmit={handleSubmit}
-      className={`rounded-none border border-rule bg-parchment px-4 py-3 ${hasError ? "pb-2" : ""}`}
+      className={`rounded-md border border-border bg-card px-4 py-3 ${hasError ? "pb-2" : ""}`}
     >
       <label htmlFor="search-query-input" className="sr-only">
         {searchInputLabel}
@@ -294,7 +294,7 @@ export const SearchForm = forwardRef<HTMLInputElement, SearchFormProps>(function
           aria-live="polite"
         >
           {query.length} / 2000 characters
-          {query.length >= 2000 && " — maximum reached"}
+          {query.length >= 2000 && ", the maximum"}
         </div>
       )}
 
@@ -304,7 +304,7 @@ export const SearchForm = forwardRef<HTMLInputElement, SearchFormProps>(function
             <p className="px-1 text-sm text-muted-foreground">Loading suggestions...</p>
           ) : autocompleteTopicHits.length === 0 && suggestionHits.length === 0 ? (
             <p className="px-1 py-1 text-sm text-muted-foreground">
-              No matching suggestions — press <span className="font-medium">Search</span> to query judgments directly.
+              No matching suggestions. Press <span className="font-medium">Search</span> to search the judgments directly.
             </p>
           ) : (
             <div role="listbox" aria-label="Search suggestions">
@@ -400,12 +400,12 @@ export const SearchForm = forwardRef<HTMLInputElement, SearchFormProps>(function
                               // DOMPurify-sanitized Meilisearch highlight HTML (only <mark> tags allowed)
                               dangerouslySetInnerHTML={{ __html: sanitizeHighlightHtml(formattedTerm) }}
                             />
-                            <span className="shrink-0 rounded-full border border-[color:var(--rule)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-tight text-[color:var(--ink-soft)]">
+                            <span className="shrink-0 rounded-full border border-[color:var(--rule)] px-1.5 py-0.5 text-xs text-[color:var(--ink-soft)]">
                               {suggestionCategoryLabel(hit.category)}
                             </span>
                           </span>
                           <span
-                            className="ml-2 shrink-0 font-mono text-[10px] uppercase tabular-nums text-[color:var(--ink-soft)]"
+                            className="ml-2 shrink-0 text-xs text-ink-muted"
                             aria-label={`Language: ${langLabel}`}
                           >
                             {langLabel}

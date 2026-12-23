@@ -4,18 +4,19 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { PublicationForm } from "@/components/publications/admin/publication-form";
+import { Headline } from "@/components/editorial";
 
 export default function NewPublicationPage() {
   return (
-    <div className="container mx-auto py-8 px-4 max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl px-6 py-8 lg:px-8 lg:py-12">
       <div className="flex items-center gap-4 mb-6">
-        <Link href="/publications/admin">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-        </Link>
+        <Button asChild variant="ghost" size="icon">
+          <Link href="/publications/admin" aria-label="Back to publications">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
         <div>
-          <h1 className="text-3xl font-bold">New Publication</h1>
+          <Headline as="h1">New publication</Headline>
           <p className="text-muted-foreground">
             Add a new research publication
           </p>

@@ -2,21 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  HelpCircle,
-  Search,
-  BookOpen,
-  MessageSquare,
-  Database,
-  Compass,
-  Layers,
-  FileText,
-  Settings,
-  Shield,
-  Mail,
-} from "lucide-react";
-
-import { PageContainer, Header, Badge, LightCard, SecondaryHeader, VariantButton } from "@/lib/styles/components";
+import { BookOpen, Compass, FileText, Mail, MessageSquare } from "lucide-react";
 import { SearchInput } from "@/lib/styles/components/search-input";
 import {
   Accordion,
@@ -24,345 +10,307 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/lib/styles/components/accordion";
+import { EditorialButton } from "@/components/editorial";
+import { ContentPage, DocumentLayout, PageHeader } from "@/components/landing/content-page";
 import { QUICKSTART_GUIDE_URL } from "@/lib/onboarding/links";
 import { useTourStore } from "@/lib/store/tourStore";
 
+const categories = [
+  {
+    id: "getting-started",
+    title: "Getting started",
+    questions: [
+      {
+        q: "I'm new. Where should I start?",
+        a: "Take the onboarding tour at /onboarding. It is a three-step walk-through with screenshots covering search, collections and the base coding schema, and takes about 20 minutes. A longer version is in the documentation under Tutorials, First 30 minutes. For a task-by-task walk-through (search, collections, extraction schemas, citation checks, feedback) read the Quickstart guide, linked at the bottom of this page.",
+      },
+      {
+        q: "What is JuDDGES?",
+        a: "JuDDGES (Judicial Decision Data Gathering, Encoding and Sharing) is an open-source research platform from Wrocław University of Science and Technology for searching and analysing court judgments from Poland and England & Wales. It combines language models with a database of judgments.",
+      },
+      {
+        q: "How do I create an account?",
+        a: "Use Create free account on the home page or the sign-in page. For research collaboration or extended access, write to lukasz.augustyniak@pwr.edu.pl with your affiliation and research interests.",
+      },
+      {
+        q: "Is JuDDGES free to use?",
+        a: "Yes. JuDDGES is free for academic and research use. It is funded as part of the JuDDGES research project at Wrocław University of Science and Technology.",
+      },
+      {
+        q: "What kind of legal documents can I find?",
+        a: "There are two search modes. Polish native searches the full corpus of about 2.7 million Polish judgments from common courts and administrative courts (NSA), with hybrid semantic and keyword search tuned for Polish. Comparative works on a curated set of Polish and England & Wales judgments with structured extractions.",
+      },
+    ],
+  },
+  {
+    id: "search",
+    title: "Search",
+    questions: [
+      {
+        q: "What is the difference between the Rabbit and Thinking search modes?",
+        a: "Rabbit runs fast keyword searches for quick lookups. Thinking uses a language model to interpret complex queries and their context. Use Rabbit for straightforward searches and Thinking for complex legal research questions.",
+      },
+      {
+        q: "How do I search for specific document types?",
+        a: "Use the filters on the search page to narrow results by document type, jurisdiction, date range and language. You can also use search operators in your query.",
+      },
+      {
+        q: "Can I save search results?",
+        a: "Yes. Save individual judgments to collections, and organise collections by topic, case or research project.",
+      },
+      {
+        q: "How recent is the database?",
+        a: "The database is updated regularly. The home page shows statistics, including the date of the latest update. New judgments are usually added within 1 to 2 weeks of publication.",
+      },
+    ],
+  },
+  {
+    id: "data-extraction",
+    title: "Data extraction and schemas",
+    questions: [
+      {
+        q: "What is data extraction?",
+        a: "Data extraction fills in structured fields from judgments using a schema, for example party names, dates, legal citations or specific clauses.",
+      },
+      {
+        q: "How do I create a custom schema?",
+        a: "Open Schemas and create a schema by defining the fields you want. For each field you set a type (text, date, number), a description and validation rules. Extraction then fills these fields for the judgments you select.",
+      },
+      {
+        q: "Can I export extracted data?",
+        a: "Yes. Extracted data can be exported as CSV, JSON or XML for analysis in other tools.",
+      },
+      {
+        q: "Which languages does extraction support?",
+        a: "The platform mainly supports Polish legal documents. Extraction can also work in other languages, depending on the model configuration.",
+      },
+    ],
+  },
+  {
+    id: "features",
+    title: "Platform features",
+    questions: [
+      {
+        q: "What are collections?",
+        a: "Collections group judgments by topic, case or research project. You can create several, add judgments to them and share them with collaborators.",
+      },
+      {
+        q: "How do document summaries work?",
+        a: "Summaries give a short overview of a judgment: the key points, the decision and the legal reasoning. They are generated when you open a document.",
+      },
+      {
+        q: "Can I compare several judgments?",
+        a: "Yes. Ask the assistant a comparison question about the judgments. A side-by-side comparison view is planned.",
+      },
+      {
+        q: "Which citation formats are supported?",
+        a: "Documents carry standard citations following Polish legal citation conventions. You can export citations in several academic formats.",
+      },
+    ],
+  },
+  {
+    id: "privacy",
+    title: "Privacy and security",
+    questions: [
+      {
+        q: "Is my data secure?",
+        a: "Data is stored on servers in the EU with SSL encryption, following GDPR requirements. See the privacy policy for details.",
+      },
+      {
+        q: "What data do you collect?",
+        a: "Account information (email, name), usage data (searches) and research data (anonymised usage patterns). We use it to improve the platform and for academic research.",
+      },
+      {
+        q: "Are my searches private?",
+        a: "Your searches are linked to your account for personalisation and research, and are not shared publicly. Anonymised search patterns may be used in research.",
+      },
+      {
+        q: "Can I delete my account and data?",
+        a: "Yes. Under GDPR you can ask for your account and personal data to be deleted. Write to lukasz.augustyniak@pwr.edu.pl.",
+      },
+    ],
+  },
+  {
+    id: "technical",
+    title: "Technical support",
+    questions: [
+      {
+        q: "The platform is loading slowly. What can I do?",
+        a: "Slow loading can come from the network or from server load. Refresh the page, clear the browser cache or try again later. If it continues, write to lukasz.augustyniak@pwr.edu.pl.",
+      },
+      {
+        q: "I found a bug. How do I report it?",
+        a: "Email lukasz.augustyniak@pwr.edu.pl or open an issue at github.com/pwr-ai/juddges-app. Include the steps to reproduce, what you expected and any error messages.",
+      },
+      {
+        q: "Which browsers are supported?",
+        a: "Current versions of Chrome, Firefox, Safari and Edge.",
+      },
+      {
+        q: "Can I use the platform on a phone?",
+        a: "Yes, the layout adapts to small screens, though some features work best on a desktop or tablet.",
+      },
+    ],
+  },
+];
+
+const quickLinks = [
+  {
+    href: "/contact",
+    title: "Contact support",
+    text: "Write to the team",
+    icon: MessageSquare,
+    external: false,
+  },
+  {
+    href: "/about",
+    title: "About the project",
+    text: "The JuDDGES research project",
+    icon: BookOpen,
+    external: false,
+  },
+  {
+    href: "https://github.com/pwr-ai/juddges-app",
+    title: "Documentation",
+    text: "Technical documentation on GitHub",
+    icon: FileText,
+    external: true,
+  },
+];
+
 export default function HelpPage() {
- const [searchQuery, setSearchQuery] = useState("");
- const openTour = useTourStore((s) => s.openTour);
+  const [searchQuery, setSearchQuery] = useState("");
+  const openTour = useTourStore((s) => s.openTour);
 
- const categories = [
- {
- id: "getting-started",
- title: "Getting Started",
- icon: BookOpen,
- questions: [
- {
- q: "I'm new — where should I start? ",
- a: "Take the in-app onboarding tour at /onboarding. It's a three-step walk-through with screenshots covering search, collections, and the base coding schema — about 20 minutes end to end. The long-form version with extra context lives in the docs site under Tutorials → First 30 minutes. For a task-by-task walk-through (search, collections, extraction schemas, citation checks, feedback) read the Quickstart guide, linked at the bottom of this page.",
- },
- {
- q: "What is JuDDGES? ",
- a: "JuDDGES (Judicial Decision Data Gathering, Encoding, and Sharing) is an open-source research platform developed by Wroclaw University of Science and Technology that provides AI-powered legal document analysis and research tools for court judgments. It combines advanced natural language processing with a comprehensive database of legal documents from Poland and England & Wales.",
- },
- {
- q: "How do I create an account? ",
- a: "Currently, JuDDGES is in research beta. Account access is provided to academic researchers and collaborators. To request access, please contact us at lukasz.augustyniak@pwr.edu.pl with your academic affiliation and research interests.",
- },
- {
- q: "Is JuDDGES free to use? ",
- a: "Yes, JuDDGES is free for academic and research purposes. The platform is funded by Wroclaw University of Science and Technology as part of the JuDDGES research project.",
- },
-	 {
-	 q: "What kind of legal documents can I find on JuDDGES? ",
-	 a: "There are two search modes. Polish native · full corpus (~2.7M judgments): the full corpus of about 2.7 million Polish judgments from common courts and administrative courts (NSA), with hybrid semantic and keyword search tuned for Polish. Comparative · PL + EN across jurisdictions (with extractions): a curated set of Polish and England & Wales judgments with structured extractions under the shared base schema, for cross-jurisdiction and cross-language comparison, filters on extracted fields, collections and export. Choose the mode with the switch at the top of the search page.",
-	 },
- ],
- },
- {
- id: "search",
- title: "Search & Discovery",
- icon: Search,
- questions: [
- {
- q: "What's the difference between Rabbit and Thinking search modes? ",
- a: "Rabbit mode provides fast, simple keyword-based searches ideal for quick lookups. Thinking mode uses advanced AI reasoning to understand complex queries, analyze context, and provide more nuanced results. Use Rabbit for straightforward searches and Thinking for complex legal research questions.",
- },
-	 {
-	 q: "How do I search for specific document types? ",
-	 a: "Use the filters in the search interface to narrow down by document type, jurisdiction, date range, and language. You can also use advanced search operators in your query.",
-	 },
- {
- q: "Can I save my search results? ",
- a: "Yes, you can save individual documents to collections for later reference. Collections allow you to organize documents by topic, case, or research project.",
- },
- {
- q: "How recent is the document database? ",
- a: "The database is updated regularly with new documents. The homepage shows statistics including the most recent update date. New judgments are typically added within 1-2 weeks of publication.",
- },
- ],
- },
- {
- id: "data-extraction",
- title: "Data Extraction & Schemas",
- icon: Database,
- questions: [
- {
- q: "What is data extraction? ",
- a: "Data extraction allows you to automatically extract structured information from legal documents using custom schemas. For example, you can extract party names, dates, legal citations, or specific clauses from judgments.",
- },
- {
- q: "How do I create a custom schema? ",
- a: "Navigate to the Schemas section and create a new schema by defining the fields you want to extract. You can specify field types (text, date, number), descriptions, and validation rules. The AI will then extract these fields from documents you select.",
- },
- {
- q: "Can I export extracted data? ",
- a: "Yes, extracted data can be exported in various formats including CSV, JSON, and XML for further analysis in other tools or databases.",
- },
- {
- q: "What languages are supported for extraction? ",
- a: "Currently, the platform primarily supports Polish legal documents, but the extraction system can work with documents in multiple languages depending on the AI model configuration.",
- },
- ],
- },
- {
- id: "features",
- title: "Platform Features",
- icon: Layers,
- questions: [
- {
- q: "What are Collections? ",
- a: "Collections allow you to organize and group documents by topic, case, or research project. You can create multiple collections, add documents to them, and share them with collaborators.",
- },
- {
- q: "How do document summaries work? ",
- a: "AI-generated summaries provide concise overviews of legal documents, highlighting key points, decisions, and legal reasoning. Summaries are automatically generated when you view a document.",
- },
- {
- q: "Can I compare multiple documents? ",
- a: "Yes, you can use the AI assistant to compare documents by asking specific comparison questions, or use the compare feature (coming soon) to view side-by-side analysis of multiple judgments.",
- },
- {
- q: "What citation formats are supported? ",
- a: "Documents include standard legal citations following Polish legal citation conventions. You can export citations in various academic formats.",
- },
- ],
- },
- {
- id: "privacy",
- title: "Privacy & Security",
- icon: Shield,
- questions: [
- {
- q: "Is my data secure? ",
- a: "Yes. All data is stored on EU-hosted servers with SSL encryption. We follow GDPR requirements and industry best practices for data security. See our Privacy Policy for details.",
- },
- {
- q: "What data do you collect? ",
- a: "We collect account information (email, name), usage data (searches), and research data (anonymized usage patterns). This helps us improve the platform and conduct academic research.",
- },
- {
- q: "Are my searches private? ",
- a: "Your searches are associated with your account for personalization and research purposes, but are not shared publicly. Anonymized search patterns may be used for research.",
- },
- {
- q: "Can I delete my account and data? ",
- a: "Yes. You have the right to request deletion of your account and personal data under GDPR. Contact lukasz.augustyniak@pwr.edu.pl to exercise this right.",
- },
- ],
- },
- {
- id: "technical",
- title: "Technical Support",
- icon: Settings,
- questions: [
- {
- q: "The platform is loading slowly. What should I do? ",
- a: "Slow loading can be caused by network issues or high server load. Try refreshing the page, clearing your browser cache, or accessing the platform during off-peak hours. If issues persist, contact lukasz.augustyniak@pwr.edu.pl.",
- },
- {
- q: "I found a bug. How do I report it? ",
- a: "Please report bugs via lukasz.augustyniak@pwr.edu.pl or open an issue on our GitHub repository at github.com/pwr-ai/juddges-app. Include steps to reproduce, expected behavior, and any error messages.",
- },
- {
- q: "Which browsers are supported? ",
- a: "JuDDGES works best on modern browsers including Chrome, Firefox, Safari, and Edge (latest versions). We recommend keeping your browser updated for optimal performance and security.",
- },
- {
- q: "Can I use the platform on mobile devices? ",
- a: "Yes, the platform is responsive and works on mobile devices, though some features are optimized for desktop use. We recommend tablets or larger screens for the best experience.",
- },
- ],
- },
- ];
+  const filteredCategories = categories
+    .map((category) => ({
+      ...category,
+      questions: category.questions.filter(
+        (q) =>
+          searchQuery === "" ||
+          q.q.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          q.a.toLowerCase().includes(searchQuery.toLowerCase())
+      ),
+    }))
+    .filter((category) => category.questions.length > 0);
 
- const filteredCategories = categories.map((category) => ({
- ...category,
- questions: category.questions.filter(
- (q) =>
- searchQuery === ""||
- q.q.toLowerCase().includes(searchQuery.toLowerCase()) ||
- q.a.toLowerCase().includes(searchQuery.toLowerCase())
- ),
- })).filter((category) => category.questions.length > 0);
+  return (
+    <ContentPage>
+      <PageHeader
+        eyebrow="Help"
+        title="Help centre"
+        description="Answers to common questions about JuDDGES. If yours is not here, contact the team."
+      />
 
- return (
- <PageContainer width="medium"className="py-12">
- {/* Header */}
- <div className="mb-16 text-center">
- <Badge variant="outline"className="mb-6 mx-auto">
- <HelpCircle className="size-3 mr-1.5"/>
- Help Center
- </Badge>
- <Header
- title="How can we help you? "
- size="4xl"
- description="Find answers to common questions about using JuDDGES, or contact our support team for personalized assistance."
- className="items-center text-center"
- />
+      <div className="flex flex-col gap-6">
+        <div className="max-w-2xl">
+          <SearchInput
+            placeholder="Search help"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            size="lg"
+            showGlow={false}
+          />
+        </div>
 
- {/* Search */}
- <div className="max-w-2xl mx-auto mt-10">
-        <SearchInput
-          placeholder="Search help articles..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          size="xl"
-          showGlow={false}
-        />
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-4">
+          {quickLinks.map((link) => {
+            const Icon = link.icon;
+            return (
+              <li
+                key={link.href}
+                className="relative flex flex-col gap-1 rounded-lg border border-border bg-card p-5 transition-[border-color,transform] duration-150 focus-within:border-input hover:border-input active:scale-[0.99]"
+              >
+                <Icon className="mb-2 size-4 text-ink-muted" aria-hidden />
+                <h2 className="text-[15px] font-medium text-foreground">
+                  <Link
+                    href={link.href}
+                    {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className="after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                  >
+                    {link.title}
+                  </Link>
+                </h2>
+                <p className="text-sm text-ink-soft">{link.text}</p>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-    </div>
 
-    {/* Quick Links */}
-    <div className="grid md:grid-cols-3 gap-6 mb-16">
-      <LightCard
-        padding="lg"
-        className="relative hover:border-rule-strong focus-within:border-rule-strong transition-colors border border-rule cursor-pointer rounded-none"
-      >
-        <div className="flex flex-col h-full">
-          <MessageSquare className="size-10 text-oxblood mb-4" />
-          <h2 className="font-semibold text-lg mb-3 font-display">
-            <Link
-              href="/contact"
-              className="after:absolute after:inset-0 after:content-['']"
-            >
-              Contact Support
-            </Link>
-          </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Get personalized help from our team
-          </p>
-        </div>
-      </LightCard>
-
-      <LightCard
-        padding="lg"
-        className="relative hover:border-rule-strong focus-within:border-rule-strong transition-colors border border-rule cursor-pointer rounded-none"
-      >
-        <div className="flex flex-col h-full">
-          <BookOpen className="size-10 text-oxblood mb-4" />
-          <h2 className="font-semibold text-lg mb-3 font-display">
-            <Link
-              href="/about"
-              className="after:absolute after:inset-0 after:content-['']"
-            >
-              About the Project
-            </Link>
-          </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Learn about the JuDDGES research project
-          </p>
-        </div>
-      </LightCard>
-
-      <LightCard
-        padding="lg"
-        className="relative hover:border-rule-strong focus-within:border-rule-strong transition-colors border border-rule cursor-pointer rounded-none"
-      >
-        <div className="flex flex-col h-full">
-          <FileText className="size-10 text-oxblood mb-4" />
-          <h2 className="font-semibold text-lg mb-3 font-display">
-            <Link
-              href="https://github.com/pwr-ai/juddges-app" target="_blank" rel="noopener noreferrer"
-              className="after:absolute after:inset-0 after:content-['']"
-            >
-              Documentation
-            </Link>
-          </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            View technical documentation on GitHub
-          </p>
-        </div>
-      </LightCard>
-    </div>
-
-    {/* FAQ Sections */}
-    <div className="space-y-12">
-      {filteredCategories.length === 0 ? (
-        <LightCard padding="lg" className="text-center rounded-none border border-rule">
-          <Search className="size-12 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl font-semibold mb-3 font-display">No results found</h2>
-          <p className="text-muted-foreground">
-            Try different keywords or{" "}
-            <Link href="/contact" className="text-oxblood hover:underline">
-              contact support
-            </Link>
-          </p>
-        </LightCard>
-      ) : (
-        filteredCategories.map((category) => (
-          <div key={category.id}>
-            <SecondaryHeader
-              icon={category.icon}
-              title={category.title}
-              className="mb-6"
-              showBorder={false}
-            />
-
-            <Accordion type="multiple" className="space-y-3">
-              {category.questions.map((question, idx) => (
-                <AccordionItem
-                  key={idx}
-                  value={`${category.id}-${idx}`}
-                  className="border border-rule rounded-none bg-parchment-deep/40 px-6 py-2 transition-colors"
-                >
-                  <AccordionTrigger className="hover:no-underline hover:bg-transparent text-left py-5 group">
-                    <span className="font-medium text-base group-hover:text-oxblood transition-colors">
-                      {question.q}
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground pt-2 pb-5 text-base leading-relaxed">
-                    {question.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+      <DocumentLayout toc={filteredCategories.map((c) => ({ id: c.id, label: c.title }))}>
+        {filteredCategories.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-center">
+            <h2 className="text-lg font-medium text-foreground">No answers match your search</h2>
+            <p className="text-sm text-ink-soft">
+              Try other words or{" "}
+              <Link href="/contact" className="text-primary underline underline-offset-4 hover:text-foreground">
+                contact support
+              </Link>
+              .
+            </p>
           </div>
-        ))
-      )}
-    </div>
+        ) : (
+          filteredCategories.map((category) => (
+            <section
+              key={category.id}
+              id={category.id}
+              aria-labelledby={`${category.id}-heading`}
+              className="flex scroll-mt-20 flex-col gap-3"
+            >
+              <h2 id={`${category.id}-heading`} className="text-lg font-medium leading-7 text-foreground">
+                {category.title}
+              </h2>
+              <Accordion
+                type="multiple"
+                className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
+              >
+                {category.questions.map((question, idx) => (
+                  <AccordionItem
+                    key={question.q}
+                    value={`${category.id}-${idx}`}
+                    className="border-0 px-5"
+                  >
+                    <AccordionTrigger className="py-4 text-left hover:no-underline">
+                      <span className="text-[15px] font-medium text-foreground">{question.q}</span>
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-4 text-[15px] leading-7 text-ink-soft">
+                      {question.a}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </section>
+          ))
+        )}
 
-    {/* Still Need Help */}
-    <LightCard padding="lg" className="mt-16 bg-parchment-deep/30 border border-rule rounded-none text-center">
-      <h2 className="text-3xl font-semibold mb-4 font-display">Still need help?</h2>
-      <p className="text-muted-foreground mb-8 max-w-2xl mx-auto text-lg leading-relaxed">
-        Can&apos;t find what you&apos;re looking for? Our support team is ready to assist you with
-        any questions or issues you may have.
-      </p>
-      <div className="flex flex-wrap justify-center gap-4">
-        <VariantButton
-          intent="primary"
-          size="lg"
-          onClick={() => (window.location.href = '/contact')}
-        >
-          Contact Support
-        </VariantButton>
-        <VariantButton
-          intent="secondary"
-          size="lg"
-          icon={Compass}
-          onClick={() => openTour()}
-        >
-          Show tour
-        </VariantButton>
-        <a
-          href={QUICKSTART_GUIDE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center border border-rule px-6 py-3 font-mono text-sm text-ink hover:bg-parchment-deep"
-        >
-          Quickstart guide
-        </a>
-        <VariantButton
-          intent="secondary"
-          size="lg"
-          icon={Mail}
-          onClick={() => (window.location.href = 'mailto:lukasz.augustyniak@pwr.edu.pl')}
-        >
-          Email Us
-        </VariantButton>
-      </div>
-    </LightCard>
- </PageContainer>
- );
+        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-medium text-foreground">Still need help?</h2>
+            <p className="text-sm leading-6 text-ink-soft">
+              Write to the team, or take the tour of the main features again.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <EditorialButton href="/contact">Contact support</EditorialButton>
+            <EditorialButton variant="secondary" onClick={() => openTour()}>
+              <span className="inline-flex items-center gap-2">
+                <Compass className="size-4 text-ink-muted" aria-hidden />
+                Show tour
+              </span>
+            </EditorialButton>
+            <EditorialButton href={QUICKSTART_GUIDE_URL} external variant="secondary">
+              Quickstart guide
+            </EditorialButton>
+            <EditorialButton href="mailto:lukasz.augustyniak@pwr.edu.pl" variant="secondary">
+              <span className="inline-flex items-center gap-2">
+                <Mail className="size-4 text-ink-muted" aria-hidden />
+                Email us
+              </span>
+            </EditorialButton>
+          </div>
+        </div>
+      </DocumentLayout>
+    </ContentPage>
+  );
 }

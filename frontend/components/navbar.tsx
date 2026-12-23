@@ -10,6 +10,7 @@ import { VariantButton, UserAvatar, UserCard, Badge } from "@/lib/styles/compone
 
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useSearchStore } from "@/lib/store/searchStore";
 import { X, Trash2, Pencil, Printer, FileText, BookmarkPlus, ExternalLink, ArrowLeft, MessageSquare, FolderOpen } from "lucide-react";
@@ -20,11 +21,23 @@ import { logger } from "@/lib/logger";
 import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import { useCollectionDetail } from "@/contexts/CollectionDetailContext";
 
-function NavbarHeading({ children }: { children: React.ReactNode }): React.ReactElement {
+/**
+ * Context title in the top bar. Pages that render their own `h1` get a plain
+ * paragraph here so each page has exactly one `h1`; pass `asHeading` only on
+ * routes where the top bar is the page title.
+ */
+function NavbarHeading({
+  children,
+  asHeading = false,
+}: {
+  children: React.ReactNode;
+  asHeading?: boolean;
+}): React.ReactElement {
+  const Tag = asHeading ? "h1" : "p";
   return (
-    <h1 className="font-serif text-2xl font-normal tracking-tight leading-tight text-ink">
+    <Tag className="truncate font-sans text-[15px] font-medium leading-6 tracking-normal text-foreground">
       {children}
-    </h1>
+    </Tag>
   );
 }
 
@@ -53,7 +66,6 @@ export function Navbar(): React.ReactElement {
   const isCollections = pathname === "/collections" || pathname.startsWith("/collections/");
   const isCollectionDetail = pathname?.startsWith("/collections/") && pathname !== "/collections" && params?.id;
   const isDocumentPage = pathname?.startsWith("/documents/") && params?.id;
-  const isSchemaChat = pathname === "/schema-chat" || pathname.startsWith("/schema-chat");
   const isSchemas = pathname === "/schemas" || pathname.startsWith("/schemas/");
   const isPrecedents = pathname === "/precedents";
   const isExtract = pathname === "/extract";
@@ -133,7 +145,7 @@ export function Navbar(): React.ReactElement {
         setCollectionDetail(prev => prev ? { ...prev, name: editingTitle } : null);
         setCollectionName(editingTitle);
         setIsEditingTitle(false);
-        toast.success("Collection name updated");
+        toast.success("Collection renamed");
         // Refresh the page to update the collection data
         router.refresh();
       } else {
@@ -141,7 +153,7 @@ export function Navbar(): React.ReactElement {
       }
     } catch (error) {
       logger.error('Failed to update collection name', error);
-      toast.error("Failed to update collection name");
+      toast.error("Couldn't rename the collection");
       setEditingTitle(collectionData.name);
     }
   };
@@ -156,7 +168,7 @@ export function Navbar(): React.ReactElement {
       return;
     }
 
-    if (!confirm(`Are you sure you want to delete "${collectionData.name}"? This action cannot be undone.`)) {
+    if (!confirm(`Delete "${collectionData.name}"? This can't be undone.`)) {
       return;
     }
 
@@ -174,7 +186,7 @@ export function Navbar(): React.ReactElement {
       }
     } catch (error) {
       logger.error('Failed to delete collection', error);
-      toast.error("Failed to delete collection");
+      toast.error("Couldn't delete the collection");
     } finally {
       setIsDeletingCollection(false);
     }
@@ -203,7 +215,7 @@ export function Navbar(): React.ReactElement {
       }
     } catch (error) {
       logger.error('Failed to print document:', error);
-      toast.error("Failed to print document");
+      toast.error("Couldn't print the document");
     }
   };
 
@@ -215,18 +227,18 @@ export function Navbar(): React.ReactElement {
 
   return (
     <header className={cn(
-      "flex items-center justify-between px-4 md:px-8 h-16 min-h-[4rem]",
-      "bg-parchment border-b border-rule",
+      "flex h-16 min-h-16 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8",
+      "bg-background border-b border-border",
       "sticky top-0 z-30",
       isCollectionDetail && collectionData && user ? "relative" : ""
     )}>
-      <div className="flex items-center gap-3 md:gap-5">
+      <div className="flex min-w-0 items-center gap-3">
         {user && (
           <SidebarTrigger className={cn(
-            "h-9 w-9 rounded-none",
-            "bg-parchment-deep text-ink-soft hover:text-ink",
-            "border border-rule",
-            "transition-colors"
+            "-ml-2 size-8 rounded-md border-0 bg-transparent shadow-none",
+            "text-ink-muted hover:bg-muted hover:text-foreground active:bg-border/70",
+            "pointer-coarse:size-11",
+            "transition-[color,background-color]"
           )} />
         )}
         {isDocumentPage && user && (() => {
@@ -252,13 +264,13 @@ export function Navbar(): React.ReactElement {
 
           const getBackButtonInfo = (): { label: string; icon: React.ComponentType<{ className?: string }> } => {
             if (from === 'chat' && chatId) {
-              return { label: 'Back to Chat', icon: MessageSquare };
+              return { label: 'Back to chat', icon: MessageSquare };
             } else if (from === 'collection' && collectionId) {
-              return { label: 'Back to Collection', icon: FolderOpen };
+              return { label: 'Back to collection', icon: FolderOpen };
             } else if (from === 'search') {
-              return { label: 'Back to Search', icon: FileText };
+              return { label: 'Back to search', icon: FileText };
             } else if (from === 'collections') {
-              return { label: 'Back to Collections', icon: FolderOpen };
+              return { label: 'Back to collections', icon: FolderOpen };
             } else {
               return { label: 'Back', icon: ArrowLeft };
             }
@@ -310,18 +322,18 @@ export function Navbar(): React.ReactElement {
           <NavbarHeading>Collections</NavbarHeading>
         )}
         {isCollectionDetail && user && (
-          <NavbarHeading>Collection Viewer</NavbarHeading>
+          <NavbarHeading>Collection</NavbarHeading>
         )}
         {isSchemas && user && (
           <NavbarHeading>Schemas</NavbarHeading>
         )}
         {isPrecedents && user && (
-          <NavbarHeading>Precedent Finder</NavbarHeading>
+          <NavbarHeading>Precedent search</NavbarHeading>
         )}
       </div>
 
       {isCollectionDetail && collectionData && user && (
-        <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center gap-2">
+        <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2 md:flex">
           {isEditingTitle ? (
             <div className="flex items-center gap-2">
               <Input
@@ -336,45 +348,38 @@ export function Navbar(): React.ReactElement {
                 }}
                 onBlur={handleTitleSave}
                 autoFocus
-                style={{
-                  width: `${Math.max(300, Math.min(editingTitle.length * 12 + 40, 600))}px`,
-                  minWidth: '300px',
-                  maxWidth: '600px'
-                }}
-                className="text-xl font-bold text-center border-primary/30 focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
+                aria-label="Collection name"
+                className="h-8 w-[min(28rem,40vw)] text-center text-[15px] font-medium"
               />
               <VariantButton intent="icon"
                 icon={X}
                 onClick={handleTitleCancel}
                 variant="muted"
                 size="sm"
-                aria-label="Cancel editing"
+                aria-label="Cancel renaming"
               />
             </div>
           ) : (
-            <div className="flex items-center gap-2 max-w-md min-w-0">
-              <span className="text-sm text-muted-foreground shrink-0">
-                Collection Name:
-              </span>
-              <h1
+            <div className="flex min-w-0 max-w-md items-center gap-1">
+              <p
                 className={cn(
-                  "text-xl font-bold text-foreground",
+                  "font-sans text-[15px] font-medium leading-6 tracking-normal text-foreground",
                   "select-none",
                   "truncate",
-                  "max-w-md",
+                  "max-w-sm",
                   "text-center"
                 )}
                 title={collectionName || collectionData.name}
               >
                 {collectionName || collectionData.name}
-              </h1>
+              </p>
               <div className="flex items-center shrink-0">
                 <VariantButton intent="icon"
                   icon={Pencil}
                   onClick={handleTitleClick}
                   variant="muted"
                   size="sm"
-                  aria-label="Edit collection name"
+                  aria-label="Rename collection"
                   className="shrink-0"
                 />
                 <VariantButton intent="icon"
@@ -392,10 +397,7 @@ export function Navbar(): React.ReactElement {
         </div>
       )}
 
-      <div className="flex items-center gap-2 md:gap-3">
-        {isSchemaChat && user && (
-          <NavbarHeading>Schema Studio</NavbarHeading>
-        )}
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {isExtract && user && (
           <NavbarHeading>Configure extraction</NavbarHeading>
         )}
@@ -403,24 +405,24 @@ export function Navbar(): React.ReactElement {
           <NavbarHeading>Extractions</NavbarHeading>
         )}
         {isExtractionResults && user && (
-          <NavbarHeading>Extractions Results</NavbarHeading>
+          <NavbarHeading>Extraction results</NavbarHeading>
         )}
         {isDocumentPage && user && (
-          <div className="flex items-center gap-3">
-            <NavbarHeading>Document Viewer</NavbarHeading>
+          <div className="flex min-w-0 items-center gap-3">
+            <NavbarHeading>Judgment</NavbarHeading>
             {documentMetadata && (
-              <div className="flex items-center gap-2 pl-3 border-l border-border/50">
-                <span className="text-sm text-muted-foreground">Docket:</span>
-                <span className="text-lg font-semibold text-foreground">
+              <div className="hidden min-w-0 items-center gap-2 border-l border-border pl-3 lg:flex">
+                <span className="sr-only">Case number</span>
+                <span className="truncate font-mono text-sm text-foreground">
                   {documentMetadata.document_number || documentMetadata.document_id}
                 </span>
               </div>
             )}
             {fullMetadata && (
-              <div className="flex items-center gap-2 pl-3 border-l border-border/50">
+              <div className="hidden items-center gap-2 border-l border-border pl-3 xl:flex">
                 {fullMetadata.document_type && (
                   <Badge variant="secondary" className="text-xs whitespace-normal break-words">
-                    {fullMetadata.document_type.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
+                    {fullMetadata.document_type.replace(/_/g, ' ').replace(/^\w/, (l: string) => l.toUpperCase())}
                   </Badge>
                 )}
                 {fullMetadata.language && (
@@ -432,18 +434,18 @@ export function Navbar(): React.ReactElement {
             )}
             {fullMetadata && (
               <TooltipProvider>
-                <div className="flex items-center gap-2 pl-3 border-l border-border/50">
+                <div className="flex items-center gap-1 border-l border-border pl-3">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <VariantButton intent="icon"
                         icon={Printer}
                         onClick={handlePrint}
-                        aria-label="Print Document"
+                        aria-label="Print"
                         variant="muted"
                         size="md"
                       />
                     </TooltipTrigger>
-                    <TooltipContent>Print Document</TooltipContent>
+                    <TooltipContent>Print</TooltipContent>
                   </Tooltip>
 
                   <Tooltip>
@@ -451,12 +453,12 @@ export function Navbar(): React.ReactElement {
                       <VariantButton intent="icon"
                         icon={ExternalLink}
                         onClick={handleOpenInNewTab}
-                        aria-label="Open in New Tab"
+                        aria-label="Open in a new tab"
                         variant="muted"
                         size="md"
                       />
                     </TooltipTrigger>
-                    <TooltipContent>Open in New Tab</TooltipContent>
+                    <TooltipContent>Open in a new tab</TooltipContent>
                   </Tooltip>
 
                   <Popover open={isCollectionPopoverOpen} onOpenChange={setIsCollectionPopoverOpen}>
@@ -465,19 +467,19 @@ export function Navbar(): React.ReactElement {
                         <PopoverTrigger asChild>
                           <VariantButton intent="icon"
                             icon={BookmarkPlus}
-                            aria-label="Add to Collection"
+                            aria-label="Add to collection"
                             variant="muted"
                             size="md"
                           />
                         </PopoverTrigger>
                       </TooltipTrigger>
-                      <TooltipContent>Add to Collection</TooltipContent>
+                      <TooltipContent>Add to collection</TooltipContent>
                     </Tooltip>
                     <PopoverContent
                       align="end"
                       side="bottom"
                       sideOffset={8}
-                      className="w-auto p-0 border-0 shadow-none bg-transparent z-[100]"
+                      className="z-[100] w-auto border-0 bg-transparent p-0 shadow-none"
                       onInteractOutside={(e) => {
                         const target = e.target as HTMLElement;
                         if (
@@ -533,15 +535,15 @@ export function Navbar(): React.ReactElement {
       </div>
 
 
-      <div className="flex items-center gap-2 md:gap-3">
+      <div className="flex shrink-0 items-center gap-2">
         {user ? (
           // Authenticated user controls
           <>
             <Popover open={isUserCardOpen} onOpenChange={setIsUserCardOpen}>
               <PopoverTrigger asChild>
                 <button
-                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg"
-                  aria-label="User menu"
+                  className="rounded-full transition-transform duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2"
+                  aria-label="Account menu"
                 >
                   <UserAvatar clickable={true} />
                 </button>
@@ -559,10 +561,11 @@ export function Navbar(): React.ReactElement {
         ) : (
           // Unauthenticated user controls
           <>
-            <nav aria-label={t('navigation.publicLabel')} className="hidden md:flex items-center gap-6 mr-2">
+            <nav aria-label={t('navigation.publicLabel')} className="mr-2 hidden items-center gap-1 md:flex">
               {/* Guests only: every link here must be on the public route
-                  policy (all four are); /changelog is auth-gated, so it is not
-                  offered. Signed-in users reach these through the footer. */}
+                  policy (all four are). The public /changelog is reached
+                  through the footer. Signed-in users reach these through the
+                  footer too. */}
               {[
                 { href: "/about", label: t('navigation.about') },
                 { href: "/publications", label: t('navigation.publications') },
@@ -573,13 +576,9 @@ export function Navbar(): React.ReactElement {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "text-sm font-medium relative group",
-                    "text-ink-soft hover:text-ink",
-                    "transition-colors duration-200",
-                    "after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0",
-                    "after:bg-oxblood",
-                    "after:transition-[width] after:duration-200",
-                    "hover:after:w-full"
+                    "inline-flex h-8 items-center rounded-md px-3 text-sm",
+                    "text-ink-soft hover:bg-muted hover:text-foreground active:bg-border/70",
+                    "transition-[color,background-color] duration-150"
                   )}
                 >
                   {item.label}
@@ -587,21 +586,21 @@ export function Navbar(): React.ReactElement {
               ))}
             </nav>
 
-            <VariantButton intent="secondary"
+            <Button
+              variant="ghost"
               size="sm"
               onClick={() => requestNavigation(() => router.push("/auth/login"))}
-              className="h-9 px-4"
+              className="font-normal text-ink-soft hover:bg-muted hover:text-foreground"
             >
-              Login
-            </VariantButton>
+              {t('navigation.signIn')}
+            </Button>
 
-            <VariantButton intent="primary"
+            <Button
               size="sm"
               onClick={() => requestNavigation(() => router.push("/auth/sign-up"))}
-              className="h-9 px-4"
             >
-              Sign Up
-            </VariantButton>
+              {t('navigation.signUp')}
+            </Button>
           </>
         )}
       </div>

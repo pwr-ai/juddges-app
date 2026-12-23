@@ -85,7 +85,7 @@ export function Header({
 "relative flex-shrink-0",
  !hasAdditionalContent &&"mt-1"// Only add top margin when no description/children
  )}>
- <div className="border border-rule bg-parchment-deep rounded-none p-2 flex items-center justify-center">
+ <div className="border border-border bg-muted rounded-md p-2 flex items-center justify-center">
  <Icon className="h-5 w-5 text-oxblood"/>
  </div>
  </div>

@@ -14,9 +14,9 @@ export function CollectionPairBadge({ pair }: { pair: CollectionPairRef }) {
     <Link
       href={`/compare/${pair.id}`}
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1 border border-oxblood px-2 py-0.5 font-mono text-xs text-oxblood hover:bg-oxblood hover:text-parchment"
+      className="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-xs text-foreground transition-colors hover:bg-accent"
     >
-      <GitCompareArrows className="h-3 w-3" />
+      <GitCompareArrows className="size-3 text-ink-muted" aria-hidden />
       {pair.name} &middot; {pair.role}
     </Link>
   );

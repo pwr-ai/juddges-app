@@ -68,7 +68,7 @@ export function ChartFigure({
       {hasHeader && (
         <header className="mb-4">
           {(figure || eyebrow) && (
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[color:var(--ink)]">
+            <span className="text-xs font-medium tracking-[0.22em] text-[color:var(--ink)]">
               {figure && (
                 <span className="text-[color:var(--gold-text)]">FIG.&nbsp;{figure}</span>
               )}
@@ -79,7 +79,7 @@ export function ChartFigure({
             </span>
           )}
           {title && (
-            <h3 className="editorial-display mt-1.5 font-serif text-xl sm:text-2xl leading-[1.1] tracking-[-0.01em] text-[color:var(--ink)]">
+            <h3 className="editorial-display mt-1.5 text-xl sm:text-2xl leading-[1.1] tracking-[-0.01em] text-[color:var(--ink)]">
               {title}
             </h3>
           )}
@@ -94,7 +94,7 @@ export function ChartFigure({
             </p>
           )}
           {source && (
-            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink)]">
+            <p className="mt-2 text-xs tracking-[0.18em] text-[color:var(--ink)]">
               <span className="text-[color:var(--gold-text)]">Source&nbsp;·&nbsp;</span>
               {source}
             </p>

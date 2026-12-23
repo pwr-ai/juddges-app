@@ -12,7 +12,7 @@ export function UnavailableFields({ fields }: { fields: CompareField[] }) {
   if (fields.length === 0) return null;
 
   return (
-    <ul className="space-y-2 border border-rule bg-parchment-deep px-4 py-3 text-sm text-ink">
+    <ul className="flex flex-col gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm leading-6 text-foreground">
       {fields.map((field) => {
         const missing = field.missing_in;
         if (missing.length >= 2 || missing.length === 0) {

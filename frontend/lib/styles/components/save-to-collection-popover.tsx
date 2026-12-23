@@ -112,7 +112,7 @@ export function SaveToCollectionPopover({
 
   const handleSave = async (): Promise<void> => {
     if (!selectedCollection) {
-      toast.error("Please select a collection");
+      toast.error("Select a collection");
       return;
     }
 
@@ -147,21 +147,21 @@ export function SaveToCollectionPopover({
           title: "Success",
           description: `${successCount} document${successCount > 1 ? 's' : ''} saved to collection`,
           primaryAction: {
-            label: "View Collection",
+            label: "View collection",
             onClick: () => handleNavigate('view'),
           },
           secondaryAction: {
-            label: "Start Extraction",
+            label: "Run extraction",
             onClick: () => handleNavigate('extract'),
           },
         });
         onClose?.();
       } else {
-        toast.error("Failed to save any documents");
+        toast.error("No judgments were saved");
       }
     } catch (error) {
       logger.error("Error saving to collection: ", error);
-      toast.error("Failed to save document(s) to collection");
+      toast.error("Could not save to the collection");
     } finally {
       setSaving(false);
     }
@@ -174,7 +174,7 @@ export function SaveToCollectionPopover({
 
   const handleCreateNewCollection = async (): Promise<void> => {
     if (!newCollectionName.trim()) {
-      toast.error("Collection name is required");
+      toast.error("Enter a collection name");
       return;
     }
 
@@ -224,7 +224,7 @@ export function SaveToCollectionPopover({
           title: "Success",
           description: `Collection created and ${successCount} document${successCount > 1 ? 's' : ''} saved`,
           primaryAction: {
-            label: "View Collection",
+            label: "View collection",
             onClick: () => {
               if (onNavigate) {
                 onNavigate(newCollection.id, 'view');
@@ -236,7 +236,7 @@ export function SaveToCollectionPopover({
             },
           },
           secondaryAction: {
-            label: "Start Extraction",
+            label: "Run extraction",
             onClick: () => {
               if (onNavigate) {
                 onNavigate(newCollection.id, 'extract');
@@ -250,7 +250,7 @@ export function SaveToCollectionPopover({
         onClose?.();
       } else {
         // Collection was created but documents failed to save
-        toast.warning("Collection created but failed to save documents");
+        toast.warning("Collection created, but the judgments were not saved");
       }
     } catch (error) {
       logger.error("Error creating collection: ", error);
@@ -263,9 +263,9 @@ export function SaveToCollectionPopover({
   return (
     <div
       className={cn(
-        "w-[360px] rounded-none",
-        "bg-parchment",
-        "border border-rule",
+        "w-[360px] rounded-md",
+        "bg-card",
+        "border border-border",
         "shadow-md",
         "p-4",
         className
@@ -275,17 +275,17 @@ export function SaveToCollectionPopover({
     >
       {/* II. The Header */}
       <div className="relative flex items-center justify-between mb-4">
-        <h3 className="text-base font-serif font-medium text-ink">
+        <h3 className="text-base font-medium text-ink">
           {isAllResults ? `Save ${documents.length} documents to Registry` : "Save to Registry"}
         </h3>
         {/* Close Button */}
         <button
           onClick={onClose}
           className={cn(
-            "w-7 h-7 rounded-none flex items-center justify-center",
+            "w-7 h-7 rounded-md flex items-center justify-center",
             "transition-colors duration-150",
             "bg-transparent text-ink-soft",
-            "hover:bg-parchment-deep hover:text-ink"
+            "hover:bg-muted hover:text-ink"
           )}
           aria-label="Close"
         >
@@ -312,9 +312,9 @@ export function SaveToCollectionPopover({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search collections..."
               className={cn(
-                "w-full h-9 pl-9 pr-3 rounded-none",
-                "bg-parchment",
-                "border border-rule",
+                "w-full h-9 pl-9 pr-3 rounded-md",
+                "bg-card",
+                "border border-border",
                 "text-xs font-mono text-ink",
                 "transition-colors duration-150",
                 "focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink",
@@ -333,10 +333,10 @@ export function SaveToCollectionPopover({
                   key={collection.id}
                   onClick={() => setSelectedCollection(collection.id)}
                   className={cn(
-                    "w-full h-9 px-3 rounded-none flex items-center justify-between text-left text-xs font-mono",
+                    "w-full h-9 px-3 rounded-md flex items-center justify-between text-left text-xs font-mono",
                     "transition-colors duration-150",
-                    !isSelected && "text-ink hover:bg-parchment-deep",
-                    isSelected && "bg-parchment-deep border-l-2 border-l-oxblood border-rule text-ink font-semibold"
+                    !isSelected && "text-ink hover:bg-muted",
+                    isSelected && "bg-muted border-l-2 border-l-oxblood border-border text-ink font-medium"
                   )}
                 >
                   <div className="flex items-center gap-2.5">
@@ -355,11 +355,11 @@ export function SaveToCollectionPopover({
               <button
                 onClick={() => setIsCreatingNew(true)}
                 className={cn(
-                  "w-full h-9 px-3 rounded-none flex items-center gap-2 text-xs font-mono",
-                  "border border-dashed border-rule",
+                  "w-full h-9 px-3 rounded-md flex items-center gap-2 text-xs font-mono",
+                  "border border-dashed border-border",
                   "bg-transparent text-ink-soft",
                   "transition-colors duration-150",
-                  "hover:bg-parchment-deep hover:text-ink hover:border-ink"
+                  "hover:bg-muted hover:text-ink hover:border-ink"
                 )}
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -384,9 +384,9 @@ export function SaveToCollectionPopover({
                     placeholder="Collection name..."
                     autoFocus
                     className={cn(
-                      "flex-1 h-9 px-3 rounded-none",
-                      "bg-parchment",
-                      "border border-rule",
+                      "flex-1 h-9 px-3 rounded-md",
+                      "bg-card",
+                      "border border-border",
                       "text-xs font-mono text-ink",
                       "placeholder:text-ink-soft",
                       "transition-colors duration-150",
@@ -397,8 +397,8 @@ export function SaveToCollectionPopover({
                     onClick={handleCreateNewCollection}
                     disabled={!newCollectionName.trim() || isCreating}
                     className={cn(
-                      "h-9 px-3 rounded-none",
-                      "bg-oxblood text-parchment text-xs font-mono uppercase tracking-wider font-semibold",
+                      "h-9 px-3 rounded-md",
+                      "bg-oxblood text-parchment text-xs font-mono  font-medium",
                       "border-none cursor-pointer",
                       "hover:bg-oxblood-deep",
                       "disabled:opacity-50 disabled:cursor-not-allowed",
@@ -424,9 +424,9 @@ export function SaveToCollectionPopover({
                       setNewCollectionName("");
                     }}
                     className={cn(
-                      "px-2.5 py-1 text-xs font-mono rounded-none",
+                      "px-2.5 py-1 text-xs font-mono rounded-md",
                       "text-ink-soft hover:text-ink",
-                      "hover:bg-parchment-deep",
+                      "hover:bg-muted",
                       "transition-colors duration-150"
                     )}
                   >
@@ -438,7 +438,7 @@ export function SaveToCollectionPopover({
           </div>
 
           {/* V. The Footer - Primary Action */}
-          <div className="flex justify-end gap-2 pt-3 border-t border-rule">
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <VariantButton intent="secondary"
               size="sm"
               onClick={onClose}

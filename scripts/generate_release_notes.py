@@ -1,4 +1,11 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "openai>=1.66,<3",
+#     "pydantic>=2.11.7,<3",
+# ]
+# ///
 """Generate markdown release notes from git commits using OpenAI."""
 
 from __future__ import annotations
@@ -14,7 +21,10 @@ from pathlib import Path
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
-DEFAULT_MODEL = os.getenv("OPENAI_RELEASE_NOTES_MODEL", "gpt-4o-mini")
+# gpt-4o-mini is not served by the Azure account behind Bifrost (400 "could not
+# auto resolve a provider"); gpt-5.4-mini is live on both OpenAI and Bifrost,
+# the same model the backend uses for LLM_MINI_NAME (juddges_search.llms).
+DEFAULT_MODEL = os.getenv("OPENAI_RELEASE_NOTES_MODEL", "gpt-5.4-mini")
 TAG_PATTERNS = ("prod-v*", "v*")
 
 

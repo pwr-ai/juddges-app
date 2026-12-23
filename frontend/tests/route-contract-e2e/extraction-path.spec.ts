@@ -99,18 +99,14 @@ test.describe.serial('extraction path contract', () => {
     await page.getByRole('button', { name: 'Select a schema' }).click();
     await page.getByRole('option', { name: SCHEMA_NAME }).click();
 
-    // 3. Submit. The button label carries the selected document count, so
-    //    matching on it also asserts both documents were selected. Playwright's
-    //    click auto-waits for the button to become enabled, which it only does
-    //    once document loading and metadata enrichment have finished.
+    // 3. The form now shows the count next to the submit button.
+    await expect(page.getByText('2 judgments selected', { exact: true })).toBeVisible();
     const submission = page.waitForResponse(
       (response) =>
         response.url() === `${APP_BASE_URL}/api/extractions` &&
         response.request().method() === 'POST',
     );
-    await page
-      .getByRole('button', { name: 'Start Extraction (2 documents)' })
-      .click();
+    await page.getByRole('button', { name: 'Start extraction', exact: true }).click();
     const submissionResponse = await submission;
     expect(submissionResponse.status()).toBe(202);
     // Read the body immediately: Chromium only retains it while the owning

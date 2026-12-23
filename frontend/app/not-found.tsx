@@ -1,48 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Home, Search, FileQuestion } from "lucide-react";
-import { ErrorCard, VariantButton, PageContainer } from "@/lib/styles/components";
+import { ErrorPanel, ERROR_PRIMARY, ERROR_SECONDARY } from "@/components/errors/ErrorPanel";
 
 export default function NotFound() {
   const router = useRouter();
 
   return (
-    <PageContainer width="standard" fillViewport className="!py-0">
-      <div className="w-full min-h-[calc(100vh-8rem)] flex items-center justify-center">
-        <div className="max-w-md w-full px-6">
-          <ErrorCard
-            title="Page Not Found"
-            message="This page doesn't exist on JuDDGES. It may have been moved or deleted."
-            onRetry={() => router.back()}
-            retryLabel="Go Back"
-            showRetry={true}
-            secondaryAction={{
-              label: "Go Home",
-              onClick: () => router.push("/"),
-              icon: Home,
-            }}
-          >
-            <div className="flex items-center justify-center py-6">
-              <FileQuestion className="h-16 w-16 text-muted-foreground/50" />
-            </div>
-          </ErrorCard>
-          <div className="mt-6 text-center space-y-3">
-            <p className="text-sm text-muted-foreground">
-              You might be looking for:
-            </p>
-            <div className="flex justify-center">
-              <VariantButton intent="secondary"
-                onClick={() => router.push("/search")}
-                icon={Search}
-                size="sm"
-              >
-                Search
-              </VariantButton>
-            </div>
-          </div>
-        </div>
-      </div>
-    </PageContainer>
+    <ErrorPanel
+      code="404"
+      title="Page not found"
+      message="Nothing lives at this address. The page may have moved, or the link may be wrong."
+      actions={
+        <>
+          <Link href="/search" className={ERROR_PRIMARY}>
+            Search judgments
+          </Link>
+          <button type="button" onClick={() => router.back()} className={ERROR_SECONDARY}>
+            Go back
+          </button>
+        </>
+      }
+    />
   );
 }

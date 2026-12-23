@@ -147,27 +147,27 @@ export function DataDeletionSection() {
   return (
     <section aria-label={t("dataDeletion.title")} className="space-y-4">
       <div>
-        <h2 className="font-medium">{t("dataDeletion.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("dataDeletion.description")}</p>
+        <h2 className="font-sans text-base font-medium leading-6 tracking-normal text-foreground">{t("dataDeletion.title")}</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-soft">{t("dataDeletion.description")}</p>
       </div>
 
-      <fieldset className="space-y-3">
+      <fieldset className="space-y-2">
         <legend className="mb-2 text-sm font-medium">{t("dataDeletion.typeLegend")}</legend>
         {TYPE_OPTIONS.map((option) => (
           <div key={option.type} className="space-y-1">
-            <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
               <input
                 type="radio"
                 name="deletion-type"
                 value={option.type}
                 checked={requestType === option.type}
                 onChange={() => setRequestType(option.type)}
-                className="accent-primary"
+                className="size-4 accent-primary"
               />
               {t(option.labelKey)}
             </label>
             {requestType === option.type && (
-              <p className="border-l-2 border-l-oxblood bg-parchment-deep p-3 text-sm text-ink-soft">
+              <p className="ml-6 max-w-2xl text-sm leading-6 text-ink-soft">
                 {t(option.bodyKey)}
               </p>
             )}
@@ -179,7 +179,7 @@ export function DataDeletionSection() {
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm font-medium">{t("dataDeletion.dataTypesLegend")}</legend>
           {DATA_TYPES.map((d) => (
-            <label key={d.id} className="flex cursor-pointer items-center gap-2 text-sm">
+            <label key={d.id} className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
               <Checkbox
                 checked={partialTypes.includes(d.id)}
                 onCheckedChange={(checked) =>
@@ -198,24 +198,24 @@ export function DataDeletionSection() {
         {t("dataDeletion.reviewButton")}
       </Button>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-medium">{t("dataDeletion.yourRequests")}</h3>
+      <div className="space-y-2 border-t border-border pt-5">
+        <h3 className="font-sans text-sm font-medium tracking-normal text-foreground">{t("dataDeletion.yourRequests")}</h3>
         {loadError ? (
           <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-            <AlertCircle className="h-4 w-4" aria-hidden />
+            <AlertCircle className="size-4" aria-hidden />
             {t("dataDeletion.loadFailed")}
           </p>
         ) : loading ? (
-          <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+          <p className="text-sm text-ink-muted">{t("common.loading")}</p>
         ) : requests.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("dataDeletion.noRequests")}</p>
+          <p className="text-sm text-ink-muted">{t("dataDeletion.noRequests")}</p>
         ) : (
-          <ul aria-label={t("dataDeletion.yourRequests")} className="divide-y border border-rule">
+          <ul aria-label={t("dataDeletion.yourRequests")} className="divide-y divide-border rounded-md border border-border">
             {requests.map((r) => (
-              <li key={r.id} className="flex items-start justify-between gap-4 p-3">
+              <li key={r.id} className="flex items-start justify-between gap-4 px-4 py-3">
                 <div className="min-w-0 text-sm">
                   <p>{t(TYPE_OPTIONS.find((o) => o.type === r.request_type)?.labelKey ?? "dataDeletion.title")}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs tabular-nums text-ink-muted">
                     {t("dataDeletion.requestedOn", { date: formatDate(r.created_at) })}
                     {r.completed_at
                       ? ` · ${t("dataDeletion.completedOn", { date: formatDate(r.completed_at) })}`
@@ -246,13 +246,13 @@ export function DataDeletionSection() {
               <li key={d.id}>{t(d.labelKey)}</li>
             ))}
           </ul>
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
             <Checkbox checked={understood} onCheckedChange={(checked) => setUnderstood(checked === true)} />
             {t("dataDeletion.confirmCheckbox")}
           </label>
           {submitError && (
             <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-              <AlertCircle className="h-4 w-4" aria-hidden />
+              <AlertCircle className="size-4" aria-hidden />
               {t("dataDeletion.submitFailed")}
             </p>
           )}
@@ -261,7 +261,7 @@ export function DataDeletionSection() {
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" disabled={!understood || submitting} onClick={submit}>
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {submitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {t("dataDeletion.submitButton")}
             </Button>
           </DialogFooter>

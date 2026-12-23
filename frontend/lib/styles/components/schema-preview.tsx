@@ -92,7 +92,7 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <div className="space-y-3">
  <div>
  <div className="flex items-center justify-between mb-1">
- <h3 className="font-bold text-lg">{formatSchemaFieldName(schema.name)}</h3>
+ <h3 className="font-medium text-lg">{formatSchemaFieldName(schema.name)}</h3>
  {schema.created_at && (
  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
  <Calendar className="h-3.5 w-3.5"/>
@@ -103,10 +103,10 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <p className="text-sm text-muted-foreground">{schema.description}</p>
  </div>
  <div className="flex flex-wrap gap-2">
- <Badge variant="outline" className="text-xs rounded-none border-rule">
+ <Badge variant="outline" className="text-xs rounded-md border-border">
  {schema.type}
  </Badge>
- <Badge variant="outline" className="text-xs rounded-none border-rule">
+ <Badge variant="outline" className="text-xs rounded-md border-border">
  {schema.category}
  </Badge>
  </div>
@@ -132,7 +132,7 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <div className="relative">
  <div className={cn(
  "space-y-2 max-h-[400px] overflow-y-auto",
- "border border-rule rounded-none p-2 pr-2"
+ "border border-border rounded-md p-2 pr-2"
  )}>
  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
  {fieldEntries.map(([fieldName, fieldDef]: [string, any]) => {
@@ -140,14 +140,14 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <div
  key={fieldName}
  className={cn(
- "rounded-none p-3 border",
- "bg-parchment-deep/40",
- "border-rule",
+ "rounded-md p-3 border",
+ "bg-muted/40",
+ "border-border",
  "hover:border-oxblood/30 transition-colors"
  )}
  >
  <div className="flex items-center justify-between mb-2">
- <span className="font-semibold text-sm">{formatSchemaFieldName(fieldName)}</span>
+ <span className="font-medium text-sm">{formatSchemaFieldName(fieldName)}</span>
  <div className="flex gap-1.5">
  <FieldTypeBadge type={fieldDef?.type || 'string'} />
  </div>
@@ -172,9 +172,9 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <div className="flex items-center gap-2 text-xs">
  <span className="text-muted-foreground font-medium min-w-[80px]">Default:</span>
  <code className={cn(
- "px-2 py-0.5 rounded-none bg-parchment-deep",
+ "px-2 py-0.5 rounded-md bg-muted",
  "text-ink font-mono",
- "border border-rule"
+ "border border-border"
  )}>
  {typeof fieldDef.default === 'object'
  ? JSON.stringify(fieldDef.default)
@@ -188,9 +188,9 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <div className="flex items-center gap-2 text-xs">
  <span className="text-muted-foreground font-medium min-w-[80px]">Example:</span>
  <code className={cn(
- "px-2 py-0.5 rounded-none bg-parchment-deep",
+ "px-2 py-0.5 rounded-md bg-muted",
  "text-ink font-mono",
- "border border-rule"
+ "border border-border"
  )}>
  {typeof fieldDef.example === 'object'
  ? JSON.stringify(fieldDef.example)
@@ -203,7 +203,7 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  {fieldDef.format && (
  <div className="flex items-center gap-2 text-xs">
  <span className="text-muted-foreground font-medium min-w-[80px]">Format:</span>
- <Badge variant="outline" className="text-xs rounded-none border-rule">
+ <Badge variant="outline" className="text-xs rounded-md border-border">
  {fieldDef.format}
  </Badge>
  </div>
@@ -250,9 +250,9 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <div className="flex items-start gap-2 text-xs">
  <span className="text-muted-foreground font-medium min-w-[80px] shrink-0">Pattern:</span>
  <code className={cn(
- "px-2 py-0.5 rounded-none bg-parchment-deep",
+ "px-2 py-0.5 rounded-md bg-muted",
  "text-ink font-mono",
- "border border-rule",
+ "border border-border",
  "break-all text-[10px]"
  )}>
  {fieldDef.pattern}
@@ -262,14 +262,14 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
 
  {/* Enum values */}
  {fieldDef.enum && (
- <div className="pt-2 border-t border-rule">
+ <div className="pt-2 border-t border-border">
  <span className="text-xs text-muted-foreground font-medium block mb-1.5">Permitted values:</span>
  <div className="flex gap-1.5 flex-wrap">
  {fieldDef.enum.map((value: string | number | boolean, idx: number) => (
  <Badge
  key={idx}
  variant="secondary"
- className="text-xs bg-parchment-deep text-ink border-rule rounded-none"
+ className="text-xs bg-muted text-ink border-border rounded-md"
  >
  {String(value)}
  </Badge>
@@ -293,7 +293,7 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <span className="text-muted-foreground">up to {fieldDef.maxItems} items</span>
  )}
  {fieldDef.uniqueItems && (
- <Badge variant="outline" className="text-xs ml-1 rounded-none border-rule">
+ <Badge variant="outline" className="text-xs ml-1 rounded-md border-border">
  no duplicates
  </Badge>
  )}
@@ -316,9 +316,9 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  <SubsectionHeader title="Raw Schema"/>
  <pre
  className={cn(
- "p-4 rounded-none text-sm overflow-auto max-h-96",
- "bg-parchment-deep/40 text-ink",
- "border border-rule",
+ "p-4 rounded-md text-sm overflow-auto max-h-96",
+ "bg-muted/40 text-ink",
+ "border border-border",
  "font-mono"
  )}
  role="text"
@@ -331,15 +331,15 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
 
  {/* Schema Dates */}
  {schema.dates && Object.keys(schema.dates).length > 0 && (
- <div className="space-y-3 pt-2 border-t border-rule">
+ <div className="space-y-3 pt-2 border-t border-border">
  <SubsectionHeader title="Important Dates"/>
  <div className="space-y-2">
  {Object.entries(schema.dates).map(([key, value]) => (
  <div
  key={key}
  className={cn(
- "flex items-center justify-between p-2 rounded-none",
- "bg-parchment-deep/40 border border-rule"
+ "flex items-center justify-between p-2 rounded-md",
+ "bg-muted/40 border border-border"
  )}
  >
  <div className="flex items-center gap-2">
@@ -356,7 +356,7 @@ export function SchemaPreview({ schema, onGenerateNew, className }: SchemaPrevie
  {/* Schema Metadata Footer */}
  {schema.user?.email && (
  <div className={cn(
- "pt-4 border-t border-rule",
+ "pt-4 border-t border-border",
  "flex items-center gap-4 text-xs text-muted-foreground"
  )}>
  <div className="flex items-center gap-1.5">

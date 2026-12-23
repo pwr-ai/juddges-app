@@ -23,10 +23,10 @@ describe('SchemaCreateChooser', () => {
     render(<SchemaCreateChooser open onOpenChange={jest.fn()} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('How do you want to build it?')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Visual Studio/ })).toHaveAttribute('href', '/schema-chat');
+    expect(screen.getByRole('link', { name: /Visual Studio/ })).toHaveAttribute('href', '/schemas/new');
     expect(screen.getByRole('link', { name: /AI Assistant/ })).toHaveAttribute(
       'href',
-      '/schema-chat?mode=assistant',
+      '/schemas/new?mode=assistant',
     );
   });
 

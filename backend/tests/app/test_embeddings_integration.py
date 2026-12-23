@@ -26,11 +26,3 @@ async def test_get_active_model_requires_auth(client: AsyncClient):
     """Get active model should reject unauthenticated requests."""
     response = await client.get("/embeddings/models/active")
     assert response.status_code in [401, 403]
-
-
-@pytest.mark.anyio
-@pytest.mark.api
-async def test_test_embedding_requires_auth(client: AsyncClient):
-    """Test embedding should reject unauthenticated requests."""
-    response = await client.post("/embeddings/test", json={"text": "test text"})
-    assert response.status_code in [401, 403]

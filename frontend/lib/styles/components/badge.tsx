@@ -37,7 +37,7 @@ export interface BadgeProps extends React.ComponentProps<typeof BaseBadge> {
  *
  * @example
  * ```tsx
- * <Badge variant="secondary" className="bg-parchment-deep">
+ * <Badge variant="secondary" className="bg-muted">
  *   Keyword
  * </Badge>
  * ```
@@ -54,12 +54,12 @@ export function Badge({
       className={cn(
         "transition-colors",
         variant === "outline" && cn(
-          "border-rule text-ink",
-          "hover:bg-parchment-deep"
+          "border-border text-ink",
+          "hover:bg-muted"
         ),
         variant === "secondary" && cn(
-          "bg-parchment-deep text-ink",
-          "border-rule",
+          "bg-muted text-ink",
+          "border-border",
           "hover:bg-rule/40"
         ),
         className
