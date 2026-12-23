@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { loadChangelogEntries, loadChangelogEntry } from "@/lib/changelog";
-import { PageContainer } from "@/lib/styles/components";
+import { ContentPage } from "@/components/landing/content-page";
+import { Headline } from "@/components/editorial";
 import { MarkdownRenderer } from "@/components/blog/markdown-renderer";
 
 interface PageProps {
@@ -37,22 +38,22 @@ export default async function ChangelogDetailPage({ params }: PageProps) {
   if (!entry) notFound();
 
   return (
-    <PageContainer>
-      <div className="mb-6">
+    <ContentPage width="prose">
+      <div className="flex flex-col gap-6">
         <Link
           href="/changelog"
-          className="text-sm text-muted-foreground hover:underline"
+          className="-ml-2 inline-flex h-8 items-center gap-1.5 self-start rounded-md px-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          ← All releases
+          <span aria-hidden>←</span> All releases
         </Link>
+        <header className="flex flex-col gap-1 border-b border-border pb-6">
+          <Headline as="h1">{entry.title}</Headline>
+          {entry.date && (
+            <p className="text-sm tabular-nums text-ink-muted">Released {entry.date}</p>
+          )}
+        </header>
+        <MarkdownRenderer content={entry.body} />
       </div>
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold">{entry.title}</h1>
-        {entry.date && (
-          <p className="mt-1 text-sm text-muted-foreground">Released {entry.date}</p>
-        )}
-      </header>
-      <MarkdownRenderer content={entry.body} />
-    </PageContainer>
+    </ContentPage>
   );
 }

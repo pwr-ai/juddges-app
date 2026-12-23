@@ -13,6 +13,8 @@ The corpus is public court rulings, so reading it requires no identity.
 | Surface | Anonymous | Notes |
 |---|---|---|
 | `/` landing, `/about`, `/blog`, … | yes | unchanged |
+| `/changelog`, `/changelog/<version>`, `/changelog/feed.xml` | yes | release notes are public product information (#578) |
+| `/status` | yes | data comes from `GET /api/health/status`, the BFF that adds the backend API key server-side |
 | `/search` | yes | curated engine only (text and hybrid modes); metered, see below. The full-corpus engine is locked for guests |
 | `/documents/<id>` | yes | full judgment detail page |
 | `GET /api/search/documents` | yes | the metered endpoint |
@@ -163,6 +165,24 @@ marks the backend dead and switches to a process-local counter seeded with
 replica then counts on its own and the route's own 60/minute is replaced by the
 fallback's 100/minute. Unit tests pin `RATE_LIMIT_STORAGE_URI=memory://` so they
 exercise the configured limit rather than that fallback.
+
+The budgets that cannot use `@limiter.limit` behave the same way but keep their
+own limit. They are `Budget` instances from `backend/app/rate_limiter.py`, each
+with its own bucket name and env var, read on every call:
+
+| Budget | Bucket | Env var (default) | Keyed on | Defined in |
+|---|---|---|---|---|
+| LangServe LLM routes, `POST /schema-generator/test` | `llm` | `LLM_RATE_LIMIT` (`20/hour`) | `get_client_ip` | `app/llm_rate_limit.py` |
+| MCP, per key | `mcp` | `MCP_RATE_LIMIT` (`120/hour`) | MCP key id | `app/mcp_rate_limit.py` |
+| MCP, rejected keys per IP (only with `TRUSTED_PROXY=true`) | `mcp-auth-fail` | `MCP_IP_RATE_LIMIT` (`20/minute`) | `get_client_ip` | `app/mcp_rate_limit.py` |
+
+On a storage error each one falls back to one shared process-local counter
+(`hit_with_fallback` / `test_with_fallback`) that enforces the **same** limit,
+so a Redis outage neither fails open nor closed; each replica then counts on its
+own. A new budget of this kind should be a `Budget`, and one charged once per
+request a `make_budget_dependency(...)`, rather than another hand-built
+`limits` limiter. `backend/tests/app/test_rate_budget_characterization.py` pins
+the limits, keys, 429 bodies and Redis-down behaviour of the three above.
 
 ## Guest identity and sign-up stitching
 

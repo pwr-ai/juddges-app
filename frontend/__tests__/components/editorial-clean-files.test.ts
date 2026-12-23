@@ -125,7 +125,6 @@ const CLEAN_FILES = [
   'lib/styles/components/search-result-feedback.tsx',
   'lib/styles/components/document-dialog.tsx',
   'components/SaveSearchDialog.tsx',
-  'app/saved-searches/page.tsx',
   'lib/styles/components/chat/chat-message.tsx',
   'lib/styles/components/chat/chat-input.tsx',
   'lib/styles/components/chat/chat-container.tsx',
@@ -149,6 +148,8 @@ const CLEAN_FILES = [
   'app/team/page.tsx',
   'app/contact/page.tsx',
   'app/history/page.tsx',
+  'app/history/_components/PinToggle.tsx',
+  'app/history/_components/PinnedSearches.tsx',
   'app/judge-fingerprint/page.tsx',
   'app/auth/error/page.tsx',
   'app/auth/login/page.tsx',
@@ -199,6 +200,9 @@ const CLEAN_FILES = [
   'lib/styles/components/collapsible-button.tsx',
   'components/ui/checkbox.tsx',
   'components/ui/tooltip.tsx',
+  // Wave 3 (MCP product) — public developer page, built clean
+  'app/developers/page.tsx',
+  'app/developers/_components/CodeSnippet.tsx',
 ];
 
 /**
@@ -293,8 +297,8 @@ describe('app/globals.css', () => {
     expect(css).toMatch(/--shadow-2xl:\s*var\(--shadow-lg\)/);
   });
 
-  it('keeps rounded-xl inside the 0–2 px radius rule', () => {
-    expect(css).toMatch(/--radius-xl:\s*var\(--radius\)/);
+  it('caps rounded-xl at the 16px panel radius (Registry system)', () => {
+    expect(css).toMatch(/--radius-xl:\s*16px/);
   });
 
   it('declares the editorial motion tokens', () => {

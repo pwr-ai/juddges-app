@@ -49,7 +49,7 @@ export function SubsectionHeader({
     <Component
       className={cn(
         "subsection-header", // Added for print styling
-        "font-bold text-foreground pb-1 overflow-visible text-sm",
+        "font-medium text-foreground pb-1 overflow-visible text-sm",
         className,
         headerClassName
       )}

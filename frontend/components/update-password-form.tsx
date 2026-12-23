@@ -3,16 +3,11 @@
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useRouter } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
+import { AuthHeading } from '@/components/layouts/AuthFrame'
 import { useState } from 'react'
 import { useOptionalTranslation } from '@/contexts/LanguageContext'
 
@@ -63,56 +58,48 @@ export function UpdatePasswordForm({ className, ...props }: React.ComponentProps
   }
 
   return (
-    <div className={cn('flex flex-col gap-6', className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">{t('auth.resetPassword')}</CardTitle>
-          <CardDescription>{t('auth.enterNewPassword')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleForgotPassword}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="password">{t('auth.newPassword')}</Label>
-                <Input
-                  id="password"
-                  name="new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder={t('auth.newPassword')}
-                  required
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    if (passwordError) setPasswordError(null)
-                  }}
-                  onBlur={(e) => validatePassword(e.target.value)}
-                  aria-invalid={!!passwordError}
-                  aria-describedby={passwordError ? 'update-password-error' : undefined}
-                />
-                {passwordError && (
-                  <p id="update-password-error" role="alert" className="text-sm text-destructive">
-                    {passwordError}
-                  </p>
-                )}
-              </div>
-              {error && (
-                <p
-                  id="update-password-form-error"
-                  role="alert"
-                  aria-live="assertive"
-                  className="text-sm text-destructive"
-                >
-                  {error}
-                </p>
-              )}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? t('auth.saving') : t('auth.saveNewPassword')}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+    <div className={cn('flex flex-col', className)} {...props}>
+      <AuthHeading title={t('auth.resetPassword')} description={t('auth.enterNewPassword')} />
+      <form onSubmit={handleForgotPassword} className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="password">{t('auth.newPassword')}</Label>
+          <Input
+            id="password"
+            name="new-password"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              if (passwordError) setPasswordError(null)
+            }}
+            onBlur={(e) => validatePassword(e.target.value)}
+            className="h-10"
+            aria-invalid={!!passwordError}
+            aria-describedby={passwordError ? 'update-password-error' : undefined}
+          />
+          {passwordError && (
+            <p id="update-password-error" role="alert" className="text-sm text-destructive">
+              {passwordError}
+            </p>
+          )}
+        </div>
+        {error && (
+          <p
+            id="update-password-form-error"
+            role="alert"
+            aria-live="assertive"
+            className="rounded-md border border-destructive/30 bg-card px-3 py-2.5 text-sm text-destructive"
+          >
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+          {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {isLoading ? t('auth.saving') : t('auth.saveNewPassword')}
+        </Button>
+      </form>
     </div>
   )
 }

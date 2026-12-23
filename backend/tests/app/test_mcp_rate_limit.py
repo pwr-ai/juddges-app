@@ -18,19 +18,19 @@ from app.mcp_rate_limit import (
 @pytest.mark.unit
 class TestMcpRateLimit:
     def test_allows_a_call_within_budget(self):
-        with patch("app.mcp_rate_limit.hit_with_fallback", return_value=True):
+        with patch("app.rate_limiter.hit_with_fallback", return_value=True):
             enforce_mcp_rate_limit("key-1")  # does not raise
 
     def test_rejects_a_call_over_budget_naming_the_limit(self):
         with (
-            patch("app.mcp_rate_limit.hit_with_fallback", return_value=False),
+            patch("app.rate_limiter.hit_with_fallback", return_value=False),
             pytest.raises(McpRateLimitExceeded) as exc,
         ):
             enforce_mcp_rate_limit("key-1")
         assert DEFAULT_MCP_RATE_LIMIT in str(exc.value)
 
     def test_charges_a_bucket_separate_from_the_ui(self):
-        with patch("app.mcp_rate_limit.hit_with_fallback", return_value=True) as hit:
+        with patch("app.rate_limiter.hit_with_fallback", return_value=True) as hit:
             enforce_mcp_rate_limit("key-1")
         identifiers = hit.call_args[0][2:]
         assert identifiers == ("mcp", "key-1")
@@ -38,14 +38,14 @@ class TestMcpRateLimit:
     def test_env_override_is_read_per_call(self, monkeypatch):
         monkeypatch.setenv("MCP_RATE_LIMIT", "1/minute")
         with (
-            patch("app.mcp_rate_limit.hit_with_fallback", return_value=False),
+            patch("app.rate_limiter.hit_with_fallback", return_value=False),
             pytest.raises(McpRateLimitExceeded) as exc,
         ):
             enforce_mcp_rate_limit("key-1")
         assert "1/minute" in str(exc.value)
 
     def test_each_key_has_its_own_budget(self):
-        with patch("app.mcp_rate_limit.hit_with_fallback", return_value=True) as hit:
+        with patch("app.rate_limiter.hit_with_fallback", return_value=True) as hit:
             enforce_mcp_rate_limit("key-1")
             enforce_mcp_rate_limit("key-2")
         assert hit.call_args_list[0][0][3] == "key-1"
@@ -53,7 +53,7 @@ class TestMcpRateLimit:
 
     def test_retry_after_is_the_default_window(self):
         with (
-            patch("app.mcp_rate_limit.hit_with_fallback", return_value=False),
+            patch("app.rate_limiter.hit_with_fallback", return_value=False),
             pytest.raises(McpRateLimitExceeded) as exc,
         ):
             enforce_mcp_rate_limit("key-1")
@@ -63,7 +63,7 @@ class TestMcpRateLimit:
     def test_retry_after_follows_an_env_override(self, monkeypatch):
         monkeypatch.setenv("MCP_RATE_LIMIT", "5/minute")
         with (
-            patch("app.mcp_rate_limit.hit_with_fallback", return_value=False),
+            patch("app.rate_limiter.hit_with_fallback", return_value=False),
             pytest.raises(McpRateLimitExceeded) as exc,
         ):
             enforce_mcp_rate_limit("key-1")
@@ -84,7 +84,7 @@ class TestAuthFailureBudget:
         monkeypatch.setenv("TRUSTED_PROXY", "true")
 
     def test_failure_bucket_is_distinct_from_the_per_key_bucket(self):
-        with patch("app.mcp_rate_limit.hit_with_fallback", return_value=True) as hit:
+        with patch("app.rate_limiter.hit_with_fallback", return_value=True) as hit:
             enforce_mcp_rate_limit("1.2.3.4")
             record_mcp_auth_failure("1.2.3.4")
         key_bucket = hit.call_args_list[0][0][2]
@@ -97,8 +97,8 @@ class TestAuthFailureBudget:
         """A check must not consume budget, or a polite caller loses a slot
         every request."""
         with (
-            patch("app.mcp_rate_limit.test_with_fallback", return_value=True) as check,
-            patch("app.mcp_rate_limit.hit_with_fallback") as hit,
+            patch("app.rate_limiter.test_with_fallback", return_value=True) as check,
+            patch("app.rate_limiter.hit_with_fallback") as hit,
         ):
             assert mcp_auth_failures_exhausted("1.2.3.4") is False
         check.assert_called_once()
@@ -106,7 +106,7 @@ class TestAuthFailureBudget:
         hit.assert_not_called()
 
     def test_exhausted_when_the_check_says_no_room(self):
-        with patch("app.mcp_rate_limit.test_with_fallback", return_value=False):
+        with patch("app.rate_limiter.test_with_fallback", return_value=False):
             assert mcp_auth_failures_exhausted("1.2.3.4") is True
 
     def test_checking_repeatedly_never_exhausts_the_budget(self, monkeypatch):
@@ -149,11 +149,11 @@ class TestAuthFailureBudgetUntrustedProxy:
     def test_never_exhausted_even_when_the_budget_is_spent(self, monkeypatch, value):
         if value is not None:
             monkeypatch.setenv("TRUSTED_PROXY", value)
-        with patch("app.mcp_rate_limit.test_with_fallback", return_value=False):
+        with patch("app.rate_limiter.test_with_fallback", return_value=False):
             assert mcp_auth_failures_exhausted("1.2.3.4") is False
 
     def test_recording_a_failure_does_not_charge(self):
-        with patch("app.mcp_rate_limit.hit_with_fallback") as hit:
+        with patch("app.rate_limiter.hit_with_fallback") as hit:
             record_mcp_auth_failure("1.2.3.4")
         hit.assert_not_called()
 

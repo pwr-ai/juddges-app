@@ -252,7 +252,7 @@ describe('Complete Search Flow Integration', () => {
       // animation. Bump to 5s — still fast enough to catch a regression.
       await waitFor(
         () => {
-          expect(screen.getByRole('heading')).toHaveTextContent(/search legal docume/i);
+          expect(screen.getByRole('heading')).toHaveTextContent(/search judgments/i);
         },
         { timeout: 5000 }
       );

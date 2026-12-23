@@ -186,8 +186,8 @@ export function Pagination({
  className={cn(
 "flex items-center justify-between w-full px-6 py-4",
  // Editorial bar: parchment surface on a hairline rule
-"bg-parchment",
-"border border-rule",
+"bg-card",
+"border border-border",
  className
  )}
  >
@@ -233,9 +233,9 @@ export function Pagination({
  min={1}
  max={totalPages}
  className={cn(
-"h-9 w-16 rounded-none text-sm text-center",
-"bg-parchment",
-"border border-rule",
+"h-9 w-16 rounded-md text-sm text-center",
+"bg-card",
+"border border-border",
  // Hover
 "hover:border-ink",
  // Focus
@@ -315,7 +315,7 @@ export function Pagination({
  enhancedHover={true}
  enhancedFocus={true}
  enhancedActive={true}
- className="h-9 min-w-[36px] px-3 bg-white border-primary/50 text-foreground font-semibold"
+ className="h-9 min-w-[36px] px-3 bg-white border-primary/50 text-foreground font-medium"
  >
  {page}
  </VariantButton>

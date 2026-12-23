@@ -153,8 +153,8 @@ function renderPage() {
   );
 }
 
-const fullRadio = () => screen.getByRole('radio', { name: /Polish native/ });
-const curatedRadio = () => screen.getByRole('radio', { name: /Comparative/ });
+const fullRadio = () => screen.getByRole('radio', { name: /Full Polish corpus/ });
+const curatedRadio = () => screen.getByRole('radio', { name: /Comparative set/ });
 
 describe('/search engine choice', () => {
   beforeAll(() => {
@@ -236,12 +236,12 @@ describe('/search engine choice', () => {
 
     await waitFor(() => expect(curatedRadio()).toHaveAttribute('aria-checked', 'true'));
     const hint = screen.getByRole('status');
-    expect(hint).toHaveTextContent('Comparative mode was selected because this search uses');
+    expect(hint).toHaveTextContent('The comparative set is selected because this search uses');
     expect(hint).toHaveTextContent('extracted-field filters');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to Polish native' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to the full Polish corpus' }));
     expect(fullRadio()).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByText(/Comparative mode was selected/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/comparative set is selected/)).not.toBeInTheDocument();
   });
 
   it('picks curated for a UK-only language selection', async () => {
@@ -259,10 +259,10 @@ describe('/search engine choice', () => {
 
     await waitFor(() => expect(fullRadio()).toHaveAttribute('aria-checked', 'true'));
     expect(screen.getByRole('status')).toHaveTextContent(
-      'The Polish native corpus does not support: UK/EN judgments'
+      'The full Polish corpus does not support UK/EN judgments'
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to comparative' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to the comparative set' }));
     expect(curatedRadio()).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -273,7 +273,7 @@ describe('/search engine choice', () => {
 
     await waitFor(() => expect(curatedRadio()).toHaveAttribute('aria-checked', 'true'));
     expect(fullRadio()).toHaveAttribute('aria-disabled', 'true');
-    expect(fullRadio()).toHaveTextContent('Available after signing in.');
+    expect(fullRadio()).toHaveTextContent('Sign in to search the full corpus');
   });
 
   it('waits for the session before choosing, so no engine flashes', () => {

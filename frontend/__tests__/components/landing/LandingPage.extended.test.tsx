@@ -83,7 +83,7 @@ describe('LandingPage', () => {
 
     it('shows the university name', () => {
       render(<LandingPage />);
-      const matches = screen.getAllByText(/Wroclaw University of Science and Technology/i);
+      const matches = screen.getAllByText(/Wrocław University of Science and Technology/i);
       expect(matches.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -111,7 +111,7 @@ describe('LandingPage', () => {
   describe('demo queries', () => {
     it('renders all 4 demo query links', () => {
       render(<LandingPage />);
-      expect(screen.getByText(/popular demo queries/i)).toBeInTheDocument();
+      expect(screen.getByText(/example queries/i)).toBeInTheDocument();
       expect(screen.getByText(/Frankowicze i abuzywne klauzule/i)).toBeInTheDocument();
       expect(screen.getByText(/Murder conviction appeal/i)).toBeInTheDocument();
       expect(screen.getByText(/Skarga do sądu administracyjnego/i)).toBeInTheDocument();
@@ -179,21 +179,21 @@ describe('LandingPage', () => {
   describe('capabilities section', () => {
     it('displays semantic search capability', () => {
       render(<LandingPage />);
-      expect(screen.getByText('Semantic Search')).toBeInTheDocument();
+      expect(screen.getByText('Semantic search')).toBeInTheDocument();
       expect(screen.getByText(/Find relevant cases by meaning/i)).toBeInTheDocument();
     });
 
     it('displays schema extraction capability', () => {
       render(<LandingPage />);
-      expect(screen.getByText('Schema Extraction')).toBeInTheDocument();
+      expect(screen.getByText('Schema extraction')).toBeInTheDocument();
     });
   });
 
   describe('navigation links', () => {
-    it('routes the schema-extraction CTA to /schema-chat', () => {
+    it('routes the schema-extraction CTA to the blank Schema Studio', () => {
       render(<LandingPage />);
       const schemaLink = screen.getByRole('link', { name: /create a schema/i });
-      expect(schemaLink).toHaveAttribute('href', '/schema-chat');
+      expect(schemaLink).toHaveAttribute('href', '/schemas/new');
     });
 
     it('routes the hero CTAs to search and sign-up respectively', () => {
@@ -211,7 +211,7 @@ describe('LandingPage', () => {
     it('renders the university footer line', () => {
       render(<LandingPage />);
       // The trust/CTA section at the bottom
-      const wustTexts = screen.getAllByText(/Wroclaw University/i);
+      const wustTexts = screen.getAllByText(/Wrocław University/i);
       expect(wustTexts.length).toBeGreaterThanOrEqual(1);
     });
   });

@@ -50,7 +50,7 @@ export const DocumentDialog = ({ isOpen, onClose, document, chunks }: DocumentDi
  </DialogTitle>
  </DialogHeader>
 
- <div className="overflow-y-auto flex-1 p-4 mt-2 bg-parchment-deep text-sm rounded-none border border-rule">
+ <div className="overflow-y-auto flex-1 p-4 mt-2 bg-muted text-sm rounded-md border border-border">
  <HighlightedText text={document.full_text || ""} chunks={chunks} />
  </div>
  </>

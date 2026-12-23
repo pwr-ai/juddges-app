@@ -9,10 +9,10 @@
  */
 export const filterToggleContainerColors = {
   background: {
-    light: 'bg-parchment',
+    light: 'bg-muted',
   },
   border: {
-    light: 'border-rule',
+    light: 'border-transparent',
   },
   shadow: 'shadow-none',
   backdropBlur: '',
@@ -23,7 +23,7 @@ export const filterToggleContainerColors = {
  * Label text before the toggle group
  */
 export const filterToggleLabelColors = {
-  text: 'text-xs font-mono uppercase tracking-wider text-ink-soft',
+  text: 'text-sm text-ink-muted',
 } as const;
 
 /**
@@ -32,22 +32,22 @@ export const filterToggleLabelColors = {
  */
 export const searchInputColors = {
   background: {
-    light: 'bg-parchment',
+    light: 'bg-card',
   },
   backgroundTransparent: {
     light: 'bg-transparent',
   },
   border: {
-    light: 'border-rule',
+    light: 'border-input',
   },
   borderTransparent: {
-    light: 'border-rule',
+    light: 'border-border',
   },
   focusBorder: {
-    light: 'focus:border-ink',
+    light: 'focus:border-rule-strong',
   },
   hoverBorder: {
-    light: 'hover:border-ink',
+    light: 'hover:border-rule-strong',
   },
   shadow: 'shadow-none',
   shadowTransparent: 'shadow-none',

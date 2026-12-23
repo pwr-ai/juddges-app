@@ -42,12 +42,12 @@ export function DualStatCard({
 
   return (
     <div className={cn("editorial-card flex flex-col p-4", className)}>
-      <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-[color:var(--ink-soft)]">
+      <p className="text-xs font-medium tracking-[0.22em] text-[color:var(--ink-soft)]">
         {label}
       </p>
       <div className="mt-3 flex items-baseline justify-between gap-3">
         <div className="flex flex-col">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
+          <span className="text-xs tracking-[0.18em] text-[color:var(--ink-soft)]">
             {leftLabel}
           </span>
           <span className="editorial-numeral text-2xl text-[color:var(--ink)] leading-none">
@@ -57,7 +57,7 @@ export function DualStatCard({
         </div>
         <span aria-hidden className="self-stretch w-px bg-[color:var(--rule)]" />
         <div className="flex flex-col items-end text-right">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--oxblood)]">
+          <span className="text-xs tracking-[0.18em] text-[color:var(--oxblood)]">
             {rightLabel}
           </span>
           <span className="editorial-numeral text-2xl text-[color:var(--oxblood)] leading-none">

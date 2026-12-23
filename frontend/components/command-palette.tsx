@@ -10,13 +10,12 @@
  * - Fuzzy search across all routes and actions
  * - Keyboard navigation (arrow keys, enter, escape)
  * - Search-first navigation shortcuts
- * - Admin-only saved searches entry
+ * - Search history, where pinned (saved) searches live
  */
 
 import { useEffect, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useCommandPalette } from "@/contexts/CommandPaletteContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useNavigationGuardStore } from "@/lib/store/navigationGuardStore";
 import {
   CommandDialog,
@@ -25,13 +24,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import {
   Search,
   FolderOpen,
   FileInput,
-  Bookmark,
+  History,
   FileSearch,
   FileJson,
   BarChart3,
@@ -46,24 +44,24 @@ interface CommandItem {
   href?: string;
   action?: () => void;
   keywords?: string[];
-  category: "navigation" | "admin";
+  category: "navigation";
 }
 
 const navigationItems: CommandItem[] = [
   {
     id: "search",
-    label: "Polish native · full corpus (~2.7M judgments)",
-    description: "Search every Polish court judgment",
-    icon: <Search className="h-4 w-4" />,
+    label: "Search Polish judgments",
+    description: "The full Polish corpus, about 2.7 million judgments",
+    icon: <Search className="size-4" />,
     href: "/search?engine=full",
     keywords: ["search", "find", "documents", "query", "polish", "full", "weaviate"],
     category: "navigation",
   },
   {
     id: "search-curated",
-    label: "Comparative · PL + EN across jurisdictions (with extractions)",
-    description: "Compare Polish and English judgments with extracted data",
-    icon: <Search className="h-4 w-4" />,
+    label: "Search both jurisdictions",
+    description: "Polish and England & Wales judgments with extracted data",
+    icon: <Search className="size-4" />,
     href: "/search?engine=curated",
     keywords: ["search", "compare", "comparative", "english", "uk", "curated", "extractions"],
     category: "navigation",
@@ -71,78 +69,75 @@ const navigationItems: CommandItem[] = [
   {
     id: "collections",
     label: "Collections",
-    description: "Organize your research",
-    icon: <FolderOpen className="h-4 w-4" />,
+    description: "Your saved sets of judgments",
+    icon: <FolderOpen className="size-4" />,
     href: "/collections",
     keywords: ["collections", "folders", "organize", "save"],
     category: "navigation",
   },
   {
     id: "extract",
-    label: "Apply Schemas",
-    description: "Extract data from documents",
-    icon: <FileInput className="h-4 w-4" />,
+    label: "Run extraction",
+    description: "Apply a schema to a collection",
+    icon: <FileInput className="size-4" />,
     href: "/extract",
     keywords: ["apply", "extract", "schema", "data"],
     category: "navigation",
   },
   {
     id: "extractions",
-    label: "Extractions",
-    description: "View extraction runs and results",
-    icon: <FileSearch className="h-4 w-4" />,
+    label: "Extraction jobs",
+    description: "Runs and their results",
+    icon: <FileSearch className="size-4" />,
     href: "/extractions",
     keywords: ["extractions", "jobs", "results", "history"],
     category: "navigation",
   },
   {
     id: "base-schema",
-    label: "Base Schema",
-    description: "Open base extraction schema",
-    icon: <FileJson className="h-4 w-4" />,
+    label: "Base schema",
+    description: "The default extraction schema",
+    icon: <FileJson className="size-4" />,
     href: "/schemas/base",
     keywords: ["base schema", "schema", "extraction", "json"],
     category: "navigation",
   },
   {
     id: "dataset-comparison",
-    label: "Dataset Comparison",
-    description: "Compare UK and Polish judgment datasets",
-    icon: <BarChart3 className="h-4 w-4" />,
-    href: "/dataset-comparison",
+    label: "Dataset comparison",
+    description: "The UK and Polish datasets side by side",
+    icon: <BarChart3 className="size-4" />,
+    href: "/use-cases#dataset-comparison",
     keywords: ["dataset", "comparison", "statistics", "analytics", "charts", "polish", "uk"],
     category: "navigation",
   },
   {
     id: "compare",
     label: "Compare PL / UK",
-    description: "Run one structured filter for Polish and UK judgments side by side",
-    icon: <GitCompareArrows className="h-4 w-4" />,
+    description: "One filter run on Polish and UK judgments side by side",
+    icon: <GitCompareArrows className="size-4" />,
     href: "/compare",
     keywords: ["compare", "comparison", "pl", "uk", "jurisdiction", "coverage", "porównaj"],
     category: "navigation",
   },
-];
-
-const adminItems: CommandItem[] = [
   {
-    id: "saved-searches",
-    label: "Saved Searches",
-    description: "Review and manage saved searches",
-    icon: <Bookmark className="h-4 w-4" />,
-    href: "/saved-searches",
-    keywords: ["saved searches", "saved", "queries", "admin"],
-    category: "admin",
+    id: "history",
+    label: "Search history",
+    description: "Re-run recent searches and pin the ones you keep",
+    icon: <History className="size-4" />,
+    href: "/history",
+    keywords: ["history", "recent", "saved searches", "saved", "pinned", "queries"],
+    category: "navigation",
   },
 ];
 
+const GROUP = "[&_[cmdk-group-heading]]:normal-case! [&_[cmdk-group-heading]]:tracking-normal! [&_[cmdk-group-heading]]:font-medium! [&_[cmdk-group-heading]]:text-ink-muted!";
+
 export function CommandPalette(): React.JSX.Element {
   const { isOpen, open, close, toggle } = useCommandPalette();
-  const { user } = useAuth();
   const router = useRouter();
   const requestNavigation = useNavigationGuardStore((state) => state.request);
   const pathname = usePathname();
-  const isAdmin = user?.app_metadata?.is_admin === true;
 
 
   // Keyboard shortcut to open command palette
@@ -179,60 +174,34 @@ export function CommandPalette(): React.JSX.Element {
 
   return (
     <CommandDialog open={isOpen} onOpenChange={(isOpenValue) => isOpenValue ? open() : close()}>
-      <CommandInput placeholder="Search for features, pages, or actions..." />
+      <CommandInput placeholder="Go to a page" />
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
+        <CommandEmpty>No matching pages</CommandEmpty>
 
-        <CommandGroup heading="Navigation">
+        <CommandGroup heading="Pages" className={GROUP}>
           {navigationItems.map((item) => (
             <CommandItem
               key={item.id}
               value={`${item.label} ${item.description} ${item.keywords?.join(" ")}`}
               onSelect={() => handleSelect(item)}
             >
-              {item.icon}
-              <div className="ml-2 flex-1">
-                <div className="font-medium">{item.label}</div>
+              <span className="text-ink-muted">{item.icon}</span>
+              <div className="min-w-0 flex-1">
+                <div>{item.label}</div>
                 {item.description && (
-                  <div className="text-xs text-muted-foreground">
+                  <div className="truncate text-xs text-ink-muted">
                     {item.description}
                   </div>
                 )}
               </div>
               {item.href === pathname && (
-                <div className="ml-2 text-xs text-muted-foreground">
+                <div className="shrink-0 text-xs text-ink-muted">
                   Current page
                 </div>
               )}
             </CommandItem>
           ))}
         </CommandGroup>
-
-        {isAdmin && (
-          <>
-            <CommandSeparator />
-
-            <CommandGroup heading="Administration">
-              {adminItems.map((item) => (
-                <CommandItem
-                  key={item.id}
-                  value={`${item.label} ${item.description} ${item.keywords?.join(" ")}`}
-                  onSelect={() => handleSelect(item)}
-                >
-                  {item.icon}
-                  <div className="ml-2 flex-1">
-                    <div className="font-medium">{item.label}</div>
-                    {item.description && (
-                      <div className="text-xs text-muted-foreground">
-                        {item.description}
-                      </div>
-                    )}
-                  </div>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
-        )}
       </CommandList>
     </CommandDialog>
   );

@@ -78,13 +78,13 @@ describe("BlogAdminPage derived filtering", () => {
     expect(await screen.findByText("Alpha ruling")).toBeInTheDocument();
     expect(screen.getByText("Gamma draft")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText("Search posts..."), { target: { value: "beta" } });
+    fireEvent.change(screen.getByPlaceholderText("Search posts"), { target: { value: "beta" } });
 
     expect(screen.queryByText("Alpha ruling")).not.toBeInTheDocument();
     expect(screen.getByText("Beta ruling")).toBeInTheDocument();
     expect(fetchAllAdminPosts).toHaveBeenCalledTimes(1);
 
-    fireEvent.change(screen.getByPlaceholderText("Search posts..."), { target: { value: "" } });
+    fireEvent.change(screen.getByPlaceholderText("Search posts"), { target: { value: "" } });
     expect(screen.getByText("Alpha ruling")).toBeInTheDocument();
   });
 
@@ -93,7 +93,7 @@ describe("BlogAdminPage derived filtering", () => {
     render(<BlogAdminPage />);
     await screen.findByText("Alpha ruling");
 
-    fireEvent.change(screen.getByPlaceholderText("Search posts..."), { target: { value: "ruling" } });
+    fireEvent.change(screen.getByPlaceholderText("Search posts"), { target: { value: "ruling" } });
     fireEvent.click(screen.getByRole("button", { name: "delete p1" }));
 
     await waitFor(() => expect(screen.queryByText("Alpha ruling")).not.toBeInTheDocument());

@@ -1,4 +1,3 @@
-import { EditorialCard } from "@/components/editorial";
 import { ExtractionJob } from "./types";
 import { ExtractionJobCard } from "./ExtractionJobCard";
 
@@ -10,12 +9,12 @@ interface RecentExtractionsProps {
 
 export function RecentExtractions({ jobs, onOpen, onRetry }: RecentExtractionsProps) {
   return (
-    <div className="mb-8 -mt-4">
-      <h2 className="editorial-display text-lg text-ink mb-6">
-        Recent Extractions
+    <section aria-labelledby="recent-extractions-title" className="flex flex-col gap-4">
+      <h2 id="recent-extractions-title" className="text-base font-medium text-foreground">
+        Recent extractions
       </h2>
       {jobs.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
           {jobs.map((job) => (
             <ExtractionJobCard
               key={job.id}
@@ -26,12 +25,10 @@ export function RecentExtractions({ jobs, onOpen, onRetry }: RecentExtractionsPr
           ))}
         </div>
       ) : (
-        <EditorialCard flat className="text-center">
-          <p className="text-sm text-ink-soft">
-            Your recent extractions will appear here once you start extracting data from documents.
-          </p>
-        </EditorialCard>
+        <p className="rounded-lg border border-dashed border-border px-6 py-8 text-center text-sm text-ink-muted">
+          Extractions you start appear here with their progress.
+        </p>
       )}
-    </div>
+    </section>
   );
 }

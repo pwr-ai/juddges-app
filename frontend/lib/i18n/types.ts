@@ -164,7 +164,6 @@ export interface NavigationTranslations {
   statistics: string;
   topicTrends: string;
   topicModeling: string;
-  savedSearches: string;
   dataExtraction: string;
   extractionResults: string;
   schemas: string;
@@ -193,6 +192,7 @@ export interface NavigationTranslations {
   publicLabel: string;
   blog: string;
   gettingStarted: string;
+  developers: string;
   team: string;
   datasets: string;
   help: string;
@@ -201,6 +201,7 @@ export interface NavigationTranslations {
   terms: string;
   /** aria-label of the stepper <nav> */
   flowLabel: string;
+  language: string;
   searchHistory: string;
   runExtraction: string;
   extractionJobs: string;
@@ -258,6 +259,20 @@ export interface ChatTranslations {
  */
 export interface SearchTranslations {
   // Search UI
+  pageTitle: string;
+  pageDescription: string;
+  back: string;
+  filterLanguages: string;
+  filterSearchMode: string;
+  filterDecisionDate: string;
+  filterExtractedFields: string;
+  filterActive: string;
+  modeText: string;
+  modeHybrid: string;
+  modeVector: string;
+  modeTextHint: string;
+  modeHybridHint: string;
+  modeVectorHint: string;
   limitedResultsNotice: string;
   searchPlaceholder: string;
   searchDocuments: string;
@@ -678,6 +693,17 @@ export interface ReasoningLinesTranslations {
   eventInfluences: string;
   eventLinesAnalyzed: string;
   eventProcessingTime: string;
+  dagLegendNodes: string;
+  dagLegendEdges: string;
+  dagNodeActive: string;
+  dagNodeMerged: string;
+  dagNodeSuperseded: string;
+  dagNodeDormant: string;
+  dagEdgeBranch: string;
+  dagEdgeMerge: string;
+  dagEdgeInfluence: string;
+  dagEdgeDrift: string;
+  dagCenter: string;
   dagLoading: string;
   dagErrorTitle: string;
   dagErrorMessage: string;

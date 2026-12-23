@@ -14,7 +14,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
   const formatTimestamp = (timestamp: string): string => {
     try {
       const date = new Date(timestamp);
-      return date.toLocaleTimeString('en-US', {
+      return date.toLocaleTimeString('en-GB', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
@@ -25,48 +25,44 @@ export function ServiceCard({ service }: ServiceCardProps) {
   };
 
   const formatResponseTime = (ms?: number): string => {
-    if (!ms) return 'N/A';
-    if (ms < 1000) return `${ms.toFixed(0)}ms`;
-    return `${(ms / 1000).toFixed(2)}s`;
+    if (!ms) return 'not available';
+    if (ms < 1000) return `${ms.toFixed(0)} ms`;
+    return `${(ms / 1000).toFixed(2)} s`;
   };
 
   return (
-    <div className="bg-parchment rounded-none border border-rule p-6">
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h3 className="font-serif text-lg text-ink capitalize font-normal">
-            {service.name}
-          </h3>
-          <p className="text-xs font-mono text-ink-soft mt-1">
-            Last checked: {formatTimestamp(service.last_checked)}
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-base font-medium capitalize text-foreground">{service.name}</h3>
+          <p className="text-[13px] tabular-nums text-ink-muted">
+            Checked at {formatTimestamp(service.last_checked)}
           </p>
         </div>
         <StatusBadge status={service.status} size="md" />
       </div>
 
-      <div className="space-y-2">
-        {service.response_time_ms !== undefined && (
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-xs text-ink-soft">Response Time:</span>
-            <span className="font-medium font-mono text-ink tabular-nums">
-              {formatResponseTime(service.response_time_ms)}
-            </span>
-          </div>
-        )}
+      {service.response_time_ms !== undefined && (
+        <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
+          <span className="text-ink-soft">Response time</span>
+          <span className="tabular-nums text-foreground">
+            {formatResponseTime(service.response_time_ms)}
+          </span>
+        </div>
+      )}
 
-        {service.message && (
-          <div className="mt-3 p-3 bg-parchment-deep border border-rule rounded-none font-mono text-xs text-ink">
-            <p>{service.message}</p>
-          </div>
-        )}
+      {service.message && (
+        <p className="rounded-md bg-muted px-3 py-2 font-mono text-xs leading-5 text-ink-soft">
+          {service.message}
+        </p>
+      )}
 
-        {service.error && (
-          <div className="mt-3 p-3 bg-parchment-deep border border-rule border-l-2 border-l-oxblood rounded-none font-mono text-xs">
-            <p className="font-medium text-oxblood mb-1">Error:</p>
-            <p className="text-oxblood">{service.error}</p>
-          </div>
-        )}
-      </div>
+      {service.error && (
+        <div className="rounded-md border border-destructive/30 px-3 py-2 text-xs leading-5">
+          <p className="font-medium text-destructive">Error</p>
+          <p className="font-mono text-destructive">{service.error}</p>
+        </div>
+      )}
     </div>
   );
 }

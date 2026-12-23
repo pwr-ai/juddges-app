@@ -9,6 +9,7 @@ import {
   LoadingIndicator,
   PageContainer,
 } from "@/lib/styles/components";
+import { Headline } from "@/components/editorial";
 import { RecentExtractions } from "./_components/RecentExtractions";
 import { ExtractionConfigPanel } from "./_components/ExtractionConfigPanel";
 import { ResultViewerDialog } from "./_components/ResultViewerDialog";
@@ -61,8 +62,7 @@ function ExtractPageContent() {
     return (
       <PageContainer fillViewport className="flex items-center justify-center">
         <LoadingIndicator
-          message="Loading extraction page..."
-          subtitle="Fetching collections and schemas"
+          message="Loading collections and schemas"
           variant="centered"
           size="lg"
         />
@@ -71,18 +71,14 @@ function ExtractPageContent() {
   }
 
   return (
-    <PageContainer fillViewport className="flex flex-col">
-      {/* Recent Extractions Section - Above main form */}
-      <RecentExtractions
-        jobs={recentJobs}
-        onOpen={(jobId) => router.push(`/extractions/${jobId}`)}
-        onRetry={handleRetry}
-      />
+    <PageContainer width="standard" fillViewport>
+      <header className="flex max-w-2xl flex-col gap-2">
+        <Headline as="h1">Run extraction</Headline>
+        <p className="text-[15px] leading-6 text-ink-soft">
+          Choose a collection, the judgments in it and the schema to fill in for each one.
+        </p>
+      </header>
 
-      {/* Subtle visual separator */}
-      <div className="my-8 border-t border-rule" />
-
-      {/* Extraction Configuration Section */}
       <ExtractionConfigPanel
         hasUrlPreselection={hasUrlPreselection}
         isFetching={isFetching}
@@ -110,7 +106,11 @@ function ExtractPageContent() {
         onOpenBulkExtraction={() => setShowBulkExtraction(true)}
       />
 
-
+      <RecentExtractions
+        jobs={recentJobs}
+        onOpen={(jobId) => router.push(`/extractions/${jobId}`)}
+        onRetry={handleRetry}
+      />
 
       {/* Bulk Extraction Dialog */}
       <BulkExtractionDialog
@@ -146,8 +146,7 @@ function ExtractPageLoading() {
   return (
     <PageContainer fillViewport className="flex items-center justify-center">
       <LoadingIndicator
-        message="Loading extraction page..."
-        subtitle="Preparing document extraction tools"
+        message="Loading collections and schemas"
         variant="centered"
         size="lg"
       />

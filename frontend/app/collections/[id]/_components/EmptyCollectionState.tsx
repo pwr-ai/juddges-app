@@ -1,9 +1,7 @@
 import { FC } from "react";
-import { Plus, FileText, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/lib/styles/components";
-import { EditorialCard } from "@/components/editorial";
 
 interface EmptyCollectionStateProps {
   newDocumentIds: string;
@@ -22,68 +20,54 @@ const EmptyCollectionState: FC<EmptyCollectionStateProps> = ({
   onGoToSearch,
 }) => {
   return (
-    <div className="col-span-full">
-      <EmptyState
-        icon={FileText}
-        title="Empty Collection"
-        titleAs="h2"
-        description="Start building your research collection by adding relevant legal documents."
-        tipPosition="below"
-        tip={
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto text-left">
-            <EditorialCard flat className="p-6 border-rule">
-              <div className="flex items-center gap-2.5 mb-3">
-                <Search className="h-5 w-5 text-oxblood shrink-0" />
-                <span className="font-serif text-base font-semibold text-ink">Search Documents</span>
-              </div>
-              <div className="space-y-4">
-                <p className="text-xs text-ink-soft leading-relaxed">
-                  Search for legal documents and add them directly from the results page.
-                </p>
-                <Button
-                  size="sm"
-                  onClick={onGoToSearch}
-                  className="w-full rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep font-mono text-xs gap-1.5"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  Go to Search
-                </Button>
-              </div>
-            </EditorialCard>
+    <section className="col-span-full flex flex-col gap-8 rounded-lg border border-border bg-card p-6 sm:p-10">
+      <div className="flex max-w-xl flex-col gap-1">
+        <h2 className="text-lg font-medium text-foreground">This collection is empty</h2>
+        <p className="text-sm leading-6 text-ink-soft">
+          Add judgments from search results, or paste their IDs here.
+        </p>
+      </div>
 
-            <EditorialCard flat className="p-6 border-rule">
-              <div className="flex items-center gap-2.5 mb-3">
-                <Plus className="h-5 w-5 text-oxblood shrink-0" />
-                <span className="font-serif text-base font-semibold text-ink">Add by ID</span>
-              </div>
-              <div className="space-y-4">
-                <p className="text-xs text-ink-soft leading-relaxed">
-                  Have document IDs? Enter them below to add directly.
-                </p>
-                <div className="space-y-3">
-                  <Textarea
-                    placeholder="Enter document IDs (one per line or comma-separated)"
-                    value={newDocumentIds}
-                    onChange={(e) => setNewDocumentIds(e.target.value)}
-                    rows={3}
-                    className="w-full font-mono text-xs resize-none rounded-none border-rule bg-parchment text-ink focus-visible:border-ink"
-                  />
-                  <Button
-                    size="sm"
-                    onClick={onAddDocuments}
-                    disabled={!newDocumentIds.trim() || isAdding}
-                    className="w-full rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep font-mono text-xs gap-1.5"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {isAdding ? "Adding..." : "Add Documents"}
-                  </Button>
-                </div>
-              </div>
-            </EditorialCard>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-6">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h3 className="text-sm font-medium text-foreground">From search</h3>
+            <p className="text-sm leading-6 text-ink-soft">
+              Select results on the search page and save them to this collection.
+            </p>
           </div>
-        }
-      />
-    </div>
+          <Button variant="outline" onClick={onGoToSearch} className="self-start">
+            <Search aria-hidden />
+            Go to search
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <label htmlFor="empty-collection-ids" className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-foreground">By ID</span>
+            <span className="text-sm leading-6 text-ink-soft">
+              One per line, or separated by commas
+            </span>
+          </label>
+          <Textarea
+            id="empty-collection-ids"
+            placeholder={"II FSK 1234/21\nII FSK 5678/22"}
+            value={newDocumentIds}
+            onChange={(e) => setNewDocumentIds(e.target.value)}
+            rows={3}
+            className="resize-none font-mono text-sm"
+          />
+          <Button
+            onClick={onAddDocuments}
+            disabled={!newDocumentIds.trim() || isAdding}
+            className="min-w-36 self-start"
+          >
+            <Plus aria-hidden />
+            {isAdding ? "Adding…" : "Add judgments"}
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 };
 

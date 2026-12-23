@@ -99,23 +99,23 @@ export function ExtractionTableView({ results, schema }: ExtractionTableViewProp
       </div>
 
       {/* Table */}
-      <div className="rounded-none border border-rule bg-parchment overflow-x-auto">
+      <div className="rounded-md border border-border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="border-b border-rule">
-              <TableHead className="w-[250px] font-mono text-xs uppercase tracking-wider text-ink-soft">Document</TableHead>
-              <TableHead className="w-[100px] font-mono text-xs uppercase tracking-wider text-ink-soft">Status</TableHead>
+            <TableRow className="border-b border-border">
+              <TableHead className="w-[250px] font-mono text-xs  text-ink-soft">Document</TableHead>
+              <TableHead className="w-[100px] font-mono text-xs  text-ink-soft">Status</TableHead>
               {fieldNames.map(field => (
-                <TableHead key={field} className="min-w-[150px] font-mono text-xs uppercase tracking-wider text-ink-soft">
+                <TableHead key={field} className="min-w-[150px] font-mono text-xs  text-ink-soft">
                   {field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
                 </TableHead>
               ))}
-              <TableHead className="w-[80px] font-mono text-xs uppercase tracking-wider text-ink-soft">Actions</TableHead>
+              <TableHead className="w-[80px] font-mono text-xs  text-ink-soft">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {results.map((result, idx) => (
-              <TableRow key={result.document_id || idx} className="border-b border-rule hover:bg-parchment-deep/40">
+              <TableRow key={result.document_id || idx} className="border-b border-border hover:bg-muted/40">
                 <TableCell className="font-medium text-ink">
                   <div className="flex flex-col gap-1">
                     <span className="truncate max-w-[200px]">

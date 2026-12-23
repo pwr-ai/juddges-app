@@ -84,11 +84,11 @@ export const DocumentFieldCard = memo(function DocumentFieldCard({
  } : undefined}
       className={cn(
         // Base container
-        "bg-parchment",
+        "bg-card",
         // Border
-        showBorder && "border border-rule",
+        showBorder && "border border-border",
         // Rounded corners
-        "rounded-none",
+        "rounded-md",
         // Shadow
         "shadow-none",
         // Padding
@@ -98,7 +98,7 @@ export const DocumentFieldCard = memo(function DocumentFieldCard({
         // Interactive states (only if clickable)
         isClickable && [
           "cursor-pointer",
-          "hover:bg-parchment-deep",
+          "hover:bg-muted",
           "hover:border-ink",
         ],
         // Focus state for accessibility

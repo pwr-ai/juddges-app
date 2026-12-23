@@ -1,193 +1,144 @@
 "use client";
 
-import { FileText, Globe, Scale, Tag } from "lucide-react";
 import { useAdminDocumentStats } from "@/lib/api/admin";
 import { ErrorCard } from "@/lib/styles/components";
+import { Stat } from "@/components/editorial";
+import { PageHeader, Panel, statClassName } from "@/components/charts/layout";
+import {
+  AdminPage,
+  SkeletonLine,
+  StatCard,
+  StatCardSkeleton,
+  adminTable,
+} from "@/components/admin/admin-ui";
 import logger from "@/lib/logger";
 import { useEffect } from "react";
 
 const pageLogger = logger.child("AdminDocumentsPage");
 
-function StatCardSkeleton() {
- return (
- <div className="rounded-none border border-rule bg-parchment p-6 animate-pulse">
- <div className="mb-4 rounded-none bg-parchment-deep p-2 size-9"/>
- <div className="h-8 w-24 rounded-none bg-parchment-deep mb-1"/>
- <div className="h-4 w-32 rounded-none bg-parchment-deep"/>
- </div>
- );
+function formatKey(key: string): string {
+  if (key.length <= 3) return key.toUpperCase();
+  const match = key.match(/^(.*)_(pl|uk)$/i);
+  const base = (match ? match[1] : key).replace(/_/g, " ");
+  const label = base.charAt(0).toUpperCase() + base.slice(1);
+  return match ? `${label} (${match[2].toUpperCase()})` : label;
 }
 
 function BreakdownTableSkeleton() {
- return (
- <div className="rounded-none border border-rule bg-parchment overflow-hidden animate-pulse">
- <div className="px-6 py-5 border-b border-rule">
- <div className="h-6 w-32 rounded-none bg-parchment-deep"/>
- </div>
- <div className="p-6 flex flex-col gap-3">
- {Array.from({ length: 4 }).map((_, i) => (
- <div key={i} className="flex justify-between">
- <div className="h-4 w-24 rounded-none bg-parchment-deep"/>
- <div className="h-4 w-12 rounded-none bg-parchment-deep"/>
- </div>
- ))}
- </div>
- </div>
- );
+  return (
+    <Panel flush>
+      <div className="px-5 pb-4 pt-5 sm:px-6">
+        <SkeletonLine className="w-28" />
+      </div>
+      <div className="flex flex-col gap-3 border-t border-border px-5 py-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="flex justify-between">
+            <SkeletonLine className="w-24" />
+            <SkeletonLine className="w-12" />
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
 }
 
 function BreakdownTable({
- title,
- data,
+  title,
+  data,
 }: {
- title: string;
- data: Record<string, number>;
+  title: string;
+  data: Record<string, number>;
 }) {
- const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
- return (
- <div className="rounded-none border border-rule bg-parchment overflow-hidden">
- <div className="px-6 py-5 border-b border-rule">
- <h2 className="font-serif text-xl text-foreground">{title}</h2>
- </div>
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
- <tr className="border-b border-rule">
- <th className="px-6 py-3 text-left text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Category
- </th>
- <th className="px-6 py-3 text-right text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Count
- </th>
- </tr>
- </thead>
- <tbody>
- {entries.length === 0 ? (
- <tr>
- <td
- colSpan={2}
- className="px-6 py-8 text-center text-sm text-muted-foreground"
- >
- Nothing to break down here yet — no ingested document carries this attribute.
- </td>
- </tr>
- ) : (
- entries.map(([key, count]) => (
- <tr key={key} className="border-b border-rule last:border-0">
- <td className="px-6 py-3.5 font-medium text-foreground capitalize">
- {key}
- </td>
- <td className="px-6 py-3.5 text-right text-muted-foreground tabular-nums">
- {count.toLocaleString()}
- </td>
- </tr>
- ))
- )}
- </tbody>
- </table>
- </div>
- </div>
- );
+  const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
+  return (
+    <Panel title={title} flush>
+      <div className="overflow-x-auto border-t border-border">
+        <table className={adminTable.table}>
+          <thead>
+            <tr className={adminTable.headRow}>
+              <th className={adminTable.th}>Value</th>
+              <th className={adminTable.thRight}>Documents</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.length === 0 ? (
+              <tr>
+                <td colSpan={2} className={adminTable.empty}>
+                  No document carries this field yet.
+                </td>
+              </tr>
+            ) : (
+              entries.map(([key, count]) => (
+                <tr key={key} className={adminTable.row}>
+                  <td className={`${adminTable.td} text-foreground`}>{formatKey(key)}</td>
+                  <td className={`${adminTable.tdRight} tabular-nums text-ink-soft`}>
+                    {count.toLocaleString()}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
 }
 
 export default function AdminDocumentsPage() {
- const { data, isLoading, isError, error, refetch } = useAdminDocumentStats();
+  const { data, isLoading, isError, error, refetch } = useAdminDocumentStats();
 
- // The raw exception is for us, not for the admin looking at the screen.
- useEffect(() => {
- if (error) pageLogger.error("Failed to load document stats", error);
- }, [error]);
+  // The raw exception is for us, not for the admin looking at the screen.
+  useEffect(() => {
+    if (error) pageLogger.error("Failed to load document stats", error);
+  }, [error]);
 
- const statCards = data
- ? [
- {
- label: "Total Documents",
- value: data.total.toLocaleString(),
- icon: Scale,
- },
- {
- label: "Added This Week",
- value: data.added_this_week.toLocaleString(),
- icon: FileText,
- },
- {
- label: "Document Types",
- value: Object.keys(data.by_type).length.toLocaleString(),
- icon: Tag,
- },
- {
- label: "Jurisdictions",
- value: Object.keys(data.by_country).length.toLocaleString(),
- icon: Globe,
- },
- ]
- : null;
+  const statCards = data
+    ? [
+        { label: "Documents", value: data.total.toLocaleString() },
+        { label: "Added this week", value: data.added_this_week.toLocaleString() },
+        { label: "Document types", value: Object.keys(data.by_type).length.toLocaleString() },
+        { label: "Jurisdictions", value: Object.keys(data.by_country).length.toLocaleString() },
+      ]
+    : null;
 
- return (
- <div className="min-h-screen bg-background px-8 py-10">
- <div className="max-w-6xl mx-auto">
+  return (
+    <AdminPage>
+      <PageHeader title="Documents" description="Corpus size and how it breaks down by type, country and language." />
 
- {/* Page heading */}
- <div className="mb-8">
- <h1 className="font-serif text-3xl font-normal text-foreground tracking-tight">Documents</h1>
- <p className="mt-1 text-sm text-muted-foreground">
- Corpus statistics and breakdown.
- </p>
- </div>
+      {isError && (
+        <div role="alert">
+          <ErrorCard
+            title="Corpus statistics could not be loaded"
+            message="The document statistics endpoint did not respond, so the counts and breakdowns are unavailable. The corpus itself is unaffected. Retry, and if it keeps failing check Admin → System for service health."
+            onRetry={() => { void refetch(); }}
+            retryLabel="Reload statistics"
+          />
+        </div>
+      )}
 
- {/* Error */}
- {isError && (
- <div role="alert"className="mb-6">
- <ErrorCard
- title="Corpus statistics could not be loaded"
- message="The document statistics endpoint did not respond, so the counters and breakdowns below are unavailable. The corpus itself is unaffected — this is a reporting failure. Retry, and if it keeps failing check Admin → System for service health."
- onRetry={() => { void refetch(); }}
- retryLabel="Reload statistics"
- />
- </div>
- )}
+      <section aria-label="Corpus figures" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {isLoading
+          ? Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)
+          : statCards?.map((card) => (
+              <StatCard key={card.label}>
+                <Stat static size="sm" value={card.value} label={card.label} className={statClassName} />
+              </StatCard>
+            ))}
+      </section>
 
- {/* Stat cards */}
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
- {isLoading
- ? Array.from({ length: 4 }).map((_, i) => (
- <StatCardSkeleton key={i} />
- ))
- : statCards?.map((card) => {
- const Icon = card.icon;
- return (
- <div
- key={card.label}
- className="rounded-none border border-rule bg-parchment p-6"
- >
- <div className="mb-4 rounded-none border border-rule bg-parchment-deep p-2 w-fit">
- <Icon className="size-5 text-ink"/>
- </div>
- <p className="text-3xl font-semibold text-foreground tabular-nums">
- {card.value}
- </p>
- <p className="mt-0.5 text-sm text-muted-foreground">{card.label}</p>
- </div>
- );
- })}
- </div>
-
- {/* Breakdown tables */}
- {isLoading ? (
- <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
- <BreakdownTableSkeleton />
- <BreakdownTableSkeleton />
- <BreakdownTableSkeleton />
- </div>
- ) : data ? (
- <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
- <BreakdownTable title="By Type"data={data.by_type} />
- <BreakdownTable title="By Country"data={data.by_country} />
- <BreakdownTable title="By Language"data={data.by_language} />
- </div>
- ) : null}
-
- </div>
- </div>
- );
+      {isLoading ? (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          <BreakdownTableSkeleton />
+          <BreakdownTableSkeleton />
+          <BreakdownTableSkeleton />
+        </div>
+      ) : data ? (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          <BreakdownTable title="By type" data={data.by_type} />
+          <BreakdownTable title="By country" data={data.by_country} />
+          <BreakdownTable title="By language" data={data.by_language} />
+        </div>
+      ) : null}
+    </AdminPage>
+  );
 }

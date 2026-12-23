@@ -124,7 +124,7 @@ describe('JudgeSearch i18n', () => {
     );
 
     expect(
-      screen.getByPlaceholderText('Search for a judge by surname...')
+      screen.getByPlaceholderText('Surname')
     ).toBeInTheDocument();
     expect(screen.getByText(/Search for up to 3 judges/)).toBeInTheDocument();
     expect(screen.queryByText(POLISH_DIACRITICS)).toBeNull();
@@ -137,7 +137,7 @@ describe('JudgeSearch i18n', () => {
     );
 
     expect(
-      screen.getByPlaceholderText('Wyszukaj sędziego po nazwisku...')
+      screen.getByPlaceholderText('Nazwisko')
     ).toBeInTheDocument();
     expect(screen.getByText(/Wyszukaj do 3 sędziów/)).toBeInTheDocument();
   });

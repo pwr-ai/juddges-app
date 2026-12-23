@@ -3,7 +3,6 @@ import { Search, X, LayoutGrid, Table as TableIcon, Loader2 } from "lucide-react
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SectionHeader } from "@/lib/styles/components";
 
 interface DocumentsToolbarProps {
   loadedDocumentCount: number;
@@ -39,23 +38,63 @@ const DocumentsToolbar: FC<DocumentsToolbarProps> = ({
   setSearchQuery,
   filteredCount,
 }) => {
+  const countLabel = allDocumentsLoaded
+    ? `${totalDocumentCount} ${totalDocumentCount === 1 ? 'judgment' : 'judgments'}`
+    : `${loadedDocumentCount} of ${totalDocumentCount} judgments, newest first`;
+  const tabClass = (active: boolean) =>
+    cn(
+      "inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm font-medium transition-[background-color,color,box-shadow] duration-150",
+      "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50",
+      active ? "bg-card text-foreground shadow-xs" : "text-ink-soft hover:text-foreground"
+    );
+
   return (
-    <>
-      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <SectionHeader
-          title="Documents"
-          description={
-            allDocumentsLoaded
-              ? `${totalDocumentCount} ${totalDocumentCount === 1 ? 'document' : 'documents'} in this collection`
-              : `Showing ${loadedDocumentCount} of ${totalDocumentCount} documents (newest first)`
-          }
-          className="mb-0"
-        />
-        <div className="flex items-center gap-2 shrink-0">
+    <div className="mb-4 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 grow basis-full flex-wrap items-center gap-3 sm:basis-0">
+          {showSearch && (
+            <div className="relative w-full sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
+              <Input
+                type="search"
+                placeholder="Search this collection"
+                aria-label="Search this collection"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-9 pl-9 pr-9"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-muted hover:text-foreground"
+                  aria-label="Clear search"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+          )}
+          <p className="text-sm tabular-nums text-ink-muted" aria-live="polite">
+            {searchQuery ? `${filteredCount} of ${totalDocumentCount} match` : countLabel}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {!allDocumentsLoaded && totalDocumentCount > initialLoadLimit && viewMode === 'cards' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onLoadAllDocuments}
+              disabled={isLoadingAll}
+              className="min-w-40"
+            >
+              {isLoadingAll && <Loader2 className="animate-spin" aria-hidden />}
+              {isLoadingAll ? 'Loading…' : `Load all ${totalDocumentCount}`}
+            </Button>
+          )}
           <div
             role="tablist"
             aria-label="View mode"
-            className="inline-flex items-center rounded-none border border-rule bg-parchment p-0.5"
+            className="inline-flex h-9 items-center rounded-md bg-muted p-0.5"
           >
             <button
               type="button"
@@ -63,14 +102,9 @@ const DocumentsToolbar: FC<DocumentsToolbarProps> = ({
               aria-selected={viewMode === 'cards'}
               onClick={() => onViewModeChange('cards')}
               disabled={isLoadingFullTable}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-none px-3 py-1 font-mono text-xs transition-colors",
-                viewMode === 'cards'
-                  ? "bg-ink text-parchment font-semibold"
-                  : "text-ink-soft hover:text-ink"
-              )}
+              className={tabClass(viewMode === 'cards')}
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
+              <LayoutGrid className="size-4" aria-hidden />
               Cards
             </button>
             <button
@@ -79,80 +113,25 @@ const DocumentsToolbar: FC<DocumentsToolbarProps> = ({
               aria-selected={viewMode === 'table'}
               onClick={() => onViewModeChange('table')}
               disabled={isLoadingFullTable}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-none px-3 py-1 font-mono text-xs transition-colors",
-                viewMode === 'table'
-                  ? "bg-ink text-parchment font-semibold"
-                  : "text-ink-soft hover:text-ink"
-              )}
+              className={tabClass(viewMode === 'table')}
             >
               {isLoadingFullTable ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-oxblood" />
+                <Loader2 className="size-4 animate-spin" aria-hidden />
               ) : (
-                <TableIcon className="h-3.5 w-3.5" />
+                <TableIcon className="size-4" aria-hidden />
               )}
               Table
             </button>
           </div>
-          {!allDocumentsLoaded && totalDocumentCount > initialLoadLimit && viewMode === 'cards' && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onLoadAllDocuments}
-              disabled={isLoadingAll}
-              className="shrink-0 rounded-none border-rule text-ink font-mono text-xs hover:border-ink hover:bg-parchment-deep"
-            >
-              {isLoadingAll ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5 text-oxblood" />
-                  Loading...
-                </>
-              ) : (
-                <>Load All {totalDocumentCount} Documents</>
-              )}
-            </Button>
-          )}
         </div>
       </div>
 
       {isLoadingFullTable && fullTableProgress && (
-        <div className="mb-4 text-xs font-mono text-ink-soft">
-          Loading documents for table view… {fullTableProgress.loaded} / {fullTableProgress.total}
-        </div>
+        <p className="text-sm tabular-nums text-ink-muted">
+          Loading judgments for the table… {fullTableProgress.loaded} of {fullTableProgress.total}
+        </p>
       )}
-
-      {/* Search Bar */}
-      {showSearch && (
-        <div className="mb-6">
-          <div className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-soft" />
-            <Input
-              type="search"
-              placeholder="Search documents by title, ID, or content..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-10 h-10 rounded-none border-rule bg-parchment text-ink font-mono text-xs focus-visible:border-ink"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-ink-soft hover:text-ink transition-colors"
-                aria-label="Clear search"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Results count */}
-          {searchQuery && (
-            <div className="text-xs font-mono text-ink-soft mt-2">
-              Found <span className="font-semibold text-ink">{filteredCount}</span> matching document{filteredCount !== 1 ? 's' : ''}
-            </div>
-          )}
-        </div>
-      )}
-    </>
+    </div>
   );
 };
 

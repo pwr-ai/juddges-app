@@ -72,7 +72,7 @@ export function DocumentCard({
             {/* Header with title and badge */}
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
-                <h3 className="text-base font-semibold truncate">
+                <h3 className="text-base font-medium truncate">
                   {displayTitle}
                 </h3>
               </div>

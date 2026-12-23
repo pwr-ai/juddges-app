@@ -29,8 +29,8 @@ Saving annotations on a judgment is not available yet.
 ## Custom extraction schemas and jobs
 
 1. Open **Schemas** (`/schemas`). Start from the base coding schema
-   (`/schemas/base`) or create your own, optionally with the schema chat
-   (`/schema-chat`).
+   (`/schemas/base`) or create your own in the Schema Studio (`/schemas/new`), optionally with its
+   AI chat. To edit a saved schema, open it and switch to **Studio**.
 2. Run an extraction over a collection ("Run extraction").
 3. Follow progress and read results on `/extractions` and `/extractions/<id>`.
    Jobs run in the background; you can leave the page.

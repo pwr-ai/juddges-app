@@ -57,7 +57,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps): React.JSX.Ele
               {item.label}
             </Link>
           ) : (
-            <span className="text-foreground font-semibold" aria-current="page">
+            <span className="text-foreground font-medium" aria-current="page">
               {item.label}
             </span>
           )}

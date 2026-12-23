@@ -55,6 +55,6 @@ describe('LandingPage', () => {
       'href',
       '/search?q=Frankowicze%20i%20abuzywne%20klauzule&lang=pl'
     );
-    expect(screen.getByText(/popular demo queries/i)).toBeInTheDocument();
+    expect(screen.getByText(/example queries/i)).toBeInTheDocument();
   });
 });

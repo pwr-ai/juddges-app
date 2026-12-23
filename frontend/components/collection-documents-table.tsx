@@ -44,6 +44,8 @@ function previewValue(value: unknown): string {
   return `${str.slice(0, MAX_CELL_PREVIEW)}…`;
 }
 
+const CASE_NUMBER_KEY = /document_number|case_number|signature|citation/i;
+
 // Tiny external store over localStorage so the persisted preset is read via
 // useSyncExternalStore (server snapshot = null, so SSR and hydration agree).
 const presetListeners = new Set<() => void>();
@@ -110,7 +112,7 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
       // Export always uses the full document set, ignoring the in-table filter.
       const exportRows = buildCollectionExportRows(documents, preset);
       if (exportRows.length === 0) {
-        toast.warning("Nothing to export — collection is empty");
+        toast.warning("Nothing to export. The collection is empty.");
         return;
       }
       const filename = buildExportFilename(collectionName);
@@ -135,31 +137,28 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
   return (
     <div className={cn("space-y-4", className)}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p className="font-mono text-xs text-ink-soft">
+        <p className="text-sm tabular-nums text-ink-muted">
           {searchQuery
-            ? `Showing ${filteredRows.length} of ${rows.length} documents`
-            : `${rows.length} ${rows.length === 1 ? "document" : "documents"}`}
-          <span className="ml-2">
-            — exports the full collection ({rows.length}), not the filtered view
-          </span>
+            ? `${filteredRows.length} of ${rows.length} judgments shown. Export includes all ${rows.length}.`
+            : `${rows.length} ${rows.length === 1 ? "judgment" : "judgments"}`}
         </p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="default"
+              variant="outline"
               size="sm"
               disabled={rows.length === 0 || isExporting !== null}
-              className="shrink-0 rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep font-mono text-xs"
+              className="shrink-0"
             >
               {isExporting !== null ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <Loader2 className="animate-spin" aria-hidden />
               ) : (
-                <Download className="h-4 w-4 mr-2" />
+                <Download aria-hidden />
               )}
               Export
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 rounded-none border border-rule bg-parchment font-mono text-xs">
+          <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>Columns</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={preset}
@@ -177,20 +176,20 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator className="bg-rule" />
+            <DropdownMenuSeparator />
             <DropdownMenuLabel>Download as</DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => handleExport("xlsx")}
               disabled={isExporting !== null}
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="size-4 text-ink-muted" aria-hidden />
               Excel (.xlsx)
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => handleExport("csv")}
               disabled={isExporting !== null}
             >
-              <FileText className="h-4 w-4 mr-2" />
+              <FileText className="size-4 text-ink-muted" aria-hidden />
               CSV (.csv)
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -199,20 +198,20 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
 
       <div
         className={cn(
-          "rounded-none border border-rule bg-parchment",
+          "rounded-lg border border-border bg-card",
           "overflow-x-auto overflow-y-auto max-h-[70vh]"
         )}
       >
-        <table className="min-w-full text-xs">
-          <thead className="bg-parchment-deep sticky top-0 z-10 font-mono text-xs uppercase tracking-wider">
+        <table className="min-w-full text-sm">
+          <thead className="sticky top-0 z-10 bg-muted text-[13px]">
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
                   scope="col"
                   className={cn(
-                    "px-3 py-2 text-left font-semibold text-ink",
-                    "border-b border-rule whitespace-nowrap"
+                    "h-9 px-3 text-left font-medium text-ink-soft",
+                    "border-b border-border whitespace-nowrap"
                   )}
                 >
                   {col.label}
@@ -225,11 +224,11 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-3 py-8 text-center font-mono text-xs text-ink-soft"
+                  className="px-3 py-8 text-center text-sm text-ink-soft"
                 >
                   {searchQuery
-                    ? `No documents match "${searchQuery}".`
-                    : "No documents in this collection."}
+                    ? `No judgments match “${searchQuery}”`
+                    : "No judgments in this collection"}
                 </td>
               </tr>
             ) : (
@@ -237,8 +236,7 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
                 <tr
                   key={`${doc.document_id}-${idx}`}
                   className={cn(
-                    "border-b border-rule last:border-b-0",
-                    idx % 2 === 1 && "bg-parchment-deep/40"
+                    "border-b border-border transition-colors last:border-b-0 hover:bg-muted/60"
                   )}
                 >
                   {columns.map((col) => {
@@ -249,7 +247,8 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
                         key={col.key}
                         className={cn(
                           "px-3 py-2 align-top whitespace-pre-wrap break-words",
-                          "max-w-[320px] text-ink-soft"
+                          "max-w-80 text-foreground",
+                          CASE_NUMBER_KEY.test(col.key) && "whitespace-nowrap font-mono tabular-nums"
                         )}
                         title={
                           typeof value === "string" && value.length > MAX_CELL_PREVIEW
@@ -257,7 +256,7 @@ const CollectionDocumentsTable: FC<CollectionDocumentsTableProps> = ({
                             : undefined
                         }
                       >
-                        {display || <span className="text-ink-soft/40">—</span>}
+                        {display || <span className="text-ink-muted">–</span>}
                       </td>
                     );
                   })}

@@ -90,7 +90,7 @@ describe('PublicationsPage', () => {
       await screen.findByText('A real catalog publication'),
     ).toBeInTheDocument();
     expect(screen.getByText('Showing 1 publication')).toBeInTheDocument();
-    expect(screen.queryByText('Manage Publications')).not.toBeInTheDocument();
+    expect(screen.queryByText('Manage publications')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Curated reference bibliography' }),
     ).not.toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('PublicationsPage', () => {
     render(<PublicationsPage />);
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('We could not load the publications catalog.');
+    expect(alert).toHaveTextContent('The publications catalog could not be loaded.');
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
@@ -247,7 +247,7 @@ describe('PublicationsPage', () => {
     await user.keyboard('{Escape}');
 
     expect(
-      screen.getByRole('heading', { name: 'No publications match your filters' }),
+      screen.getByRole('heading', { name: 'No publications match these filters' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'No publications available' }),
@@ -258,7 +258,7 @@ describe('PublicationsPage', () => {
     expect(screen.getByText('A real catalog publication')).toBeInTheDocument();
     expect(screen.getByText('An older workshop publication')).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: 'No publications match your filters' }),
+      screen.queryByRole('heading', { name: 'No publications match these filters' }),
     ).not.toBeInTheDocument();
   });
 });

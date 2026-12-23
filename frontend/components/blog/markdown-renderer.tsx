@@ -48,11 +48,11 @@ function CodeBlock({ language, children }: { language: string; children: string 
   return (
     <div className="my-6 relative group">
       {language && (
-        <div className="absolute top-0 right-0 px-2.5 py-0.5 text-xs font-mono text-ink-soft bg-parchment-deep rounded-none border-l border-b border-rule z-10">
+        <div className="absolute right-0 top-0 z-10 rounded-bl-md rounded-tr-md bg-muted px-2 py-0.5 font-mono text-xs text-ink-soft">
           {language}
         </div>
       )}
-      <pre className="!bg-[#0d1117] !p-0 rounded-none overflow-hidden border border-rule">
+      <pre className="!bg-[#0d1117] !p-0 overflow-hidden rounded-md border border-border">
         <code
           ref={codeRef}
           className={cn(
@@ -76,39 +76,39 @@ function CodeBlock({ language, children }: { language: string; children: string 
 const components: Components = {
     // Headings
     h1: ({ children }) => (
-      <h1 className="scroll-m-20 text-4xl font-bold tracking-tight mb-6 mt-8 first:mt-0">
+      <h1 className="mb-4 mt-10 scroll-m-20 text-2xl font-medium leading-8 text-foreground first:mt-0">
         {children}
       </h1>
     ),
     h2: ({ children }) => (
-      <h2 className="scroll-m-20 text-3xl font-semibold tracking-tight mt-10 mb-4 first:mt-0 border-b pb-2">
+      <h2 className="mb-3 mt-10 scroll-m-20 text-xl font-medium leading-7 text-foreground first:mt-0">
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="scroll-m-20 text-2xl font-semibold tracking-tight mt-8 mb-3 first:mt-0">
+      <h3 className="mb-2 mt-8 scroll-m-20 text-lg font-medium leading-7 text-foreground first:mt-0">
         {children}
       </h3>
     ),
     h4: ({ children }) => (
-      <h4 className="scroll-m-20 text-xl font-semibold tracking-tight mt-6 mb-2">
+      <h4 className="mb-2 mt-6 scroll-m-20 text-base font-medium text-foreground">
         {children}
       </h4>
     ),
     h5: ({ children }) => (
-      <h5 className="scroll-m-20 text-lg font-semibold tracking-tight mt-4 mb-2">
+      <h5 className="mb-2 mt-4 scroll-m-20 text-[15px] font-medium text-foreground">
         {children}
       </h5>
     ),
     h6: ({ children }) => (
-      <h6 className="scroll-m-20 text-base font-semibold tracking-tight mt-4 mb-2">
+      <h6 className="mb-2 mt-4 scroll-m-20 text-[15px] font-medium text-ink-soft">
         {children}
       </h6>
     ),
 
     // Paragraph
     p: ({ children }) => (
-      <p className="leading-7 mb-4 text-foreground/90">
+      <p className="mb-4 text-[15px] leading-7 text-foreground">
         {children}
       </p>
     ),
@@ -122,7 +122,7 @@ const components: Components = {
         return (
           <a
             href={href}
-            className="text-primary underline underline-offset-4 hover:text-primary/80 transition-colors font-medium"
+            className="text-primary underline underline-offset-4 transition-colors hover:text-foreground"
           >
             {children}
           </a>
@@ -135,7 +135,7 @@ const components: Components = {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary underline underline-offset-4 hover:text-primary/80 transition-colors font-medium inline-flex items-center gap-1"
+            className="text-primary underline underline-offset-4 transition-colors hover:text-foreground inline-flex items-center gap-1"
           >
             {children}
             <svg
@@ -158,7 +158,7 @@ const components: Components = {
       return (
         <Link
           href={href || "#"}
-          className="text-primary underline underline-offset-4 hover:text-primary/80 transition-colors font-medium"
+          className="text-primary underline underline-offset-4 transition-colors hover:text-foreground"
         >
           {children}
         </Link>
@@ -167,17 +167,17 @@ const components: Components = {
 
     // Lists
     ul: ({ children }) => (
-      <ul className="my-6 ml-6 list-disc space-y-2 marker:text-primary">
+      <ul className="my-4 ml-6 list-disc space-y-1.5 marker:text-ink-muted">
         {children}
       </ul>
     ),
     ol: ({ children }) => (
-      <ol className="my-6 ml-6 list-decimal space-y-2 marker:text-primary marker:font-semibold">
+      <ol className="my-4 ml-6 list-decimal space-y-1.5 marker:text-ink-muted">
         {children}
       </ol>
     ),
     li: ({ children }) => (
-      <li className="leading-7 text-foreground/90">
+      <li className="text-[15px] leading-7 text-foreground">
         {children}
       </li>
     ),
@@ -191,7 +191,7 @@ const components: Components = {
       if (isInline) {
         return (
           <code
-            className="relative rounded bg-muted px-[0.4rem] py-[0.2rem] font-mono text-sm font-semibold text-foreground border border-border"
+            className="relative rounded-xs border border-border bg-muted px-1 py-0.5 font-mono text-[13px] text-foreground"
             {...props}
           >
             {children}
@@ -204,13 +204,13 @@ const components: Components = {
 
     // Blockquotes
     blockquote: ({ children }) => (
-      <blockquote className="mt-6 border-l-2 border-oxblood pl-6 italic text-ink-soft bg-parchment-deep py-4 rounded-none">
+      <blockquote className="my-6 border-l-2 border-border py-1 pl-5 text-ink-soft">
         {children}
       </blockquote>
     ),
 
     // Horizontal rule
-    hr: () => <hr className="my-8 border-rule" />,
+    hr: () => <hr className="my-8 border-border" />,
 
     // Images
     img: ({ src, alt }) => {
@@ -223,7 +223,7 @@ const components: Components = {
         src.startsWith("http") || src.startsWith("/api/placeholder");
 
       return (
-        <span className="block my-8 rounded-none overflow-hidden border border-rule">
+        <span className="my-8 block overflow-hidden rounded-lg border border-border">
           {isRemoteOrPlaceholder ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -244,7 +244,7 @@ const components: Components = {
             />
           )}
           {alt && (
-            <span className="block text-center text-sm text-muted-foreground italic mt-2 px-4 pb-3">
+            <span className="mt-2 block px-4 pb-3 text-center text-sm text-ink-muted">
               {alt}
             </span>
           )}
@@ -255,7 +255,7 @@ const components: Components = {
     // Tables
     table: ({ children }) => (
       <div className="my-6 w-full overflow-x-auto">
-        <table className="w-full border-collapse border border-border rounded-none overflow-hidden">
+        <table className="w-full border-collapse overflow-hidden border border-border">
           {children}
         </table>
       </div>
@@ -276,7 +276,7 @@ const components: Components = {
       </tr>
     ),
     th: ({ children }) => (
-      <th className="px-4 py-3 text-left font-semibold text-sm">
+      <th className="px-4 py-2.5 text-left text-sm font-medium">
         {children}
       </th>
     ),
@@ -288,7 +288,7 @@ const components: Components = {
 
     // Strong and emphasis
     strong: ({ children }) => (
-      <strong className="font-semibold text-foreground">
+      <strong className="font-medium text-foreground">
         {children}
       </strong>
     ),
@@ -307,7 +307,7 @@ const components: Components = {
 
     // Pre (for code blocks container)
     pre: ({ children }) => (
-      <div className="overflow-hidden rounded-none">
+      <div className="overflow-hidden rounded-md">
         {children}
       </div>
     ),

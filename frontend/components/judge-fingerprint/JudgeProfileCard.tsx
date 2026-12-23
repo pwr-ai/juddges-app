@@ -2,9 +2,6 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { UserRound, Calendar, Scale, ExternalLink } from 'lucide-react';
-import { Badge } from '@/lib/styles/components';
-import { EditorialCard } from '@/components/editorial';
 import { JudgeRadarChart } from './JudgeRadarChart';
 import { useDimensionLabels } from './dimensionLabels';
 import { cleanDocumentIdForUrl } from '@/lib/document-utils';
@@ -40,92 +37,59 @@ export function JudgeProfileCard({ profile }: JudgeProfileCardProps) {
   };
 
   return (
-    <EditorialCard flat className="rounded-none border border-rule bg-parchment p-6">
-      <div className="space-y-4">
-        {/* Header: name + stats */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="flex-shrink-0 w-10 h-10 rounded-none border border-rule bg-parchment-deep flex items-center justify-center">
-              <UserRound className="h-5 w-5 text-ink" />
-            </div>
-            <div>
-              <h3 className="font-serif font-normal text-xl text-foreground leading-tight">
-                {profile.judge_name}
-              </h3>
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                <Badge variant="default" className="text-xs">
-                  {styleLabels[profile.dominant_style]}
-                </Badge>
-                <span className="text-xs text-muted-foreground font-mono">
-                  {t('judgeFingerprint.dominantStyle')}
-                </span>
-              </div>
-            </div>
-          </div>
+    <article className="flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+      <header className="flex flex-col gap-1">
+        <h3 className="text-lg font-medium leading-7 text-foreground">{profile.judge_name}</h3>
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span className="text-ink-soft">{t('judgeFingerprint.dominantStyle')}</span>
+          <span className="font-medium text-foreground">{styleLabels[profile.dominant_style]}</span>
+        </p>
+      </header>
+
+      <dl className="grid grid-cols-2 gap-4 border-y border-border py-4 sm:grid-cols-3">
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-[13px] text-ink-soft">{t('judgeFingerprint.statCases')}</dt>
+          <dd className="text-xl font-medium tabular-nums text-foreground">{profile.total_cases}</dd>
         </div>
-
-        {/* Stats row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="text-center p-3 rounded-none border border-rule bg-parchment-deep">
-            <div className="flex items-center justify-center gap-1 mb-1">
-              <Scale className="h-3.5 w-3.5 text-ink" />
-            </div>
-            <div className="text-xl font-bold text-foreground tabular-nums">{profile.total_cases}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{t('judgeFingerprint.statCases')}</div>
-          </div>
-          <div className="text-center p-3 rounded-none border border-rule bg-parchment-deep">
-            <div className="flex items-center justify-center gap-1 mb-1">
-              <Scale className="h-3.5 w-3.5 text-ink" />
-            </div>
-            <div className="text-xl font-bold text-foreground tabular-nums">{profile.cases_analyzed}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{t('judgeFingerprint.statAnalyzed')}</div>
-          </div>
-          <div className="text-center p-3 rounded-none border border-rule bg-parchment-deep col-span-2 sm:col-span-1">
-            <div className="flex items-center justify-center gap-1 mb-1">
-              <Calendar className="h-3.5 w-3.5 text-ink" />
-            </div>
-            <div className="text-xs font-semibold text-foreground tabular-nums">
-              {formatDate(profile.period.first_case)}
-            </div>
-            <div className="text-xs text-muted-foreground">{t('judgeFingerprint.periodTo')}</div>
-            <div className="text-xs font-semibold text-foreground tabular-nums">
-              {formatDate(profile.period.last_case)}
-            </div>
-          </div>
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-[13px] text-ink-soft">{t('judgeFingerprint.statAnalyzed')}</dt>
+          <dd className="text-xl font-medium tabular-nums text-foreground">{profile.cases_analyzed}</dd>
         </div>
+        <div className="col-span-2 flex flex-col gap-0.5 sm:col-span-1">
+          <dt className="sr-only">{t('judgeFingerprint.periodTo')}</dt>
+          <dd className="flex flex-col text-sm tabular-nums text-foreground">
+            <span>{formatDate(profile.period.first_case)}</span>
+            <span className="text-ink-muted">{t('judgeFingerprint.periodTo')}</span>
+            <span>{formatDate(profile.period.last_case)}</span>
+          </dd>
+        </div>
+      </dl>
 
-        {/* Radar chart for this single judge */}
-        <JudgeRadarChart profiles={[profile]} height={280} />
+      <JudgeRadarChart profiles={[profile]} height={280} />
 
-        {/* Sample cases */}
-        {profile.sample_cases.length > 0 && (
-          <div className="space-y-2">
-            <span className="text-xs font-mono font-medium text-muted-foreground uppercase tracking-wider">
-              {t('judgeFingerprint.sampleCases')}
-            </span>
-            <div className="space-y-1.5">
-              {profile.sample_cases.slice(0, 5).map((sc) => (
+      {profile.sample_cases.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h4 className="text-[13px] font-medium text-ink-soft">{t('judgeFingerprint.sampleCases')}</h4>
+          <ul className="-mx-2 flex flex-col">
+            {profile.sample_cases.slice(0, 5).map((sc) => (
+              <li key={sc.document_id}>
                 <button
-                  key={sc.document_id}
+                  type="button"
                   onClick={() => handleViewDocument(sc.document_id)}
-                  className="flex items-start gap-2 w-full text-left p-2 rounded-none border border-transparent hover:border-rule hover:bg-parchment-deep transition-colors group"
+                  className="flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <ExternalLink className="h-3.5 w-3.5 text-oxblood mt-0.5 flex-shrink-0 opacity-60 group-hover:opacity-100 transition-opacity" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm text-foreground truncate">{sc.title}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-muted-foreground tabular-nums">{formatDate(sc.date)}</span>
-                      <Badge variant="outline" className="text-xs">
-                        {styleLabels[sc.reasoning_pattern] ?? sc.reasoning_pattern}
-                      </Badge>
-                    </div>
-                  </div>
+                  <span className="truncate text-sm text-foreground">{sc.title}</span>
+                  <span className="flex items-center gap-2 text-xs text-ink-muted">
+                    <span className="tabular-nums">{formatDate(sc.date)}</span>
+                    <span aria-hidden>·</span>
+                    <span>{styleLabels[sc.reasoning_pattern] ?? sc.reasoning_pattern}</span>
+                  </span>
                 </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </EditorialCard>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
   );
 }

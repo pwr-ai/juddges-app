@@ -8,7 +8,8 @@ import {
  PageContainer,
  SearchableDropdownButton,
 } from "@/lib/styles/components";
-import { StatusBadge, EditorialPagination } from "@/components/editorial";
+import { StatusBadge, EditorialPagination, Headline } from "@/components/editorial";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DocumentExtractionResult, DocumentProcessingStatus } from "@/types/search";
 import {
@@ -76,11 +77,10 @@ function flattenObject(obj: Record<string, unknown>, prefix = ''): Record<string
 
 export const dynamic = 'force-dynamic';
 
-// Notice cards — oxblood rule for errors, gold rule for warnings
-const NOTICE_ERROR = "mb-0 border-l-2 border-l-oxblood";
-const NOTICE_WARN = "mb-0 border-l-2 border-l-gold";
-const TAB_LIST = "h-9 rounded-none border border-rule bg-parchment-deep p-0.5";
-const TAB_TRIGGER = "flex items-center gap-2 rounded-none px-3 data-[state=active]:bg-parchment data-[state=active]:text-ink data-[state=active]:shadow-none";
+const NOTICE_ERROR = "mb-0 rounded-md border-0 border-l-2 border-l-destructive bg-muted";
+const NOTICE_WARN = "mb-0 rounded-md border-0 border-l-2 border-l-rule-strong bg-muted";
+const TAB_LIST = "h-9 w-fit gap-0.5 rounded-md border border-border bg-card p-0.5";
+const TAB_TRIGGER = "flex h-8 flex-none items-center gap-2 rounded-sm border-transparent px-3 text-sm font-normal text-ink-soft shadow-none data-[state=active]:border-transparent data-[state=active]:bg-selection data-[state=active]:text-foreground data-[state=active]:shadow-none";
 interface ExtractionJobClientProps {
  jobId: string;
  initialJob: ExtractionJobSnapshot;
@@ -108,7 +108,7 @@ interface ResultsError {
  message: string;
 }
 
-const EXPORT_LINK = "inline-flex items-center gap-2 px-3 py-2 text-xs font-mono font-medium rounded-none border border-rule bg-parchment text-ink hover:bg-parchment-deep focus:outline-none focus:border-ink";
+const EXPORT_LINK = "inline-flex h-8 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientProps) {
  const router = useRouter();
@@ -306,7 +306,7 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  const status =
  typeof error === "object" && error !== null && "status" in error &&
  typeof error.status === "number" ? error.status : 503;
- logger.error("Error loading extraction results page: ", error);
+ logger.error("Error loading extraction results page:", error);
  setResultsError({
  status,
  message: error instanceof Error ? error.message : "The extraction service is unavailable.",
@@ -453,9 +453,9 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  {pollError && (
  <EditorialCard flat className={cn(NOTICE_ERROR, "mb-6")}>
  <div className="flex items-start gap-3" role="alert">
- <XCircle className="h-5 w-5 text-oxblood flex-shrink-0 mt-0.5" />
+ <XCircle className="mt-0.5 size-4 flex-shrink-0 text-destructive" />
  <div>
- <h2 className="font-semibold text-ink">
+ <h2 className="font-medium text-foreground">
  Extraction service error ({pollError.status})
  </h2>
  <p className="text-sm text-ink-soft">{pollError.message}</p>
@@ -466,23 +466,34 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  </div>
  </EditorialCard>
  )}
- {/* Back button */}
- <div className="flex items-center gap-4 mb-6 print:hidden">
- <VariantButton intent="secondary"
- icon={ArrowLeft}
- onClick={() => router.push('/extractions')}
- >
- Back to Extractions
- </VariantButton>
- </div>
+ <Button variant="ghost" size="sm" className="-ml-2 mb-4 text-ink-soft print:hidden" onClick={() => router.push('/extractions')}>
+ <ArrowLeft aria-hidden />
+ Extraction jobs
+ </Button>
 
- <div className="space-y-4">
+ <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+ <div className="min-w-0">
+ <Headline as="h1">{jobData.schema_name || 'Extraction job'}</Headline>
+ <p className="mt-1 text-sm text-ink-muted">
+ {jobData.created_at
+ ? `Extraction job, started ${new Date(jobData.created_at).toLocaleString()}`
+ : 'Extraction job'}
+ </p>
+ </div>
+ <StatusBadge
+ status={jobStatusKey}
+ label={jobData.status.charAt(0).toUpperCase() + jobData.status.slice(1)}
+ className="mt-2 w-fit"
+ />
+ </header>
+
+ <div className="mb-8 space-y-4">
  {resumedAttempts !== null && (
  <EditorialCard flat className={NOTICE_WARN}>
  <div className="flex items-start gap-3" role="status">
- <History className="h-5 w-5 text-gold flex-shrink-0 mt-0.5" />
+ <History className="mt-0.5 size-4 flex-shrink-0 text-ink-muted" />
  <div>
- <h2 className="font-semibold text-ink">
+ <h2 className="font-medium text-foreground">
  This job was interrupted and resumed
  </h2>
  <p className="text-sm text-ink-soft">
@@ -497,106 +508,65 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  </div>
  </EditorialCard>
  )}
-        <EditorialCard>
-          <h2 className="editorial-display text-lg text-ink mb-4">
-            {jobData.created_at
-              ? `Extraction - ${new Date(jobData.created_at).toLocaleString()}`
-              : 'Extraction'}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Job ID and Processed Documents - full width row */}
-            <div className="md:col-span-2">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <div className="text-xs font-mono text-ink-soft uppercase tracking-wider">Job ID</div>
-                  <div className="font-mono text-sm break-all text-ink">{jobId}</div>
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-mono text-ink-soft uppercase tracking-wider">Processed Documents</div>
-                  <div className="text-sm text-ink">
-                    {processedCount} / {totalResults}
-                    {failedCount > 0 && (
-                      <span className="text-oxblood ml-2">
-                        ({failedCount} failed)
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Schema Name */}
-            {jobData.schema_name && (
-              <div className="space-y-1">
-                <div className="text-xs font-mono text-ink-soft uppercase tracking-wider">Schema</div>
-                <div className="flex items-center gap-1.5 text-sm">
-                  <Database className="h-4 w-4 text-ink-soft" />
-                  {jobData.schema_id ? (
-                    <Link
-                      href={`/schemas/${jobData.schema_id}`}
-                      className="text-oxblood hover:underline flex items-center gap-1"
-                    >
-                      {jobData.schema_name}
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
-                  ) : (
-                    <span className="text-ink">{jobData.schema_name}</span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Collection Name */}
-            {jobData.collection_name && (
-              <div className="space-y-1">
-                <div className="text-xs font-mono text-ink-soft uppercase tracking-wider">Collection</div>
-                <div className="flex items-center gap-1.5 text-sm">
-                  <FolderOpen className="h-4 w-4 text-ink-soft" />
-                  {jobData.collection_id ? (
-                    <Link
-                      href={`/collections/${jobData.collection_id}`}
-                      className="text-oxblood hover:underline flex items-center gap-1"
-                    >
-                      {jobData.collection_name}
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
-                  ) : (
-                    <span className="text-ink">{jobData.collection_name}</span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Status */}
-            <div className="space-y-1">
-              <div className="text-xs font-mono text-ink-soft uppercase tracking-wider">Status</div>
-              <StatusBadge
-                status={jobStatusKey}
-                label={jobData.status.charAt(0).toUpperCase() + jobData.status.slice(1)}
-                className="w-fit"
-              />
-            </div>
-
-            {/* Completion Time */}
-            {jobData.updated_at && (
-              <div className="space-y-1">
-                <div className="text-xs font-mono text-ink-soft uppercase tracking-wider">
-                  {jobData.status === 'completed' ? 'Completed' : 'Last Updated'}
-                </div>
-                <div className="text-sm text-ink">{new Date(jobData.updated_at).toLocaleString()}</div>
-              </div>
-            )}
-          </div>
-        </EditorialCard>
-
+ <dl className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-x-6 gap-y-4 rounded-lg border border-border bg-card p-5">
+ <div className="space-y-1">
+ <dt className="text-sm text-ink-muted">Judgments processed</dt>
+ <dd className="text-sm tabular-nums text-foreground">
+ {processedCount} / {totalResults}
+ {failedCount > 0 && (
+ <span className="ml-2 text-destructive">({failedCount} failed)</span>
+ )}
+ </dd>
+ </div>
+ {jobData.schema_name && (
+ <div className="min-w-0 space-y-1">
+ <dt className="text-sm text-ink-muted">Schema</dt>
+ <dd className="flex min-w-0 items-center gap-1.5 text-sm">
+ <Database className="size-4 flex-none text-ink-muted" aria-hidden />
+ {jobData.schema_id ? (
+ <Link href={`/schemas/${jobData.schema_id}`} className="truncate text-primary hover:underline">
+ {jobData.schema_name}
+ </Link>
+ ) : (
+ <span className="truncate text-foreground">{jobData.schema_name}</span>
+ )}
+ </dd>
+ </div>
+ )}
+ {jobData.collection_name && (
+ <div className="min-w-0 space-y-1">
+ <dt className="text-sm text-ink-muted">Collection</dt>
+ <dd className="flex min-w-0 items-center gap-1.5 text-sm">
+ <FolderOpen className="size-4 flex-none text-ink-muted" aria-hidden />
+ {jobData.collection_id ? (
+ <Link href={`/collections/${jobData.collection_id}`} className="truncate text-primary hover:underline">
+ {jobData.collection_name}
+ </Link>
+ ) : (
+ <span className="truncate text-foreground">{jobData.collection_name}</span>
+ )}
+ </dd>
+ </div>
+ )}
+ {jobData.updated_at && (
+ <div className="space-y-1">
+ <dt className="text-sm text-ink-muted">
+ {jobData.status === 'completed' ? 'Completed' : 'Last updated'}
+ </dt>
+ <dd className="text-sm tabular-nums text-foreground">{new Date(jobData.updated_at).toLocaleString()}</dd>
+ </div>
+ )}
+ <div className="col-span-full space-y-1 border-t border-border pt-4">
+ <dt className="text-sm text-ink-muted">Job ID</dt>
+ <dd className="break-all font-mono text-sm text-foreground">{jobId}</dd>
+ </div>
+ </dl>
  </div>
 
- {/* Results scope: completed vs failed, each paged from the server */}
  {jobCounts && jobCounts.completed + jobCounts.failed > 0 && (
- <div className="flex items-center justify-between mb-4 print:hidden">
- <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
- Results
- </div>
+ <section className="mb-4 print:hidden">
+ <h2 className="mb-3 text-base font-medium text-foreground">Results</h2>
+ <div className="flex flex-wrap items-center justify-between gap-3">
  <Tabs
  value={resultsFilter}
  onValueChange={(v) => {
@@ -608,24 +578,45 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  >
  <TabsList className={TAB_LIST}>
  <TabsTrigger value="completed" className={TAB_TRIGGER}>
- <CheckCircle2 className="h-4 w-4"/>
+ <CheckCircle2 className="size-4" aria-hidden />
  Completed ({jobCounts.completed})
  </TabsTrigger>
  <TabsTrigger value="failed" className={TAB_TRIGGER}>
- <XCircle className="h-4 w-4"/>
+ <XCircle className="size-4" aria-hidden />
  Failed ({jobCounts.failed})
  </TabsTrigger>
  </TabsList>
  </Tabs>
+ {resultsFilter === 'completed' && jobCounts.completed > 0 && (
+ <Tabs value={resultsView} onValueChange={(v) => setResultsView(v as 'document' | 'table')}>
+ <TabsList className={TAB_LIST}>
+ <TabsTrigger
+ value="table"
+ className={TAB_TRIGGER}
+ >
+ <Table2 className="size-4" aria-hidden />
+ Table
+ </TabsTrigger>
+ <TabsTrigger
+ value="document"
+ className={TAB_TRIGGER}
+ >
+ <LayoutList className="size-4" aria-hidden />
+ Document
+ </TabsTrigger>
+ </TabsList>
+ </Tabs>
+ )}
  </div>
+ </section>
  )}
 
  {resultsError && (
  <EditorialCard flat className={cn(NOTICE_ERROR, "mb-6")}>
  <div className="flex items-start gap-3" role="alert">
- <XCircle className="h-5 w-5 text-oxblood flex-shrink-0 mt-0.5" />
+ <XCircle className="mt-0.5 size-4 flex-shrink-0 text-destructive" />
  <div className="flex-1">
- <h2 className="font-semibold text-ink">
+ <h2 className="font-medium text-foreground">
  Could not load results ({resultsError.status})
  </h2>
  <p className="text-sm text-ink-soft">{resultsError.message}</p>
@@ -637,52 +628,23 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  </EditorialCard>
  )}
 
- {/* View Toggle */}
- {resultsFilter === 'completed' && (jobCounts?.completed ?? 0) > 0 && (
- <div className="flex items-center justify-between mb-6 print:hidden">
- <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
- Results View
- </div>
- <div className="flex items-center gap-2">
- <Tabs value={resultsView} onValueChange={(v) => setResultsView(v as 'document' | 'table')}>
- <TabsList className={TAB_LIST}>
- <TabsTrigger
- value="table"
- className={TAB_TRIGGER}
- >
- <Table2 className="h-4 w-4"/>
- Table
- </TabsTrigger>
- <TabsTrigger
- value="document"
- className={TAB_TRIGGER}
- >
- <LayoutList className="h-4 w-4"/>
- Document
- </TabsTrigger>
- </TabsList>
- </Tabs>
- </div>
- </div>
- )}
-
  {/* Table View */}
  {resultsFilter === 'completed' && resultsView === 'table' && (jobCounts?.completed ?? 0) > 0 && (
  <div className="mb-6 print:hidden" aria-busy={resultsLoading}>
  <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
- <div className="text-sm font-mono text-muted-foreground">
+ <div className="text-sm tabular-nums text-ink-muted">
  {filteredTotal} {filteredTotal === 1 ? 'result' : 'results'}
  </div>
  {/* Server-side export: the table only ever holds one page, so its own
  export would silently drop every other page. */}
  <div className="flex items-center gap-2">
- <span className="text-xs font-mono text-ink-soft">Export all results</span>
+ <span className="text-sm text-ink-muted">Export all results</span>
  <a
  href={`/api/extractions/${jobId}/export?format=xlsx`}
  download
  className={EXPORT_LINK}
  >
- <Download className="h-4 w-4" />
+ <Download className="size-4" aria-hidden />
  Excel (.xlsx)
  </a>
  <a
@@ -690,7 +652,7 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  download
  className={EXPORT_LINK}
  >
- <Download className="h-4 w-4" />
+ <Download className="size-4" aria-hidden />
  CSV (.csv)
  </a>
  </div>
@@ -722,7 +684,7 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  setResultsView('document');
  }
  }}
- emptyMessage={resultsLoading ? "Loading results..." : "No completed extraction results"}
+ emptyMessage={resultsLoading ? "Loading results" : "No completed extraction results"}
  exportOptions={{ enabled: false }}
  />
  </div>
@@ -731,19 +693,19 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
 
  {/* Document View: Document Selector */}
  {resultsFilter === 'completed' && resultsView === 'document' && (
- <div className="mb-6 print:hidden space-y-1">
- <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
- Document ({pageResults.length} on this page of {filteredTotal})
+ <div className="mb-6 space-y-2 print:hidden">
+ <div className="text-sm font-medium text-foreground">
+ Judgment ({pageResults.length} on this page of {filteredTotal})
  </div>
- <div className="flex items-center gap-3">
- <div className="flex-1">
+ <div className="flex flex-wrap items-center gap-3">
+ <div className="min-w-0 flex-1 basis-64">
  <SearchableDropdownButton
  icon={<FileCode size={16} />}
- label="Select a document"
+ label="Select a judgment"
  value={selectedDocumentId || ""}
  options={documentOptions}
  onChange={handleDocumentChange}
- searchPlaceholder="Search documents on this page..."
+ searchPlaceholder="Search judgments on this page"
  />
  </div>
  {selectedDocumentId && (
@@ -751,7 +713,7 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  icon={ExternalLink}
  onClick={handleViewDocument}
  >
- View Document
+ Open judgment
  </VariantButton>
  )}
  </div>
@@ -763,22 +725,22 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  <div className="mb-6" aria-busy={resultsLoading}>
  <EditorialCard flat className={NOTICE_ERROR}>
  <div className="flex items-start gap-3">
- <XCircle className="h-5 w-5 text-oxblood flex-shrink-0 mt-0.5"/>
+ <XCircle className="mt-0.5 size-4 flex-shrink-0 text-destructive"/>
  <div className={cn("flex-1 min-w-0", resultsLoading && "opacity-60 transition-opacity")}>
- <h3 className="text-sm font-semibold text-ink mb-2">
- {jobCounts?.failed} Document{jobCounts?.failed !== 1 ? 's' : ''} Failed
+ <h3 className="text-sm font-medium text-foreground mb-2">
+ {jobCounts?.failed} {jobCounts?.failed === 1 ? 'judgment' : 'judgments'} failed
  </h3>
  <div className="space-y-2">
  {pageResults.map((result) => (
  <div
  key={result.document_id}
- className="text-sm p-2 border border-rule bg-parchment-deep"
+ className="rounded-md border border-border bg-card p-3 text-sm"
  >
- <div className="font-mono text-xs text-ink mb-1">
+ <div className="mb-1 break-all font-mono text-xs text-foreground">
  {result.document_id}
  </div>
  {result.error_message && (
- <div className="text-xs text-ink-soft whitespace-pre-wrap break-words">
+ <div className="whitespace-pre-wrap break-words text-sm text-ink-soft">
  {result.error_message}
  </div>
  )}
@@ -791,7 +753,7 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  onPageChange={setPage}
  totalItems={filteredTotal}
  itemsPerPage={pageSize}
- itemLabel="failed documents"
+ itemLabel="failed judgments"
  />
  </div>
  </div>
@@ -802,8 +764,8 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  {/* Empty State if no results */}
  {jobCounts !== null && jobCounts.total === 0 && !resultsLoading && totalResults === 0 && (
  <EmptyState
- title="No Results Available"
- description="This extraction job hasn't produced any results yet"
+ title="No results yet"
+ description="This extraction job hasn't produced any results."
  icon={Database}
  variant="default"
  />
@@ -824,10 +786,10 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  <div className="mt-6">
  {/* Print-only document title and schema header */}
  <div className="hidden print:block print:border-b print:border-black print:mb-4 print:pb-4">
- <h1 className="print:text-2xl print:font-bold print:m-0 print:p-0">
+ <h1 className="print:text-2xl print:font-medium print:m-0 print:p-0">
  {selectedResult.document_id || "Document"}
  </h1>
- <h3 className="text-base font-semibold text-foreground truncate">
+ <h3 className="text-base font-medium text-foreground truncate">
  {`${jobData.collection_name || ''} ${jobData.schema_name || ''}`.trim()}
  {jobData.updated_at && (
  <>
@@ -838,29 +800,29 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
  </h3>
  </div>
 
-          <EditorialCard flat className="p-0 overflow-hidden">
-            <div className="space-y-6">
+          <EditorialCard flat className="overflow-hidden p-0">
+            <div className="space-y-5">
               {/* Tabs and Print button header */}
-              <div className="flex items-center justify-between gap-4 px-6 pt-6 pb-4 border-b border-rule">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
                 <Tabs
                   value={viewMode}
                   onValueChange={(value) => setViewMode(value as "formatted" | "json")}
                   className="flex-1"
                 >
-                  <TabsList className={cn(TAB_LIST, "h-10")}>
+                  <TabsList className={TAB_LIST}>
                     <TabsTrigger
                       value="formatted"
-                      className={cn(TAB_TRIGGER, "px-4")}
+                      className={TAB_TRIGGER}
                     >
-                      <FileText className="h-4 w-4" />
-                      Formatted View
+                      <FileText className="size-4" aria-hidden />
+                      Formatted
                     </TabsTrigger>
                     <TabsTrigger
                       value="json"
-                      className={cn(TAB_TRIGGER, "px-4")}
+                      className={TAB_TRIGGER}
                     >
-                      <Code className="h-4 w-4" />
-                      JSON View
+                      <Code className="size-4" aria-hidden />
+                      JSON
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
@@ -879,16 +841,16 @@ export function ExtractionJobClient({ jobId, initialJob }: ExtractionJobClientPr
                 onValueChange={(value) => setViewMode(value as "formatted" | "json")}
                 className="w-full"
               >
-                <TabsContent value="formatted" className="mt-0 px-6 pb-6">
+                <TabsContent value="formatted" className="mt-0 px-5 pb-5">
                   <ExtractionDataViewer
                     data={selectedResult.extracted_data}
                     viewMode="document"
                     globalLayout="list"
                   />
                 </TabsContent>
-                <TabsContent value="json" className="mt-0 px-6 pb-6">
-                  <div className="overflow-auto max-h-[80vh] border border-rule">
-                    <pre className="text-sm whitespace-pre-wrap font-mono bg-parchment-deep p-6 text-ink">
+                <TabsContent value="json" className="mt-0 px-5 pb-5">
+                  <div className="max-h-[80vh] overflow-auto rounded-md border border-border">
+                    <pre className="whitespace-pre-wrap bg-muted p-4 font-mono text-sm text-foreground">
                       {JSON.stringify(selectedResult.extracted_data, null, 2)}
                     </pre>
                   </div>

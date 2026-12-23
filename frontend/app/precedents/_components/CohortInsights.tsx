@@ -47,15 +47,15 @@ export function CohortInsights({
 
   return (
     <section
-      className="border border-[color:var(--rule)] bg-[color:var(--parchment)] p-4"
+      className="rounded-lg border border-border bg-card p-4"
       aria-label={t("precedents.cohortTitle")}
       data-testid="cohort-insights"
     >
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-lg text-[color:var(--ink)]">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-medium text-foreground">
           {t("precedents.cohortTitle")}
         </h2>
-        <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
+        <label className="flex items-center gap-2 text-[13px] text-ink-soft">
           {t("precedents.cohortGroupBy")}
           <select
             aria-label={t("precedents.cohortGroupBy")}
@@ -64,7 +64,7 @@ export function CohortInsights({
               setField(e.target.value as CohortGroupField);
               onFilterChange(null);
             }}
-            className="border border-[color:var(--rule)] bg-[color:var(--parchment)] px-2 py-1 text-[color:var(--ink)]"
+            className="h-8 rounded-md border border-input bg-card px-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             {COHORT_GROUP_FIELDS.map((f) => (
               <option key={f} value={f}>
@@ -76,7 +76,7 @@ export function CohortInsights({
       </header>
 
       {headline ? (
-        <p className="mb-3 font-serif text-base text-[color:var(--ink)]" aria-live="polite">
+        <p className="mb-3 text-[15px] leading-6 text-foreground" aria-live="polite">
           {t("precedents.cohortHeadline", {
             count: headline.count,
             total: cohort.length,
@@ -84,7 +84,7 @@ export function CohortInsights({
           })}
         </p>
       ) : (
-        <p className="mb-3 text-sm text-[color:var(--ink-soft)]">{t("precedents.cohortEmpty")}</p>
+        <p className="mb-3 text-sm text-ink-soft">{t("precedents.cohortEmpty")}</p>
       )}
 
       <FieldCard
@@ -99,7 +99,7 @@ export function CohortInsights({
 
       {filter && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <span className="font-mono text-[11px] text-[color:var(--ink-soft)]">
+          <span className="text-[13px] tabular-nums text-ink-soft">
             {t("precedents.cohortFilterActive", {
               value: formatEnumOptionLabel(filter.field, filter.value),
               count: filteredRankedCount,
@@ -109,7 +109,7 @@ export function CohortInsights({
           <button
             type="button"
             onClick={() => onFilterChange(null)}
-            className="font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)] underline hover:text-[color:var(--ink)]"
+            className="inline-flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
           >
             {t("precedents.cohortClearFilter")}
           </button>
@@ -117,7 +117,7 @@ export function CohortInsights({
       )}
 
       {filter && filteredRankedCount === 0 && (
-        <p className="mt-2 text-sm text-[color:var(--ink-soft)]">{t("precedents.cohortNoRanked")}</p>
+        <p className="mt-2 text-sm text-ink-soft">{t("precedents.cohortNoRanked")}</p>
       )}
     </section>
   );

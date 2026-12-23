@@ -1,19 +1,19 @@
-import { PaperBackground } from "@/components/editorial";
-
 export default function BlogPostLoading() {
   return (
-    <PaperBackground className="min-h-screen py-16">
+    <div className="min-h-screen w-full bg-background py-8 lg:py-12">
       <div
         role="status"
         aria-live="polite"
-        className="mx-auto w-full max-w-5xl animate-pulse px-5 md:px-8"
+        className="mx-auto flex w-full max-w-3xl flex-col px-6 lg:px-8"
       >
         <span className="sr-only">Loading article…</span>
-        <div className="h-3 w-36 bg-[var(--rule)]" />
-        <div className="mt-10 h-14 w-4/5 bg-[var(--parchment-deep)]" />
-        <div className="mt-5 h-6 w-3/5 bg-[var(--parchment-deep)]" />
-        <div className="mt-10 h-80 border border-[var(--rule)] bg-[var(--parchment-deep)]" />
+        <div className="h-8 w-24 animate-pulse rounded-md bg-muted" />
+        <div className="mt-6 h-5 w-28 animate-pulse rounded-sm bg-muted" />
+        <div className="mt-3 h-10 w-4/5 animate-pulse rounded-sm bg-muted" />
+        <div className="mt-3 h-7 w-3/5 animate-pulse rounded-sm bg-muted" />
+        <div className="mt-6 h-12 w-full animate-pulse rounded-sm bg-muted" />
+        <div className="mt-8 aspect-[2/1] w-full animate-pulse rounded-lg bg-muted" />
       </div>
-    </PaperBackground>
+    </div>
   );
 }

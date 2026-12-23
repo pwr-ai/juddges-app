@@ -5,11 +5,8 @@ import { useAuth } from "@/contexts/AuthContext";
 export default function useCurrentUserImage() {
   const { user } = useAuth();
 
-  if (!user || !user.email) {
-    return null;
-  }
-
-  // Use the user's email to generate a random avatar
-  const hash = encodeURIComponent(user.email);
-  return `https://api.dicebear.com/7.x/identicon/svg?seed=${hash}`;
+  // Only a real profile picture from the auth provider; otherwise the avatar
+  // shows initials. Generated identicons added random colour to the chrome.
+  const url = user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture;
+  return typeof url === "string" && url ? url : null;
 }

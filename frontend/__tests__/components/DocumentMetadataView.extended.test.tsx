@@ -32,7 +32,7 @@ describe('DocumentMetadataView', () => {
 
     it('renders the title "Document Metadata"', () => {
       render(<DocumentMetadataView metadata={{}} />);
-      expect(screen.getByText('Document Metadata')).toBeInTheDocument();
+      expect(screen.getByText('Document metadata')).toBeInTheDocument();
     });
   });
 

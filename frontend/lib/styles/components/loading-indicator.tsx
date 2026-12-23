@@ -112,7 +112,7 @@ export function LoadingIndicator({
       <div className={cn("relative", isFullscreen && "z-10")}>
         <div className={cn(
           "relative overflow-hidden",
-          transparentBackground ? "" : "bg-card border border-rule shadow-sm",
+          transparentBackground ? "" : "bg-card border border-border shadow-sm",
           containerPadding,
           transparentBackground && [
             "!bg-transparent",

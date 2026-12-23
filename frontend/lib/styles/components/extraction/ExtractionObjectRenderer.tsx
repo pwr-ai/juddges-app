@@ -141,7 +141,7 @@ export function ExtractionObjectRenderer({
 
  return (
  <div key={key} className="flex gap-3">
- <dt className="text-sm font-semibold text-muted-foreground uppercase shrink-0 w-6">
+ <dt className="text-sm font-medium text-muted-foreground uppercase shrink-0 w-6">
  {key.toUpperCase()}:
  </dt>
  <dd className="text-sm text-foreground flex-1 break-words">
@@ -272,7 +272,7 @@ export function ExtractionObjectRenderer({
  return (
  <th
  key={field.key}
- className="text-left text-sm font-semibold text-muted-foreground px-4 py-2"
+ className="text-left text-sm font-medium text-muted-foreground px-4 py-2"
  >
  {itemLabel}
  </th>
@@ -289,10 +289,10 @@ export function ExtractionObjectRenderer({
  if (fieldType === 'boolean') {
  displayValue = (
  <span className={cn(
-"inline-flex items-center rounded-none px-2 py-0.5 font-mono text-xs uppercase tracking-wider border",
+"inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs  border",
  field.value
- ? "border-rule bg-parchment-deep text-ink"
- : "border-rule bg-parchment-deep text-oxblood"
+ ? "border-border bg-muted text-ink"
+ : "border-border bg-card text-ink-soft"
  )}>
  {getBooleanLabel(field.value, language)}
  </span>
@@ -344,7 +344,7 @@ export function ExtractionObjectRenderer({
 
  return (
  <div key={key} className="flex gap-3">
- <dt className="text-sm font-semibold text-muted-foreground uppercase shrink-0 w-6">
+ <dt className="text-sm font-medium text-muted-foreground uppercase shrink-0 w-6">
  {key.toUpperCase()}:
  </dt>
  <dd className="text-sm text-foreground flex-1 break-words">
@@ -427,10 +427,10 @@ export function ExtractionObjectRenderer({
  if (fieldType === 'boolean') {
  displayValue = (
  <span className={cn(
-"inline-flex items-center rounded-none px-2 py-0.5 font-mono text-xs uppercase tracking-wider border",
+"inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs  border",
  field.value
- ? "border-rule bg-parchment-deep text-ink"
- : "border-rule bg-parchment-deep text-oxblood"
+ ? "border-border bg-muted text-ink"
+ : "border-border bg-card text-ink-soft"
  )}>
  {getBooleanLabel(field.value, language)}
  </span>
@@ -441,7 +441,7 @@ export function ExtractionObjectRenderer({
 
  return (
  <div key={field.key} className="flex gap-4 items-start">
- <dt className="text-sm font-semibold text-muted-foreground shrink-0 min-w-[140px]">
+ <dt className="text-sm font-medium text-muted-foreground shrink-0 min-w-[140px]">
  {itemLabel}:
  </dt>
  <dd className="text-sm text-foreground flex-1 break-words">

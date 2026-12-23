@@ -4,7 +4,6 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { CollapsibleButton, DocumentCard } from '@/lib/styles/components';
-import { EditorialCard } from '@/components/editorial';
 import { BookOpen } from 'lucide-react';
 import { useSourceDocuments } from '@/hooks/useSourceDocuments';
 import { SearchDocument } from '@/types/search';
@@ -159,14 +158,14 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  <div ref={sourcesContainerRef} className="mt-3 space-y-3">
  {/* Error state */}
  {error && (
- <div className="flex items-center gap-2 font-mono text-xs text-oxblood p-3 bg-parchment-deep rounded-none border border-oxblood/40">
- <AlertCircle className="h-4 w-4 shrink-0"/>
+ <div className="flex items-center gap-2 rounded-md border-l-2 border-l-destructive bg-muted p-3 text-sm text-foreground">
+ <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden/>
  <span>{sourcesErrorMessage}</span>
  {!isAuthError && (
  <button
  type="button"
  onClick={() => refetch()}
- className="ml-auto underline underline-offset-2 hover:text-oxblood"
+ className="ml-auto underline underline-offset-2 transition-colors hover:text-ink-soft"
  >
  Retry
  </button>
@@ -177,26 +176,16 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  {/* Loading state - show when loading OR when expanded but no documents yet */}
  {(isLoading || (!documents && !error && isExpandedState)) && (
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
- {cleanedDocumentIds.slice(0, 3).map((id, index) => (
+ {cleanedDocumentIds.slice(0, 3).map((id) => (
  <div
  key={id}
- className="border border-rule rounded-none p-4 bg-parchment-deep animate-pulse opacity-0"
- style={{
- animation: `fadeInSlide 500ms ease-out forwards, pulse 2s ease-in-out infinite`,
- animationDelay: `${index * 150}ms, ${index * 150}ms`,
- }}
+ aria-hidden
+ className="flex min-h-36 animate-pulse flex-col motion-reduce:animate-none gap-3 rounded-lg border border-border bg-card p-4"
  >
- <div className="flex items-start gap-3 mb-3">
- <div className="w-9 h-9 bg-rule rounded-none"/>
- <div className="flex-1 space-y-2">
- <div className="h-4 bg-rule rounded-none w-3/4"/>
- <div className="h-3 bg-rule rounded-none w-1/2"/>
- </div>
- </div>
- <div className="space-y-2">
- <div className="h-3 bg-rule rounded-none w-full"/>
- <div className="h-3 bg-rule rounded-none w-5/6"/>
- </div>
+ <div className="h-4 w-3/4 rounded-xs bg-muted"/>
+ <div className="h-3 w-1/2 rounded-xs bg-muted"/>
+ <div className="mt-2 h-3 w-full rounded-xs bg-muted"/>
+ <div className="h-3 w-5/6 rounded-xs bg-muted"/>
  </div>
  ))}
  </div>
@@ -214,22 +203,15 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  {hasDatabaseErrors && (
  <div className="grid grid-cols-2 gap-2 items-center">
  <div className="flex justify-start">
- <EditorialCard
-							flat
-							className="p-4 border-oxblood/40 bg-parchment-deep"
-						>
-							<div className="flex items-start gap-3">
-								<AlertTriangle className="h-5 w-5 text-oxblood shrink-0 mt-0.5" />
-								<div className="flex-1 space-y-1 min-w-0">
-									<h4 className="font-serif font-semibold text-sm text-oxblood">
-										Source Information Unavailable
-									</h4>
-									<p className="text-xs font-mono text-ink-soft leading-relaxed">
-										Source information cannot be loaded. The document database is temporarily unavailable.
-									</p>
-								</div>
+ <div className="flex items-start gap-3 rounded-md border-l-2 border-l-destructive bg-muted p-3">
+							<AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+							<div className="flex min-w-0 flex-1 flex-col gap-1">
+								<h4 className="text-sm font-medium text-foreground">Sources unavailable</h4>
+								<p className="text-sm leading-5 text-ink-soft">
+									The judgment database isn&apos;t responding, so the sources for this answer can&apos;t be shown.
+								</p>
 							</div>
-						</EditorialCard>
+						</div>
  </div>
  </div>
  )}
@@ -243,10 +225,10 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  <div
  key={doc.document_id}
  ref={isLastCard ? lastCardRef : null}
- className="opacity-0"
+ className="opacity-0 motion-reduce:!opacity-100 motion-reduce:![animation:none]"
  style={{
- animation: `fadeInSlide 500ms ease-out forwards`,
- animationDelay: `${index * 150}ms`,
+ animation: `fadeInSlide 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards`,
+ animationDelay: `${Math.min(index, 5) * 50}ms`,
  }}
  >
  <DocumentCard
@@ -266,8 +248,8 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
 
  {/* Empty state (shouldn't happen but handle it) */}
  {!isLoading && documents && documents.length === 0 && (
- <div className="font-mono text-xs text-ink-soft text-center p-4 border border-dashed border-rule rounded-none">
- No document details available
+ <div className="rounded-md border border-dashed border-border p-4 text-center text-sm text-ink-muted">
+ No details for these sources
  </div>
  )}
  </div>
@@ -296,14 +278,14 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  <div ref={sourcesContainerRef} className="mt-2 space-y-3">
  {/* Error state */}
  {error && (
- <div className="flex items-center gap-2 border-l-2 border-l-oxblood bg-parchment-deep p-3 text-sm text-ink">
- <AlertCircle className="h-4 w-4 shrink-0"/>
+ <div className="flex items-center gap-2 rounded-md border-l-2 border-l-destructive bg-muted p-3 text-sm text-foreground">
+ <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden/>
  <span>{sourcesErrorMessage}</span>
  {!isAuthError && (
  <button
  type="button"
  onClick={() => refetch()}
- className="ml-auto underline underline-offset-2 hover:text-oxblood"
+ className="ml-auto underline underline-offset-2 transition-colors hover:text-ink-soft"
  >
  Retry
  </button>
@@ -314,26 +296,16 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  {/* Loading state - show when loading OR when expanded but no documents yet */}
  {(isLoading || (!documents && !error && isExpandedState)) && (
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
- {cleanedDocumentIds.slice(0, 3).map((id, index) => (
+ {cleanedDocumentIds.slice(0, 3).map((id) => (
  <div
  key={id}
- className="border border-rule rounded-none p-4 bg-parchment-deep animate-pulse opacity-0"
- style={{
- animation: `fadeInSlide 500ms ease-out forwards, pulse 2s ease-in-out infinite`,
- animationDelay: `${index * 150}ms, ${index * 150}ms`,
- }}
+ aria-hidden
+ className="flex min-h-36 animate-pulse flex-col motion-reduce:animate-none gap-3 rounded-lg border border-border bg-card p-4"
  >
- <div className="flex items-start gap-3 mb-3">
- <div className="w-9 h-9 bg-rule rounded-none"/>
- <div className="flex-1 space-y-2">
- <div className="h-4 bg-rule rounded-none w-3/4"/>
- <div className="h-3 bg-rule rounded-none w-1/2"/>
- </div>
- </div>
- <div className="space-y-2">
- <div className="h-3 bg-rule rounded-none w-full"/>
- <div className="h-3 bg-rule rounded-none w-5/6"/>
- </div>
+ <div className="h-4 w-3/4 rounded-xs bg-muted"/>
+ <div className="h-3 w-1/2 rounded-xs bg-muted"/>
+ <div className="mt-2 h-3 w-full rounded-xs bg-muted"/>
+ <div className="h-3 w-5/6 rounded-xs bg-muted"/>
  </div>
  ))}
  </div>
@@ -351,22 +323,15 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  {hasDatabaseErrors && (
  <div className="grid grid-cols-2 gap-2 items-center">
  <div className="flex justify-start">
- <EditorialCard
-							flat
-							className="p-4 border-oxblood/40 bg-parchment-deep"
-						>
-							<div className="flex items-start gap-3">
-								<AlertTriangle className="h-5 w-5 text-oxblood shrink-0 mt-0.5" />
-								<div className="flex-1 space-y-1 min-w-0">
-									<h4 className="font-serif font-semibold text-sm text-oxblood">
-										Source Information Unavailable
-									</h4>
-									<p className="text-xs font-mono text-ink-soft leading-relaxed">
-										Source information cannot be loaded. The document database is temporarily unavailable.
-									</p>
-								</div>
+ <div className="flex items-start gap-3 rounded-md border-l-2 border-l-destructive bg-muted p-3">
+							<AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+							<div className="flex min-w-0 flex-1 flex-col gap-1">
+								<h4 className="text-sm font-medium text-foreground">Sources unavailable</h4>
+								<p className="text-sm leading-5 text-ink-soft">
+									The judgment database isn&apos;t responding, so the sources for this answer can&apos;t be shown.
+								</p>
 							</div>
-						</EditorialCard>
+						</div>
  </div>
  </div>
  )}
@@ -380,10 +345,10 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
  <div
  key={doc.document_id}
  ref={isLastCard ? lastCardRef : null}
- className="opacity-0"
+ className="opacity-0 motion-reduce:!opacity-100 motion-reduce:![animation:none]"
  style={{
- animation: `fadeInSlide 500ms ease-out forwards`,
- animationDelay: `${index * 150}ms`,
+ animation: `fadeInSlide 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards`,
+ animationDelay: `${Math.min(index, 5) * 50}ms`,
  }}
  >
  <DocumentCard
@@ -403,8 +368,8 @@ export function MessageSources({ documentIds, renderBadgeOnly = false, renderExp
 
  {/* Empty state (shouldn't happen but handle it) */}
  {!isLoading && documents && documents.length === 0 && (
- <div className="font-mono text-xs text-ink-soft text-center p-4 border border-dashed border-rule rounded-none">
- No document details available
+ <div className="rounded-md border border-dashed border-border p-4 text-center text-sm text-ink-muted">
+ No details for these sources
  </div>
  )}
  </div>

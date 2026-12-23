@@ -54,24 +54,24 @@ const CHANGE_TYPE_ICONS: Record<SchemaChangeType, React.ReactNode> = {
 
 // Style mapping for change types
 const CHANGE_TYPE_COLORS: Record<SchemaChangeType, string> = {
-  create: "text-ink border-rule",
-  ai_update: "text-gold-text border-rule",
-  visual_edit: "text-ink border-rule",
-  code_edit: "text-ink border-rule",
-  import: "text-ink border-rule",
-  bulk_import: "text-ink border-rule",
-  rollback: "text-oxblood border-rule",
-  merge: "text-ink border-rule",
+  create: "text-foreground border-border",
+  ai_update: "text-ink-soft border-border",
+  visual_edit: "text-foreground border-border",
+  code_edit: "text-foreground border-border",
+  import: "text-foreground border-border",
+  bulk_import: "text-foreground border-border",
+  rollback: "text-destructive border-border",
+  merge: "text-foreground border-border",
 };
 
 // Label mapping for change types
 const CHANGE_TYPE_LABELS: Record<SchemaChangeType, string> = {
  create: "Created",
  ai_update: "AI Update",
- visual_edit: "Visual Edit",
- code_edit: "Code Edit",
+ visual_edit: "Visual edit",
+ code_edit: "Code edit",
  import: "Imported",
- bulk_import: "Bulk Import",
+ bulk_import: "Bulk import",
  rollback: "Rollback",
  merge: "Merged",
 };
@@ -186,7 +186,7 @@ export function VersionsTab({ schemaId }: VersionsTabProps) {
  <div className="h-full flex items-center justify-center p-8">
  <div className="text-center text-muted-foreground">
  <History className="h-12 w-12 mx-auto mb-4 opacity-50"/>
- <h3 className="text-lg font-medium mb-2">No Version History</h3>
+ <h3 className="text-lg font-medium mb-2">No version history</h3>
  <p className="text-sm">Save your schema to start tracking versions.</p>
  </div>
  </div>
@@ -208,7 +208,7 @@ export function VersionsTab({ schemaId }: VersionsTabProps) {
  <div className="h-full flex items-center justify-center p-8">
  <div className="text-center text-muted-foreground">
  <History className="h-12 w-12 mx-auto mb-4 opacity-50"/>
- <h3 className="text-lg font-medium mb-2">No Versions Yet</h3>
+ <h3 className="text-lg font-medium mb-2">No versions yet</h3>
  <p className="text-sm">Make changes to your schema to create versions.</p>
  </div>
  </div>
@@ -221,7 +221,7 @@ export function VersionsTab({ schemaId }: VersionsTabProps) {
  <div className="flex-shrink-0 p-4 border-b border-border/40 bg-background/50">
  <div className="flex items-center justify-between">
  <div>
- <h3 className="font-medium">Version History</h3>
+ <h3 className="font-medium">Version history</h3>
  <p className="text-sm text-muted-foreground">
  {versions.length} version{versions.length !== 1 ? "s": ""}
  </p>
@@ -286,7 +286,7 @@ function VersionCard({
  {label}
  </Badge>
  {isCurrent && (
- <Badge variant="outline" className="gap-1 font-mono text-xs border border-rule text-ink bg-transparent">
+ <Badge variant="outline" className="gap-1 font-mono text-xs border border-border text-foreground bg-transparent">
  <Check className="h-3 w-3" />
  Current
  </Badge>

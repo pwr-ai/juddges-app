@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Calendar, Building2 } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 import { QueryHighlight } from '@/lib/styles/components/query-highlight';
 import { JudgmentFeedback } from '@/components/feedback/judgment-feedback';
@@ -18,6 +18,21 @@ interface DocumentHeaderProps {
   signedIn?: boolean;
 }
 
+function MetaItem({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <dt className="text-[13px] leading-5 text-ink-muted">{label}</dt>
+      <dd className="text-sm leading-5 text-foreground">{children}</dd>
+    </div>
+  );
+}
+
 export function DocumentHeader({
   metadata,
   queryFromSearch,
@@ -31,79 +46,44 @@ export function DocumentHeader({
   signedIn = false,
 }: DocumentHeaderProps): React.JSX.Element {
   return (
-    <div className="sticky top-0 z-10 -mx-4 px-4 pb-4 pt-2 bg-parchment border-b border-rule mb-6">
-      {/* Title */}
-      <h1 className="text-2xl font-serif font-semibold text-ink leading-tight mb-1">
-        <QueryHighlight as="span" text={headerTitle} query={queryFromSearch} />
-      </h1>
-
-      {/* Document number (secondary) */}
-      {headerDocNumber && (
-        <p className="text-xs text-ink-soft font-mono mb-3">
-          {headerDocNumber}
-        </p>
-      )}
-
-      {/* Key metadata row: court, date, jurisdiction badge, document type badge */}
-      <div className="flex items-center gap-3 flex-wrap">
-        {headerCourtName && (
-          <div className="flex items-center gap-1.5 text-xs text-ink-soft font-mono">
-            <Building2 className="h-3.5 w-3.5 flex-shrink-0 text-ink-soft" />
-            <span>{headerCourtName}</span>
-          </div>
+    <header className="flex flex-col gap-6 border-b border-border pb-8">
+      <div className="flex max-w-4xl flex-col gap-3">
+        {headerDocNumber && (
+          <p className="font-mono text-sm tabular-nums text-ink-soft">{headerDocNumber}</p>
         )}
-        {headerDate && (
-          <div className="flex items-center gap-1.5 text-xs text-ink-soft font-mono">
-            <Calendar className="h-3.5 w-3.5 flex-shrink-0 text-ink-soft" />
-            <span>{headerDate}</span>
-          </div>
-        )}
-        {jurisdictionLabel && (
-          <span className="px-2 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink">
-            {jurisdictionLabel}
-          </span>
-        )}
-        {headerDocType && (
-          <span className="px-2 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink-soft">
-            {headerDocType}
-          </span>
-        )}
+        <h1
+          className={headerTitle && headerTitle.length > 90 ? "font-display text-xl leading-snug text-foreground line-clamp-2 sm:text-2xl sm:leading-8" : "font-display text-2xl leading-tight text-foreground line-clamp-2 sm:text-[28px] sm:leading-9"}
+          title={headerTitle}
+        >
+          <QueryHighlight as="span" text={headerTitle} query={queryFromSearch} />
+        </h1>
       </div>
 
-      {documentId && (
-        <div className="mt-3">
-          <JudgmentFeedback judgmentId={documentId} signedIn={signedIn} />
-        </div>
-      )}
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-12">
+        {headerCourtName && <MetaItem label="Court">{headerCourtName}</MetaItem>}
+        {headerDate && (
+          <MetaItem label="Date">
+            <span className="tabular-nums">{headerDate}</span>
+          </MetaItem>
+        )}
+        {jurisdictionLabel && <MetaItem label="Jurisdiction">{jurisdictionLabel}</MetaItem>}
+        {headerDocType && <MetaItem label="Type">{headerDocType}</MetaItem>}
+        {metadata.source_url && (
+          <MetaItem label="Source">
+            <a
+              href={metadata.source_url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+            >
+              Original publication
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          </MetaItem>
+        )}
+      </dl>
 
-      {/* Source info bar */}
-      {(metadata.source_url || headerCourtName || headerDate) && (
-        <div className="mt-3 flex items-center gap-2 text-xs font-mono text-ink-soft">
-          {headerCourtName && (
-            <span>Source: {headerCourtName}</span>
-          )}
-          {headerCourtName && headerDate && (
-            <span className="text-rule">|</span>
-          )}
-          {headerDate && (
-            <span>Published: {headerDate}</span>
-          )}
-          {metadata.source_url && (
-            <>
-              <span className="text-rule">|</span>
-              <a
-                href={metadata.source_url}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="inline-flex items-center gap-1 text-oxblood hover:underline transition-colors"
-              >
-                View on source website
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+      {documentId && <JudgmentFeedback judgmentId={documentId} signedIn={signedIn} />}
+    </header>
   );
 }

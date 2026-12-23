@@ -252,7 +252,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
                         onClick={onStopGeneration}
                         size="sm"
                         variant="ghost"
-                        className="group relative rounded-none text-oxblood hover:text-oxblood flex-shrink-0 p-0 h-9 w-9 flex items-center justify-center transition-colors hover:bg-parchment-deep"
+                        className="group relative rounded-md text-oxblood hover:text-oxblood flex-shrink-0 p-0 h-9 w-9 flex items-center justify-center transition-colors hover:bg-muted"
                       >
                         <Square size={16} className="fill-oxblood relative z-10" />
                         <span className="sr-only">Stop generation</span>
@@ -266,9 +266,9 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
                     variant="ghost"
                     disabled={!currentValue?.trim() || isLoading}
                     className={cn(
-                      'group relative h-9 w-9 rounded-none flex-shrink-0 p-0 transition-colors',
+                      'group relative h-9 w-9 rounded-md flex-shrink-0 p-0 transition-colors',
                       currentValue?.trim()
-                        ? 'text-ink hover:text-ink hover:bg-parchment-deep'
+                        ? 'text-ink hover:text-ink hover:bg-muted'
                         : 'text-muted-foreground cursor-not-allowed'
                     )}
                   >
@@ -328,7 +328,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
 
           <div
             ref={toolbarRef}
-            className="absolute bottom-0 left-0 right-0 flex items-center px-3 py-2 border-t border-rule bg-parchment"
+            className="absolute bottom-0 left-0 right-0 flex items-center px-3 py-2 border-t border-border bg-card"
           >
             <div className="flex flex-wrap gap-1">
               {tools.map((tool) => (
@@ -349,10 +349,10 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
                       size="sm"
                       variant="outline"
                       className={cn(
-                        'group relative h-7 rounded-none px-2 flex items-center gap-1 text-xs font-mono me-2 transition-colors',
+                        'group relative h-7 rounded-md px-2 flex items-center gap-1 text-xs me-2 transition-colors',
                         activeTools.includes(tool.id)
-                          ? 'bg-parchment-deep text-oxblood font-semibold border-rule-strong'
-                          : 'text-muted-foreground hover:bg-parchment-deep hover:text-ink border-rule'
+                          ? 'bg-muted text-oxblood font-medium border-rule-strong'
+                          : 'text-muted-foreground hover:bg-muted hover:text-ink border-border'
                       )}
                       disabled={isLoading}
                     >
@@ -374,7 +374,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
                       onClick={onStopGeneration}
                       size="sm"
                       variant="ghost"
-                      className="group relative rounded-none text-oxblood hover:text-oxblood flex-shrink-0 p-0 h-9 w-9 flex items-center justify-center transition-colors hover:bg-parchment-deep"
+                      className="group relative rounded-md text-oxblood hover:text-oxblood flex-shrink-0 p-0 h-9 w-9 flex items-center justify-center transition-colors hover:bg-muted"
                     >
                       <Square size={16} className="fill-oxblood relative z-10" />
                       <span className="sr-only">Stop generation</span>
@@ -388,9 +388,9 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
                   variant="ghost"
                   disabled={!currentValue?.trim() || isLoading}
                   className={cn(
-                    'group relative h-9 w-9 rounded-none flex-shrink-0 p-0 transition-colors',
+                    'group relative h-9 w-9 rounded-md flex-shrink-0 p-0 transition-colors',
                     currentValue?.trim()
-                      ? 'text-ink hover:text-ink hover:bg-parchment-deep'
+                      ? 'text-ink hover:text-ink hover:bg-muted'
                       : 'text-muted-foreground cursor-not-allowed'
                   )}
                 >

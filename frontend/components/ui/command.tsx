@@ -21,7 +21,7 @@ function Command({
  <CommandPrimitive
  data-slot="command"
  className={cn(
-"bg-parchment text-foreground",
+"bg-card text-foreground",
 "flex h-full w-full flex-col overflow-hidden rounded-md",
 "shadow-lg border border-rule",
  className
@@ -49,7 +49,7 @@ function CommandDialog({
  <DialogTitle>{title}</DialogTitle>
  <DialogDescription>{description}</DialogDescription>
  </DialogHeader>
- <Command className="[&_[cmdk-group-heading]]:text-muted-foreground/80 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+ <Command className="[&_[cmdk-group-heading]]:text-ink-muted [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:size-4 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2 [&_[cmdk-item]_svg]:size-4">
  {children}
  </Command>
  </DialogContent>
@@ -151,9 +151,9 @@ function CommandItem({
  // Default state
 "text-foreground/90",
  // Hover state
-"hover:bg-parchment-deep hover:text-foreground",
+"hover:bg-muted hover:text-foreground",
  // Selected state
-"data-[selected=true]:bg-gold-soft data-[selected=true]:text-foreground",
+"data-[selected=true]:bg-muted data-[selected=true]:text-foreground",
  // Icon styling
 "[&_svg:not([class*='text-'])]:text-muted-foreground data-[selected=true]:[&_svg]:text-primary",
 "[&_svg]:transition-colors",
