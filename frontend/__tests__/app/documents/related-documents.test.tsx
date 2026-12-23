@@ -18,11 +18,11 @@ describe('RelatedDocuments', () => {
 
     // The section heading must survive — a vanishing section reads as a bug.
     expect(
-      screen.getByRole('heading', { name: 'Similar Documents' }),
+      screen.getByRole('heading', { name: 'Similar judgments' }),
     ).toBeInTheDocument();
 
     // What happened
-    expect(screen.getByText(/no similar documents found/i)).toBeInTheDocument();
+    expect(screen.getByText(/no similar judgments found/i)).toBeInTheDocument();
     // Why
     expect(
       screen.getByText(/nothing came back close enough to list/i),
@@ -50,6 +50,6 @@ describe('RelatedDocuments', () => {
     expect(
       screen.getByText('Judgment of the Court of Appeal'),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/no similar documents found/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no similar judgments found/i)).not.toBeInTheDocument();
   });
 });

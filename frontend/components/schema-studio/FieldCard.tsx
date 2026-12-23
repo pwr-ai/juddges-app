@@ -17,13 +17,10 @@ import {
  SelectTrigger,
  SelectValue,
 } from "@/components/ui/select";
-import { VariantButton } from "@/lib/styles/components";
+import { Button } from "@/components/ui/button";
 import {
- Edit2,
+ Pencil,
  Trash2,
- GripVertical,
- AlertCircle,
- CheckCircle2,
  Bot,
  FolderTree,
  Type,
@@ -31,11 +28,9 @@ import {
  ToggleLeft,
  List,
  Check,
- X,
  CircleDot,
  Layers,
  ChevronRight,
- ChevronDown,
 } from "lucide-react";
 import {
  AlertDialog,
@@ -92,10 +87,10 @@ interface FieldCardProps {
  * Get icon component or text for field type
  */
 const getFieldTypeIcon = (type: FieldType) => {
- const iconProps = { className: "h-3.5 w-3.5"};
+ const iconProps = { className: "size-3.5", "aria-hidden": true };
  switch (type) {
  case"string":
- return"Abc";
+ return <Type {...iconProps} />;
  case"number":
  return <Hash {...iconProps} />;
  case"boolean":
@@ -105,7 +100,7 @@ const getFieldTypeIcon = (type: FieldType) => {
  case"object":
  return <FolderTree {...iconProps} />;
  default:
- return"Abc";
+ return <Type {...iconProps} />;
  }
 };
 
@@ -237,8 +232,8 @@ export function FieldCard({
 
  // Get type icon for badge
  const getTypeBadgeIcon = () => {
- if (isChoiceType) return <CircleDot className="h-3 w-3"/>;
- if (isGroupType) return <Layers className="h-3 w-3"/>;
+ if (isChoiceType) return <CircleDot className="size-3.5" aria-hidden/>;
+ if (isGroupType) return <Layers className="size-3.5" aria-hidden/>;
  return getFieldTypeIcon(field.field_type);
  };
 
@@ -298,8 +293,6 @@ export function FieldCard({
  setIsTypePopoverOpen(false);
  };
 
-  // Type color: gold for AI-created, ink for human/default
-  const typeColor = field.created_by === 'ai' ? '#B49A5E' : '#000000';
 
   // Check if this is a group field (object with children)
   const isGroup = hasChildren && field.field_type === "object";
@@ -312,22 +305,15 @@ export function FieldCard({
 
   // Animation variants
   const cardVariants: Variants = {
-    hidden: { opacity: 0, y: -20 },
+    hidden: { opacity: 0, y: 4 },
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.3 },
+      transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
     },
     exit: {
       opacity: 0,
-      x: -100,
-      transition: { duration: 0.2 },
-    },
-  };
-
-  const pulseVariants: Variants = {
-    pulse: {
-      borderColor: typeColor,
+      transition: { duration: 0.15 },
     },
   };
 
@@ -335,26 +321,23 @@ export function FieldCard({
     <>
       <motion.div
         initial="hidden"
-        animate={isHighlighted ? "pulse" : "visible"}
+        animate="visible"
         exit="exit"
-        variants={isHighlighted ? pulseVariants : cardVariants}
+        variants={cardVariants}
       >
         <div
           onClick={handleCardClick}
           className={cn(
-            "group relative transition-[color,background-color,border-color,box-shadow,transform] duration-180 rounded-none cursor-pointer bg-parchment border border-rule",
-            "hover:border-rule-strong hover:-translate-y-px",
-            isDragging && "opacity-50 rotate-2",
-            hasError && "border-oxblood",
-            isHighlighted && "border-ink",
-            isActionsExpanded && "ring-1 ring-ink/20"
+            "group relative cursor-pointer rounded-md border border-border bg-card transition-[background-color,border-color,box-shadow] duration-150",
+            "hover:border-rule-strong",
+            isDragging && "opacity-50",
+            isSelected && "bg-selection/60",
+            hasError && "border-destructive",
+            isHighlighted && "border-primary",
+            isActionsExpanded && "border-rule-strong"
           )}
-          style={{
-            borderLeftWidth: "2px",
-            borderLeftColor: typeColor,
-          }}
         >
-          <div className="relative p-3">
+          <div className="relative px-3 py-2">
  <div className="flex items-center justify-between gap-3">
  {/* Selection checkbox and field name */}
  <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -368,7 +351,7 @@ export function FieldCard({
  }
  }}
  className={cn(
- "h-4 w-4 rounded-none border border-rule data-[state=checked]:bg-pwr-red data-[state=checked]:text-white shrink-0",
+ "shrink-0",
  isSelectionDisabled
  ? "cursor-not-allowed opacity-50"
  : "cursor-pointer"
@@ -382,70 +365,61 @@ export function FieldCard({
  onChange={(e) => setEditingName(e.target.value)}
  onBlur={handleNameSave}
  onKeyDown={handleNameKeyDown}
- className="h-6 text-sm font-medium px-2 py-0 min-w-[100px] max-w-[200px]"
+ className="h-7 min-w-24 max-w-52 px-2 py-0 text-sm font-medium"
  onClick={(e) => e.stopPropagation()}
  />
  ) : (
  <span
- className="font-medium text-sm truncate cursor-pointer hover:text-primary transition-colors px-1 -mx-1 rounded"
+ className="-mx-1 cursor-text truncate rounded-sm px-1 font-mono text-sm text-foreground transition-colors hover:bg-muted"
  onClick={(e) => {
  e.stopPropagation();
  setIsEditingName(true);
  }}
- title="Click to edit field name"
+ title="Rename field"
  >
  {field.field_name}
  </span>
  )}
  {/* AI-generated review badge */}
  {field.created_by === 'ai' && (
- <Badge
- variant="outline"
- className="text-xs shrink-0 px-2 py-0.5 h-6 flex items-center gap-1 border-gold text-gold-text bg-transparent font-mono"
- >
- <Bot className="h-3 w-3"/>
- <span className="font-medium">Review</span>
- </Badge>
+ <span className="shrink-0 text-xs text-ink-muted" title="Added by the assistant. Check it before saving.">
+ Suggested
+ </span>
  )}
  <Popover open={isTypePopoverOpen} onOpenChange={setIsTypePopoverOpen}>
  <PopoverTrigger asChild>
  <Badge
  variant="outline"
  className={cn(
-"text-xs shrink-0 px-2 py-0.5 h-6 flex items-center gap-1.5 transition-opacity",
- canChangeType ? "cursor-pointer hover:opacity-80": "cursor-not-allowed opacity-60"
+"flex h-6 shrink-0 items-center gap-1.5 border-border px-2 py-0 text-xs font-normal text-ink-soft transition-colors",
+ canChangeType ? "cursor-pointer hover:bg-muted hover:text-foreground": "cursor-not-allowed opacity-60"
  )}
- style={{ borderColor: typeColor, color: typeColor }}
  onClick={(e) => {
  e.stopPropagation();
  if (canChangeType) {
  setIsTypePopoverOpen(true);
  }
  }}
- title={canChangeType ? "Click to change field type": "Group fields with children cannot change type"}
+ title={canChangeType ? "Change type": "A group with fields inside keeps its type"}
  >
  {getTypeBadgeIcon()}
- <span className="font-medium capitalize">{getTypeLabel()}</span>
+ <span>{getTypeLabel()}</span>
  </Badge>
  </PopoverTrigger>
             <PopoverContent
-              className="w-56 p-0 border border-rule bg-parchment shadow-md rounded-none"
+              className="w-56 p-1"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-3 space-y-1.5">
-                <div className="text-xs font-mono uppercase tracking-wider text-ink-soft px-2 py-1 mb-1">
-                  Select Field Type
-                </div>
-                <div className="text-[11px] text-ink-soft px-2 py-1 mb-2 -mt-1">
-                  Note: Use the full editor for choice and group types
-                </div>
+              <div className="flex flex-col gap-0.5">
+                <div className="px-2 pb-1 pt-1.5 text-sm font-medium text-foreground">Field type</div>
+                <div className="px-2 pb-2 text-xs text-ink-muted">Set choice and group types in the full editor</div>
                 {([
                   { type: 'string' as FieldType, label: 'text', icon: Type, color: TYPE_COLORS.string },
                   { type: 'number' as FieldType, label: 'number', icon: Hash, color: TYPE_COLORS.number },
                   { type: 'boolean' as FieldType, label: 'yes/no', icon: ToggleLeft, color: TYPE_COLORS.boolean },
                   { type: 'array' as FieldType, label: 'list', icon: List, color: TYPE_COLORS.array },
                   { type: 'object' as FieldType, label: 'group', icon: FolderTree, color: TYPE_COLORS.object },
-                ]).map(({ type, label, icon: IconComponent, color }) => {
+                ]).map(({ type, label, icon: IconComponent }) => {
                   // Don't allow changing to object/group if it's already a group (has children)
                   const isSelected = field.field_type === type && !(type === 'object' && isGroupType);
                   const isDisabled = type === 'object' && isGroupType;
@@ -456,30 +430,16 @@ export function FieldCard({
                       onClick={() => !isDisabled && handleTypeChange(type)}
                       disabled={isDisabled}
                       className={cn(
-                        "w-full text-left px-2.5 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors flex items-center gap-2",
-                        !isDisabled && "hover:bg-muted/60 text-ink",
-                        isDisabled && "opacity-50 cursor-not-allowed text-ink-soft",
-                        isSelected && "bg-muted/40 font-semibold text-ink"
+                        "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-sm transition-colors duration-150",
+                        !isDisabled && "text-foreground hover:bg-muted",
+                        isDisabled && "cursor-not-allowed text-ink-muted opacity-60",
+                        isSelected && "bg-selection"
                       )}
                     >
-                      <div
-                        className="h-6 w-6 rounded-none flex items-center justify-center border border-rule bg-parchment"
-                      >
-                        {type === 'string' ? (
-                          <span className="text-xs font-semibold text-ink">Abc</span>
-                        ) : (
-                          <IconComponent className="h-3.5 w-3.5 text-ink" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="truncate">{label}</div>
-                      </div>
-                      {isSelected && (
-                        <Check className="h-3.5 w-3.5 text-ink shrink-0" />
-                      )}
-                      {isDisabled && (
-                        <span className="text-[10px] text-ink-soft lowercase">(locked)</span>
-                      )}
+                      <IconComponent className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{label}</span>
+                      {isSelected && <Check className="size-4 shrink-0 text-foreground" aria-hidden />}
+                      {isDisabled && <span className="text-xs text-ink-muted">has fields</span>}
                     </button>
                   );
                 })}
@@ -492,37 +452,21 @@ export function FieldCard({
  <div className="flex items-center gap-1 shrink-0">
  {/* Toggle indicator - always visible */}
  <div
- className={cn(
-"flex items-center justify-center w-6 h-6 rounded transition-colors",
-"text-muted-foreground hover:text-foreground",
- isActionsExpanded &&"text-primary"
- )}
- title={isActionsExpanded ? "Click to collapse": "Click to expand options"}
+ className="flex size-6 items-center justify-center text-ink-muted transition-colors group-hover:text-foreground"
+ title={isActionsExpanded ? "Hide actions": "Show actions"}
  >
- {isActionsExpanded ? (
- <ChevronDown className="h-4 w-4"/>
- ) : (
- <ChevronRight className="h-4 w-4"/>
- )}
+ <ChevronRight className={cn("size-4 transition-transform duration-200 ease-out-editorial", isActionsExpanded && "rotate-90")} aria-hidden/>
  </div>
 
  {/* Actions - shown when expanded */}
  {isActionsExpanded && (
  <>
- <VariantButton intent="icon"
- icon={Edit2}
- size="sm"
- variant="muted"
- onClick={() => onEdit(field)}
- aria-label="Edit field"
- />
- <VariantButton intent="icon"
- icon={Trash2}
- size="sm"
- variant="error"
- onClick={() => setShowDeleteDialog(true)}
- aria-label="Delete field"
- />
+ <Button variant="ghost" size="icon" className="size-8 text-ink-muted hover:text-foreground" onClick={(e) => { e.stopPropagation(); onEdit(field); }} aria-label="Edit field">
+ <Pencil aria-hidden/>
+ </Button>
+ <Button variant="ghost" size="icon" className="size-8 text-ink-muted hover:text-destructive" onClick={(e) => { e.stopPropagation(); setShowDeleteDialog(true); }} aria-label="Delete field">
+ <Trash2 aria-hidden/>
+ </Button>
  </>
  )}
  </div>
@@ -533,24 +477,20 @@ export function FieldCard({
 
  {/* Delete confirmation dialog */}
  <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="bg-parchment border border-rule">
+        <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-display text-ink">Delete field?</AlertDialogTitle>
+            <AlertDialogTitle className="text-lg font-medium text-foreground">Delete this field?</AlertDialogTitle>
             <AlertDialogDescription className="text-ink-soft">
-              Are you sure you want to delete the field &quot;{field.field_name}&quot;?
-              This action cannot be undone.
+              &quot;{field.field_name}&quot; and anything nested in it will be removed from the schema.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-3 sm:gap-3 border-t border-rule pt-3">
-            <AlertDialogCancel
-              onClick={() => setShowDeleteDialog(false)}
-              className="h-8 px-3 text-xs font-mono uppercase tracking-wider border border-rule bg-parchment text-ink hover:bg-parchment-deep rounded-none"
-            >
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowDeleteDialog(false)}>
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
-              className="h-8 px-3 text-xs font-mono uppercase tracking-wider bg-oxblood hover:bg-oxblood-deep text-parchment rounded-none border-0"
+              className="bg-destructive text-white hover:bg-destructive/90"
             >
               Delete
             </AlertDialogAction>

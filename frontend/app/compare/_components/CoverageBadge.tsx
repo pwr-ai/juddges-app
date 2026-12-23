@@ -1,6 +1,5 @@
 "use client";
 
-import { Eyebrow } from "@/components/editorial";
 import { useTranslation } from "@/contexts/LanguageContext";
 import { coveragePercent } from "@/lib/compare/chart-data";
 import type { CoverageStat } from "@/lib/compare/types";
@@ -14,11 +13,11 @@ export function CoverageBadge({ coverage }: { coverage: Record<string, CoverageS
   const pct = (j: string) => {
     const stat = coverage[j];
     const value = stat ? coveragePercent(stat) : null;
-    return value == null ? "—" : value;
+    return value == null ? "–" : value;
   };
   return (
-    <Eyebrow tone="oxblood" noRule>
+    <span className="text-[13px] tabular-nums text-ink-muted">
       {t("compare.coverageBadge", { pl: pct("PL"), uk: pct("UK") })}
-    </Eyebrow>
+    </span>
   );
 }

@@ -19,14 +19,16 @@ import type { ReactNode } from "react";
 // (`data.filters` is the server-built `{"collection_ids": [pl, uk]}`).
 // =============================================================================
 
-import { EditorialButton, EditorialCardSkeleton, Eyebrow, Headline, PaperBackground, Rule } from "@/components/editorial";
+import Link from "next/link";
+import { Headline } from "@/components/editorial";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/contexts/LanguageContext";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { downloadPairCsv, useComparePair } from "@/lib/compare/api";
 import { buildPairPermalink } from "@/lib/compare/permalink";
 import { fieldsByTier } from "@/lib/compare/tiers";
 import type { CompareRequest, ExtensionReason, PairCompareResponse } from "@/lib/compare/types";
-import { ErrorCard } from "@/lib/styles/components";
+import { ErrorCard, PageContainer } from "@/lib/styles/components";
 
 import { CompareView, TierSection } from "./CompareContent";
 import { FieldComparisonFigure } from "./FieldComparisonFigure";
@@ -59,15 +61,15 @@ const REASON_KEY: Record<Exclude<ExtensionReason, "no_jobs">, TranslationKey> = 
 function ExtractInvite({ data, message }: { data: PairCompareResponse; message: string }) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-4 border border-rule p-6">
-      <p className="text-sm text-ink-soft">{message}</p>
-      <div className="flex flex-wrap gap-3">
-        <EditorialButton size="sm" variant="secondary" href={`/extract?collection=${data.pair.pl_collection_id}`}>
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
+      <p className="text-sm leading-6 text-ink-soft">{message}</p>
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/extract?collection=${data.pair.pl_collection_id}`} className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]">
           {t("compare.extractOnBoth", { jurisdiction: "PL" })}
-        </EditorialButton>
-        <EditorialButton size="sm" variant="secondary" href={`/extract?collection=${data.pair.uk_collection_id}`}>
+        </Link>
+        <Link href={`/extract?collection=${data.pair.uk_collection_id}`} className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]">
           {t("compare.extractOnBoth", { jurisdiction: "UK" })}
-        </EditorialButton>
+        </Link>
       </div>
     </div>
   );
@@ -89,7 +91,7 @@ function ExtensionSchemaSection({ data }: { data: PairCompareResponse }) {
       // A job ran on both sides with a matching schema, but the schema
       // itself has nothing this comparison can chart (e.g. all free-text).
       // Re-running extraction wouldn't change that, so no extract links.
-      body = <p className="border border-rule p-6 text-sm text-ink-soft">{t("compare.pairSchemaEmpty")}</p>;
+      body = <p className="rounded-lg border border-border bg-card p-6 text-sm text-ink-soft">{t("compare.pairSchemaEmpty")}</p>;
     } else {
       const message =
         data.extension_reason && data.extension_reason !== "no_jobs"
@@ -128,10 +130,10 @@ function ExtensionSchemaSection({ data }: { data: PairCompareResponse }) {
   }
 
   return (
-    <section role="region" aria-labelledby="pair-schema-heading" className="space-y-8">
-      <Eyebrow id="pair-schema-heading" as="p">
+    <section role="region" aria-labelledby="pair-schema-heading" className="flex flex-col gap-4 border-t border-border pt-12">
+      <h2 id="pair-schema-heading" className="text-base font-medium text-foreground">
         {t("compare.pairSchemaSection")}
-      </Eyebrow>
+      </h2>
       {body}
     </section>
   );
@@ -140,20 +142,18 @@ function ExtensionSchemaSection({ data }: { data: PairCompareResponse }) {
 function PairHeader({ pair }: { pair: PairCompareResponse["pair"] }) {
   const { t } = useTranslation();
   return (
-    <header className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Eyebrow tone="oxblood">{t("compare.pairEyebrow")}</Eyebrow>
-        <Headline as="h1" size="sm">
-          {pair.name}
-        </Headline>
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="text-sm text-ink-muted">{t("compare.pairEyebrow")}</p>
+        <Headline as="h1" className="break-words">{pair.name}</Headline>
       </div>
-      <div className="flex flex-wrap gap-3">
-        <EditorialButton size="sm" variant="secondary" href={`/collections/${pair.pl_collection_id}`}>
-          {pair.name} — PL
-        </EditorialButton>
-        <EditorialButton size="sm" variant="secondary" href={`/collections/${pair.uk_collection_id}`}>
-          {pair.name} — UK
-        </EditorialButton>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Link href={`/collections/${pair.pl_collection_id}`} className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]">
+          {pair.name}, PL
+        </Link>
+        <Link href={`/collections/${pair.uk_collection_id}`} className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]">
+          {pair.name}, UK
+        </Link>
       </div>
     </header>
   );
@@ -162,11 +162,11 @@ function PairHeader({ pair }: { pair: PairCompareResponse["pair"] }) {
 function NotFoundNotice() {
   const { t } = useTranslation();
   return (
-    <div className="space-y-4 border border-rule border-l-2 border-l-oxblood p-6">
-      <p className="text-sm text-ink">{t("compare.pairNotFound")}</p>
-      <EditorialButton size="sm" variant="secondary" href="/compare">
+    <div className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-6">
+      <p className="text-sm text-foreground">{t("compare.pairNotFound")}</p>
+      <Link href="/compare" className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.98]">
         {t("compare.backToCompare")}
-      </EditorialButton>
+      </Link>
     </div>
   );
 }
@@ -177,12 +177,11 @@ export function PairContent({ pairId }: { pairId: string }) {
   const notFound = query.isError && errorStatus(query.error) === 404;
 
   return (
-    <PaperBackground>
-      <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6">
+    <PageContainer width="medium">
         {query.isLoading && (
           <div className="grid gap-8 lg:grid-cols-2">
-            <EditorialCardSkeleton />
-            <EditorialCardSkeleton />
+            <Skeleton className="h-80 rounded-lg" />
+            <Skeleton className="h-80 rounded-lg" />
           </div>
         )}
 
@@ -209,13 +208,10 @@ export function PairContent({ pairId }: { pairId: string }) {
               onExport={() => downloadPairCsv(pairId)}
             />
 
-            <Rule spaced />
-
             <ExtensionSchemaSection data={query.data} />
           </>
         )}
-      </div>
-    </PaperBackground>
+    </PageContainer>
   );
 }
 

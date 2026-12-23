@@ -56,7 +56,7 @@ describe("LegalComplianceWrapper onboarding (#541)", () => {
   // AC-1
   it("AC-1: shows the acknowledgment, not the welcome tour, before acknowledgment", async () => {
     await renderWrapper();
-    expect(await screen.findByRole("dialog", { name: /professional/i })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: /before you start/i })).toBeInTheDocument();
     expect(screen.queryByText(/Step 1 of 7/)).not.toBeInTheDocument();
   });
 
@@ -123,7 +123,7 @@ describe("LegalComplianceWrapper onboarding (#541)", () => {
     for (let i = 0; i < 6; i++) {
       await user.click(screen.getByRole("button", { name: /next/i }));
     }
-    await user.click(screen.getByRole("button", { name: /get started/i }));
+    await user.click(screen.getByRole("button", { name: /^start$/i }));
     expect(push).toHaveBeenCalledWith("/onboarding");
     await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
   });
@@ -138,7 +138,7 @@ describe("LegalComplianceWrapper onboarding (#541)", () => {
     for (let i = 0; i < 6; i++) {
       await user.click(screen.getByRole("button", { name: /next/i }));
     }
-    await user.click(screen.getByRole("button", { name: /get started/i }));
+    await user.click(screen.getByRole("button", { name: /^start$/i }));
     expect(updateUser).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });

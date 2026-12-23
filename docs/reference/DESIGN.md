@@ -1,4 +1,59 @@
-# Design System — Editorial Jurisprudence, PWr edition
+# Design System — Registry
+
+> **Status:** active · **Adopted:** 2026-12-04 (unslop redesign) · **Owner:** frontend
+>
+> This section supersedes the PWr palette, typography, radii and eyebrow rules
+> further down. Sections below it are kept for history until the migration
+> finishes; where they disagree, this section wins.
+
+## Direction
+
+- **Product:** search and analysis of Polish and England & Wales court judgments for legal researchers.
+- **Character:** exact, sober, archival.
+- **World:** a court registry and a law library. Bound law reports, case files, green reading lamps.
+- **Moments:** the judgment text, set like a printed law report, and the statistics charts. Colour lives there, not in the chrome.
+- **Signature:** the case number (`II AKa 123/19`, `[2019] EWCA Crim 123`) set in mono, the same way everywhere a judgment is referenced.
+
+## Tokens (in `frontend/app/globals.css`)
+
+| Role | Utility | Value |
+|---|---|---|
+| Page | `bg-background` | `#F8F8F9` |
+| Card, popover | `bg-card` | `#FFFFFF` |
+| Raised (inputs, hover rows, asides) | `bg-muted` | `#F1F1F3` |
+| Hairline | `border-border` | `#E4E4E7` |
+| Input border, strong divider | `border-input`, `border-rule-strong` | `#C8C8CE` |
+| Primary text | `text-foreground` | `#18181B` |
+| Secondary text | `text-ink-soft` / `text-muted-foreground` | `#52525B` |
+| Muted text, meta, icons | `text-ink-muted` | `#6B6B74` |
+| Accent (law-library green) | `bg-primary`, `text-primary` | `#2E5A4B`, hover `#234638` |
+| Accent tint (selection, active nav) | `bg-selection` | `#E7EEEA` |
+| Brass (citation markers only) | `text-gold-text`, `border-gold` | `#765C26`, `#A8874A` |
+| Highlight (search hits, advisory panels) | `bg-gold-soft` | `#E7EEEA` (accent tint) |
+| Error / destructive | `text-destructive`, `bg-destructive` | `#B3261E` |
+
+Legacy names still resolve to the new values, so nothing breaks: `oxblood`/`pwr-red` → accent,
+`parchment` → page, `parchment-deep`/`pwr-panel` → raised, `ink` → primary text,
+`rule` → hairline. Don't add new uses of them. When you touch a line, move it to the
+semantic name in the table.
+
+## Rules
+
+- **Neutrals are graphite, not warm.** No beige, cream, sand or yellow fills anywhere. Brass is a text/rule colour for citation markers, never a background.
+- **Accent** marks the primary action, the selection and at most one key figure per screen. Icons and headings are never accent-coloured; links may be.
+- **Radius:** `rounded-md` (8px) for buttons, inputs and rows. `rounded-lg` (12px) for cards, dialogs and panels. Nested radius = outer − padding, never below 4px. `rounded-none` only for full-bleed bars and table cells.
+- **Type:** Geist (`font-sans`) for the interface. Newsreader (`font-display`) only for page titles (one `h1` per page) and the landing headline. Geist Mono (`font-mono`) only for case numbers, citations, IDs, code and keycaps, never for buttons, labels, nav or footers. Weights 400 and 500, 600 rarely, no `font-bold`. Sentence case everywhere. No uppercase tracked labels; section labels are 12–13px, `font-medium`, `text-ink-soft`. Numbers use `tabular-nums`.
+- **Icons:** lucide only. `size-4` in controls, rows and nav; `size-5` at most in empty states. Stroke is 1.5 globally; don't pass `strokeWidth`. Colour is `text-ink-muted` or inherited, never a hue. No bordered tiles or coloured boxes behind icons.
+- **Spacing:** 4px grid. Page padding `px-6 lg:px-8`, `py-8`. Groups 12–24px apart, sections 32–48px. No off-grid arbitrary values.
+- **Layout:** page header = optional eyebrow + `h1` + one-line description on the left, primary action on the right, aligned to the title. Card grids use responsive tracks (`grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]`) so cards never squeeze text into narrow columns. App pages fill the content area up to `max-w-page`.
+- **Footer:** On phones, the footer scrolls after the full page content. From the `sm` breakpoint up, it stays below the scroll area in the content column.
+- **Motion:** name the transitioned properties (`transition-colors`, `transition-[transform,opacity]`). 150ms for hover and press, 200ms for menus, 300ms for entrances, all on `ease-out-editorial`. No hover translate or scale. Buttons press to `scale(0.98)` on `:active`. No looping animation except loading indicators. Respect `prefers-reduced-motion`.
+- **Stability:** nothing jumps. Reserve space for content that changes (step bodies, loaders, labels that change length), give skeletons the final size, and keep buttons in place when their label changes.
+- **Copy:** sentence case. No em dashes, no exclamation marks, no hype (AI-powered, seamless, powerful, comprehensive, unlock). Short labels and buttons have no trailing period. Say what the thing does in plain words, using facts that are already in the product. Change Polish and English strings together.
+
+---
+
+# Archive — Editorial Jurisprudence, PWr edition
 
 > **Status:** active · **Adopted:** 2026-05-07 · **PWr identity:** 2026-09-15 (#629) · **Owner:** frontend
 

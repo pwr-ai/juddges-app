@@ -72,8 +72,8 @@ export function CompareFilterBar({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Input
           placeholder={t("compare.textPlaceholder")}
           value={draft}
@@ -86,13 +86,13 @@ export function CompareFilterBar({
             }
           }}
           disabled={disabled}
-          className="flex-1"
+          className="h-9 flex-1"
           aria-label={t("compare.askQuestion")}
         />
         <NlFilterDialog onApply={onApply} disabled={disabled} />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <DateRangeControl
           label={dateCfg.label}
           description={dateCfg.help}
@@ -102,25 +102,28 @@ export function CompareFilterBar({
         />
       </div>
 
-      <div>
+      <div className="border-t border-border pt-3">
         <button
           type="button"
           onClick={() => setDrawerOpen((prev) => !prev)}
           disabled={disabled}
           aria-expanded={drawerOpen}
           aria-controls="compare-filters-drawer"
-          className="flex w-full cursor-pointer items-center justify-between border border-rule bg-parchment px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-oxblood disabled:cursor-not-allowed disabled:opacity-50"
+          className="-mx-2 flex h-9 w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span>
             {t("compare.filtersToggle")}
             {drawerActive > 0 && (
-              <span className="ml-2 font-semibold text-oxblood">{drawerActive}</span>
+              <span className="ml-2 font-normal tabular-nums text-ink-muted">{drawerActive} active</span>
             )}
           </span>
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${drawerOpen ? "rotate-180" : ""}`} />
+          <ChevronDown
+            className={`size-4 text-ink-muted transition-transform duration-200 motion-reduce:transition-none ${drawerOpen ? "rotate-180" : ""}`}
+            aria-hidden
+          />
         </button>
         {drawerOpen && (
-          <div id="compare-filters-drawer" className="mt-2">
+          <div id="compare-filters-drawer" className="mt-3">
             <BaseFiltersDrawer
               filters={drawerFilters}
               onChange={onDrawerChange}

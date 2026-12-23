@@ -272,7 +272,7 @@ export function ExtractionDataViewer({
 
  return (
  <div key={field.key} className="flex gap-5 items-start py-1">
- <dt className="text-sm font-semibold text-ink shrink-0 min-w-[160px]">
+ <dt className="text-sm font-medium text-ink shrink-0 min-w-[160px]">
  {fieldLabel}:
  </dt>
  <dd className="text-sm text-ink flex-1 break-words leading-relaxed">
@@ -285,7 +285,7 @@ export function ExtractionDataViewer({
  // Empty array
  return (
  <div key={field.key} className="flex gap-5 items-start py-1">
- <dt className="text-sm font-semibold text-ink shrink-0 min-w-[160px]">
+ <dt className="text-sm font-medium text-ink shrink-0 min-w-[160px]">
  {fieldLabel}:
  </dt>
  <dd className="text-sm text-ink-soft flex-1 italic">
@@ -301,10 +301,10 @@ export function ExtractionDataViewer({
  if (fieldType === 'boolean') {
  displayValue = (
  <span className={cn(
-"inline-flex items-center rounded-none px-2 py-0.5 font-mono text-xs uppercase tracking-wider border",
+"inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs  border",
  field.value
- ? "border-rule bg-parchment-deep text-ink"
- : "border-rule bg-parchment-deep text-oxblood"
+ ? "border-border bg-muted text-ink"
+ : "border-border bg-card text-ink-soft"
  )}>
  {getBooleanLabel(field.value, detectedLanguage)}
  </span>
@@ -315,7 +315,7 @@ export function ExtractionDataViewer({
 
  return (
  <div key={field.key} className="flex gap-5 items-start py-1">
- <dt className="text-sm font-semibold text-ink shrink-0 min-w-[160px]">
+ <dt className="text-sm font-medium text-ink shrink-0 min-w-[160px]">
  {fieldLabel}:
  </dt>
  <dd className="text-sm text-ink flex-1 break-words leading-relaxed">
@@ -391,7 +391,7 @@ export function ExtractionDataViewer({
  if (isArrayOfObjects(arrayValue)) {
  return (
  <div key={field.key} className="space-y-2">
- <ItemHeader title={fieldLabel} className="print:!text-black print:!font-bold print:!mb-2"as="h6"/>
+ <ItemHeader title={fieldLabel} className="print:!text-black print:!font-medium print:!mb-2"as="h6"/>
  <ExtractionArrayRenderer
  fieldKey={field.key}
  value={arrayValue}
@@ -428,7 +428,7 @@ export function ExtractionDataViewer({
 
  return (
  <div key={field.key} className="flex gap-5 items-start py-1 print:!block print:!py-2">
- <dt className="text-sm font-semibold text-ink shrink-0 min-w-[160px] print:!text-black print:!font-bold print:!min-w-0 print:!mb-1">{fieldLabel}:</dt>
+ <dt className="text-sm font-medium text-ink shrink-0 min-w-[160px] print:!text-black print:!font-medium print:!min-w-0 print:!mb-1">{fieldLabel}:</dt>
  <dd className="text-sm text-ink flex-1 break-words leading-relaxed print:!text-black print:!ml-0">
  {formattedItems.join(', ')}
  </dd>
@@ -439,7 +439,7 @@ export function ExtractionDataViewer({
  // Empty array
  return (
  <div key={field.key} className="flex gap-5 items-start py-1 print:!block print:!py-2">
- <dt className="text-sm font-semibold text-ink shrink-0 min-w-[160px] print:!text-black print:!font-bold print:!min-w-0 print:!mb-1">{fieldLabel}:</dt>
+ <dt className="text-sm font-medium text-ink shrink-0 min-w-[160px] print:!text-black print:!font-medium print:!min-w-0 print:!mb-1">{fieldLabel}:</dt>
  <dd className="text-sm text-ink-soft flex-1 italic print:!text-black print:!ml-0">—</dd>
  </div>
  );
@@ -456,7 +456,7 @@ export function ExtractionDataViewer({
 
  return (
  <div key={field.key} className="flex gap-5 items-start py-1 print:!block print:!py-2">
- <dt className="text-sm font-semibold text-ink shrink-0 min-w-[160px] print:!text-black print:!font-bold print:!min-w-0 print:!mb-1">{fieldLabel}:</dt>
+ <dt className="text-sm font-medium text-ink shrink-0 min-w-[160px] print:!text-black print:!font-medium print:!min-w-0 print:!mb-1">{fieldLabel}:</dt>
  <dd className="text-sm text-ink flex-1 break-words leading-relaxed print:!text-black print:!ml-0">{displayValue}</dd>
  </div>
  );

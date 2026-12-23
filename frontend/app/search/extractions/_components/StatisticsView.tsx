@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { EditorialButton } from "@/components/editorial";
+import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/contexts/LanguageContext";
 import { formatNumber } from "@/lib/i18n/utils";
 import { useDashboardStats } from "@/lib/api/dashboard";
@@ -106,10 +106,10 @@ export function StatisticsView(props: StatisticsViewProps) {
   const controls = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <ScaleSlider cohortTotal={data?.total ?? Number.POSITIVE_INFINITY} sampleSize={sampleSize} seed={seed} onChange={onSampling} onReshuffle={onReshuffle} />
-      <div role="radiogroup" aria-label={t("extraction.statsYAxis")} className="inline-flex border border-[color:var(--rule)] font-mono text-xs">
+      <div role="radiogroup" aria-label={t("extraction.statsYAxis")} className="inline-flex h-8 items-center rounded-md bg-muted p-0.5 text-[13px]">
         {(["count", "percent"] as const).map((v) => (
           <button key={v} type="button" role="radio" aria-checked={yAxis === v} onClick={() => setYAxis(v)}
-            className={yAxis === v ? "bg-[color:var(--ink)] px-2 py-1 text-[color:var(--parchment)]" : "px-2 py-1 text-[color:var(--ink-soft)]"}>
+            className={yAxis === v ? "inline-flex h-7 items-center rounded-sm bg-card px-2.5 font-medium text-foreground shadow-xs" : "inline-flex h-7 items-center rounded-sm px-2.5 text-ink-soft transition-colors hover:text-foreground"}>
             {v === "count" ? t("extraction.statsYAxisCount") : t("extraction.statsYAxisPercent")}
           </button>
         ))}
@@ -129,14 +129,14 @@ export function StatisticsView(props: StatisticsViewProps) {
   }
   if (!data && isLoading) {
     return (
-      <p role="status" aria-label={t("common.loading")} className="py-8 font-mono text-xs text-[color:var(--ink-soft)]">
-        …
+      <p role="status" aria-label={t("common.loading")} className="py-8 text-sm text-ink-soft">
+        {t("common.loading")}
       </p>
     );
   }
   if (!data) return null;
   if (data.total === 0) {
-    return <p className="py-8 text-sm text-[color:var(--ink-soft)]">{t("extraction.statsEmpty")}</p>;
+    return <p className="py-8 text-sm text-ink-soft">{t("extraction.statsEmpty")}</p>;
   }
 
   const sampled = data.sample_n < data.total;
@@ -144,15 +144,15 @@ export function StatisticsView(props: StatisticsViewProps) {
 
   return (
     <div className="space-y-4" aria-busy={isFetching}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--rule)] py-2 text-sm">
-        <p className="text-[color:var(--ink-soft)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm">
+        <p className="text-ink-soft">
           {corpusTotal === null
             ? t("extraction.statsCohortLineNoCorpus", { matched: formatNumber(data.total, locale) })
             : t("extraction.statsCohortLine", { matched: formatNumber(data.total, locale), corpus: formatNumber(corpusTotal, locale) })}
           {sampled && ` · ${t("extraction.statsSampleLine", { n: formatNumber(data.sample_n, locale), seed: String(data.seed ?? "") })}`}
           {isFetching && ` ${t("extraction.statsUpdating")}`}
         </p>
-        <button type="button" onClick={() => onDrillBack(undefined)} className="font-mono text-xs underline hover:text-[color:var(--ink)]">
+        <button type="button" onClick={() => onDrillBack(undefined)} className="inline-flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-foreground transition-colors hover:bg-muted">
           {t("extraction.statsShowJudgments")}
         </button>
       </div>
@@ -169,23 +169,23 @@ export function StatisticsView(props: StatisticsViewProps) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-[color:var(--rule)] pt-3">
-        <label className="font-mono text-xs text-[color:var(--ink-soft)]">
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+        <label className="flex items-center gap-2 text-[13px] text-ink-soft">
           {t("extraction.statsAddField")}{" "}
-          <select className="border border-[color:var(--rule)] bg-[color:var(--parchment)] px-2 py-1" value="" onChange={(e) => e.target.value && onFields([...fields, e.target.value])}>
+          <select className="h-8 rounded-md border border-input bg-card px-2 text-sm text-foreground" value="" onChange={(e) => e.target.value && onFields([...fields, e.target.value])}>
             <option value="">—</option>
             {addable.map((f) => (
               <option key={f} value={f}>{aggregateFieldLabel(f)}</option>
             ))}
           </select>
         </label>
-        <EditorialButton variant="secondary" onClick={() => download("statistics.csv", "text/csv", aggregateToCsv(data, aggregateFieldLabel, fields))}>
+        <Button variant="outline" size="sm" onClick={() => download("statistics.csv", "text/csv", aggregateToCsv(data, aggregateFieldLabel, fields))}>
           {t("extraction.statsExportCsv")}
-        </EditorialButton>
-        <EditorialButton variant="secondary"
+        </Button>
+        <Button variant="outline" size="sm"
           onClick={() => download("cohort.json", "application/json", JSON.stringify(buildCohortDefinition({ filters, textQuery, response: data, fields, corpusTotal }), null, 2))}>
           {t("extraction.statsExportCohort")}
-        </EditorialButton>
+        </Button>
       </div>
     </div>
   );

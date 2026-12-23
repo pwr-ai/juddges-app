@@ -7,15 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { CollectionWithDocuments } from "@/types/collection";
 import { createCollection, getCollections, deleteCollection } from "@/lib/api/collections";
-import { Plus, FolderOpen, BookMarked, Scale, Lightbulb, X, Search, Calendar, Clock, User, FileText, Eye, Trash2 } from "lucide-react";
+import { Plus, X, Search, Trash2 } from "lucide-react";
 import logger from "@/lib/logger";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState, DeleteConfirmationDialog, PageContainer } from "@/lib/styles/components";
-import { EditorialCard, EditorialCardSkeleton, EditorialPagination, Eyebrow, Headline } from "@/components/editorial";
+import { EditorialCard, EditorialCardSkeleton, EditorialPagination, Headline } from "@/components/editorial";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { CollectionPairBadge } from "./_components/CollectionPairBadge";
@@ -197,330 +196,268 @@ export default function CollectionsPage() {
  }
  };
 
- const handleCardClick = (collectionId: string) => {
- router.push(`/collections/${collectionId}`);
- };
+  const visibleCollections = collections;
+  const openCreateDialog = (): void => setIsDialogOpen(true);
+  const isEmpty = visibleCollections.length === 0;
 
- if (isLoading) {
- return (
- <PageContainer width="standard"fillViewport>
-      {/* Header skeleton */}
-      <div className="mb-8">
-        <div className="flex justify-between items-start mb-3">
-          <div className="flex-1 max-w-4xl space-y-3">
-            <Skeleton className="h-10 w-64" />
-            <Skeleton className="h-5 w-full max-w-2xl" />
-            <Skeleton className="h-5 w-3/4 max-w-xl" />
+  if (isLoading) {
+    return (
+      <PageContainer width="standard" fillViewport>
+        <div className="flex items-end justify-between gap-6">
+          <div className="space-y-3">
+            <Skeleton className="h-9 w-56" />
+            <Skeleton className="h-5 w-96 max-w-full" />
           </div>
-          <Skeleton className="h-9 w-32" />
+          <Skeleton className="h-9 w-36" />
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <EditorialCardSkeleton key={i} minHeight="196px" />
+          ))}
+        </div>
+      </PageContainer>
+    );
+  }
+
+  const createDialog = (
+    <DialogContent className="sm:max-w-lg">
+      <DialogHeader>
+        <DialogTitle className="text-lg font-medium">New collection</DialogTitle>
+        <DialogDescription>
+          A collection holds the judgments for one case, topic or client matter.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="name">
+            Name
+            <span className="sr-only"> (required)</span>
+          </Label>
+          <Input
+            id="name"
+            placeholder="Swiss franc loan appeals, 2019–2024"
+            value={newCollectionName}
+            onChange={(e) => setNewCollectionName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && newCollectionName.trim()) {
+                handleCreateCollection();
+              }
+            }}
+            autoFocus
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="description">
+            Description <span className="font-normal text-ink-muted">optional</span>
+          </Label>
+          <Textarea
+            id="description"
+            placeholder="What the collection is for, the research question or its scope"
+            value={newCollectionDescription}
+            onChange={(e) => setNewCollectionDescription(e.target.value)}
+            rows={3}
+            className="resize-none"
+          />
         </div>
       </div>
-
-      {/* Collection cards skeleton - Grid layout */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-          <EditorialCardSkeleton
-            key={i}
-            minHeight="260px"
-          />
-        ))}
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+          Cancel
+        </Button>
+        <Button
+          onClick={handleCreateCollection}
+          disabled={isCreating || !newCollectionName.trim()}
+          className="min-w-32"
+        >
+          {isCreating ? "Creating…" : "Create collection"}
+        </Button>
       </div>
- </PageContainer>
- );
- }
-
- const visibleCollections = collections;
+    </DialogContent>
+  );
 
   return (
-    <PageContainer width="standard" fillViewport className="py-6">
-      {/* Header Section */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <div className="flex-1 max-w-3xl">
-            <Eyebrow>Research</Eyebrow>
-            <Headline as="h1" className="mt-1">
-              Collections
-            </Headline>
-            <p className="text-sm text-ink-soft mt-1">
-              Organize legal documents into focused collections for case analysis, research, and compliance.
+    <PageContainer width="standard" fillViewport>
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex max-w-2xl flex-col gap-2">
+            <Headline as="h1">Collections</Headline>
+            <p className="text-[15px] leading-6 text-ink-soft">
+              Group judgments for a case, a topic or a client matter.
             </p>
           </div>
-          <div className="shrink-0">
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep font-mono text-xs gap-1.5">
-                  <Plus className="h-4 w-4" />
-                  New Collection
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px] [&>button:last-child]:hidden rounded-none border-rule bg-parchment">
-                <DialogPrimitive.Close asChild>
-                  <button
-                    type="button"
-                    onClick={() => setIsDialogOpen(false)}
-                    aria-label="Close"
-                    className="absolute top-4 right-4 p-1.5 text-ink-soft hover:text-ink transition-colors"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </DialogPrimitive.Close>
-                <DialogHeader className="space-y-2">
-                  <DialogTitle className="font-serif text-xl font-semibold text-ink">
-                    Create Research Collection
-                  </DialogTitle>
-                  <DialogDescription className="text-xs text-ink-soft leading-relaxed">
-                    Create a focused folder to organize documents for your research topic, case, or project.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-xs font-mono text-ink">
-                      Collection Name <span className="text-oxblood">*</span>
-                      <span className="sr-only"> (required)</span>
-                    </Label>
-                    <Input
-                      id="name"
-                      placeholder="e.g., Tax Fraud Cases 2024, VAT Interpretation Analysis"
-                      value={newCollectionName}
-                      onChange={(e) => setNewCollectionName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && newCollectionName.trim()) {
-                          handleCreateCollection();
-                        }
-                      }}
-                      className="rounded-none border-rule bg-parchment text-ink focus-visible:border-ink font-sans text-sm"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="description" className="text-xs font-mono text-ink">Description (optional)</Label>
-                    <Textarea
-                      id="description"
-                      placeholder="Describe the purpose of this collection, research questions, or scope..."
-                      value={newCollectionDescription}
-                      onChange={(e) => setNewCollectionDescription(e.target.value)}
-                      rows={3}
-                      className="rounded-none border-rule bg-parchment text-ink focus-visible:border-ink font-sans text-sm resize-none"
-                    />
-                  </div>
+          {!isEmpty && (
+            <DialogTrigger asChild>
+              <Button className="shrink-0">
+                <Plus aria-hidden />
+                New collection
+              </Button>
+            </DialogTrigger>
+          )}
+        </header>
+        {createDialog}
+      </Dialog>
 
-                  {/* Use case examples */}
-                  <div className="border-t border-rule pt-4">
-                    <p className="text-xs font-mono mb-2 flex items-center gap-1.5 text-ink-soft">
-                      <Lightbulb className="h-3.5 w-3.5 text-gold shrink-0" />
-                      Example Use Cases:
-                    </p>
-                    <ul className="text-xs text-ink-soft space-y-1 ml-5 list-disc font-sans">
-                      <li>Appellate judgments relevant to an ongoing dispute</li>
-                      <li>Case law grouped by doctrine or procedural issue</li>
-                      <li>Comparative case law analysis</li>
-                      <li>Client matter document repository</li>
-                    </ul>
-                  </div>
-
-                  <Button
-                    onClick={handleCreateCollection}
-                    disabled={isCreating || !newCollectionName.trim()}
-                    className="w-full rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep font-mono text-xs"
-                  >
-                    {isCreating ? "Creating..." : "Create Collection"}
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+      {!isEmpty && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
+            <Input
+              type="search"
+              placeholder="Search collections"
+              aria-label="Search collections"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-9 pl-9 pr-9"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-muted hover:text-foreground"
+                aria-label="Clear search"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+          <p className="text-sm tabular-nums text-ink-muted sm:ml-1">
+            {searchQuery
+              ? `${sortedCollections.length} of ${visibleCollections.length}`
+              : `${visibleCollections.length} ${visibleCollections.length === 1 ? 'collection' : 'collections'}`}
+          </p>
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <label htmlFor="collections-sort" className="text-sm text-ink-muted">Sort by</label>
+            <select
+              id="collections-sort"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'created' | 'updated' | 'name')}
+              className="h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground transition-colors hover:bg-muted"
+            >
+              <option value="created">Date created</option>
+              <option value="updated">Last updated</option>
+              <option value="name">Name</option>
+            </select>
           </div>
         </div>
+      )}
 
-        {/* Search Bar - Only show when there are collections */}
-        {visibleCollections.length > 0 && (
-          <div className="space-y-3">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-soft" />
-              <Input
-                type="search"
-                placeholder="Search collections by name or description..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-10 h-10 rounded-none border-rule bg-parchment text-ink font-mono text-xs focus-visible:border-ink"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-ink-soft hover:text-ink transition-colors"
-                  aria-label="Clear search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-mono text-ink-soft">
-                {searchQuery ? (
-                  <>
-                    Found <span className="text-ink font-semibold">{sortedCollections.length}</span> matching collection{sortedCollections.length !== 1 ? 's' : ''}
-                  </>
-                ) : (
-                  <>
-                    <span className="text-ink font-semibold">{visibleCollections.length}</span> collection{visibleCollections.length !== 1 ? 's' : ''} total
-                  </>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <label htmlFor="collections-sort" className="text-xs font-mono text-ink-soft">Sort by:</label>
-                <select
-                  id="collections-sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as 'created' | 'updated' | 'name')}
-                  className="text-xs font-mono px-2 py-1 rounded-none border border-rule bg-parchment text-ink focus-visible:border-ink"
-                >
-                  <option value="created">Created</option>
-                  <option value="updated">Updated</option>
-                  <option value="name">Name</option>
-                </select>
-              </div>
-            </div>
+      {isEmpty ? (
+        <section
+          aria-labelledby="collections-empty-title"
+          className="grid items-center gap-10 rounded-lg border border-border bg-card p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16 lg:p-12"
+        >
+          <div className="flex max-w-md flex-col items-start">
+            <h2 id="collections-empty-title" className="text-xl font-medium text-foreground">
+              No collections yet
+            </h2>
+            <p className="mt-3 text-[15px] leading-6 text-ink-soft">
+              A collection holds the judgments for one case, topic or client matter. Search inside it, compare it with
+              another collection, or run a schema extraction over all of it.
+            </p>
+            <p className="mt-3 text-[15px] leading-6 text-ink-soft">
+              You can also add judgments to a new collection from search results or a judgment page.
+            </p>
+            <Button size="lg" className="mt-8" onClick={openCreateDialog}>
+              <Plus aria-hidden />
+              New collection
+            </Button>
           </div>
-        )}
-      </div>
 
-      {/* Empty state or no search results */}
-      {sortedCollections.length === 0 ? (
-        searchQuery ? (
-          <EmptyState
-            title="No Matching Collections"
-            titleAs="h2"
-            description={`No collections found matching "${searchQuery}". Try a different search term.`}
-            icon={Search}
-            variant="default"
-            primaryAction={{
-              label: "Clear Search",
-              onClick: () => setSearchQuery(''),
-              icon: X,
-            }}
-          />
-        ) : (
-          <EmptyState
-            icon={FolderOpen}
-            title="No Research Collections Yet"
-            titleAs="h2"
-            description="Create your first collection to start organizing legal documents for your research, cases, or projects."
-            tipPosition="below"
-            primaryAction={{
-              label: "Create Your First Collection",
-              onClick: () => setIsDialogOpen(true),
-              icon: Plus,
-              size: "lg",
-            }}
-            tip={
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto text-left">
-                <EditorialCard flat className="p-6 border-rule">
-                  <div className="flex items-center gap-3 mb-3">
-                    <Scale className="h-5 w-5 text-oxblood shrink-0" />
-                    <span className="text-base font-serif font-semibold text-ink">Case Analysis</span>
-                  </div>
-                  <p className="text-xs text-ink-soft leading-relaxed">
-                    Collect relevant judgments and precedents for ongoing litigation or case preparation.
-                  </p>
-                </EditorialCard>
-                <EditorialCard flat className="p-6 border-rule">
-                  <div className="flex items-center gap-3 mb-3">
-                    <BookMarked className="h-5 w-5 text-oxblood shrink-0" />
-                    <span className="text-base font-serif font-semibold text-ink">Topic Research</span>
-                  </div>
-                  <p className="text-xs text-ink-soft leading-relaxed">
-                    Build comprehensive document sets on specific legal topics or regulatory areas.
-                  </p>
-                </EditorialCard>
-                <EditorialCard flat className="p-6 border-rule">
-                  <div className="flex items-center gap-3 mb-3">
-                    <FolderOpen className="h-5 w-5 text-oxblood shrink-0" />
-                    <span className="text-base font-serif font-semibold text-ink">Client Matters</span>
-                  </div>
-                  <p className="text-xs text-ink-soft leading-relaxed">
-                    Organize all relevant documents for specific clients or matter files.
-                  </p>
-                </EditorialCard>
+          <figure aria-hidden className="flex flex-col gap-2">
+            <figcaption className="text-xs text-ink-muted">Example</figcaption>
+            <div className="rounded-lg border border-border bg-background p-5">
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-base font-medium text-foreground">Swiss franc loan appeals</span>
+                <span className="shrink-0 pt-0.5 text-sm tabular-nums text-ink-muted">18 documents</span>
               </div>
-            }
-          />
-        )
+              <p className="mt-1 text-sm text-ink-soft">Appellate rulings on abusive indexation clauses, 2019–2023</p>
+              <ul className="mt-4 divide-y divide-border border-t border-border">
+                {[
+                  ["I ACa 1023/19", "Sąd Apelacyjny w Warszawie", "14 Oct 2020"],
+                  ["V ACa 441/20", "Sąd Apelacyjny w Gdańsku", "3 Mar 2021"],
+                  ["I ACa 78/21", "Sąd Apelacyjny w Krakowie", "22 Sep 2021"],
+                ].map(([caseNo, court, date]) => (
+                  <li key={caseNo} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-baseline gap-3 py-2.5 text-sm">
+                    <span className="font-mono text-[13px] text-foreground">{caseNo}</span>
+                    <span className="truncate text-ink-soft">{court}</span>
+                    <span className="tabular-nums text-ink-muted">{date}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </figure>
+        </section>
+      ) : sortedCollections.length === 0 ? (
+        <EmptyState
+          title="No matching collections"
+          titleAs="h2"
+          description={`Nothing matches "${searchQuery}" in a name or description.`}
+          icon={Search}
+          secondaryAction={{
+            label: "Clear search",
+            onClick: () => setSearchQuery(''),
+          }}
+        />
       ) : (
         <>
-          {/* Collection Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
             {paginatedCollections.map((collection) => {
               const docCount = collection.document_count ?? collection.documents.length;
+              const updated = collection.updated_at && collection.updated_at !== collection.created_at;
 
               return (
                 <EditorialCard
                   key={collection.id}
                   flat
                   clickable
-                  className="p-5 flex flex-col min-h-[250px] group cursor-pointer"
+                  className="group relative flex min-h-[196px] cursor-pointer flex-col gap-3 p-5"
                 >
-                  {/* Header */}
-                  <div className="flex flex-col gap-2 mb-3">
-                    <div className="flex items-start gap-2.5">
-                      <FolderOpen className="h-5 w-5 text-oxblood shrink-0 mt-0.5" />
-                      <h2 className="text-base font-serif font-semibold text-ink group-hover:text-oxblood line-clamp-2 leading-tight transition-colors">
-                        <Link
-                          href={`/collections/${collection.id}`}
-                          className="after:absolute after:inset-0 after:content-['']"
-                        >
-                          {collection.name}
-                        </Link>
-                      </h2>
-                    </div>
-                    <div className="flex gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink">
-                        <FileText className="h-3 w-3" />
-                        {docCount} document{docCount !== 1 ? 's' : ''}
-                      </span>
-                      {collection.pair && <CollectionPairBadge pair={collection.pair} />}
-                    </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="line-clamp-2 text-base font-medium leading-6 text-foreground">
+                      <Link
+                        href={`/collections/${collection.id}`}
+                        className="after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:outline-none"
+                      >
+                        {collection.name}
+                      </Link>
+                    </h2>
+                    <span className="shrink-0 pt-0.5 text-sm tabular-nums text-ink-muted">
+                      {docCount} {docCount === 1 ? 'document' : 'documents'}
+                    </span>
                   </div>
 
-                  {/* Description */}
-                  <div className="flex-1 min-h-0 mb-4">
-                    <p className="text-xs text-ink-soft line-clamp-3 leading-relaxed">
-                      {collection.description || 'No description provided'}
-                    </p>
-                  </div>
-
-                  {/* Metadata Footer */}
-                  <div className="flex flex-col gap-3 mt-auto">
-                    <div className="flex flex-col gap-1 text-[11px] font-mono text-ink-soft">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-3 w-3 shrink-0" />
-                        <span>Created: {formatDateCompact(collection.created_at)}</span>
-                      </div>
-                      {collection.updated_at && collection.updated_at !== collection.created_at && (
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="h-3 w-3 shrink-0" />
-                          <span>Updated: {formatDateCompact(collection.updated_at)}</span>
-                        </div>
-                      )}
+                  {collection.pair && (
+                    <div>
+                      <CollectionPairBadge pair={collection.pair} />
                     </div>
+                  )}
 
-                    {/* Action Buttons - Revealed on hover */}
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 pt-2 border-t border-rule">
+                  <p className={cn("line-clamp-3 flex-1 text-sm leading-5", collection.description ? "text-ink-soft" : "text-ink-muted")}>
+                    {collection.description || 'No description'}
+                  </p>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                    <span className="text-xs tabular-nums text-ink-muted">
+                      {updated
+                        ? `Updated ${formatDateCompact(collection.updated_at)}`
+                        : `Created ${formatDateCompact(collection.created_at)}`}
+                    </span>
+                    <div className="relative z-10 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        onClick={() => handleCardClick(collection.id)}
-                        className="relative z-10 flex-1 rounded-none border-rule text-ink font-mono text-xs hover:border-ink hover:bg-parchment-deep"
+                        onClick={() => router.push(`/collections/${collection.id}`)}
                         aria-label="Open collection"
                       >
-                        <Eye className="h-3.5 w-3.5 mr-1" />
                         Open
                       </Button>
                       <Button
-                        variant="outline"
-                        size="sm"
+                        variant="ghost"
+                        size="icon"
                         onClick={() => handleDeleteCollection(collection.id)}
-                        className="relative z-10 rounded-none border-rule text-oxblood font-mono text-xs hover:border-oxblood hover:bg-parchment-deep"
+                        className="size-8 text-ink-muted hover:text-destructive"
                         aria-label="Delete collection"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="size-4" />
                       </Button>
                     </div>
                   </div>
@@ -529,30 +466,28 @@ export default function CollectionsPage() {
             })}
           </div>
 
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-      <EditorialPagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={(page) => setCurrentPage(page)}
-        totalItems={sortedCollections.length}
-        itemsPerPage={ITEMS_PER_PAGE}
-        itemLabel="collections"
-      />
+          {totalPages > 1 && (
+            <EditorialPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={(page) => setCurrentPage(page)}
+              totalItems={sortedCollections.length}
+              itemsPerPage={ITEMS_PER_PAGE}
+              itemLabel="collections"
+            />
+          )}
+        </>
       )}
- </>
- )}
 
- {/* Delete Confirmation Dialog */}
- <DeleteConfirmationDialog
- open={deleteDialogOpen}
- onOpenChange={setDeleteDialogOpen}
- title="Delete Collection"
- itemName="collection"
- itemTitle={collectionToDelete ? collections.find(c => c.id === collectionToDelete)?.name : undefined}
- isDeleting={isDeleting}
- onConfirm={confirmDeleteCollection}
- />
- </PageContainer>
- );
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete collection"
+        itemName="collection"
+        itemTitle={collectionToDelete ? collections.find(c => c.id === collectionToDelete)?.name : undefined}
+        isDeleting={isDeleting}
+        onConfirm={confirmDeleteCollection}
+      />
+    </PageContainer>
+  );
 }

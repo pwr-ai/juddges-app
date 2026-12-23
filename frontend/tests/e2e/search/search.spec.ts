@@ -69,7 +69,7 @@ test.describe('Search Flow', () => {
 
       // Heading text is rendered character-by-character by the TypingHeader component;
       // wait long enough for it to settle (max 5 s).
-      await expect(page.locator('h1')).toContainText('JuDDGES', { timeout: 5000 });
+      await expect(page.locator('h1')).toContainText('Search judgments', { timeout: 5000 });
 
       await expect(searchPage.searchInput).toBeVisible();
 

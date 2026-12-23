@@ -68,13 +68,13 @@ export function Message({
  'text-justify',
 
  // Geometry - Editorial: Sharp corners
- 'rounded-none',
+ 'rounded-md',
 
  // Surface
  isUser
- ? 'bg-parchment-deep border border-rule'
+ ? 'bg-muted border border-border'
  : isError
- ? 'bg-parchment-deep border border-oxblood/40'
+ ? 'bg-muted border border-destructive/40'
  : 'bg-transparent border-0',
 
  // Padding
@@ -196,19 +196,19 @@ export function ErrorMessage({
  >
  <div className="mt-4 space-y-3">
  {/* Troubleshooting tips section */}
- <div className="bg-parchment rounded-none p-3 border border-rule">
- <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink mb-2">
+ <div className="bg-card rounded-md p-3 border border-border">
+ <p className="text-xs font-medium text-foreground mb-2">
  Troubleshooting tips:
  </p>
- <ul className="font-mono text-xs text-ink-soft space-y-1 ml-4 list-disc">
+ <ul className="text-xs text-ink-soft space-y-1 ml-4 list-disc">
  <li>Check your internet connection</li>
  <li>Wait a moment and try regenerating the message</li>
  </ul>
  </div>
 
  {/* Support message */}
- <div className="pt-3 border-t border-rule">
- <p className="font-mono text-xs text-ink-soft leading-relaxed">
+ <div className="pt-3 border-t border-border">
+ <p className="text-xs text-ink-soft leading-relaxed">
  Still having issues? Please{" "}
  <a
  href="mailto:lukasz.augustyniak@pwr.edu.pl"
@@ -226,7 +226,7 @@ export function ErrorMessage({
  {onRetry && (
  <div className="mt-3 flex justify-end">
  <VariantButton intent="text" onClick={onRetry} icon={RotateCcw} iconPosition="left">
- Regenerate Message
+ Regenerate
  </VariantButton>
  </div>
  )}

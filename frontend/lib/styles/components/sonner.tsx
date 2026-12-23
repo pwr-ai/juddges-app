@@ -26,7 +26,7 @@ export function SonnerToaster({ ...props }: ToasterProps) {
         unstyled: false,
         classNames: {
           toast: "font-sans",
-          title: "text-sm font-semibold",
+          title: "text-sm font-medium",
           description: "text-sm opacity-90",
           actionButton: "font-medium",
           cancelButton: "font-medium",

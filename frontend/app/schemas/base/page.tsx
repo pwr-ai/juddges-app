@@ -3,17 +3,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowLeft, Copy, Download, FileJson, Globe, Table as TableIcon } from 'lucide-react';
+import { ArrowLeft, Copy, Download, FileJson, Table as TableIcon } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
  PageContainer,
- LightCard,
- VariantButton,
  LoadingIndicator,
  ErrorCard,
- Badge,
 } from '@/lib/styles/components';
+import { Button } from '@/components/ui/button';
+import { Headline } from '@/components/editorial';
 import { cn } from '@/lib/utils';
 import { parseSchemaToFields, flattenSchemaFields } from '@/lib/schema-utils';
 import { SchemaFieldsTable } from '@/components/schemas/SchemaFieldsTable';
@@ -117,9 +116,9 @@ export default function BaseSchemaPage(): React.JSX.Element {
  const handleCopyJson = async (): Promise<void> => {
  try {
  await navigator.clipboard.writeText(schemaJson);
- toast.success('Schema JSON copied to clipboard');
+ toast.success('Schema JSON copied');
  } catch {
- toast.error('Failed to copy schema JSON');
+ toast.error("Couldn't copy the schema JSON");
  }
  };
 
@@ -138,13 +137,7 @@ export default function BaseSchemaPage(): React.JSX.Element {
  if (loading) {
  return (
  <PageContainer fillViewport className="flex items-center justify-center">
- <LoadingIndicator
- message="Loading base schema..."
- subtitle="Fetching English and Polish schema variants"
- subtitleIcon={FileJson}
- variant="centered"
- size="lg"
- />
+ <LoadingIndicator message="Loading base schema" variant="centered" size="lg" />
  </PageContainer>
  );
  }
@@ -153,106 +146,83 @@ export default function BaseSchemaPage(): React.JSX.Element {
  return (
  <PageContainer fillViewport className="flex items-center justify-center">
  <ErrorCard
- title="Failed to Load Base Schema"
- message={errorMessage || 'Base schema definition not available'}
+ title="The base schema didn't load"
+ message={errorMessage || 'The base schema definition is not available.'}
  onRetry={fetchDefinition}
  />
  </PageContainer>
  );
  }
 
+ const segment = (active: boolean) =>
+ cn(
+ "inline-flex h-8 items-center gap-2 rounded-sm px-3 text-sm transition-colors duration-150 active:scale-[0.98]",
+ active ? "bg-selection text-foreground" : "text-ink-soft hover:text-foreground"
+ );
+
  return (
- <PageContainer fillViewport width="wide">
- <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
- <VariantButton intent="secondary" icon={ArrowLeft} onClick={() => router.push('/schemas')}>
- Back to Schemas
- </VariantButton>
- <div className="flex items-center gap-2">
- <VariantButton intent="secondary" size="sm"icon={Copy} onClick={handleCopyJson}>
+ <PageContainer fillViewport width="standard">
+ <header className="flex flex-col gap-4">
+ <Button variant="ghost" size="sm" className="-ml-2 w-fit text-ink-soft" onClick={() => router.push('/schemas')}>
+ <ArrowLeft aria-hidden />
+ Schemas
+ </Button>
+ <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+ <div className="flex max-w-2xl flex-col gap-2">
+ <Headline as="h1">Base schema</Headline>
+ <p className="text-[15px] leading-6 text-ink-soft">
+ Every judgment added to the app is extracted with this schema. It comes in English and Polish.
+ </p>
+ </div>
+ <div className="flex shrink-0 flex-wrap gap-2">
+ <Button variant="outline" onClick={handleCopyJson}>
+ <Copy aria-hidden />
  Copy JSON
- </VariantButton>
- <VariantButton intent="secondary" size="sm" icon={Download} onClick={handleDownloadJson}>
+ </Button>
+ <Button variant="outline" onClick={handleDownloadJson}>
+ <Download aria-hidden />
  Download JSON
- </VariantButton>
+ </Button>
  </div>
  </div>
+ </header>
 
-      <LightCard
-        padding="lg"
-        showBorder={true}
-        showShadow={false}
-        className="hover:border-rule-strong transition-colors"
-      >
-        <div className="space-y-5">
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold">Base Judgment Extraction Schema</h1>
-              <p className="mt-1 text-sm text-foreground/80">
-                This is the canonical schema used to extract structured information from all judgments added to the app.
-              </p>
-            </div>
-            <Badge variant="outline" className="w-fit rounded-none border-rule">
-              {definition.schema_key}
-            </Badge>
-          </div>
+ <Tabs defaultValue="table" className="flex flex-col gap-4">
+ <div className="flex flex-col gap-3 md:flex-row md:items-center">
+ <div className="flex h-9 w-fit items-center gap-0.5 rounded-md border border-border bg-card p-0.5" role="group" aria-label="Schema language">
+ <button type="button" onClick={() => setSelectedLocale('en')} aria-pressed={activeLocale === 'en'} className={segment(activeLocale === 'en')}>
+ English
+ </button>
+ <button type="button" onClick={() => setSelectedLocale('pl')} aria-pressed={activeLocale === 'pl'} className={segment(activeLocale === 'pl')}>
+ Polish
+ </button>
+ </div>
+ <TabsList className="h-9 w-fit gap-0.5 rounded-md border border-border bg-card p-0.5">
+ <TabsTrigger value="table" className="h-8 flex-none gap-2 rounded-sm border-transparent px-3 font-normal text-ink-soft shadow-none data-[state=active]:border-transparent data-[state=active]:bg-selection data-[state=active]:text-foreground data-[state=active]:shadow-none">
+ <TableIcon className="size-4" aria-hidden />
+ Table
+ </TabsTrigger>
+ <TabsTrigger value="json" className="h-8 flex-none gap-2 rounded-sm border-transparent px-3 font-normal text-ink-soft shadow-none data-[state=active]:border-transparent data-[state=active]:bg-selection data-[state=active]:text-foreground data-[state=active]:shadow-none">
+ <FileJson className="size-4" aria-hidden />
+ JSON
+ </TabsTrigger>
+ </TabsList>
+ <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted md:ml-auto">
+ <span className="tabular-nums">{fieldStats.total} fields, {fieldStats.required} required</span>
+ <span className="font-mono text-xs">{definition.schema_key}</span>
+ </p>
+ </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-none border border-rule p-3">
-            <Globe className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground mr-1">Schema language:</span>
-            <button
-              type="button"
-              onClick={() => setSelectedLocale('en')}
-              className={cn(
-                'rounded-none border px-3 py-1 text-sm transition-colors',
-                activeLocale === 'en'
-                  ? 'bg-oxblood text-white border-oxblood'
-                  : 'border-rule hover:bg-parchment-deep text-ink'
-              )}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedLocale('pl')}
-              className={cn(
-                'rounded-none border px-3 py-1 text-sm transition-colors',
-                activeLocale === 'pl'
-                  ? 'bg-oxblood text-white border-oxblood'
-                  : 'border-rule hover:bg-parchment-deep text-ink'
-              )}
-            >
-              Polish
-            </button>
-            <div className="ml-auto flex items-center gap-2 text-xs md:text-sm">
-              <Badge variant="secondary" className="rounded-none bg-parchment-deep text-ink border-rule border">{fieldStats.total} fields</Badge>
-              <Badge variant="secondary" className="rounded-none bg-parchment-deep text-ink border-rule border">{fieldStats.required} required</Badge>
-            </div>
-          </div>
+ <TabsContent value="table" className="mt-0">
+ <SchemaFieldsTable fields={flattenedFields} />
+ </TabsContent>
 
-          <Tabs defaultValue="table" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 max-w-sm">
-              <TabsTrigger value="table" className="flex items-center gap-2">
-                <TableIcon className="h-4 w-4" />
-                Table
-              </TabsTrigger>
-              <TabsTrigger value="json" className="flex items-center gap-2">
-                <FileJson className="h-4 w-4" />
-                JSON
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="table" className="mt-4">
-              <SchemaFieldsTable fields={flattenedFields} />
-            </TabsContent>
-
-            <TabsContent value="json" className="mt-4">
-              <ScrollArea className="h-[540px] w-full rounded-none border border-rule bg-parchment-deep/30">
-                <pre className="p-4 text-sm whitespace-pre-wrap font-mono">{schemaJson}</pre>
-              </ScrollArea>
-            </TabsContent>
-          </Tabs>
-        </div>
-      </LightCard>
+ <TabsContent value="json" className="mt-0">
+ <ScrollArea className="h-[540px] w-full rounded-lg border border-border bg-card">
+ <pre className="whitespace-pre-wrap p-4 font-mono text-sm text-foreground">{schemaJson}</pre>
+ </ScrollArea>
+ </TabsContent>
+ </Tabs>
  </PageContainer>
  );
 }

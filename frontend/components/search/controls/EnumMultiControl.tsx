@@ -25,24 +25,24 @@ export function EnumMultiControl({
   };
   return (
     <fieldset className="border-0 p-0">
-      <legend className="mb-1 text-xs font-medium text-[color:var(--ink)]">{label}</legend>
+      <legend className="mb-1 text-[13px] font-medium text-foreground">{label}</legend>
       {description && (
-        <div className="mb-1 text-[11px] text-[color:var(--ink-soft)]">{description}</div>
+        <div className="mb-1.5 text-xs leading-5 text-ink-muted">{description}</div>
       )}
-      <div className="grid grid-cols-2 gap-1">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
         {options.map((opt) => {
           const text = optionLabel?.(opt) ?? opt;
           return (
             <label
               key={opt}
-              className="flex cursor-pointer items-center gap-1 py-0.5 text-xs text-[color:var(--ink)]"
+              className="flex min-h-7 cursor-pointer items-center gap-2 text-[13px] text-foreground"
             >
               <input
                 type="checkbox" disabled={disabled}
                 checked={selected.has(opt)}
                 onChange={() => toggle(opt)}
                 aria-label={text}
-                className="accent-[var(--oxblood)] size-3.5 shrink-0"
+                className="size-3.5 shrink-0 accent-[var(--primary)]"
               />
               <span>{text}</span>
             </label>

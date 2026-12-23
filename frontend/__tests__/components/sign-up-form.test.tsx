@@ -26,7 +26,7 @@ jest.mock('@/lib/supabase/client', () => ({
   }),
 }));
 
-const WAIT_MESSAGE = 'Too many attempts. Please wait a while and try again.';
+const WAIT_MESSAGE = 'Too many attempts. Wait a moment and try again.';
 
 async function fillAndSubmit() {
   const user = userEvent.setup();

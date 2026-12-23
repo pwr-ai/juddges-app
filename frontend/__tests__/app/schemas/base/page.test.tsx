@@ -29,7 +29,7 @@ const definition = (over: Record<string, unknown> = {}) => ({
 const okResponse = (body: unknown) => ({ ok: true, json: async () => body });
 
 const isActive = (name: string) =>
-  screen.getByRole('button', { name }).className.includes('bg-oxblood');
+  screen.getByRole('button', { name }).getAttribute('aria-pressed') === 'true';
 
 describe('/schemas/base page', () => {
   beforeEach(() => {
@@ -40,7 +40,7 @@ describe('/schemas/base page', () => {
     const fetchMock = jest.fn().mockResolvedValue(okResponse(definition()));
     global.fetch = fetchMock as unknown as typeof fetch;
     render(<BaseSchemaPage />);
-    expect(screen.getByText('Loading base schema...')).toBeInTheDocument();
+    expect(screen.getByText('Loading base schema')).toBeInTheDocument();
     await screen.findByRole('button', { name: 'English' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -101,7 +101,7 @@ describe('/schemas/base page', () => {
     fetchMock.mockReset();
     fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
     await userEvent.setup().click(retry);
-    expect(screen.getByText('Loading base schema...')).toBeInTheDocument();
+    expect(screen.getByText('Loading base schema')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await act(async () => resolve(okResponse(definition())));

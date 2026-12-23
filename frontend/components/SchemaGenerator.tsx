@@ -129,13 +129,13 @@ export function SchemaGenerator({
  const initializeSteps = (): GenerationStep[] => [
  {
  id: "problem_analysis",
- name: "Problem Analysis",
+ name: "Problem analysis",
  status: "pending",
  description: "Analyzing your requirements and identifying key extraction needs"
  },
  {
  id: "data_assessment",
- name: "Data Assessment",
+ name: "Data assessment",
  status: "pending",
  description: collectionId && sampleDocuments.length > 0
  ? `Examining ${sampleDocuments.length} sample document${sampleDocuments.length > 1 ? 's' : ''} from your collection`
@@ -145,13 +145,13 @@ export function SchemaGenerator({
  },
  {
  id: "schema_generation",
- name: "Schema Generation",
+ name: "Schema generation",
  status: "pending",
  description: "Creating initial extraction schema structure"
  },
  {
  id: "schema_refinement",
- name: "Schema Refinement",
+ name: "Schema refinement",
  status: "pending",
  description: "Optimizing schema based on data analysis"
  },
@@ -294,23 +294,23 @@ export function SchemaGenerator({
  const getStepIcon = (status: GenerationStep["status"]) => {
  switch (status) {
  case "completed":
- return <CheckCircle className="h-5 w-5 text-ink" />;
+ return <CheckCircle className="h-5 w-5 text-foreground" />;
  case "in_progress":
- return <Loader2 className="h-5 w-5 animate-spin text-ink" />;
+ return <Loader2 className="h-5 w-5 animate-spin text-foreground" />;
  case "failed":
- return <AlertCircle className="h-5 w-5 text-oxblood" />;
+ return <AlertCircle className="h-5 w-5 text-destructive" />;
  default:
- return <div className="h-5 w-5 rounded-full border-2 border-rule" />;
+ return <div className="h-5 w-5 rounded-full border-2 border-border" />;
  }
  };
 
  return (
  <Dialog open={isOpen} onOpenChange={handleClose}>
- <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto overflow-x-hidden bg-parchment border border-rule">
+ <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto overflow-x-hidden bg-card border border-border">
  <DialogHeader>
- <DialogTitle className="flex items-center gap-2 pr-8 font-display text-ink">
- <FileText className="h-5 w-5 text-ink"/>
- Generate Extraction Schema
+ <DialogTitle className="flex items-center gap-2 pr-8 font-medium text-foreground">
+ <FileText className="size-4 text-ink-muted" aria-hidden />
+ Generate an extraction schema
  </DialogTitle>
  </DialogHeader>
 
@@ -319,10 +319,10 @@ export function SchemaGenerator({
  {isLoadingDocuments && (
  <BaseCard
  clickable={false}
- className="bg-parchment border border-rule"
+ className="bg-card border border-border"
  >
  <LoadingIndicator
- message="Loading sample documents..."
+ message="Loading sample documents"
  subtitle="Fetching documents from collection to improve schema generation"
  variant="inline"
  size="sm"
@@ -335,12 +335,12 @@ export function SchemaGenerator({
  {!isLoadingDocuments && documentsFetchError && (
  <BaseCard
  clickable={false}
- className="p-3 bg-parchment border border-rule"
+ className="p-3 bg-card border border-border"
  >
  <div className="flex items-start gap-2.5 w-full">
  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-ink-soft"/>
  <div className="flex-1">
- <p className="text-sm font-medium text-ink mb-1">No Document Context Available</p>
+ <p className="text-sm font-medium text-foreground mb-1">No judgment context available</p>
  <p className="text-sm text-ink-soft leading-relaxed">{documentsFetchError}</p>
  </div>
  </div>
@@ -351,7 +351,7 @@ export function SchemaGenerator({
  {!isLoadingDocuments && sampleDocuments.length > 0 && !isGenerating && !generatedSchema && (
  <BaseCard
  clickable={false}
- className="p-3 bg-parchment border border-rule"
+ className="p-3 bg-card border border-border"
  >
  <div className="space-y-3">
  <div className="flex items-center gap-2">
@@ -395,8 +395,8 @@ export function SchemaGenerator({
  <Textarea
  value={userInput}
  onChange={(e) => setUserInput(e.target.value)}
- placeholder="Example: I want to extract key legal concepts, dates, parties involved, holdings, and cited provisions from appellate judgments..."
- className="min-h-32 rounded-none border border-rule bg-parchment text-ink"
+ placeholder="Example: I want to extract key legal concepts, dates, parties involved, holdings, and cited provisions from appellate judgments"
+ className="min-h-32 border border-border bg-card text-foreground"
  disabled={isLoadingDocuments}
  />
  </div>
@@ -405,8 +405,8 @@ export function SchemaGenerator({
  className="w-full"
  disabled={isLoadingDocuments}
  >
- Generate Schema
- {sampleDocuments.length > 0 && " with Document Context"}
+ Generate schema
+ {sampleDocuments.length > 0 && "with Document Context"}
  </VariantButton>
  </div>
  )}
@@ -415,7 +415,7 @@ export function SchemaGenerator({
  {isGenerating && (
  <BaseCard clickable={false}>
  <div className="space-y-4">
- <h3 className="font-display text-base font-semibold text-ink mb-4">Generating Schema...</h3>
+ <h3 className="font-medium text-base  text-foreground mb-4">Generating schema</h3>
  <div className="space-y-4">
  {generationSteps.map((step) => (
  <div key={step.id} className="flex items-start gap-3">
@@ -444,13 +444,13 @@ export function SchemaGenerator({
  {generatedSchema && (
  <BaseCard clickable={false}>
  <div className="space-y-4">
- <h3 className="font-display text-base font-semibold text-ink mb-4">
- Schema Generated
+ <h3 className="font-medium text-base  text-foreground mb-4">
+ Schema generated
  </h3>
  <div className="space-y-4">
  <div>
  <h4 className="text-sm font-medium mb-2">Generated Schema:</h4>
- <pre className="bg-parchment border border-rule p-3 text-xs font-mono overflow-auto max-h-64">
+ <pre className="bg-card border border-border p-3 text-xs font-mono overflow-auto max-h-64">
  {JSON.stringify(generatedSchema?.schema || generatedSchema, null, 2)}
  </pre>
  {(generatedSchema?.confidence || generatedSchema?.schema_id) && (
@@ -483,7 +483,7 @@ export function SchemaGenerator({
  setGenerationSteps([]);
  }}
  >
- Generate Again
+ Generate again
  </VariantButton>
  </div>
  </div>

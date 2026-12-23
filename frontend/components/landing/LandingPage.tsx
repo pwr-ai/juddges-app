@@ -2,35 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import {
-  Search,
-  Layers,
-  GraduationCap,
-  Landmark,
-  BookOpen,
-  Users,
-  FlaskConical,
-  Network,
-  type LucideIcon,
-} from "lucide-react";
 import { GithubIcon } from "@/components/icons/brand";
 import { cn } from "@/lib/utils";
 import { PublicationList } from "@/components/publications/verified-publications";
-import {
-  DropCap,
-  EditorialButton,
-  EditorialCard,
-  Eyebrow,
-  Headline,
-  Masthead,
-  PaperBackground,
-  QueryPill,
-  Rule,
-  SectionHeader,
-  Stat,
-} from "@/components/editorial";
-import { SearchModesOverview } from "@/components/search-modes/SearchModes";
+import { EditorialButton } from "@/components/editorial";
+import { SearchModeCards } from "@/components/landing/SearchModeCards";
+import { SearchPreview } from "@/components/landing/SearchPreview";
+import { formatNumber } from "@/lib/format-stats";
 import {
   huggingFaceOrgUrl,
   outputs,
@@ -61,12 +39,12 @@ interface LandingPageProps {
 
 function StatsUnavailable() {
   return (
-    <div role="alert" className="border-l-2 border-oxblood pl-4">
-      <p className="font-serif text-lg text-oxblood">
+    <div role="alert" className="flex flex-col gap-1">
+      <p className="text-[15px] font-medium text-foreground">
         Statistics are temporarily unavailable
       </p>
-      <p className="mt-1 text-sm text-[color:var(--ink-soft)]">
-        Corpus figures could not be loaded. Please try again later.
+      <p className="text-sm text-ink-soft">
+        Corpus figures could not be loaded. Try again later.
       </p>
     </div>
   );
@@ -103,8 +81,24 @@ const demoQueries: ReadonlyArray<{
   },
 ];
 
+const externalLinkProps = {
+  target: "_blank",
+  rel: "noopener noreferrer",
+} as const;
+
+const textLinkClass =
+  "rounded-sm text-primary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+const containerClass = "mx-auto w-full max-w-6xl px-6 lg:px-8";
+
+function formatFigure(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 10_000) return `${formatNumber(Math.floor(n / 1_000))}K`;
+  return formatNumber(n);
+}
+
 // ─────────────────────────────────────────────
-// Section wrapper with editorial fade-in
+// Building blocks
 // ─────────────────────────────────────────────
 
 function Section({
@@ -117,162 +111,140 @@ function Section({
   id?: string;
 }) {
   return (
-    <motion.section
+    <section
       id={id}
-      initial={{ opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className={cn("py-20 md:py-28", className)}
+      className={cn("scroll-mt-20 border-t border-border py-16 md:py-20", className)}
     >
-      {children}
-    </motion.section>
+      <div className={containerClass}>{children}</div>
+    </section>
+  );
+}
+
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow: string;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex max-w-2xl flex-col gap-2">
+        <p className="text-[13px] font-medium leading-5 text-ink-soft">{eyebrow}</p>
+        <h2 className="text-2xl font-medium leading-8 text-foreground sm:text-[28px] sm:leading-9">
+          {title}
+        </h2>
+        {description && (
+          <p className="text-[15px] leading-6 text-ink-soft">{description}</p>
+        )}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+function Figure({
+  value,
+  label,
+  detail,
+  loading,
+}: {
+  value: React.ReactNode;
+  label: string;
+  detail?: string;
+  loading?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="flex h-9 items-end text-2xl font-medium leading-9 tabular-nums text-foreground sm:text-[32px]">
+        {loading ? (
+          <span className="inline-block h-8 w-28 animate-pulse rounded-sm bg-muted" />
+        ) : (
+          value
+        )}
+      </span>
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      {detail && <span className="text-sm text-ink-soft">{detail}</span>}
+    </div>
   );
 }
 
 // ─────────────────────────────────────────────
-// Section 1: Hero — editorial nameplate
+// Hero
 // ─────────────────────────────────────────────
 
 function HeroSection({ stats, statsLoading, statsError }: LandingPageProps) {
   const totalJudgments = stats?.judgments ?? stats?.total_documents ?? 0;
 
   return (
-    <section className="relative overflow-hidden">
-      <div className="relative w-full max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12 pt-10 pb-20 md:pt-14 md:pb-28">
-        {/* Masthead — periodical nameplate */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Masthead badge="EST. 2024 · WROCLAW" meta="VOL I · NO 1" ruled />
-        </motion.div>
-
-        <div className="max-w-3xl mt-12 md:mt-16">
-          {/* Institution byline */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.05 }}
-            className="mb-8"
-          >
-            <Eyebrow as="p" tone="default" noRule>
-              <GraduationCap className="size-3.5" aria-hidden />
-              Wroclaw University of Science and Technology
-            </Eyebrow>
-          </motion.div>
-
-          {/* Hero headline */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="mb-8"
-          >
-            <Headline as="h1" size="lg">
-              JuDDGES — <em>Judicial Decision</em> Data Gathering, Encoding &amp;{" "}
-              <em>Sharing</em>
-            </Headline>
-          </motion.div>
-
-          {/* Drop-cap subheadline */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="max-w-2xl mb-10"
-          >
-            <DropCap>
-              An open-source research platform for court judgments with two
-              search modes: Polish native, over the full corpus of ~2.7
-              million Polish judgments, and comparative, on a curated Polish
-              and English set with structured data extraction.
-            </DropCap>
-          </motion.div>
-
-          {/* CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex flex-wrap gap-3 mb-14"
-          >
-            <EditorialButton href="/search" size="lg" arrow>
+    <section className="overflow-hidden">
+      <div className={cn(containerClass, "pb-16 pt-12 md:pb-20 md:pt-20")}>
+        <div className="flex max-w-3xl flex-col gap-6">
+          <p className="text-[13px] font-medium leading-5 text-ink-soft">
+            <span>JuDDGES</span>
+            <span aria-hidden className="mx-2 text-ink-muted">·</span>
+            Wrocław University of Science and Technology
+          </p>
+          <h1 className="font-display text-[40px] font-normal leading-[1.08] tracking-[-0.02em] text-foreground sm:text-5xl md:text-[56px] md:leading-[1.04]">
+            Search and compare court judgments from Poland and England &amp; Wales
+          </h1>
+          <p className="max-w-2xl text-lg leading-7 text-ink-soft">
+            An open-source research platform for legal researchers. Search the
+            full corpus of about 2.7 million Polish judgments, or compare Polish
+            and English judgments side by side, with structured data extracted
+            from each one.
+          </p>
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+            <EditorialButton href="/search" size="lg" arrow className="w-full sm:w-auto">
               Try search
             </EditorialButton>
-            <EditorialButton
-              href="/auth/sign-up"
-              variant="secondary"
-              size="lg"
-            >
+            <EditorialButton href="/auth/sign-up" variant="secondary" size="lg" className="w-full sm:w-auto">
               Create free account
             </EditorialButton>
-          </motion.div>
+          </div>
+        </div>
 
-          {/* Demo queries */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="mb-16"
-          >
-            <Eyebrow as="p" className="mb-5">
-              Popular demo queries
-            </Eyebrow>
-            <div className="flex flex-wrap gap-3">
-              {demoQueries.map((item) => (
-                <QueryPill key={item.label} href={item.href} lang={item.lang}>
-                  {item.label}
-                </QueryPill>
-              ))}
-            </div>
-          </motion.div>
+        <SearchPreview className="mt-12 md:mt-16" />
 
-          {/* Stat strip — separated by hairline rules */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-          >
-            <Rule weight="medium" className="mb-8" />
-            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[color:var(--rule)]">
-              <div className="pb-6 sm:pb-0 sm:pr-8">
-                {statsError ? (
-                  <StatsUnavailable />
-                ) : (
-                  <Stat
-                    value={totalJudgments}
-                    suffix="+"
-                    label="Judgments indexed"
-                    marker="¹"
-                    size="md"
-                    loading={statsLoading}
-                  />
-                )}
-              </div>
-              <div className="py-6 sm:py-0 sm:px-8">
-                <Stat
-                  value={2}
-                  static
-                  label="Jurisdictions"
-                  detail="Poland · United Kingdom"
-                  size="md"
-                />
-              </div>
-              <div className="pt-6 sm:pt-0 sm:pl-8">
-                <div className="flex flex-col gap-1.5">
-                  <span className="editorial-numeral text-4xl sm:text-5xl lg:text-6xl leading-[0.95]">
-                    Free
-                  </span>
-                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-                    Academic access
-                  </span>
-                </div>
-              </div>
-            </div>
-            <Rule weight="medium" className="mt-8" />
-          </motion.div>
+        <div className="mt-10 flex flex-col gap-3">
+          <p className="text-[13px] font-medium leading-5 text-ink-soft">Example queries</p>
+          <ul className="flex flex-wrap gap-2">
+            {demoQueries.map((item) => (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  className="group inline-flex min-h-9 items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-[background-color,border-color,transform] duration-150 ease-out-editorial hover:border-input hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <span className="font-mono text-xs text-ink-muted">{item.lang}</span>
+                  <span>{item.label}</span>
+                  <span aria-hidden className="text-ink-muted transition-colors group-hover:text-foreground">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mt-12 grid grid-cols-3 gap-x-4 gap-y-8 border-t border-border pt-8 sm:gap-x-6">
+          {statsError ? (
+            <StatsUnavailable />
+          ) : (
+            totalJudgments > 0 || statsLoading ? (
+              <Figure
+                value={formatFigure(totalJudgments)}
+                label="Judgments indexed"
+                detail="In the comparative set"
+                loading={statsLoading}
+              />
+            ) : (
+              <Figure value="2.7M" label="Polish judgments" detail="Full corpus" />
+            )
+          )}
+          <Figure value="2" label="Jurisdictions" detail="Poland, England & Wales" />
+          <Figure value="Free" label="Academic access" detail="Open-source, Apache-2.0" />
         </div>
       </div>
     </section>
@@ -280,7 +252,7 @@ function HeroSection({ stats, statsLoading, statsError }: LandingPageProps) {
 }
 
 // ─────────────────────────────────────────────
-// Section 1b: Two ways to work with judgments
+// Search modes
 // ─────────────────────────────────────────────
 
 function SearchModesSection({ stats }: Pick<LandingPageProps, "stats">) {
@@ -290,206 +262,131 @@ function SearchModesSection({ stats }: Pick<LandingPageProps, "stats">) {
       : null;
   return (
     <Section id="search-modes">
-      <div className="w-full max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <SectionHeader
-          eyebrow="Two search modes"
-          title="Polish native or comparative"
-          description="Search all Polish judgments at full scale, or compare Polish and English judgments with structured, extracted data."
-        />
-        <SearchModesOverview curatedCount={curated} className="mt-10" />
-      </div>
+      <SectionHeading
+        eyebrow="Search modes"
+        title="Polish native or comparative"
+        description="Search every Polish judgment at full scale, or compare Polish and English judgments with structured, extracted data."
+      />
+      <SearchModeCards curatedCount={curated} />
     </Section>
   );
 }
 
 // ─────────────────────────────────────────────
-// Section 2: About the JuDDGES Project
+// About the project
 // ─────────────────────────────────────────────
 
-const projectHighlights: ReadonlyArray<{
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}> = [
+const projectHighlights: ReadonlyArray<{ title: string; description: string }> = [
   {
-    icon: Landmark,
-    title: "Cross-Jurisdictional Research",
+    title: "Two jurisdictions",
     description:
-      "Covers criminal court records from Poland and England & Wales, enabling comparative analysis across diverse legal constitutions.",
+      "Criminal court records from Poland and England & Wales, coded the same way so they can be compared across legal systems.",
   },
   {
-    icon: FlaskConical,
-    title: "NLP & Human-In-The-Loop",
+    title: "Language models with human review",
     description:
-      "Leverages advanced Natural Language Processing combined with human expertise to ensure accuracy in legal text annotation and analysis.",
+      "Language models draft the annotations of legal texts, and legal experts check and correct them.",
   },
   {
-    icon: Users,
-    title: "Open Science Principles",
+    title: "Open science",
     description:
-      "All software and tools are open source, fostering cross-disciplinary and cross-jurisdictional collaboration among researchers and public institutions.",
+      "All software and tools are open source, so researchers and public institutions in any discipline can reuse them.",
   },
   {
-    icon: BookOpen,
-    title: "Comprehensive Legal Repository",
+    title: "Annotation at scale",
     description:
-      "Building the most comprehensive legal research repository in Europe, enabling flexible meta-annotation of legal texts at scale.",
+      "A legal research repository with flexible meta-annotation of judgments across courts, languages and formats.",
+  },
+];
+
+const projectDetails: ReadonlyArray<{ label: string; value: string; detail: string }> = [
+  { label: "Duration", value: "Jan 2024 – Jan 2026", detail: "Two-year research programme" },
+  { label: "Funding", value: "€529,384.67", detail: "European research grant" },
+  {
+    label: "Institution",
+    value: "Wrocław Tech",
+    detail: "Wrocław University of Science and Technology",
   },
 ];
 
 function AboutProjectSection() {
   return (
-    <Section>
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        {/* Section header */}
-        <SectionHeader
-          eyebrow="About the Project"
-          numeral="01"
-          title={
-            <>
-              The <em>JuDDGES</em> Initiative
-            </>
-          }
-          description="The JuDDGES project aims to revolutionize the accessibility and analysis of judicial decisions across varied legal systems. By overcoming barriers related to resources, language, data, and format inhomogeneity, the project facilitates the development and testing of theories on judicial decision-making and informs judicial policy and practice."
-          className="mb-16"
-        />
+    <Section id="about">
+      <SectionHeading
+        eyebrow="About the project"
+        title="The JuDDGES project"
+        description="JuDDGES studies judicial decisions across legal systems. The project builds open tools and datasets that make judgments from different courts, languages and formats comparable, so researchers can test theories of judicial decision-making."
+      />
 
-        {/* Highlight cards — first one is featured */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[color:var(--rule)] mb-12">
-          {projectHighlights.map((item, i) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.title}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                className="bg-[color:var(--parchment)]"
-              >
-                <EditorialCard
-                  featured={i === 0}
-                  title={item.title}
-                  flat
-                  className="h-full border-0"
-                >
-                  <div className="flex gap-4">
-                    <Icon
-                      className="mt-1 size-5 shrink-0 text-[color:var(--ink-soft)]"
-                      aria-hidden
-                    />
-                    <p className="text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
-                      {item.description}
-                    </p>
-                  </div>
-                </EditorialCard>
-              </motion.div>
-            );
-          })}
-        </div>
+      <ul className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
+        {projectHighlights.map((item) => (
+          <li key={item.title} className="flex flex-col gap-2 border-t border-border pt-4">
+            <h3 className="text-base font-medium text-foreground">{item.title}</h3>
+            <p className="text-[15px] leading-6 text-ink-soft">{item.description}</p>
+          </li>
+        ))}
+      </ul>
 
-        {/* Project details bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5 }}
-        >
-          <Rule weight="ink" />
-          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[color:var(--rule)]">
-            <div className="py-8 sm:py-10 sm:pr-8">
-              <Eyebrow as="p" tone="oxblood" className="mb-3">
-                Duration
-              </Eyebrow>
-              <p className="font-serif text-2xl sm:text-3xl leading-[1.1] text-[color:var(--ink)]">
-                Jan 2024 &ndash; Jan 2026
-              </p>
-              <p className="mt-2 text-sm text-[color:var(--ink-soft)]">
-                Two-year research programme
-              </p>
-            </div>
-            <div className="py-8 sm:py-10 sm:px-8">
-              <Eyebrow as="p" tone="oxblood" className="mb-3">
-                Funding
-              </Eyebrow>
-              <p className="editorial-numeral font-serif text-2xl sm:text-3xl leading-[1.1] text-[color:var(--ink)]">
-                &euro;529,384.67
-              </p>
-              <p className="mt-2 text-sm text-[color:var(--ink-soft)]">
-                European research grant
-              </p>
-            </div>
-            <div className="py-8 sm:py-10 sm:pl-8">
-              <Eyebrow as="p" tone="oxblood" className="mb-3">
-                Institution
-              </Eyebrow>
-              <p className="font-serif text-2xl sm:text-3xl leading-[1.1] text-[color:var(--ink)]">
-                Wroclaw University
-              </p>
-              <p className="mt-2 text-sm text-[color:var(--ink-soft)]">
-                of Science and Technology
-              </p>
-            </div>
+      <dl className="mt-12 grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {projectDetails.map((item) => (
+          <div key={item.label} className="flex flex-col gap-1 p-6">
+            <dt className="text-[13px] font-medium text-ink-soft">{item.label}</dt>
+            <dd className="text-xl font-medium leading-7 tabular-nums text-foreground">{item.value}</dd>
+            <dd className="text-sm text-ink-soft">{item.detail}</dd>
           </div>
-          <Rule weight="ink" />
-        </motion.div>
+        ))}
+      </dl>
 
-        {/* Ecosystem callout */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mt-12"
-        >
-          <EditorialCard
-            featured
-            eyebrow="Ecosystem"
-            title="Part of an open-source research ecosystem"
-            action={
-              <EditorialButton href="/ecosystem" variant="ghost" arrow>
-                Explore the ecosystem
-              </EditorialButton>
-            }
-          >
-            <div className="flex gap-4">
-              <Network
-                className="mt-1 size-5 shrink-0 text-[color:var(--ink-soft)]"
-                aria-hidden
-              />
-              <p className="text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
-                This platform works alongside a dedicated human-in-the-loop
-                annotation workbench and the parent JuDDGES research
-                repository, maintained across collaborating teams. Together
-                they form an end-to-end open pipeline from raw judgment text to
-                verified research data.
-              </p>
-            </div>
-            <Rule weight="hairline" className="mt-6" />
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-              <span className="inline-flex items-center gap-1.5">
-                <GithubIcon className="size-3.5" aria-hidden /> pwr-ai/JuDDGES
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <GithubIcon className="size-3.5" aria-hidden /> tsantosh7/hitl-tool
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <GithubIcon className="size-3.5" aria-hidden /> pwr-ai/juddges-app
-              </span>
-            </div>
-          </EditorialCard>
-        </motion.div>
+      <div className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-6 md:flex-row md:items-start md:justify-between md:gap-10">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <h3 className="text-base font-medium text-foreground">
+            Part of an open-source research ecosystem
+          </h3>
+          <p className="text-[15px] leading-6 text-ink-soft">
+            This platform works alongside a human-in-the-loop annotation
+            workbench and the parent JuDDGES research repository, maintained by
+            collaborating teams. Together they take raw judgment text through
+            to verified research data.
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-soft">
+            {["pwr-ai/JuDDGES", "tsantosh7/hitl-tool", "pwr-ai/juddges-app"].map((repo) => (
+              <li key={repo} className="inline-flex items-center gap-1.5">
+                <GithubIcon className="size-4 text-ink-muted" aria-hidden />
+                <span className="font-mono">{repo}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <EditorialButton href="/ecosystem" variant="secondary" size="sm" arrow className="shrink-0 self-start">
+          Explore the ecosystem
+        </EditorialButton>
+      </div>
+
+      {/* Developers callout (wave 3, MCP product) */}
+      <div className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-6 md:flex-row md:items-start md:justify-between md:gap-10">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <h3 className="text-base font-medium text-foreground">
+            Bring the corpus into your AI tools
+          </h3>
+          <p className="text-[15px] leading-6 text-ink-soft">
+            Connect Claude, Cursor or any MCP client to Polish and UK
+            judgments through a read-only MCP server with checkable
+            citations.
+          </p>
+        </div>
+        <EditorialButton href="/developers" variant="secondary" size="sm" arrow className="shrink-0 self-start">
+          MCP server for developers
+        </EditorialButton>
       </div>
     </Section>
   );
 }
 
 // ─────────────────────────────────────────────
-// Section 3: Capabilities Showcase
+// Capabilities
 // ─────────────────────────────────────────────
 
 const capabilities: ReadonlyArray<{
-  icon: LucideIcon;
   title: string;
   description: string;
   features: ReadonlyArray<string>;
@@ -497,366 +394,180 @@ const capabilities: ReadonlyArray<{
   cta: string;
 }> = [
   {
-    icon: Search,
-    title: "Semantic Search",
+    title: "Semantic search",
     description:
-      "Find relevant cases by meaning, not just keywords. Our AI understands legal concepts and retrieves judgments based on semantic similarity across millions of documents.",
+      "Find relevant cases by meaning as well as by keywords. Search ranks judgments by how close they are to your question, in Polish and English.",
     features: [
-      "Full-text & vector search",
-      "Cross-jurisdiction results",
-      "Advanced filters by court, date, topic",
+      "Full-text and vector search",
+      "Results across jurisdictions",
+      "Filters by court, date and topic",
     ],
     href: "/search",
     cta: "Try search",
   },
   {
-    icon: Layers,
-    title: "Schema Extraction",
+    title: "Schema extraction",
     description:
-      "Define custom data schemas and let AI agents extract structured information from legal documents at scale. Build datasets from raw judgments.",
+      "Define the fields you need, and the extraction step fills them in for every judgment in a collection. The result is a dataset you can filter and export.",
     features: [
       "Custom field definitions",
       "Batch processing",
-      "Export structured data",
+      "Export of structured data",
     ],
-    href: "/schema-chat",
+    href: "/schemas/new",
     cta: "Create a schema",
   },
 ];
 
 function CapabilitiesSection() {
   return (
-    <Section>
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <SectionHeader
-          eyebrow="Capabilities"
-          numeral="02"
-          title={
-            <>
-              Two ways to <em>work</em> with legal data
-            </>
-          }
-          description="Search, analyze, and extract structured information from court judgments across jurisdictions."
-          className="mb-16"
-        />
+    <Section id="capabilities">
+      <SectionHeading
+        eyebrow="Capabilities"
+        title="Search judgments, then extract data from them"
+        description="Find the relevant decisions first, then turn them into structured, comparable data."
+      />
 
-        {/* Capability cards — first is featured */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-[color:var(--rule)]">
-          {capabilities.map((cap, i) => {
-            const Icon = cap.icon;
-            return (
-              <motion.div
-                key={cap.title}
-                initial={{ opacity: 0, y: 32 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="bg-[color:var(--parchment)]"
-              >
-                <EditorialCard
-                  featured={i === 0}
-                  eyebrow={`Capability ${String(i + 1).padStart(2, "0")}`}
-                  title={cap.title}
-                  flat
-                  className="h-full border-0"
-                >
-                  <div className="flex items-start gap-3 mb-5">
-                    <Icon
-                      className="mt-1 size-5 shrink-0 text-[color:var(--ink-soft)]"
-                      aria-hidden
-                    />
-                    <p className="text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
-                      {cap.description}
-                    </p>
-                  </div>
-
-                  <ul className="flex-1 mb-6">
-                    {cap.features.map((f) => (
-                      <li
-                        key={f}
-                        className="border-t border-[color:var(--rule)] py-2.5 text-sm text-[color:var(--ink)]"
-                      >
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-auto">
-                    <EditorialButton
-                      href={cap.href}
-                      variant="ghost"
-                      size="sm"
-                      arrow
-                      className="px-0"
-                    >
-                      {cap.cta}
-                    </EditorialButton>
-                  </div>
-                </EditorialCard>
-              </motion.div>
-            );
-          })}
-        </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {capabilities.map((cap) => (
+          <div key={cap.title} className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
+            <h3 className="text-lg font-medium leading-7 text-foreground">{cap.title}</h3>
+            <p className="text-[15px] leading-6 text-ink-soft">{cap.description}</p>
+            <ul className="flex flex-1 flex-col">
+              {cap.features.map((f) => (
+                <li key={f} className="border-t border-border py-2.5 text-sm text-foreground">
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <EditorialButton href={cap.href} variant="secondary" size="sm" arrow className="self-start">
+              {cap.cta}
+            </EditorialButton>
+          </div>
+        ))}
       </div>
     </Section>
   );
 }
 
 // ─────────────────────────────────────────────
-// Section 4: Data Authority
+// Corpus coverage
 // ─────────────────────────────────────────────
 
-function DataAuthoritySection({
-  stats,
-  statsLoading,
-  statsError,
-}: LandingPageProps) {
+function DataAuthoritySection({ stats, statsLoading, statsError }: LandingPageProps) {
   const totalJudgments = stats?.judgments ?? stats?.total_documents ?? 0;
+  const show = (n: number | undefined) => formatFigure(n ?? 0);
 
-  const statItems: ReadonlyArray<{
-    value: number;
-    label: string;
-    detail: string;
-    static?: boolean;
-    suffix?: string;
-    marker?: string;
-  }> = [
-    {
-      value: totalJudgments,
-      label: "Total judgments",
-      detail: "Cross-jurisdiction judgment corpus",
-      suffix: "+",
-      marker: "¹",
-    },
-    {
-      value: stats?.judgments ?? 0,
-      label: "Court judgments",
-      detail: `${formatStat(stats?.judgments_pl ?? 0)} Polish, ${formatStat(stats?.judgments_uk ?? 0)} UK`,
-      suffix: "+",
-    },
-    {
-      value: stats?.judgments_pl ?? 0,
-      label: "Polish judgments",
-      detail: "Appellate and court decision coverage",
-      suffix: "+",
-    },
-    {
-      value: stats?.judgments_uk ?? 0,
-      label: "UK judgments",
-      detail: "England & Wales coverage",
-      suffix: "+",
-    },
-    {
-      value: 2,
-      label: "Jurisdictions",
-      detail: "Poland and United Kingdom",
-      static: true,
-    },
-  ];
+  const items = [
+    { count: totalJudgments, value: show(totalJudgments), label: "Judgments in the comparative set", detail: "Polish and English" },
+    { count: stats?.judgments_pl ?? 0, value: show(stats?.judgments_pl), label: "Polish judgments", detail: "Common and appellate courts" },
+    { count: stats?.judgments_uk ?? 0, value: show(stats?.judgments_uk), label: "UK judgments", detail: "England & Wales" },
+    { count: 2_700_000, value: "2.7M", label: "Polish full corpus", detail: "Searchable in Polish native mode" },
+  ].filter((item) => statsLoading || item.count > 0);
 
   return (
-    <Section>
-      <PaperBackground deep className="py-20 md:py-28 -my-20 md:-my-28">
-        <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-          <SectionHeader
-            eyebrow="Database"
-            numeral="03"
-            title={
-              <>
-                Comprehensive <em>legal coverage</em>
-              </>
-            }
-            description="Continuously updated database of court decisions from Polish and UK jurisdictions, processed and indexed for semantic retrieval."
-            className="mb-16"
-          />
-
-          {statsError ? (
-            <StatsUnavailable />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-px bg-[color:var(--rule)]">
-              {statItems.map((item, i) => (
-                <motion.div
-                  key={item.label}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.5, delay: i * 0.08 }}
-                  className="bg-[color:var(--parchment-deep)] p-6 sm:p-7"
-                >
-                  <Stat
-                    value={item.value}
-                    suffix={item.suffix}
-                    label={item.label}
-                    detail={item.detail}
-                    static={item.static}
-                    loading={statsLoading}
-                    marker={item.marker}
-                    size="sm"
-                  />
-                </motion.div>
-              ))}
+    <Section id="coverage">
+      <SectionHeading
+        eyebrow="Corpus"
+        title="What you can search"
+        description="Court decisions from Poland and England & Wales, indexed for full-text and semantic search."
+      />
+      {statsError ? (
+        <StatsUnavailable />
+      ) : (
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((item) => (
+            <div key={item.label} className="border-t border-border pt-4">
+              <Figure
+                value={item.value}
+                label={item.label}
+                detail={item.detail}
+                loading={statsLoading && item.label !== "Polish full corpus"}
+              />
             </div>
-          )}
+          ))}
         </div>
-      </PaperBackground>
+      )}
     </Section>
   );
 }
 
-function formatStat(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${Math.floor(n / 1_000)}K`;
-  return n.toLocaleString();
-}
-
 // ─────────────────────────────────────────────
-// Section 5: How It Works
+// How it works
 // ─────────────────────────────────────────────
 
-const steps: ReadonlyArray<{
-  number: string;
-  title: string;
-  description: string;
-}> = [
+const steps: ReadonlyArray<{ title: string; description: string }> = [
   {
-    number: "01",
     title: "Search or ask",
     description:
-      "Type a legal question or search query. The system understands natural language and legal terminology in both English and Polish.",
+      "Type a legal question or a search query in Polish or English. Legal terminology works in both languages.",
   },
   {
-    number: "02",
-    title: "Get relevant results",
+    title: "Review the results",
     description:
-      "AI retrieves the most relevant court judgments using semantic similarity, ranked by relevance with citations to specific decisions.",
+      "Judgments come back ranked by relevance, each with its case number, court and date, so you can cite the decision.",
   },
   {
-    number: "03",
-    title: "Analyze and extract",
+    title: "Analyse and extract",
     description:
-      "Save documents to collections, or define schemas to extract structured data from judgments at scale.",
+      "Save judgments to collections, or define a schema to extract structured data from all of them at once.",
   },
 ];
 
 function HowItWorksSection() {
   return (
-    <Section>
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <SectionHeader
-          eyebrow="How it works"
-          numeral="04"
-          title={
-            <>
-              From <em>question</em> to insight in three steps
-            </>
-          }
-          className="mb-16"
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[color:var(--rule)]">
-          {steps.map((step, i) => (
-            <motion.div
-              key={step.number}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="bg-[color:var(--parchment)] p-8 lg:p-10"
-            >
-              <div className="flex items-start gap-5">
-                {/* Marginalia numeral */}
-                <span
-                  aria-hidden
-                  className="text-7xl font-serif text-[color:var(--oxblood)]/30 leading-[0.85] tabular-nums select-none"
-                >
-                  {step.number}
-                </span>
-                <div className="flex-1 pt-2">
-                  <Headline as="h3" size="xs" className="mb-3">
-                    {step.title}
-                  </Headline>
-                  <p className="text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
-                    {step.description}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
+    <Section id="how-it-works">
+      <SectionHeading eyebrow="How it works" title="From a question to evidence in three steps" />
+      <ol className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-3">
+        {steps.map((step, i) => (
+          <li key={step.title} className="flex flex-col gap-2 border-t border-border pt-4">
+            <span className="text-sm tabular-nums text-ink-muted">Step {i + 1}</span>
+            <h3 className="text-base font-medium text-foreground">{step.title}</h3>
+            <p className="text-[15px] leading-6 text-ink-soft">{step.description}</p>
+          </li>
+        ))}
+      </ol>
     </Section>
   );
 }
 
 // ─────────────────────────────────────────────
-// Sections 6-9: Partners, results, publications, team (#759)
+// Partners, outputs, publications, team (#759)
 // ─────────────────────────────────────────────
-
-const externalLinkProps = {
-  target: "_blank",
-  rel: "noopener noreferrer",
-} as const;
-
-const textLinkClass =
-  "text-[color:var(--oxblood)] underline underline-offset-4 hover:text-[color:var(--oxblood-deep)]";
 
 function PartnersSection() {
   return (
     <Section id="partners">
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <SectionHeader
-          eyebrow="Consortium"
-          numeral="05"
-          title={
-            <>
-              Built by an <em>international</em> consortium
-            </>
-          }
-          description={
-            <>
-              Funded by {projectFunding.funder}, call {projectFunding.call}.
-              Project coordinator: {projectFunding.coordinator}.{" "}
-              <a
-                href={projectFunding.siteUrl}
-                className={textLinkClass}
-                {...externalLinkProps}
-              >
-                juddges-project.eu
+      <SectionHeading
+        eyebrow="Consortium"
+        title="Built by an international consortium"
+        description={
+          <>
+            Funded by {projectFunding.funder}, call {projectFunding.call}.
+            Project coordinator: {projectFunding.coordinator}.{" "}
+            <a href={projectFunding.siteUrl} className={textLinkClass} {...externalLinkProps}>
+              juddges-project.eu
+            </a>
+          </>
+        }
+      />
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+        {partners.map((partner) => (
+          <li key={partner.name} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5">
+            <p className="text-[13px] text-ink-muted">
+              {partner.country}
+              {partner.consortium ? "" : ", collaborating institution"}
+            </p>
+            <h3 className="text-base font-medium leading-6 text-foreground">{partner.name}</h3>
+            <p className="text-sm leading-5 text-ink-soft">{partner.description}</p>
+            {partner.url && (
+              <a href={partner.url} className={cn("mt-1 self-start text-sm", textLinkClass)} {...externalLinkProps}>
+                ANR-23-CHRO-0001 grant page
               </a>
-            </>
-          }
-          className="mb-16"
-        />
-
-        <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-[color:var(--rule)]">
-          {partners.map((partner) => (
-            <li
-              key={partner.name}
-              className="border-r border-b border-[color:var(--rule)] p-8"
-            >
-              <Eyebrow as="p" tone="default" noRule>
-                {partner.country}
-                {partner.consortium ? "" : " · Collaborating institution"}
-              </Eyebrow>
-              <h3 className="mt-3 font-serif text-xl text-[color:var(--ink)]">
-                {partner.name}
-              </h3>
-              <p className="mt-3 text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
-                {partner.description}
-              </p>
-              {partner.url && (
-                <a
-                  href={partner.url}
-                  className={cn("mt-3 inline-block text-sm", textLinkClass)}
-                  {...externalLinkProps}
-                >
-                  ANR-23-CHRO-0001 grant page
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      </div>
+            )}
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }
@@ -864,68 +575,42 @@ function PartnersSection() {
 function ResultsSection() {
   return (
     <Section id="results">
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <SectionHeader
-          eyebrow="Outputs"
-          numeral="06"
-          title={
-            <>
-              What we <em>delivered</em>
-            </>
-          }
-          description={
-            <>
-              Open datasets, software and code released by the project.{" "}
-              <a
-                href={huggingFaceOrgUrl}
-                className={textLinkClass}
-                {...externalLinkProps}
-              >
-                All datasets on Hugging Face
-              </a>
-            </>
-          }
-          className="mb-16"
-        />
-
-        <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-[color:var(--rule)]">
-          {outputs.map((output) => (
-            <li
-              key={output.title}
-              className="border-r border-b border-[color:var(--rule)] p-6 sm:p-7"
-            >
-              <h3 className="font-mono text-sm text-[color:var(--ink)] break-words">
-                {output.url ? (
-                  <a
-                    href={output.url}
-                    className={textLinkClass}
-                    {...externalLinkProps}
-                  >
-                    {output.title}
-                  </a>
-                ) : (
-                  output.title
-                )}
-              </h3>
-              <p className="mt-2 text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
-                {output.description}
-              </p>
-              {output.doi && (
-                <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-                  DOI{" "}
-                  <a
-                    href={`https://doi.org/${output.doi}`}
-                    className={cn("normal-case tracking-normal", textLinkClass)}
-                    {...externalLinkProps}
-                  >
-                    {output.doi}
-                  </a>
-                </p>
+      <SectionHeading
+        eyebrow="Outputs"
+        title="Datasets, software and code"
+        description={
+          <>
+            Released openly by the project.{" "}
+            <a href={huggingFaceOrgUrl} className={textLinkClass} {...externalLinkProps}>
+              All datasets on Hugging Face
+            </a>
+          </>
+        }
+      />
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+        {outputs.map((output) => (
+          <li key={output.title} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5">
+            <h3 className="break-words font-mono text-sm text-foreground">
+              {output.url ? (
+                <a href={output.url} className={textLinkClass} {...externalLinkProps}>
+                  {output.title}
+                </a>
+              ) : (
+                output.title
               )}
-            </li>
-          ))}
-        </ul>
-      </div>
+            </h3>
+            <p className="text-sm leading-5 text-ink-soft">{output.description}</p>
+            {output.doi && (
+              <p className="mt-auto pt-1 text-[13px] text-ink-muted">
+                DOI{" "}
+                <a href={`https://doi.org/${output.doi}`} className={cn("font-mono", textLinkClass)} {...externalLinkProps}>
+                  {output.doi}
+                </a>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }
@@ -933,29 +618,24 @@ function ResultsSection() {
 function PublicationsSection() {
   return (
     <Section id="publications">
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <SectionHeader
-          eyebrow="Research"
-          numeral="07"
-          title={
-            <>
-              <em>Publications</em>
-            </>
-          }
-          action={
-            <EditorialButton href="/publications" variant="ghost" size="sm" arrow>
-              All publications
-            </EditorialButton>
-          }
-          className="mb-12"
-        />
-
-        <PublicationList publications={publications} />
-
-        <h3 className="mt-12 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-          Partner publications
-        </h3>
-        <PublicationList publications={partnerPublications} />
+      <SectionHeading
+        eyebrow="Research"
+        title="Publications"
+        action={
+          <EditorialButton href="/publications" variant="secondary" size="sm" arrow>
+            All publications
+          </EditorialButton>
+        }
+      />
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-ink-soft">Project publications</h3>
+          <PublicationList publications={publications} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-ink-soft">Partner publications</h3>
+          <PublicationList publications={partnerPublications} />
+        </div>
       </div>
     </Section>
   );
@@ -964,99 +644,53 @@ function PublicationsSection() {
 function TeamSection() {
   return (
     <Section id="team">
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <SectionHeader
-          eyebrow="People"
-          numeral="08"
-          title={
-            <>
-              The <em>team</em>
-            </>
-          }
-          action={
-            <EditorialButton href="/team" variant="ghost" size="sm" arrow>
-              Meet the team
-            </EditorialButton>
-          }
-          className="mb-16"
-        />
-
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[color:var(--rule)]">
-          {teamMembers.map((member) => (
-            <li
-              key={member.name}
-              className="border-r border-b border-[color:var(--rule)] p-6 sm:p-7"
-            >
-              <h3 className="font-serif text-lg text-[color:var(--ink)]">
-                {member.name}
-              </h3>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--oxblood)]">
-                {member.role}
-              </p>
-              <p className="mt-2 text-sm text-[color:var(--ink-soft)]">
-                {member.affiliation}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <SectionHeading
+        eyebrow="People"
+        title="The team"
+        action={
+          <EditorialButton href="/team" variant="secondary" size="sm" arrow>
+            Meet the team
+          </EditorialButton>
+        }
+      />
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-6 gap-y-6">
+        {teamMembers.map((member) => (
+          <li key={member.name} className="flex flex-col gap-1 border-t border-border pt-4">
+            <h3 className="text-[15px] font-medium text-foreground">{member.name}</h3>
+            <p className="text-sm text-ink-soft">{member.role}</p>
+            <p className="text-sm text-ink-muted">{member.affiliation}</p>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }
 
 // ─────────────────────────────────────────────
-// Section 10: Trust & CTA
+// Closing call to action
 // ─────────────────────────────────────────────
 
 function TrustCTASection() {
   return (
     <Section>
-      <div className="max-w-[75rem] mx-auto px-6 md:px-8 lg:px-12">
-        <Rule weight="ink" className="mb-16" />
-        <div className="max-w-2xl mx-auto text-center">
-          {/* Trust badges — inline mono-caps separated by middle dots */}
-          <p className="mb-12 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-            <span>GDPR Compliant</span>
-            <span aria-hidden className="mx-3 text-[color:var(--rule-strong)]">
-              ·
-            </span>
-            <span>EU Hosted</span>
-            <span aria-hidden className="mx-3 text-[color:var(--rule-strong)]">
-              ·
-            </span>
-            <span>Open Source</span>
+      <div className="flex flex-col gap-6 rounded-lg border border-border bg-card p-8 md:flex-row md:items-center md:justify-between md:p-10">
+        <div className="flex max-w-xl flex-col gap-2">
+          <h2 className="text-2xl font-medium leading-8 text-foreground">
+            Free for academic research
+          </h2>
+          <p className="text-[15px] leading-6 text-ink-soft">
+            JuDDGES is a research project at Wrocław University of Science and
+            Technology, open to researchers and institutions. Open source, hosted
+            in the EU.
           </p>
-
-          <Headline as="h2" size="md" className="mb-6">
-            Start using <em>JuDDGES</em> for free
-          </Headline>
-          <p className="text-[17px] leading-[1.65] text-[color:var(--ink-soft)] mb-10">
-            No credit card required. JuDDGES is an academic research project at
-            Wroclaw University of Science and Technology, open to researchers
-            and institutions.
-          </p>
-
-          <div className="flex flex-wrap gap-3 justify-center mb-10">
-            <EditorialButton href="/search" size="lg" arrow>
-              Open search
-            </EditorialButton>
-            <EditorialButton
-              href="/auth/sign-up"
-              variant="secondary"
-              size="lg"
-            >
-              Create free account
-            </EditorialButton>
-          </div>
-
-          <Rule weight="hairline" className="mb-6" />
-          <p className="inline-flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-            <GraduationCap className="size-3.5" aria-hidden />
-            <span>
-              JuDDGES &mdash; A research project by Wroclaw University of
-              Science and Technology
-            </span>
-          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <EditorialButton href="/search" size="lg" arrow>
+            Open search
+          </EditorialButton>
+          <EditorialButton href="/auth/sign-up" variant="secondary" size="lg">
+            Create free account
+          </EditorialButton>
         </div>
       </div>
     </Section>
@@ -1067,32 +701,20 @@ function TrustCTASection() {
 // Main Landing Page
 // ─────────────────────────────────────────────
 
-export function LandingPage({
-  stats,
-  statsLoading,
-  statsError,
-}: LandingPageProps) {
+export function LandingPage({ stats, statsLoading, statsError }: LandingPageProps) {
   return (
-    <PaperBackground grain className="min-h-screen">
-      <HeroSection
-        stats={stats}
-        statsLoading={statsLoading}
-        statsError={statsError}
-      />
+    <div className="min-h-screen w-full bg-background">
+      <HeroSection stats={stats} statsLoading={statsLoading} statsError={statsError} />
       <SearchModesSection stats={stats} />
       <AboutProjectSection />
       <CapabilitiesSection />
-      <DataAuthoritySection
-        stats={stats}
-        statsLoading={statsLoading}
-        statsError={statsError}
-      />
+      <DataAuthoritySection stats={stats} statsLoading={statsLoading} statsError={statsError} />
       <HowItWorksSection />
       <PartnersSection />
       <ResultsSection />
       <PublicationsSection />
       <TeamSection />
       <TrustCTASection />
-    </PaperBackground>
+    </div>
   );
 }

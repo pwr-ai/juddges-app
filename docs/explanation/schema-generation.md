@@ -1,4 +1,4 @@
-# Schema generation (`/schema-chat`)
+# Schema generation (Schema Studio)
 
 The Schema Studio chat calls `POST /api/schema-generator/simple`, which runs a
 single LLM call in `juddges_search/chains/schema_generation.py` and returns an
@@ -52,15 +52,55 @@ unchanged (minus the wrapper keys), so `enum`, `items`, `format` and nested
 `properties` survive repeated chat turns; existing fields never get
 `x-ai-generated`.
 
+## Generation paths
+
+The backend has two schema generators, each with one route family:
+
+| Backend route | Generator | Frontend caller |
+|---|---|---|
+| `POST /schema-generator/simple` | Single LLM call (`juddges_search/chains/schema_generation.py`) | Schema Studio chat pane, via `/api/schema-generator/simple` |
+| `POST /schemas/generate`, `POST /schemas/generate/{session_id}/refine` | Agentic, interrupt-based `schematize` graph (`app/schemas_pkg/schematize_agent.py`) | `SchemaGenerator` dialog on `/extract`, via `/api/schema-generator/chat` |
+
+The frontend route `/api/schema-generator/chat` keeps its name for the UI, but
+it forwards to `/schemas/generate*`. The backend used to expose a second copy of
+the agentic generator at `POST /schema-generator/chat`; nothing called it, and
+it was removed.
+
 ## Creating a schema from `/schemas`
 
 Every "Add Schema" entry point on `/schemas` opens a chooser dialog instead of navigating directly:
 
-- **Visual Studio** opens `/schema-chat`, the Schema Studio split view with the visual field editor (canvas) first.
-- **AI Assistant** opens `/schema-chat?mode=assistant`: the same page, with the chat input focused on arrival.
+- **Visual Studio** opens `/schemas/new`, the Schema Studio split view with the visual field editor (canvas) first.
+- **AI Assistant** opens `/schemas/new?mode=assistant`: the same studio, with the chat input focused on arrival.
 - **Or start from the base schema** links to `/schemas/base`.
 
-`/schemas/[id]` is a read-only detail page, so the visual editor lives in Schema Studio, not under `/schemas/`.
+## Where the studio lives
+
+Schema Studio is a panel of the schema pages, not a route of its own:
+
+| URL | Panel |
+|---|---|
+| `/schemas/new` | Blank studio |
+| `/schemas/<id>` | Read-only overview |
+| `/schemas/<id>?view=studio` | Studio editing `<id>` |
+| `/schemas/<id>?view=studio&duplicate=true` | Studio on a copy of `<id>` (saved as a new draft) |
+
+The "Overview / Studio" switch at the top of both panels moves between them.
+The studio panel of `/schemas/<id>` sits behind the same verified schema
+snapshot as the overview, so a schema the viewer cannot read fails the same
+way in both.
+
+Inside the studio, loading another schema, duplicating or starting a new one
+rewrites the URL with `history.replaceState` (see `toStudioHref` in
+`frontend/lib/schemas/studio-url.ts`) instead of navigating, so the editor is
+not remounted and keeps its unsaved state. Leaving the studio with unsaved
+changes asks first (`useSchemaNavigationInterception`, which never patches the
+shared router, #612).
+
+The old `/schema-chat` route is kept only as a redirect (307) so existing links
+still work: `?schemaId=<id>` (or `?schema=<id>`) goes to
+`/schemas/<id>?view=studio`, no ID goes to `/schemas/new`, and every other
+parameter (`duplicate`, `mode`) is carried over.
 
 ## Testing a schema against judgments
 

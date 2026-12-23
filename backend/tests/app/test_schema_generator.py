@@ -5,7 +5,7 @@ Tests helper functions, response formatting, and the simple schema generation
 endpoint with mocked dependencies.
 
 Note: all endpoint tests that expect a non-401 result must install the JWT
-override because Bearer auth is now required on /chat, /test, and /simple.
+override because Bearer auth is now required on /test and /simple.
 """
 
 import contextlib
@@ -17,11 +17,7 @@ from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
 from juddges_search.info_extraction.extractor import InformationExtractor
 
-from app.api.schema_generator import (
-    _generate_simple_response_message,
-    format_response_message,
-    get_or_create_agent,
-)
+from app.api.schema_generator import _generate_simple_response_message
 from app.core.auth_jwt import AuthenticatedUser
 from app.core.auth_jwt import get_current_user as jwt_get_current_user
 from app.server import app
@@ -49,96 +45,6 @@ def _install_test_user() -> None:
 
 def _clear_test_user() -> None:
     app.dependency_overrides.pop(jwt_get_current_user, None)
-
-
-# ===== format_response_message tests =====
-
-
-@pytest.mark.unit
-class TestFormatResponseMessage:
-    def test_returns_problem_definition(self):
-        state = {"problem_definition": "We need to extract tax data"}
-        result = format_response_message(state)
-        assert result == "We need to extract tax data"
-
-    def test_returns_merged_data_assessment(self):
-        state = {
-            "merged_data_assessment": {
-                "summary": "Fields fit the sampled judgments",
-                "confidence": "high",
-                "main_issues": ["Add more fields", "Improve types"],
-                "priority_areas": ["amount"],
-            }
-        }
-        result = format_response_message(state)
-        assert "Fields fit the sampled judgments" in result
-        assert "Confidence: high" in result
-        assert "Add more fields" in result
-        assert "amount" in result
-
-    def test_returns_merged_data_assessment_without_issues(self):
-        state = {
-            "merged_data_assessment": {
-                "confidence": "medium",
-            }
-        }
-        result = format_response_message(state)
-        assert "Confidence: medium" in result
-
-    def test_assessment_preferred_over_problem_definition(self):
-        state = {
-            "problem_definition": "Problem text",
-            "merged_data_assessment": {"summary": "Grounded", "main_issues": ["x"]},
-        }
-        result = format_response_message(state)
-        assert "Grounded" in result and "- x" in result
-        assert "Problem text" not in result
-
-    def test_returns_problem_help(self):
-        state = {"problem_help": "Please provide more details"}
-        result = format_response_message(state)
-        assert result == "Please provide more details"
-
-    def test_returns_schema_info(self):
-        state = {
-            "current_schema": {
-                "properties": {"field_a": {}, "field_b": {}, "field_c": {}}
-            }
-        }
-        result = format_response_message(state)
-        assert "3 fields" in result
-
-    def test_returns_default_message(self):
-        state = {}
-        result = format_response_message(state)
-        assert "Schema generated successfully" in result
-
-    def test_priority_problem_definition_over_others(self):
-        """problem_definition takes priority even if other fields are present."""
-        state = {
-            "problem_definition": "Primary message",
-            "problem_help": "Secondary message",
-            "current_schema": {"properties": {"f1": {}}},
-        }
-        result = format_response_message(state)
-        assert result == "Primary message"
-
-    def test_merged_data_assessment_empty_issues(self):
-        state = {
-            "merged_data_assessment": {
-                "confidence": "low",
-                "main_issues": [],
-            }
-        }
-        result = format_response_message(state)
-        assert "Confidence: low" in result
-
-    def test_merged_data_assessment_empty_dict(self):
-        state = {"merged_data_assessment": {}}
-        # No summary/confidence/issues -> falls through to next check
-        result = format_response_message(state)
-        # Should fall through since no message_parts
-        assert isinstance(result, str)
 
 
 # ===== _generate_simple_response_message tests =====
@@ -190,48 +96,6 @@ class TestGenerateSimpleResponseMessage:
         schema = {"properties": {}}
         result = _generate_simple_response_message(schema, field_count=0)
         assert "0 field(s)" in result
-
-
-# ===== get_or_create_agent tests =====
-
-
-@pytest.mark.unit
-class TestGetOrCreateAgent:
-    @patch("app.api.schema_generator._generation_sessions", {})
-    @patch("app.api.schema_generator.build_schema_generator")
-    def test_creates_new_agent(self, mock_build):
-        mock_agent = MagicMock()
-        mock_build.return_value = mock_agent
-
-        mock_request = MagicMock()
-        mock_request.app.state.checkpointer = MagicMock()
-
-        from juddges_search.models import DocumentType
-
-        result = get_or_create_agent(
-            "session-1", "user-xyz", DocumentType.JUDGMENT, mock_request
-        )
-        assert result is mock_agent
-
-    @patch("app.api.schema_generator._generation_sessions")
-    def test_reuses_existing_agent(self, mock_sessions):
-        mock_agent = MagicMock()
-        from datetime import UTC, datetime
-
-        # Namespaced key is "user-xyz:existing-session"
-        mock_sessions.__contains__ = MagicMock(return_value=True)
-        mock_sessions.__getitem__ = MagicMock(
-            return_value=(mock_agent, datetime.now(UTC))
-        )
-
-        mock_request = MagicMock()
-
-        from juddges_search.models import DocumentType
-
-        result = get_or_create_agent(
-            "existing-session", "user-xyz", DocumentType.JUDGMENT, mock_request
-        )
-        assert result is mock_agent
 
 
 # ===== Simple schema generation endpoint tests =====
@@ -352,25 +216,6 @@ class TestGenerateSchemaSimpleEndpoint:
 
 @pytest.mark.unit
 class TestSchemaGeneratorRequestValidation:
-    async def test_chat_empty_message_rejected(self):
-        # Install auth so Pydantic body validation is the failure point.
-        _install_test_user()
-        try:
-            async with AsyncClient(
-                transport=ASGITransport(app=app), base_url="http://test"
-            ) as client:
-                response = await client.post(
-                    "/schema-generator/chat",
-                    json={"message": ""},
-                    headers={
-                        "X-API-Key": "test-api-key-12345",
-                        "Authorization": "Bearer fake-bearer-token",
-                    },
-                )
-        finally:
-            _clear_test_user()
-        assert response.status_code == 422
-
     async def test_test_endpoint_requires_schema(self):
         # Install auth so Pydantic body validation is the failure point.
         _install_test_user()
@@ -631,3 +476,27 @@ class TestSchemaTestEndpoint:
         assert resp.status_code == 200
         fills = [c.args[0] for c in m.extract.await_args_list]
         assert [f["language"] for f in fills] == ["en", "pl"]
+
+
+# ===== Route table: one agentic generation path =====
+
+
+def _registered_paths() -> set[str]:
+    # Included routers are nested in app.routes, so read the OpenAPI path table.
+    return set(app.openapi()["paths"])
+
+
+@pytest.mark.unit
+class TestSchemaGeneratorRouteTable:
+    def test_chat_endpoint_is_removed(self):
+        # The agentic generator is served by /schemas/generate*, which the
+        # frontend /api/schema-generator/chat proxy calls. The duplicate
+        # backend /schema-generator/chat had no caller and was removed.
+        assert "/schema-generator/chat" not in _registered_paths()
+
+    def test_live_generation_paths_are_registered(self):
+        paths = _registered_paths()
+        assert "/schema-generator/simple" in paths
+        assert "/schema-generator/test" in paths
+        assert "/schemas/generate" in paths
+        assert "/schemas/generate/{session_id}/refine" in paths

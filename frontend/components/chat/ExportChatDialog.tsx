@@ -76,14 +76,14 @@ export function ExportChatDialog({
  {
  value: "pdf",
  label: "PDF",
- description: "Best for sharing and printing",
- icon: <FileText className="h-5 w-5"/>,
+ description: "For sharing and printing",
+ icon: <FileText className="size-4 text-ink-muted" aria-hidden/>,
  },
  {
  value: "docx",
  label: "Word (DOCX)",
- description: "Best for editing and research memos",
- icon: <FileDown className="h-5 w-5"/>,
+ description: "For editing into a memo",
+ icon: <FileDown className="size-4 text-ink-muted" aria-hidden/>,
  },
  ];
 
@@ -91,83 +91,62 @@ export function ExportChatDialog({
  <Dialog open={open} onOpenChange={onOpenChange}>
  <DialogContent className="sm:max-w-md">
  				<DialogHeader>
-					<DialogTitle className="font-serif text-lg font-bold text-ink">
-						Export Conversation
+					<DialogTitle className="text-lg font-medium text-foreground">
+						Export conversation
 					</DialogTitle>
-					<DialogDescription className="font-mono text-xs text-ink-soft">
-						Export this chat conversation including AI responses and cited
-						sources.
+					<DialogDescription className="text-sm text-ink-soft">
+						Saves the questions, the answers and, if you want, the judgments they cite.
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="space-y-4 py-2">
-					{/* Format Selection */}
-					<div className="space-y-2">
-						<label className="font-mono text-xs uppercase tracking-wider text-ink-soft font-medium">
-							Format
-						</label>
-						<div className="grid grid-cols-2 gap-3">
+				<div className="flex flex-col gap-4 py-2">
+					<fieldset className="flex flex-col gap-2">
+						<legend className="mb-2 text-sm font-medium text-foreground">Format</legend>
+						<div className="grid grid-cols-2 gap-2">
 							{formats.map((f) => (
 								<button
 									key={f.value}
+									type="button"
 									onClick={() => setFormat(f.value)}
+									aria-pressed={format === f.value}
 									className={cn(
-										"flex flex-col items-center gap-2 rounded-none border p-4 transition-colors",
+										"flex flex-col items-start gap-1 rounded-md border px-3 py-3 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.98]",
 										format === f.value
-											? "border-oxblood bg-parchment-deep"
-											: "border-rule bg-parchment hover:border-rule-strong hover:bg-parchment-deep/50"
+											? "border-primary bg-selection"
+											: "border-border bg-card hover:border-rule-strong hover:bg-muted"
 									)}
 								>
-									<div
-										className={cn(
-											"rounded-none p-2 transition-colors",
-											format === f.value
-												? "bg-oxblood/10 text-oxblood"
-												: "bg-parchment-deep text-ink-soft"
-										)}
-									>
+									<span className="flex items-center gap-2 text-sm font-medium text-foreground">
 										{f.icon}
-									</div>
-									<div className="text-center">
-										<p className={cn(
-											"font-serif text-sm font-semibold",
-											format === f.value ? "text-oxblood" : "text-ink"
-										)}>
-											{f.label}
-										</p>
-										<p className="font-mono text-xs text-ink-soft">
-											{f.description}
-										</p>
-									</div>
+										{f.label}
+									</span>
+									<span className="text-sm leading-5 text-ink-soft">{f.description}</span>
 								</button>
 							))}
 						</div>
-					</div>
+					</fieldset>
 
-					{/* Include Sources Toggle */}
-					<div className="flex items-center justify-between rounded-none border border-rule px-4 py-3 bg-parchment">
-						<div>
-							<p className="font-serif text-sm font-semibold text-ink">Include sources</p>
-							<p className="font-mono text-xs text-ink-soft">
-								Add cited document references and summaries
-							</p>
+					<div className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-3 py-3">
+						<div className="flex flex-col gap-0.5">
+							<p className="text-sm font-medium text-foreground">Include sources</p>
+							<p className="text-sm text-ink-soft">Adds the cited judgments with their summaries</p>
 						</div>
 						<button
+							type="button"
 							onClick={() => setIncludeSources(!includeSources)}
 							className={cn(
-								"relative h-6 w-11 rounded-none border border-rule transition-colors focus:outline-none focus:ring-1 focus:ring-oxblood",
-								includeSources ? "bg-oxblood" : "bg-parchment-deep"
+								"relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+								includeSources ? "bg-primary" : "bg-rule-strong"
 							)}
 							role="switch"
 							aria-checked={includeSources}
+							aria-label="Include sources"
 							data-testid="include-sources-toggle"
 						>
 							<span
 								className={cn(
-									"absolute top-0.5 left-0.5 h-4 w-4 rounded-none transition-transform duration-200",
-									includeSources
-										? "translate-x-5 bg-parchment"
-										: "translate-x-0 bg-ink-soft"
+									"absolute left-0.5 top-0.5 size-5 rounded-full bg-card shadow-sm transition-transform duration-200 ease-out-editorial",
+									includeSources ? "translate-x-5" : "translate-x-0"
 								)}
 							/>
 						</button>
@@ -177,26 +156,25 @@ export function ExportChatDialog({
 				<DialogFooter className="gap-2 sm:gap-0">
 					<Button
 						variant="outline"
-						className="rounded-none border-rule text-ink hover:bg-parchment-deep"
 						onClick={() => onOpenChange(false)}
 						disabled={isExporting}
 					>
 						Cancel
 					</Button>
 					<Button
-						className="rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep"
+						className="min-w-28"
 						onClick={handleExport}
 						disabled={isExporting}
 						data-testid="export-confirm-button"
 					>
 						{isExporting ? (
 							<>
-								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-								Exporting...
+								<Loader2 className="animate-spin" aria-hidden />
+								Exporting
 							</>
 						) : (
 							<>
-								<FileDown className="mr-2 h-4 w-4" />
+								<FileDown aria-hidden />
 								Export
 							</>
 						)}

@@ -98,8 +98,8 @@ export function ChatMessageList({
                   </TooltipTrigger>
                   <TooltipContent side="top" className="max-w-sm p-4">
                     <div className="space-y-2">
-                      <p className="text-sm font-semibold text-white">{fragment.title}</p>
-                      <p className="text-xs font-medium text-white/80 uppercase tracking-wide">Reference to document</p>
+                      <p className="text-sm font-medium text-white">{fragment.title}</p>
+                      <p className="text-xs font-medium text-white/80 ">Reference to document</p>
                       <p className="text-xs text-white/70 font-mono break-all line-clamp-2 mt-2">
                         {fragment.content.replace('Reference to document ', '')}
                       </p>
@@ -121,7 +121,7 @@ export function ChatMessageList({
     return (
       <div className="flex flex-col items-center justify-center min-h-full py-6 px-6">
         <div className="w-full max-w-3xl mx-auto space-y-6">
-          <EmptyState icon={MessageSquare} title="Welcome to AI Assistant" description="Ask a question about indexed legal documents to get started." />
+          <EmptyState icon={MessageSquare} title="Ask about case law" description="Answers cite the judgments they draw on." />
           {chatInput && <div className="w-full">{chatInput}</div>}
         </div>
       </div>

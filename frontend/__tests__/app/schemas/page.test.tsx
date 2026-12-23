@@ -30,13 +30,13 @@ describe('/schemas create entry point', () => {
   });
 
   // AC-5: one entry point offering a choice instead of a direct push
-  it('AC-5 opens the chooser instead of navigating straight to /schema-chat', async () => {
+  it('AC-5 opens the chooser instead of navigating straight to the studio', async () => {
     render(<SchemasPage />);
-    const buttons = await screen.findAllByRole('button', { name: /add schema/i });
+    const buttons = await screen.findAllByRole('button', { name: /new schema/i });
     await userEvent.setup().click(buttons[0]);
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    await waitFor(() => expect(mockPush).not.toHaveBeenCalledWith('/schema-chat'));
+    await waitFor(() => expect(mockPush).not.toHaveBeenCalledWith('/schemas/new'));
   });
 });
 
@@ -61,7 +61,7 @@ describe('/schemas list behaviour', () => {
     }));
     global.fetch = fetchMock as unknown as typeof fetch;
     render(<SchemasPage />);
-    await screen.findAllByRole('button', { name: /add schema/i });
+    await screen.findAllByRole('button', { name: /new schema/i });
     expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual(['/api/schemas', '/api/schemas/stats']);
   });
 
@@ -77,7 +77,7 @@ describe('/schemas list behaviour', () => {
     await user.click(next);
     expect(screen.getByRole('button', { name: 'Previous page' })).not.toBeDisabled();
 
-    await user.click(screen.getByRole('tab', { name: 'My Schemas' }));
+    await user.click(screen.getByRole('tab', { name: 'Mine' }));
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
   });
 
@@ -98,9 +98,9 @@ describe('/schemas list behaviour', () => {
     const retry = await screen.findByRole('button', { name: /retry|try again/i });
     fail = false;
     await userEvent.setup().click(retry);
-    expect(screen.getByText('Loading schemas...')).toBeInTheDocument();
+    expect(screen.getByText('Loading schemas')).toBeInTheDocument();
     release();
-    await waitFor(() => expect(screen.queryByText('Loading schemas...')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Loading schemas')).not.toBeInTheDocument());
     expect(fetchMock.mock.calls.filter((c) => c[0] === '/api/schemas')).toHaveLength(2);
   });
 });

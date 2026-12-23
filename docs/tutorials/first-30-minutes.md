@@ -211,8 +211,8 @@ every signed-in user can browse and run extractions with.
 - Want to extract structured data from your collection? See the
   *Coding Scheme Usage* how-to (extraction routes are currently hidden from
   the sidebar but reachable by URL during the preview phase).
-- Want the corpus-wide view? Open
-  [`/statistics`](https://juddges.com/statistics).
+- Want the corpus-wide view? Open the statistics view of
+  [`/search/extractions?view=stats`](https://juddges.com/search/extractions?view=stats).
 - Found something missing or confusing? File feedback via the in-app feedback
   panel or open an issue on
   [GitHub](https://github.com/pwr-ai/juddges-app/issues).

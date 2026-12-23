@@ -1,6 +1,6 @@
-import { Calendar, FileCode, Eye, Clock, RefreshCw } from "lucide-react";
-import { VariantButton } from "@/lib/styles/components";
-import { EditorialCard, StatusBadge } from "@/components/editorial";
+import { Calendar, FileCode, Clock, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/editorial";
 import { cn } from "@/lib/utils";
 import { ExtractionJob, formatName, formatTimeFromSeconds } from "./types";
 
@@ -14,124 +14,88 @@ export function ExtractionJobCard({ job, onOpen, onRetry }: ExtractionJobCardPro
   const statusLabel: Record<typeof job.status, string> = {
     completed: 'Completed',
     failed: 'Failed',
-    in_progress: 'In Progress',
+    in_progress: 'Running',
   };
 
-  const timeAgo = new Date(job.created_at).toLocaleDateString();
-
-  // Progress bar: ink when done, oxblood when failed, gold while running
-  const getProgressBarColor = () => {
-    if (job.status === 'completed') {
-      return 'bg-ink';
-    } else if (job.status === 'failed') {
-      return 'bg-oxblood';
-    }
-    return 'bg-gold';
-  };
+  const createdOn = new Date(job.created_at).toLocaleDateString();
+  const hasProgress =
+    job.completed_documents !== undefined && job.document_count !== undefined && job.document_count > 0;
+  const progress = hasProgress ? (job.completed_documents ?? 0) / (job.document_count ?? 1) : 0;
+  const progressColor =
+    job.status === 'failed' ? 'bg-destructive' : job.status === 'completed' ? 'bg-ink-soft' : 'bg-primary';
+  const showEta =
+    job.status === 'in_progress' &&
+    job.estimated_time_remaining_seconds !== null &&
+    job.estimated_time_remaining_seconds !== undefined &&
+    job.estimated_time_remaining_seconds > 0;
 
   return (
-    <EditorialCard
-      clickable
-      className="group h-full flex flex-col"
+    <article
+      role="link"
+      tabIndex={0}
       onClick={() => onOpen(job.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') onOpen(job.id);
+      }}
+      className="flex min-h-44 cursor-pointer flex-col gap-4 rounded-lg border border-border bg-card p-5 transition-colors duration-150 hover:border-rule-strong active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex flex-col h-full space-y-4">
-        <div className="flex items-start justify-between gap-3 min-h-[3rem]">
-          <h3 className="font-semibold text-base line-clamp-2 flex-1 min-w-0 text-ink">{job.collection_name}</h3>
-          <StatusBadge
-            status={job.status}
-            label={statusLabel[job.status]}
-            size="sm"
-            className="shrink-0"
-          />
-        </div>
-
-        <div className="space-y-2 text-sm text-ink-soft flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <FileCode className="h-4 w-4 shrink-0" />
-            <span className="line-clamp-1">{formatName(job.schema_name)}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 shrink-0" />
-            <span>{timeAgo}</span>
-          </div>
-        </div>
-
-        {/* Progress bar for all extractions */}
-        {job.completed_documents !== undefined && job.document_count !== undefined && job.document_count > 0 && (
-          <div className="space-y-2 mt-3 pt-3 border-t border-rule">
-            <div>
-              <div className="flex justify-between items-center mb-1.5 font-mono text-xs">
-                <span className="text-ink-soft uppercase tracking-wider">Progress</span>
-                <span className="text-ink tabular-nums">
-                  {job.completed_documents} / {job.document_count}
-                </span>
-              </div>
-              <div className="relative h-1.5 w-full overflow-hidden bg-parchment-deep">
-                <div
-                  className={cn("h-full transition-[width]", getProgressBarColor())}
-                  style={{
-                    width: `${job.status === 'failed'
-                      ? 100
-                      : (job.completed_documents / job.document_count) * 100}%`
-                  }}
-                />
-              </div>
-            </div>
-            {(job.status === 'in_progress' && job.estimated_time_remaining_seconds !== null && job.estimated_time_remaining_seconds !== undefined && job.estimated_time_remaining_seconds > 0) && (
-              <div className="flex items-center gap-1.5 font-mono text-xs text-ink-soft">
-                <Clock className="h-3.5 w-3.5" />
-                <span>~{formatTimeFromSeconds(job.estimated_time_remaining_seconds)} remaining</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Spacer to push buttons to bottom */}
-        <div className="flex-1" />
-
-        {/* Action buttons */}
-        <div className="mt-auto">
-          {job.status === 'in_progress' && (
-            <VariantButton intent="primary"
-              size="sm"
-              icon={Eye}
-              onClick={() => {
-                onOpen(job.id);
-              }}
-              className="w-full"
-            >
-              Open Details
-            </VariantButton>
-          )}
-
-          {job.status === 'completed' && (
-            <VariantButton intent="primary"
-              size="sm"
-              icon={Eye}
-              onClick={() => {
-                onOpen(job.id);
-              }}
-              className="w-full"
-            >
-              View Results
-            </VariantButton>
-          )}
-
-          {job.status === 'failed' && (
-            <VariantButton
-              intent="secondary"
-              onClick={() => {
-                onRetry(job);
-              }}
-              className="w-full"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Retry Extraction
-            </VariantButton>
-          )}
-        </div>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="line-clamp-2 min-w-0 flex-1 text-base font-medium leading-6 text-foreground">
+          {job.collection_name}
+        </h3>
+        <StatusBadge status={job.status} label={statusLabel[job.status]} size="sm" className="shrink-0" />
       </div>
-    </EditorialCard>
+
+      <dl className="flex flex-col gap-1.5 text-sm text-ink-soft">
+        <div className="flex items-center gap-2">
+          <dt className="sr-only">Schema</dt>
+          <FileCode className="size-4 shrink-0 text-ink-muted" aria-hidden />
+          <dd className="line-clamp-1">{formatName(job.schema_name)}</dd>
+        </div>
+        <div className="flex items-center gap-2">
+          <dt className="sr-only">Started</dt>
+          <Calendar className="size-4 shrink-0 text-ink-muted" aria-hidden />
+          <dd className="tabular-nums">{createdOn}</dd>
+        </div>
+      </dl>
+
+      {hasProgress && (
+        <div className="mt-auto flex flex-col gap-2 border-t border-border pt-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-ink-soft">Judgments done</span>
+            <span className="tabular-nums text-foreground">
+              {job.completed_documents} of {job.document_count}
+            </span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className={cn("h-full w-full origin-left transition-transform duration-300 ease-out-editorial", progressColor)}
+              style={{ transform: `scaleX(${progress})` }}
+            />
+          </div>
+          {showEta && (
+            <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+              <Clock className="size-4" aria-hidden />
+              <span className="tabular-nums">About {formatTimeFromSeconds(job.estimated_time_remaining_seconds as number)} left</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {job.status === 'failed' && (
+        <Button
+          variant="outline"
+          size="sm"
+          className={cn("self-start", !hasProgress && "mt-auto")}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRetry(job);
+          }}
+        >
+          <RefreshCw aria-hidden />
+          Retry
+        </Button>
+      )}
+    </article>
   );
 }

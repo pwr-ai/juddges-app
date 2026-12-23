@@ -23,7 +23,7 @@ export interface HighlightedTextProps {
 // as literal text either side of the parsed middle.
 const INLINE_COMPONENTS = {
  p: ({ children }: { children?: React.ReactNode }) => <span className="leading-relaxed">{children}</span>,
- strong: ({ children }: { children?: React.ReactNode }) => <strong className="font-bold">{children}</strong>,
+ strong: ({ children }: { children?: React.ReactNode }) => <strong className="font-medium">{children}</strong>,
  em: ({ children }: { children?: React.ReactNode }) => <em className="italic">{children}</em>,
 };
 
@@ -55,10 +55,10 @@ export const HighlightedText = ({ text, chunks }: HighlightedTextProps): React.J
  <ReactMarkdown
  components={{
  p: ({ children }) => <p className="mb-4 leading-relaxed">{children}</p>,
- h1: ({ children }) => <h1 className="text-2xl font-bold mb-4 text-center">{children}</h1>,
- h2: ({ children }) => <h2 className="text-xl font-bold mb-3">{children}</h2>,
- h3: ({ children }) => <h3 className="text-lg font-semibold mb-2">{children}</h3>,
- strong: ({ children }) => <strong className="font-bold">{children}</strong>,
+ h1: ({ children }) => <h1 className="text-2xl font-medium mb-4 text-center">{children}</h1>,
+ h2: ({ children }) => <h2 className="text-xl font-medium mb-3">{children}</h2>,
+ h3: ({ children }) => <h3 className="text-lg font-medium mb-2">{children}</h3>,
+ strong: ({ children }) => <strong className="font-medium">{children}</strong>,
  em: ({ children }) => <em className="italic">{children}</em>,
  }}
  >

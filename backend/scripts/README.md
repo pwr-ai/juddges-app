@@ -66,6 +66,33 @@ with engine.connect() as conn:
 
 - Reference: `/docs/reference/langchain-cache.md`
 
+### search_benchmark.py
+
+Latency, query-routing and recall-floor benchmark for `POST /documents/search`,
+driven by `tests/fixtures/search_queries.yaml`. CI's `search-integration`
+workflow runs it; exits non-zero on any threshold breach.
+
+```bash
+BACKEND_API_KEY=... uv run poe bench-search
+uv run python scripts/search_benchmark.py --alpha 0.0 --runs 5 --output keyword.json
+```
+
+### search_precision_judge.py
+
+LLM-judged precision@K for `POST /documents/search` (diagnostic, not a gate).
+
+```bash
+BACKEND_API_KEY=... SEARCH_LLM_JUDGE=1 OPENAI_API_KEY=... uv run poe bench-search-judge
+```
+
+Which search tool answers which question (these two, and the golden-set eval
+in `evals/search/`): `/docs/how-to/benchmark-search-performance.md`.
+
+### mcp_smoke.py
+
+Post-deploy smoke test of a deployed `/mcp` endpoint: `uv run poe mcp-smoke <url>`.
+See `/docs/how-to/mcp-server.md`.
+
 ## Health Check Testing
 
 The backend includes comprehensive health check endpoints. Test them with:

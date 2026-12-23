@@ -1,23 +1,19 @@
 "use client";
 
 /**
- * Simplified Navigation Structure
+ * App sidebar.
  *
- * BEFORE: 23+ navigation items across many groups causing confusion
- * AFTER: Search-first navigation with only core workflow links
- *
- * Navigation Philosophy:
- * - Signed-in groups are the four persona flows from lib/navigation/flows.ts (#690)
+ * Signed-in groups are the four persona flows from lib/navigation/flows.ts
+ * (#690); guests get search plus the account links.
  */
 
 import {
- Search,
- Bookmark,
- Layers,
- LogIn,
- UserPlus,
- LayoutDashboard,
- ShieldCheck,
+  Search,
+  Layers,
+  LogIn,
+  UserPlus,
+  LayoutDashboard,
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,342 +24,348 @@ import { useTranslation } from "@/contexts/LanguageContext";
 import { LanguageSwitcherMinimal } from "@/components/language-switcher";
 import { FLOWS, isStepActive, visibleSteps } from "@/lib/navigation/flows";
 import type { TranslationKey } from "@/lib/i18n/types";
+import { cn } from "@/lib/utils";
 
 import {
- Sidebar,
- SidebarContent,
- SidebarGroup,
- SidebarGroupContent,
- SidebarGroupLabel,
- SidebarMenu,
- SidebarMenuButton,
- SidebarMenuItem,
- SidebarHeader,
- useSidebar,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { JuddgesLogo } from "@/lib/styles/components/juddges-logo";
 import {
- Tooltip,
- TooltipContent,
- TooltipProvider,
- TooltipTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "@/lib/styles/components/tooltip";
-// Helper component to conditionally show tooltips only in icon mode
+
+/*
+ * Row styling for this sidebar. The shared SidebarMenuButton still carries the
+ * old editorial look (44px rows, 20px icons, bold-on-hover, oxblood active
+ * state), so the registry values are applied here on top of it.
+ */
+const ROW = cn(
+  "h-8 gap-2 px-2 py-0 text-sm font-normal text-ink-soft border-transparent",
+  "pointer-coarse:h-11",
+  "[&>svg]:size-4 [&>svg]:stroke-[1.5] [&>svg]:text-ink-muted",
+  "hover:bg-muted hover:text-foreground hover:font-normal hover:border-transparent hover:[&>svg]:text-ink-soft",
+  "active:bg-border/70",
+  "data-[active=true]:bg-selection data-[active=true]:text-foreground data-[active=true]:font-medium",
+  "data-[active=true]:border-transparent data-[active=true]:[&>svg]:text-foreground data-[active=true]:[&>svg]:stroke-[1.5]",
+  "focus-visible:ring-offset-0",
+);
+const ITEM = "mx-0 my-0";
+const GROUP = "p-0";
+const LABEL = cn(
+  "h-8 px-2 text-xs font-medium normal-case tracking-normal text-ink-muted",
+);
+
+// Shows a tooltip only when the sidebar is collapsed to icons.
 function ConditionalTooltip({
- children,
- content,
- isIconMode
+  children,
+  content,
+  isIconMode,
 }: {
- children: React.ReactNode;
- content: string;
- isIconMode: boolean;
+  children: React.ReactNode;
+  content: string;
+  isIconMode: boolean;
 }): React.JSX.Element {
- if (isIconMode) {
- return (
- <Tooltip>
- <TooltipTrigger asChild>
- {children}
- </TooltipTrigger>
- <TooltipContent side="right">
- <p>{content}</p>
- </TooltipContent>
- </Tooltip>
- );
- }
- return <>{children}</>;
+  if (isIconMode) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent side="right">
+          <p>{content}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+  return <>{children}</>;
+}
+
+function SidebarBrand({ label }: { label: string }): React.JSX.Element {
+  return (
+    <SidebarHeader className="h-16 min-h-16 flex-row items-center border-b border-border px-4 py-0">
+      <Link
+        href="/"
+        aria-label={label}
+        className="flex min-h-8 items-center gap-2 rounded-md transition-opacity hover:opacity-80 active:opacity-70 group-data-[collapsible=icon]:mx-auto"
+      >
+        <JuddgesLogo size="sm" showText={false} />
+        <span className="text-[15px] font-medium text-foreground group-data-[collapsible=icon]:hidden">
+          JuDDGES
+        </span>
+      </Link>
+    </SidebarHeader>
+  );
+}
+
+function QuickSearchButton({
+  label,
+  onOpen,
+}: {
+  label: string;
+  onOpen: () => void;
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-keyshortcuts="Meta+K Control+K"
+      className={cn(
+        "flex h-8 w-full shrink-0 items-center gap-2 rounded-md border border-border bg-card px-2 text-sm text-ink-muted",
+        "pointer-coarse:h-11",
+        "transition-[color,border-color,transform] duration-150",
+        "hover:border-input hover:text-ink-soft active:scale-[0.98]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+      )}
+    >
+      <Search className="size-4" aria-hidden />
+      <span className="flex-1 text-left">{label}</span>
+      <kbd className="pointer-events-none rounded-sm pointer-coarse:hidden border border-border px-1 font-mono text-[11px] leading-4 text-ink-muted">
+        ⌘K
+      </kbd>
+    </button>
+  );
 }
 
 type FlowGroupsProps = {
- search: string;
- isAdmin: boolean;
- isIconMode: boolean;
- pathname: string;
- t: (key: TranslationKey) => string;
+  search: string;
+  isAdmin: boolean;
+  isIconMode: boolean;
+  pathname: string;
+  t: (key: TranslationKey) => string;
 };
 
 // Rendered both as the Suspense fallback (search="") and with the live query,
 // so the sidebar never blanks while useSearchParams resolves.
 function FlowGroups({ search, isAdmin, isIconMode, pathname, t }: FlowGroupsProps): React.JSX.Element {
- return (
- <>
- {FLOWS.map((flow) => {
- const steps = visibleSteps(flow, isAdmin);
- if (steps.length === 0) return null;
- return (
- <SidebarGroup key={flow.id} className="p-0">
- <SidebarGroupLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
- {t(flow.labelKey)}
- </SidebarGroupLabel>
- <SidebarGroupContent className="px-0">
- <SidebarMenu className="space-y-1">
- {steps.map((step) => {
- const Icon = step.icon;
- const label = t(step.labelKey);
- return (
- <SidebarMenuItem key={step.href}>
- <ConditionalTooltip content={label} isIconMode={isIconMode}>
- <SidebarMenuButton asChild isActive={isStepActive(step, pathname, search)}>
- <Link href={step.href}>
- <Icon />
- <span>{label}</span>
- </Link>
- </SidebarMenuButton>
- </ConditionalTooltip>
- </SidebarMenuItem>
- );
- })}
- </SidebarMenu>
- </SidebarGroupContent>
- </SidebarGroup>
- );
- })}
- </>
- );
+  return (
+    <>
+      {FLOWS.map((flow) => {
+        const steps = visibleSteps(flow, isAdmin);
+        if (steps.length === 0) return null;
+        return (
+          <SidebarGroup key={flow.id} className={GROUP}>
+            <SidebarGroupLabel className={LABEL}>{t(flow.labelKey)}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {steps.map((step) => {
+                  const Icon = step.icon;
+                  const label = t(step.labelKey);
+                  return (
+                    <SidebarMenuItem key={step.href} className={ITEM}>
+                      <ConditionalTooltip content={label} isIconMode={isIconMode}>
+                        <SidebarMenuButton asChild isActive={isStepActive(step, pathname, search)} className={ROW}>
+                          <Link href={step.href}>
+                            <Icon />
+                            <span>{label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </ConditionalTooltip>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        );
+      })}
+    </>
+  );
 }
 
 function SearchAwareFlowGroups(props: Omit<FlowGroupsProps, "search">): React.JSX.Element {
- const params = useSearchParams()?.toString() ?? "";
- return <FlowGroups {...props} search={params ? `?${params}` : ""} />;
+  const params = useSearchParams()?.toString() ?? "";
+  return <FlowGroups {...props} search={params ? `?${params}` : ""} />;
 }
 
 export function AppSidebar(): React.JSX.Element {
- // Always call hooks in the same order (Rules of Hooks)
- const { user, loading: authLoading } = useAuth();
- const pathname = usePathname();
- const { open: openCommandPalette } = useCommandPaletteSafe();
- const { t } = useTranslation();
- const isAdmin = user?.app_metadata?.is_admin === true;
+  // Always call hooks in the same order (Rules of Hooks)
+  const { user, loading: authLoading } = useAuth();
+  const pathname = usePathname();
+  const { open: openCommandPalette } = useCommandPaletteSafe();
+  const { t } = useTranslation();
+  const isAdmin = user?.app_metadata?.is_admin === true;
 
- // Get sidebar state to check if it's in icon mode
- // useSidebar must be called unconditionally, but it's only available within SidebarProvider
- let sidebarState: "expanded"|"collapsed"="expanded";
- let iconMode = false;
- try {
- const sidebar = useSidebar();
- sidebarState = sidebar.state;
- iconMode = sidebar.iconMode;
- } catch {
- // Sidebar context not available (e.g., outside SidebarProvider), use default
- }
+  // useSidebar throws outside a SidebarProvider, so fall back to the defaults.
+  let sidebarState: "expanded" | "collapsed" = "expanded";
+  let iconMode = false;
+  try {
+    const sidebar = useSidebar();
+    sidebarState = sidebar.state;
+    iconMode = sidebar.iconMode;
+  } catch {
+    // Sidebar context not available (e.g., outside SidebarProvider), use default
+  }
 
- const isIconMode = iconMode && sidebarState === "collapsed";
+  const isIconMode = iconMode && sidebarState === "collapsed";
 
- // Show loading state only while auth is loading
- if (authLoading) {
- return (
- <TooltipProvider delayDuration={300}>
- <Sidebar>
- <SidebarHeader className="px-4 py-4 border-b border-border">
- <div className="flex items-center gap-3">
- <div className="h-8 w-8 bg-muted rounded animate-pulse"/>
- <div className="h-6 w-32 bg-muted rounded animate-pulse"/>
- </div>
- </SidebarHeader>
- <SidebarContent>
- <div className="px-4 py-2 space-y-2">
- {[...Array(5)].map((_, i) => (
- <div key={i} className="h-10 bg-muted rounded animate-pulse"/>
- ))}
- </div>
- </SidebarContent>
- </Sidebar>
- </TooltipProvider>
- );
- }
+  // Placeholder at the final size of the signed-in sidebar, so nothing moves when auth resolves.
+  if (authLoading) {
+    return (
+      <TooltipProvider delayDuration={300}>
+        <Sidebar>
+          <SidebarHeader className="h-16 min-h-16 flex-row items-center border-b border-border px-4 py-0">
+            <div className="flex items-center gap-2">
+              <div className="size-6 rounded-md bg-muted" />
+              <div className="h-4 w-20 rounded-sm bg-muted" />
+            </div>
+          </SidebarHeader>
+          <SidebarContent className="gap-6 px-3 py-3">
+            <div className="h-8 rounded-md bg-muted" />
+            {[0, 1].map((group) => (
+              <div key={group} className="flex flex-col gap-0.5">
+                <div className="h-8" />
+                {[0, 1, 2].map((row) => (
+                  <div key={row} className="h-8 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
+                ))}
+              </div>
+            ))}
+          </SidebarContent>
+        </Sidebar>
+      </TooltipProvider>
+    );
+  }
 
- // Show public sidebar for unauthenticated users
- if (!user) {
- return (
- <TooltipProvider delayDuration={300}>
- <Sidebar collapsible="offcanvas" role="navigation" aria-label={t('navigation.mainLabel')}>
- <SidebarHeader className="px-4 py-4 border-b border-border relative overflow-visible">
- <Link href="/" aria-label={t('navigation.homeLinkLabel')} className="hover:opacity-80 transition-opacity group relative z-10 flex items-center justify-center group-data-[collapsible=icon]:justify-center">
- <JuddgesLogo
- size="md"
- showText={false}
- className="group-hover:opacity-80 transition-opacity duration-200 group-data-[collapsible=icon]:mx-auto"
- />
- </Link>
- </SidebarHeader>
- <SidebarContent className="gap-3 px-2">
- {/* Main Navigation - Public demo workflow */}
- <SidebarGroup className="p-0">
- <SidebarGroupContent className="px-0">
- <SidebarMenu className="space-y-1">
- <SidebarMenuItem>
- <SidebarMenuButton asChild isActive={pathname === "/search"}>
- {/* prefetch={false}: anonymous prefetch caches the middleware 307 to
-    /auth/login under /search, which then bounces freshly-authed
-    users on their first click after login. */}
- <Link href="/search" prefetch={false}>
- <Search />
- <span>{t('navigation.searchJudgments')}</span>
- </Link>
- </SidebarMenuButton>
- </SidebarMenuItem>
- </SidebarMenu>
- </SidebarGroupContent>
- </SidebarGroup>
+  // Show public sidebar for unauthenticated users
+  if (!user) {
+    return (
+      <TooltipProvider delayDuration={300}>
+        <Sidebar collapsible="offcanvas" role="navigation" aria-label={t('navigation.mainLabel')}>
+          <SidebarBrand label={t('navigation.homeLinkLabel')} />
+          <SidebarContent className="gap-6 px-3 py-3">
+            <SidebarGroup className={GROUP}>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0.5">
+                  <SidebarMenuItem className={ITEM}>
+                    <SidebarMenuButton asChild isActive={pathname === "/search"} className={ROW}>
+                      {/* prefetch={false}: anonymous prefetch caches the middleware 307 to
+                          /auth/login under /search, which then bounces freshly-authed
+                          users on their first click after login. */}
+                      <Link href="/search" prefetch={false}>
+                        <Search />
+                        <span>{t('navigation.searchJudgments')}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
- {/* Authentication */}
- <SidebarGroup className="p-0">
- <SidebarGroupLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('navigation.account')}</SidebarGroupLabel>
- <SidebarGroupContent className="px-0">
- <SidebarMenu className="space-y-1">
- <SidebarMenuItem>
- <SidebarMenuButton asChild isActive={pathname === "/auth/login"}>
- <Link href="/auth/login">
- <LogIn />
- <span>{t('navigation.signIn')}</span>
- </Link>
- </SidebarMenuButton>
- </SidebarMenuItem>
+            <SidebarGroup className={GROUP}>
+              <SidebarGroupLabel className={LABEL}>{t('navigation.account')}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0.5">
+                  <SidebarMenuItem className={ITEM}>
+                    <SidebarMenuButton asChild isActive={pathname === "/auth/login"} className={ROW}>
+                      <Link href="/auth/login">
+                        <LogIn />
+                        <span>{t('navigation.signIn')}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
 
- <SidebarMenuItem>
- <SidebarMenuButton asChild isActive={pathname === "/auth/sign-up"}>
- <Link href="/auth/sign-up">
- <UserPlus />
- <span>{t('navigation.signUp')}</span>
- </Link>
- </SidebarMenuButton>
- </SidebarMenuItem>
- </SidebarMenu>
- </SidebarGroupContent>
- </SidebarGroup>
+                  <SidebarMenuItem className={ITEM}>
+                    <SidebarMenuButton asChild isActive={pathname === "/auth/sign-up"} className={ROW}>
+                      <Link href="/auth/sign-up">
+                        <UserPlus />
+                        <span>{t('navigation.signUp')}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter className="border-t border-border px-3 py-2">
+            <LanguageSwitcherMinimal />
+          </SidebarFooter>
+        </Sidebar>
+      </TooltipProvider>
+    );
+  }
 
- {/* Language Switcher */}
- <SidebarGroup className="p-0">
- <SidebarGroupContent className="px-3 py-2">
- <LanguageSwitcherMinimal />
- </SidebarGroupContent>
- </SidebarGroup>
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Sidebar collapsible="offcanvas" role="navigation" aria-label={t('navigation.mainLabel')}>
+        <SidebarBrand label={t('navigation.homeLinkLabel')} />
+        <SidebarContent className="gap-6 px-3 py-3">
+          {!isIconMode && (
+            <QuickSearchButton label={t('navigation.quickSearch')} onOpen={openCommandPalette} />
+          )}
 
- </SidebarContent>
- </Sidebar>
- </TooltipProvider>
- );
- }
+          {/* Dashboard: overview entry point, above the workflow groups */}
+          <SidebarGroup className={GROUP}>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                <SidebarMenuItem className={ITEM}>
+                  <ConditionalTooltip content={t('navigation.dashboard')} isIconMode={isIconMode}>
+                    <SidebarMenuButton asChild isActive={pathname === "/"} className={ROW}>
+                      <Link href="/">
+                        <LayoutDashboard />
+                        <span>{t('navigation.dashboard')}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </ConditionalTooltip>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
 
- return (
- <TooltipProvider delayDuration={300}>
- <Sidebar collapsible="offcanvas" role="navigation" aria-label={t('navigation.mainLabel')}>
- <SidebarHeader className="px-4 py-4 border-b border-border relative overflow-visible">
- <Link href="/" aria-label={t('navigation.homeLinkLabel')} className="hover:opacity-80 transition-opacity group relative z-10 flex items-center justify-center group-data-[collapsible=icon]:justify-center">
- <JuddgesLogo
- size="md"
- showText={false}
- className="group-hover:opacity-80 transition-opacity duration-200 group-data-[collapsible=icon]:mx-auto"
- />
- <span className="ml-3 font-serif text-lg text-ink tracking-tight group-data-[collapsible=icon]:hidden">JuDDGES</span>
- </Link>
- </SidebarHeader>
- <SidebarContent className="gap-3 px-2">
- {/* Dashboard - overview entry point, sits above the workflow phases */}
- <SidebarGroup className="p-0">
- <SidebarGroupContent className="px-0">
- <SidebarMenu className="space-y-1">
- <SidebarMenuItem>
- <ConditionalTooltip content={t('navigation.dashboard')} isIconMode={isIconMode}>
- <SidebarMenuButton asChild isActive={pathname === "/"}>
- <Link href="/">
- <LayoutDashboard />
- <span>{t('navigation.dashboard')}</span>
- </Link>
- </SidebarMenuButton>
- </ConditionalTooltip>
- </SidebarMenuItem>
- </SidebarMenu>
- </SidebarGroupContent>
- </SidebarGroup>
+          {/* Persona flows: groups and items come from lib/navigation/flows.ts (#690) */}
+          <Suspense fallback={<FlowGroups search="" isAdmin={isAdmin} isIconMode={isIconMode} pathname={pathname} t={t} />}>
+            <SearchAwareFlowGroups isAdmin={isAdmin} isIconMode={isIconMode} pathname={pathname} t={t} />
+          </Suspense>
 
- {/* Persona flows — groups and items come from lib/navigation/flows.ts (#690) */}
- <Suspense fallback={<FlowGroups search="" isAdmin={isAdmin} isIconMode={isIconMode} pathname={pathname} t={t} />}>
- <SearchAwareFlowGroups isAdmin={isAdmin} isIconMode={isIconMode} pathname={pathname} t={t} />
- </Suspense>
+          {/* Administration: only rendered for admins; AdminGuard enforces the same
+              app_metadata.is_admin check server-side on every /admin page. The
+              admin-gated research tools (#607) live in the Case flow as
+              adminOnly steps of lib/navigation/flows.ts. */}
+          {isAdmin && (
+            <SidebarGroup className={GROUP}>
+              <SidebarGroupLabel className={LABEL}>{t('navigation.administration')}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0.5">
+                  <SidebarMenuItem className={ITEM}>
+                    <ConditionalTooltip content={t('navigation.topicModeling')} isIconMode={isIconMode}>
+                      <SidebarMenuButton asChild isActive={pathname === "/topic-modeling"} className={ROW}>
+                        <Link href="/topic-modeling">
+                          <Layers />
+                          <span>{t('navigation.topicModeling')}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </ConditionalTooltip>
+                  </SidebarMenuItem>
 
- {/* Administration — only rendered for admins; AdminGuard enforces the same
-    app_metadata.is_admin check server-side on every /admin page. The
-    admin-gated research tools (#607) now live in the Case flow as
-    adminOnly steps of lib/navigation/flows.ts. */}
- {isAdmin && (
- <SidebarGroup className="p-0">
- <SidebarGroupLabel className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('navigation.administration')}</SidebarGroupLabel>
- <SidebarGroupContent className="px-0">
- <SidebarMenu className="space-y-1">
- <SidebarMenuItem>
- <ConditionalTooltip content={t('navigation.savedSearches')} isIconMode={isIconMode}>
- <SidebarMenuButton asChild isActive={pathname === "/saved-searches"}>
- <Link href="/saved-searches">
- <Bookmark />
- <span>{t('navigation.savedSearches')}</span>
- </Link>
- </SidebarMenuButton>
- </ConditionalTooltip>
- </SidebarMenuItem>
+                  <SidebarMenuItem className={ITEM}>
+                    <ConditionalTooltip content={t('navigation.adminPanel')} isIconMode={isIconMode}>
+                      <SidebarMenuButton asChild isActive={pathname === "/admin" || pathname.startsWith("/admin/")} className={ROW}>
+                        <Link href="/admin">
+                          <ShieldCheck />
+                          <span>{t('navigation.adminPanel')}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </ConditionalTooltip>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
+        </SidebarContent>
 
- <SidebarMenuItem>
- <ConditionalTooltip content={t('navigation.topicModeling')} isIconMode={isIconMode}>
- <SidebarMenuButton asChild isActive={pathname === "/topic-modeling"}>
- <Link href="/topic-modeling">
- <Layers />
- <span>{t('navigation.topicModeling')}</span>
- </Link>
- </SidebarMenuButton>
- </ConditionalTooltip>
- </SidebarMenuItem>
-
- <SidebarMenuItem>
- <ConditionalTooltip content={t('navigation.adminPanel')} isIconMode={isIconMode}>
- <SidebarMenuButton asChild isActive={pathname === "/admin" || pathname.startsWith("/admin/")}>
- <Link href="/admin">
- <ShieldCheck />
- <span>{t('navigation.adminPanel')}</span>
- </Link>
- </SidebarMenuButton>
- </ConditionalTooltip>
- </SidebarMenuItem>
- </SidebarMenu>
- </SidebarGroupContent>
- </SidebarGroup>
- )}
-
- {/* Language Switcher - Always visible in sidebar */}
- <SidebarGroup className="p-0">
- <SidebarGroupContent className="px-3 py-2">
- <LanguageSwitcherMinimal />
- </SidebarGroupContent>
- </SidebarGroup>
-
- {/* Quick Search - Legal Glass 2.0 Inset Style - Hidden in icon mode */}
- {!isIconMode && (
- <SidebarGroup className="p-0 mt-auto mb-20">
- <div className="mx-3 my-4">
- <div
- onClick={openCommandPalette}
- className="relative flex items-center gap-2 cursor-pointer group"
- >
- {/* Legal Glass 2.0: Inset Glass Input - Carved into the glass pane */}
- <div className="flex-1 relative">
- <input
- type="text"
- placeholder={t('navigation.quickSearch')}
- readOnly
- className="w-full h-9 px-3 pr-12 rounded-none bg-parchment border border-rule text-ink placeholder:text-ink-soft text-sm font-medium focus:outline-none focus:border-oxblood transition-colors"
- />
- {/* ⌘K Shortcut Icon - Physical plastic key */}
- <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-5 h-5 bg-parchment-deep rounded-none border border-rule">
- <kbd className="pointer-events-none text-[10px] font-mono font-medium text-ink-soft">
- ⌘K
- </kbd>
- </div>
- </div>
- </div>
- </div>
- </SidebarGroup>
- )}
- </SidebarContent>
-
- </Sidebar>
- </TooltipProvider>
- );
+        <SidebarFooter className="border-t border-border px-3 py-2">
+          <LanguageSwitcherMinimal />
+        </SidebarFooter>
+      </Sidebar>
+    </TooltipProvider>
+  );
 }
