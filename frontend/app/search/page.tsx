@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useState, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useSearchStore } from '@/lib/store/searchStore';
 import { cn } from '@/lib/utils';
@@ -40,11 +40,16 @@ import {
  type SearchEngine,
 } from '@/lib/search/engine';
 
+// Hydration flag: false on the server and during hydration, true afterwards.
+const subscribeNever = (): (() => void) => () => undefined;
+const getClientTrue = (): boolean => true;
+const getServerFalse = (): boolean => false;
+
 function SearchPageContent(): React.JSX.Element | null {
  const router = useRouter();
  const pathname = usePathname();
  const { locale, t } = useLanguage();
- const [mounted, setMounted] = useState(false);
+ const mounted = useSyncExternalStore(subscribeNever, getClientTrue, getServerFalse);
  const [urlParamsProcessed, setUrlParamsProcessed] = useState(false);
  const searchInputRef = useRef<HTMLInputElement>(null);
  const [lastSearchMode, setLastSearchMode] = useState<"thinking" | "rabbit" | null>(null);
@@ -224,9 +229,9 @@ function SearchPageContent(): React.JSX.Element | null {
  // Resolve the engine once the session is known, so a signed-in user never
  // sees one engine flash before the other. Read from the URL itself (merged
  // with the persisted store), not from the store after the URL sync. Frozen
- // afterwards: clearing a filter never flips engines.
- useEffect(() => {
- if (!mounted || authLoading || engineChoice !== null) return;
+ // afterwards: clearing a filter never flips engines. `engineChoice !== null`
+ // is the one-way latch (changeEngine only ever writes a non-null value).
+ if (mounted && !authLoading && engineChoice === null) {
  const explicit = parseEngineParam(searchParams.get(ENGINE_PARAM));
  const reasons = curatedOnlyReasons(
  curatedOnlyStateFromUrl(searchParams, {
@@ -241,7 +246,7 @@ function SearchPageContent(): React.JSX.Element | null {
  if (signedIn && !explicit && resolved === 'curated') {
  setAutoCuratedReasons(reasons);
  }
- }, [mounted, authLoading, engineChoice, searchParams, signedIn, selectedLanguages, filters.jurisdictions, filters.customMetadata, baseFilters]);
+ }
 
  const changeEngine = (next: SearchEngine): void => {
  setEngineChoice(next);
@@ -254,10 +259,8 @@ function SearchPageContent(): React.JSX.Element | null {
  // State hydration from localStorage is handled by the store's persist
  // middleware (#143) — no manual loadState()/useEffect race here anymore.
 
- // Set mounted to true after component mounts
+ // Keeps a frame/timer pair for the mount; both are cleared on unmount
  useEffect(() => {
- setMounted(true);
-
  let timer: NodeJS.Timeout | null = null;
  const frame = requestAnimationFrame(() => {
  timer = setTimeout(() => {
@@ -321,14 +324,20 @@ function SearchPageContent(): React.JSX.Element | null {
  setSelectedLanguages(newSet);
  };
 
- // Reset hasPerformedSearch when query is cleared
- useEffect(() => {
+ // Reset hasPerformedSearch when query is cleared. The local flag is reset
+ // during render; `searchClearedCount` records each reset so the effect below
+ // can clear the (external) store once per reset.
+ const [searchClearedCount, setSearchClearedCount] = useState(0);
  if (!query.trim() && hasPerformedSearch) {
  setHasPerformedSearch(false);
+ setSearchClearedCount((count) => count + 1);
+ }
+
+ useEffect(() => {
+ if (searchClearedCount === 0) return;
  setError(null); // Also clear error when query is cleared
  setSearchMetadata([], 0, false); // Clear metadata
- }
- }, [query, hasPerformedSearch, setError, setSearchMetadata]);
+ }, [searchClearedCount, setError, setSearchMetadata]);
 
  // Auto-focus search input when user starts typing
  useEffect(() => {
