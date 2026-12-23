@@ -41,10 +41,12 @@ export function ExtractionInstructionsPanel({
   const [isExpanded, setIsExpanded] = useState(false);
   const [localValue, setLocalValue] = useState(value);
 
-  // Sync local value with prop value
-  useEffect(() => {
+  // Sync local value with prop value (previous-value pattern, during render)
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
     setLocalValue(value);
-  }, [value]);
+  }
 
   // Debounced onChange
   useEffect(() => {

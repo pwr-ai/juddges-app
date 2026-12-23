@@ -362,6 +362,13 @@ function SubstringFilter({
   onChange,
 }: ControlProps<string>) {
   const [local, setLocal] = React.useState(value ?? "");
+  // Adopt a new `value` prop during render (previous-value pattern) instead of
+  // in an effect, so there is no extra commit with the stale text.
+  const [prevValue, setPrevValue] = React.useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setLocal(value ?? "");
+  }
 
   // Keep onChange in a ref so the debounce effect doesn't have to depend on
   // it. FieldRow passes a fresh inline `set` callback on every render; if we
@@ -372,10 +379,6 @@ function SubstringFilter({
   React.useEffect(() => {
     onChangeRef.current = onChange;
   });
-
-  React.useEffect(() => {
-    setLocal(value ?? "");
-  }, [value]);
 
   React.useEffect(() => {
     const trimmed = local.trim();

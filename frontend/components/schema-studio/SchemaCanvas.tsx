@@ -647,8 +647,10 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
  return expanded;
  });
 
- // Update expanded fields when fields change
- useEffect(() => {
+ // Update expanded fields when fields change (previous-value pattern, during render)
+ const [prevFields, setPrevFields] = useState(fields);
+ if (fields !== prevFields) {
+ setPrevFields(fields);
  setExpandedFields(prev => {
  const newSet = new Set(prev);
  fields.forEach(field => {
@@ -659,7 +661,7 @@ export function SchemaCanvas({ sessionId, onPreviewClick }: SchemaCanvasProps) {
  });
  return newSet;
  });
- }, [fields]);
+ }
 
  const toggleExpand = (fieldId: string) => {
  setExpandedFields(prev => {
