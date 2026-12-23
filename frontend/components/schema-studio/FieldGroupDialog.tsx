@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
  Dialog,
  DialogContent,
@@ -59,8 +59,11 @@ export function FieldGroupDialog({
  const [fieldGroupDescription, setFieldGroupDescription] = useState("");
  const [groupFields, setGroupFields] = useState<GroupField[]>([]);
 
- // Initialize form when dialog opens or selectedField changes
- useEffect(() => {
+ // Initialize form when dialog opens or selectedField/fields change (and on
+ // first render), during render rather than in an effect.
+ const [synced, setSynced] = useState<{ open: boolean; selectedField: SchemaField | null; fields: SchemaField[] } | null>(null);
+ if (synced === null || synced.open !== open || synced.selectedField !== selectedField || synced.fields !== fields) {
+ setSynced({ open, selectedField, fields });
  if (open) {
  if (selectedField && selectedField.field_type === "object") {
  // Editing existing group
@@ -94,7 +97,7 @@ export function FieldGroupDialog({
  setFieldGroupPhase(1);
  }
  }
- }, [open, selectedField, fields]);
+ }
 
  const handleFieldGroupNextPhase = () => {
  if (!fieldGroupName.trim()) return;

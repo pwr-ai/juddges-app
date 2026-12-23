@@ -33,46 +33,56 @@ export default function BaseSchemaPage(): React.JSX.Element {
  const [loading, setLoading] = useState(true);
  const [errorMessage, setErrorMessage] = useState<string | null>(null);
  const [definition, setDefinition] = useState<BaseSchemaDefinitionResponse | null>(null);
- const [activeLocale, setActiveLocale] = useState<SchemaLocale>('en');
+ const appSchemaLocale: SchemaLocale = appLocale === 'pl' ? 'pl' : 'en';
+ const [selectedLocale, setSelectedLocale] = useState<SchemaLocale>(appSchemaLocale);
 
- const fetchDefinition = useCallback(async () => {
- try {
- setLoading(true);
- const response = await fetch('/api/extractions/base-schema/definition', {
+ // Follow the app locale whenever it changes; the user can override it with the tabs.
+ const [prevAppLocale, setPrevAppLocale] = useState(appLocale);
+ if (prevAppLocale !== appLocale) {
+ setPrevAppLocale(appLocale);
+ setSelectedLocale(appSchemaLocale);
+ }
+
+ // Fall back to the default locale when the selected one is not offered.
+ const activeLocale: SchemaLocale =
+ definition && !new Set(definition.available_locales || []).has(selectedLocale)
+ ? definition.default_locale || 'en'
+ : selectedLocale;
+
+ const loadDefinition = useCallback(
+ () =>
+ fetch('/api/extractions/base-schema/definition', {
  method: 'GET',
- });
-
+ })
+ .then((response) => {
  if (!response.ok) {
  throw new Error('Failed to fetch base schema definition');
  }
-
- const data: BaseSchemaDefinitionResponse = await response.json();
+ return response.json();
+ })
+ .then((data: BaseSchemaDefinitionResponse) => {
  setDefinition(data);
  setErrorMessage(null);
- } catch (error) {
+ })
+ .catch((error) => {
  const message = error instanceof Error ? error.message : 'An error occurred';
  setErrorMessage(message);
  toast.error('Failed to load base schema definition');
- } finally {
+ })
+ .finally(() => {
  setLoading(false);
- }
- }, []);
+ }),
+ []
+ );
+
+ const fetchDefinition = useCallback(() => {
+ setLoading(true);
+ void loadDefinition();
+ }, [loadDefinition]);
 
  useEffect(() => {
- fetchDefinition();
- }, [fetchDefinition]);
-
- useEffect(() => {
- setActiveLocale(appLocale === 'pl' ? 'pl' : 'en');
- }, [appLocale]);
-
- useEffect(() => {
- if (!definition) return;
- const available = new Set(definition.available_locales || []);
- if (!available.has(activeLocale)) {
- setActiveLocale(definition.default_locale || 'en');
- }
- }, [definition, activeLocale]);
+ void loadDefinition();
+ }, [loadDefinition]);
 
  const activeSchema = useMemo(() => {
  if (!definition) return null;
@@ -180,10 +190,10 @@ export default function BaseSchemaPage(): React.JSX.Element {
  <Tabs defaultValue="table" className="flex flex-col gap-4">
  <div className="flex flex-col gap-3 md:flex-row md:items-center">
  <div className="flex h-9 w-fit items-center gap-0.5 rounded-md border border-border bg-card p-0.5" role="group" aria-label="Schema language">
- <button type="button" onClick={() => setActiveLocale('en')} aria-pressed={activeLocale === 'en'} className={segment(activeLocale === 'en')}>
+ <button type="button" onClick={() => setSelectedLocale('en')} aria-pressed={activeLocale === 'en'} className={segment(activeLocale === 'en')}>
  English
  </button>
- <button type="button" onClick={() => setActiveLocale('pl')} aria-pressed={activeLocale === 'pl'} className={segment(activeLocale === 'pl')}>
+ <button type="button" onClick={() => setSelectedLocale('pl')} aria-pressed={activeLocale === 'pl'} className={segment(activeLocale === 'pl')}>
  Polish
  </button>
  </div>

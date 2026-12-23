@@ -82,41 +82,56 @@ export default function SchemasPage() {
 
 
  // Fetch schemas
- const fetchSchemas = useCallback(async () => {
- try {
- setLoading(true);
- const response = await fetch(`/api/schemas`);
+ const loadSchemas = useCallback(
+ () =>
+ fetch(`/api/schemas`)
+ .then((response) => {
  if (!response.ok) throw new Error('Failed to fetch schemas');
- const schemasData = await response.json();
-
+ return response.json();
+ })
+ .then((schemasData) => {
  // Handle both array and paginated response formats
  const schemas = Array.isArray(schemasData) ? schemasData : (schemasData.data || []);
  setAllSchemas(schemas);
- } catch (err) {
+ })
+ .catch((err) => {
  setErrorMessage(err instanceof Error ? err.message : 'An error occurred');
  toast.error("Failed to fetch schemas");
- } finally {
+ })
+ .finally(() => {
  setLoading(false);
- }
- }, []);
+ }),
+ []
+ );
+
+ // Refetch on demand (retry / after delete): show the loader again first.
+ const fetchSchemas = useCallback(() => {
+ setLoading(true);
+ void loadSchemas();
+ }, [loadSchemas]);
 
  // Fetch stats
- const fetchStats = useCallback(async () => {
- try {
- const response = await fetch('/api/schemas/stats');
+ const fetchStats = useCallback(
+ () =>
+ fetch('/api/schemas/stats')
+ .then((response) => {
  if (!response.ok) throw new Error('Failed to fetch stats');
- const data = await response.json();
+ return response.json();
+ })
+ .then((data) => {
  setStats(data);
- } catch (err) {
+ })
+ .catch((err) => {
  // Stats are optional, so we don't show error toast
  logger.error('Failed to fetch schema stats:', err);
- }
- }, []);
+ }),
+ []
+ );
 
  useEffect(() => {
- fetchSchemas();
- fetchStats();
- }, [fetchSchemas, fetchStats]);
+ void loadSchemas();
+ void fetchStats();
+ }, [loadSchemas, fetchStats]);
 
 
  // Calculate field count helper
@@ -246,9 +261,15 @@ export default function SchemasPage() {
 
 
  // Reset to page 1 when filters or sort change
- useEffect(() => {
+ const [prevListView, setPrevListView] = useState({ filters, activeTab, sortBy });
+ if (
+ prevListView.filters !== filters ||
+ prevListView.activeTab !== activeTab ||
+ prevListView.sortBy !== sortBy
+ ) {
+ setPrevListView({ filters, activeTab, sortBy });
  setCurrentPage(1);
- }, [filters, activeTab, sortBy]);
+ }
 
  // Scroll to top of page when page changes
  useEffect(() => {

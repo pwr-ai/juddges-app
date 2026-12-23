@@ -60,21 +60,25 @@ export default function CollectionsPage() {
  const [sortBy, setSortBy] = useState<'created' | 'updated' | 'name'>('created');
  const [currentPage, setCurrentPage] = useState(1);
 
- const loadCollections = useCallback(async (): Promise<void> => {
+ // Promise chain rather than try/catch/finally: every setState runs inside a
+ // settled-promise callback, so none is reachable synchronously from the mount effect.
+ const loadCollections = useCallback((): Promise<void> => {
  pageLogger.debug('Loading collections');
- try {
- const data = await getCollections();
+ return getCollections()
+ .then((data) => {
  pageLogger.info('Collections loaded successfully', {
  count: data.length,
  collections: data.map(c => ({ id: c.id, name: c.name, documentCount: c.document_count ?? c.documents.length }))
  });
  setCollections(data);
- } catch (error) {
+ })
+ .catch((error) => {
  pageLogger.error('Failed to load collections', error, { context: 'loadCollections' });
- } finally {
+ })
+ .finally(() => {
  setIsLoading(false);
  pageLogger.debug('Loading state set to false');
- }
+ });
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
 
@@ -85,9 +89,13 @@ export default function CollectionsPage() {
  }, []);
 
  // Reset page when search/sort changes
- useEffect(() => {
+ const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
+ const [prevSortBy, setPrevSortBy] = useState(sortBy);
+ if (searchQuery !== prevSearchQuery || sortBy !== prevSortBy) {
+ setPrevSearchQuery(searchQuery);
+ setPrevSortBy(sortBy);
  setCurrentPage(1);
- }, [searchQuery, sortBy]);
+ }
 
  // Filter collections by search query
  const filteredCollections = useMemo(() => {

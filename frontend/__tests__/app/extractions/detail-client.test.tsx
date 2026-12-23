@@ -481,4 +481,133 @@ describe("ExtractionJobClient", () => {
       "Extraction service error (504)"
     );
   });
+
+  it("marks the table busy while the next page is in flight and clears it when it lands", async () => {
+    const rows = Array.from({ length: 20 }, (_, i) =>
+      completedResult(`v${i}`, `document-${i}`)
+    );
+    const pageTwo = deferred<Record<string, unknown>>();
+    const totals = {
+      total: 21,
+      filtered_total: 21,
+      counts: { completed: 21, failed: 0, other: 0 },
+    };
+    routeFetch({
+      poll: () => status("SUCCESS"),
+      results: (url) =>
+        url.searchParams.get("offset") === "0"
+          ? resultsPage(rows, totals)
+          : (pageTwo.promise as unknown as Promise<Response>),
+    });
+    const { container } = render(
+      <ExtractionJobClient
+        jobId={JOB_ID}
+        initialJob={{ ...pendingJob, status: "SUCCESS" }}
+      />
+    );
+    await screen.findByRole("cell", { name: "v0" });
+    await waitFor(() =>
+      expect(container.querySelector("[aria-busy]")).toHaveAttribute("aria-busy", "false")
+    );
+
+    fireEvent.click(screen.getByTitle("Next page"));
+    expect(container.querySelector("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+
+    await act(async () => {
+      pageTwo.resolve(
+        resultsPage([completedResult("page-two", "document-21")], totals) as never
+      );
+    });
+    expect(await screen.findByRole("cell", { name: "page-two" })).toBeVisible();
+    expect(container.querySelector("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("goes busy again when a poll reports more finished documents", async () => {
+    const refreshed = deferred<Record<string, unknown>>();
+    let resultsCall = 0;
+    routeFetch({
+      poll: (call) =>
+        status("IN_PROGRESS", {
+          completed_documents: call === 0 ? 1 : 2,
+          total_documents: 5,
+        }),
+      results: () =>
+        // Call 0 is the mount fetch, call 1 the refetch after the first poll
+        // reports progress; call 2 is the one under test.
+        resultsCall++ < 2
+          ? resultsPage([completedResult("old")])
+          : (refreshed.promise as unknown as Promise<Response>),
+    });
+    const { container } = render(
+      <ExtractionJobClient jobId={JOB_ID} initialJob={pendingJob} />
+    );
+    await screen.findByRole("cell", { name: "old" });
+    await waitFor(() =>
+      expect(container.querySelector("[aria-busy]")).toHaveAttribute("aria-busy", "false")
+    );
+
+    await act(async () => {
+      jest.advanceTimersByTime(3_000);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(3_000);
+    });
+    await waitFor(() =>
+      expect(container.querySelector("[aria-busy]")).toHaveAttribute("aria-busy", "true")
+    );
+
+    await act(async () => {
+      refreshed.resolve(resultsPage([completedResult("new")]) as never);
+    });
+    expect(await screen.findByRole("cell", { name: "new" })).toBeVisible();
+    expect(container.querySelector("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("re-selects the first row of a new page, forgetting the earlier pick", async () => {
+    const totals = {
+      total: 21,
+      filtered_total: 21,
+      counts: { completed: 21, failed: 0, other: 0 },
+    };
+    const pageOne = [
+      completedResult("alpha", "document-0"),
+      completedResult("beta", "document-1"),
+    ];
+    routeFetch({
+      poll: () => status("SUCCESS"),
+      results: (url) =>
+        resultsPage(
+          url.searchParams.get("offset") === "0"
+            ? pageOne
+            : [completedResult("gamma", "document-21")],
+          totals
+        ),
+    });
+    render(
+      <ExtractionJobClient
+        jobId={JOB_ID}
+        initialJob={{ ...pendingJob, status: "SUCCESS" }}
+      />
+    );
+    await screen.findByRole("cell", { name: "alpha" });
+
+    // Pick the second row: the page switches to the document view showing it.
+    fireEvent.click(screen.getByRole("cell", { name: "beta" }));
+    expect(await screen.findByText("beta")).toBeVisible();
+
+    const openTab = (name: string) => {
+      fireEvent.mouseDown(screen.getByRole("tab", { name }));
+      fireEvent.click(screen.getByRole("tab", { name }));
+    };
+    openTab("Table");
+    fireEvent.click(await screen.findByTitle("Next page"));
+    await screen.findByRole("cell", { name: "gamma" });
+    fireEvent.click(screen.getByTitle("Previous page"));
+    await screen.findByRole("cell", { name: "alpha" });
+
+    // The new page re-picked its first row, so "beta" is no longer selected.
+    openTab("Document");
+    expect(await screen.findByText("alpha")).toBeVisible();
+    expect(screen.queryByText("beta")).not.toBeInTheDocument();
+  });
 });
