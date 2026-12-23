@@ -25,13 +25,11 @@ export default [
     rules: {
       "react-hooks/exhaustive-deps": "error",
 
-      // eslint-plugin-react-hooks v6 arrives with this config and turns on the
-      // React Compiler rule set, which our code trips 97 times. None of it was
-      // enforced under eslint-config-next 15, so it is newly surfaced debt
-      // rather than a regression, and fixing it is not part of a config bump.
-      // Kept visible as warnings and tracked in #605, which promotes each rule
-      // back to "error" as it is cleared.
-      "react-hooks/set-state-in-effect": "warn",
+      // eslint-plugin-react-hooks v6 turned on the React Compiler rule set,
+      // which our code tripped 97 times. #605 cleared it rule by rule; each
+      // rule below is now enforced.
+      // #605: cleared, so it is enforced again.
+      "react-hooks/set-state-in-effect": "error",
       // #605: cleared, so it is enforced again.
       "react-hooks/static-components": "error",
       // #605: cleared, so it is enforced again.
@@ -47,15 +45,6 @@ export default [
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/explicit-function-return-type": "off",
       "@typescript-eslint/no-unused-vars": "off",
-    },
-  },
-  {
-    // #605: hooks/, lib/, components/ and contexts/ are cleared of
-    // set-state-in-effect, so it is enforced here while the global setting
-    // above stays "warn" for the rest of the tree (app/).
-    files: ["hooks/**", "lib/**", "components/**", "contexts/**"],
-    rules: {
-      "react-hooks/set-state-in-effect": "error",
     },
   },
 ];
