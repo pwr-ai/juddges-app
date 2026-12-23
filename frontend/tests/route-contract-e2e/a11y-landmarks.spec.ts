@@ -95,9 +95,19 @@ test.describe('shell landmarks and contrast', () => {
 
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'Terms' })).toBeVisible();
+    // On phones the footer must follow all content, even on a long page.
+    const contentBottom = await page.getByRole('main').evaluate(
+      (main) => main.getBoundingClientRect().top + main.scrollHeight,
+    );
+    const footerTop = await footer.evaluate((el) => el.getBoundingClientRect().top);
+    expect(footerTop).toBeGreaterThanOrEqual(contentBottom - 1); // scrollHeight rounds to pixels
     await expect(footer.locator('a[href="/help"]')).toHaveCount(0);
+    // B7: the dataset comparison moved from the gated /dataset-comparison
+    // route into the public /use-cases page, so guests now get its link.
     await expect(footer.locator('a[href="/dataset-comparison"]')).toHaveCount(0);
-    await expect(footer.locator('a[href="/changelog"]')).toHaveCount(0);
+    await expect(footer.locator('a[href="/use-cases#dataset-comparison"]')).toBeVisible();
+    // #578: /changelog is public now, so guests are offered it.
+    await expect(footer.locator('a[href="/changelog"]')).toHaveCount(1);
 
     for (const link of await footer.getByRole('link').all()) {
       const box = await link.boundingBox();
@@ -116,7 +126,7 @@ test.describe('shell landmarks and contrast', () => {
     await expect(nav.getByRole('link', { name: 'Publications' })).toHaveAttribute('href', '/publications');
     await expect(nav.getByRole('link', { name: 'Blog' })).toHaveAttribute('href', '/blog');
     await expect(nav.getByRole('link', { name: 'Getting started' })).toHaveAttribute('href', '/onboarding');
-    // /changelog is auth-gated: a guest following it would hit the login wall.
+    // /changelog is public (#578) but lives in the footer, not this nav.
     await expect(nav.locator('a[href="/changelog"]')).toHaveCount(0);
   });
 

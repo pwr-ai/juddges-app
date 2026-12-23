@@ -1,192 +1,133 @@
-# How to Benchmark Search Performance
+# How to benchmark search performance
 
-This guide shows how to measure and analyze search performance in the Juddges App using the automated benchmark tool.
+This guide shows how to measure the latency of the curated search API
+(`POST /documents/search`) with `backend/scripts/search_benchmark.py`, the
+benchmark CI runs, and which other tool to reach for when the question is
+relevance rather than speed.
 
-> This measures **latency**. To measure **retrieval quality** (recall@k, nDCG@k, MRR against labelled queries, per search mode), see [Evaluate search quality offline](evaluate-search-quality.md).
+## Pick the tool for the question
+
+| Question | Tool | Measures | Runs against |
+|---|---|---|---|
+| Is `/documents/search` fast enough, and does it still route and recall? | `backend/scripts/search_benchmark.py` (`poe bench-search`) | wall-clock median and p50/p95/p99, hit counts against `min_hits`, `query_type` routing, embedding fallback | a live backend over HTTP |
+| Did my ranking change make results better or worse? | `backend/evals/search/run_eval.py` (`poe eval-search`), see [Evaluate search quality offline](evaluate-search-quality.md) | recall@k, nDCG@k, MRR@k per search mode against a labelled golden set, plus p50/p95 | Meilisearch + TEI in-process (`GET /api/search/documents`), never production |
+| Are the top-K excerpts on topic? | `backend/scripts/search_precision_judge.py` (`poe bench-search-judge`) | LLM-judged precision@K, hit counts | a live backend over HTTP, plus OpenAI |
+
+The latency benchmark has no relevance labels: a fast run that returns the
+wrong judgments passes it. Use the eval harness before and after any change
+to ranking (fusion, hybrid ratio, embedder, chunking, `hnsw.ef_search`), and
+this benchmark for anything that can move latency or query routing.
+
+The full-corpus Weaviate engine (`POST /search/v2`) is not covered by any of
+the three.
 
 ## Prerequisites
 
-- Backend API running (development port 8004 or production port 8002)
-- Valid API key configured in environment or passed as argument
-- Docker (recommended) or Python 3.12+ with required dependencies
+- A backend running and wired to Supabase and TEI (development `:8004` by
+  default, or any non-production URL).
+- `BACKEND_API_KEY` exported, or passed as `--api-key`.
+- The backend environment: `cd backend && uv sync`, or the dev container.
 
-## Quick Start
+## Run the benchmark
 
-### Using Docker (Recommended)
-
-```bash
-# Run with default queries and settings
-scripts/run_benchmark.sh
-
-# Run with custom backend URL
-scripts/run_benchmark.sh --backend-url http://localhost:8002
-
-# Run with more iterations for precise results
-scripts/run_benchmark.sh --iterations 5 --output data/benchmark_results.json
-```
-
-### Using Python Directly
+From `backend/`:
 
 ```bash
-# Install dependencies (only needed once)
-pip install -r scripts/requirements.txt
-
-# Run benchmark with default settings
-python scripts/benchmark_search.py
-
-# Run with custom configuration
-python scripts/benchmark_search.py --backend-url http://localhost:8002 \
-  --iterations 5 --output data/benchmark_results.json
+uv run poe bench-search
+# same thing, with flags
+uv run python scripts/search_benchmark.py --api-url http://localhost:8004 --runs 5 \
+  --output benchmark-results.json
 ```
 
-## Configuration Options
+Or inside the dev container, which bind-mounts `./backend` at `/app`:
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--backend-url` | `http://localhost:8004` | Backend API base URL |
-| `--api-key` | `$BACKEND_API_KEY` | API authentication key |
-| `--iterations` | `3` | Number of test runs per query |
-| `--warmup` | `2` | Warmup queries to prime cache |
-| `--queries-file` | Built-in queries | Custom JSON query file |
-| `--output` | Console only | Save detailed JSON results |
-
-## Custom Queries
-
-Create a JSON file with custom test queries:
-
-### Detailed Format
-```json
-[
-  {
-    "query": "umowa o pracę rozwiązanie",
-    "category": "labor",
-    "language": "pl"
-  },
-  {
-    "query": "contract termination notice",
-    "category": "labor",
-    "language": "en"
-  }
-]
-```
-
-### Simple Format
-```json
-["contract law", "prawo umów", "podatek dochodowy"]
-```
-
-Then run:
 ```bash
-python scripts/benchmark_search.py --queries-file custom_queries.json
+docker compose -f docker-compose.dev.yml exec backend-dev \
+  python scripts/search_benchmark.py --runs 5 --output /tmp/benchmark-results.json
 ```
 
-## Understanding Results
+The queries come from `backend/tests/fixtures/search_queries.yaml`, the same
+file the integration suite (`tests/integration/test_search_quality.py`) and
+the live e2e verifier use. Each entry can set `min_hits`, `max_wall_ms`,
+`expected_query_type` and `forbidden_query_type`.
 
-### Performance Metrics
+### Flags
 
-- **P50**: Median response time (50% of requests faster)
-- **P95**: 95th percentile (95% of requests faster)
-- **P99**: 99th percentile (99% of requests faster)
-- **Results**: Average number of documents returned
+| Flag | Default | Meaning |
+|---|---|---|
+| `--api-url URL` | `$BENCHMARK_API_URL` or `http://localhost:8004` | Backend base URL. |
+| `--api-key KEY` | `$BACKEND_API_KEY` | Sent as `X-API-Key`. Required. |
+| `--runs N` | `3` | Timed calls per query. The median is checked against `max_wall_ms`; every run feeds the percentiles. |
+| `--mode rabbit\|thinking` | server default (`rabbit`) | Search mode. `thinking` adds LLM query rewriting. |
+| `--thinking` | off | Shorthand for `--mode thinking`. |
+| `--alpha X` | server default | Hybrid balance: `0.0` keyword only, `1.0` vector only. |
+| `--fixtures PATH` | the committed YAML | Another query file in the same format. |
+| `--output PATH` | — | Write the run as JSON ([schema](../reference/benchmark-results-schema.md)). |
+| `--no-warmup` | off | Skip the one untimed warm-up call. |
+| `--limit N` | `50` | Sent as `limit`, which the endpoint ignores. Kept for compatibility. |
 
-### Search Types Tested
+Exit codes: `0` every query met its thresholds, `1` at least one violation,
+`2` no API key or a bad flag.
 
-1. **Hybrid** (thinking mode, α=0.5): AI-enhanced hybrid search
-2. **Keyword** (rabbit mode, α=0.0): Pure BM25/text search
-3. **Vector** (rabbit mode, α=1.0): Pure semantic/embedding search
+## Compare search variants
 
-### Performance Targets
+Run once per variant against the same backend and compare the summaries:
 
-| Search Type | P95 Target | Purpose |
-|-------------|------------|---------|
-| Keyword | < 150ms | Fast text matching |
-| Vector | < 200ms | Semantic similarity |
-| Hybrid | < 300ms | Best relevance with AI enhancement |
+```bash
+uv run python scripts/search_benchmark.py --alpha 0.0 --output keyword.json
+uv run python scripts/search_benchmark.py --alpha 1.0 --output vector.json
+uv run python scripts/search_benchmark.py --mode thinking --alpha 0.5 --output hybrid-thinking.json
+```
 
-### Sample Output
+The fixture thresholds were set for the default request. A keyword-only or
+vector-only run can miss a `min_hits` floor or an `expected_query_type` that
+the default run meets, so read the violations of a variant run as a
+comparison, not as a regression. The latency targets per variant and their
+rationale are in [Search benchmark methodology](../explanation/search-benchmark-methodology.md).
+
+## Read the output
 
 ```
-                Search Performance Benchmark Results
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━┳━━━━━━━┳━━━━━━━┳━━━━━━━━━┳━━━━━━━━┓
-┃ Query                      ┃ Type     ┃   P50 ┃   P95 ┃   P99 ┃ Results ┃ Status ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━╇━━━━━━━╇━━━━━━━╇━━━━━━━━━╇━━━━━━━━┩
-│ kredyty frankowe           │ hybrid   │ 120ms │ 145ms │ 160ms │    10.0 │ ✓ PASS │
-│ kredyty frankowe           │ keyword  │  85ms │  95ms │ 110ms │    10.0 │ ✓ PASS │
-│ kredyty frankowe           │ vector   │ 105ms │ 125ms │ 140ms │    10.0 │ ✓ PASS │
-└────────────────────────────┴──────────┴───────┴───────┴───────┴─────────┴────────┘
+Benchmark: http://localhost:8004  runs=3  mode=default  alpha=default  queries=5
+  [OK] Q1_short               chars=   25 hits= 12 type=mixed  wall=   410ms p95=   455ms emb=   35ms search=   300ms fallback=False
+  ...
 
-Performance Summary
-╭─ HYBRID (300ms target): P95=145ms, 8/8 queries passed - PASS
-├─ KEYWORD (150ms target): P95=95ms, 8/8 queries passed - PASS
-├─ VECTOR (200ms target): P95=125ms, 8/8 queries passed - PASS
-│
-└─ ✓ BENCHMARK PASSED
+Latency over 15 runs: p50=520ms p95=1310ms p99=1480ms
+
+All queries met their thresholds.
 ```
+
+- `wall` is the median of a query's runs and `p95` its 95th percentile.
+- `emb` and `search` come from the response's `timing_breakdown` (last run).
+- `fallback=True` means the embedding call failed and the endpoint fell back
+  to keyword search. It is always a violation: the row measured the wrong
+  path.
+- The `Latency over N runs` line pools every timed run of every query.
+
+## In CI
+
+`.github/workflows/search-integration.yml` (manual dispatch) runs the
+benchmark against a target URL with `--runs` from the dispatch input, uploads
+`backend/benchmark-results.json` as the `search-benchmark-results` artifact,
+and fails the job on any violation. The `Backend Unit Tests` job only checks
+that `scripts/search_benchmark.py --help` runs, and
+`backend/tests/scripts/test_search_benchmark_script.py` pins the request it
+sends and the thresholds it applies.
 
 ## Troubleshooting
 
-### Backend Connection Issues
+- **`ERROR: BACKEND_API_KEY …`, exit 2**: export the key or pass `--api-key`.
+- **`HTTP 401/403` on every row**: the key does not match the backend's
+  `BACKEND_API_KEY`.
+- **`fallback=True` on every row**: TEI is down or `TEI_EMBEDDING_URL` is
+  wrong; check `curl -H "X-API-Key: $BACKEND_API_KEY" http://localhost:8004/health/status`.
+- **Noisy medians**: raise `--runs`, and run on an otherwise idle backend.
 
-```bash
-# Check if backend is running
-curl -f http://localhost:8004/health
+## Related
 
-# Check Docker containers
-docker compose ps
-
-# Start development environment
-docker compose -f docker-compose.dev.yml up backend
-```
-
-### Authentication Errors
-
-```bash
-# Check API key is set
-echo $BACKEND_API_KEY
-
-# Test API key manually
-curl -H "X-API-Key: $BACKEND_API_KEY" http://localhost:8004/health/status
-```
-
-### Performance Issues
-
-1. **Slow queries**: Check database indexes and vector search configuration
-2. **High latency**: Verify backend resources and embedding provider response times
-3. **Inconsistent results**: Increase `--iterations` for more stable measurements
-
-### Custom Query Validation
-
-```bash
-# Validate JSON format
-python -m json.tool custom_queries.json
-
-# Test single query
-python scripts/benchmark_search.py \
-  --queries-file custom_queries.json \
-  --iterations 1 \
-  --backend-url http://localhost:8004
-```
-
-## Best Practices
-
-1. **Baseline establishment**: Run benchmarks on a known-good system first
-2. **Environment consistency**: Use the same backend configuration for comparable results
-3. **Load isolation**: Run benchmarks when backend is not under other load
-4. **Multiple iterations**: Use `--iterations 5` or higher for production validation
-5. **Result archival**: Save results with `--output` for trend analysis
-6. **Query diversity**: Include both Polish and English queries representing real usage
-
-## Production Benchmarking
-
-For production environment testing:
-
-```bash
-# Connect to production backend
-scripts/run_benchmark.sh \
-  --backend-url https://your-production-api.com \
-  --api-key $PROD_API_KEY \
-  --iterations 5 \
-  --output data/prod_benchmark_$(date +%Y%m%d_%H%M%S).json
-```
-
-Monitor results over time to detect performance regressions or improvements.
+- [Evaluate search quality offline](evaluate-search-quality.md): relevance
+  metrics per search mode.
+- [Benchmark results schema](../reference/benchmark-results-schema.md): the
+  `--output` JSON.
+- [Search benchmark methodology](../explanation/search-benchmark-methodology.md):
+  why the queries, the statistics and the targets are what they are.

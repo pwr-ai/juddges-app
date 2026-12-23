@@ -62,3 +62,63 @@ def test_main_model_default_is_gpt_6_2_sol():
     assert llms.GPT_6_2_SOL == "gpt-6.2-sol"
     if not os.getenv("LLM_NAME"):
         assert llms.LLM_NAME == "gpt-6.2-sol"
+
+
+# OpenAI retired the original GPT-5 family (404 model_not_found, #1013). The
+# old names stay valid as API tier labels and env values, but must never reach
+# OpenAI.
+RETIRED = {
+    "gpt-5-nano": "gpt-5.4-mini",
+    "gpt-5-mini": "gpt-5.4-mini",
+    "gpt-5": "gpt-5.5",
+}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("old", "new"), list(RETIRED.items()))
+def test_resolve_model_name_maps_retired_gpt5(old, new):
+    from juddges_search import llms
+
+    assert llms.resolve_model_name(old) == new
+    assert llms.resolve_model_name(f"{old}-2025-08-07") == new
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("name", ["gpt-6.2-sol", "gpt-5.4-mini", "gpt-4.1"])
+def test_resolve_model_name_keeps_live_models(name):
+    from juddges_search import llms
+
+    assert llms.resolve_model_name(name) == name
+
+
+@pytest.mark.unit
+def test_mini_default_is_a_live_model():
+    from juddges_search import llms
+
+    if not os.getenv("LLM_MINI_NAME"):
+        assert llms.LLM_MINI_NAME == "gpt-5.4-mini"
+    assert llms.GPT_5_mini not in RETIRED
+    assert llms.GPT_5_nano not in RETIRED
+    assert llms.GPT_5 not in RETIRED
+
+
+@pytest.mark.unit
+@patch.dict(os.environ, {"OPENAI_API_KEY": "fake-key"})
+@pytest.mark.parametrize(("old", "new"), list(RETIRED.items()))
+def test_get_llm_never_sends_retired_name(old, new):
+    from juddges_search import llms
+
+    with patch.object(llms, "DEFAULT_REASONING_EFFORT", None):
+        llm = llms.get_llm(old)
+    assert llm.model_name == new
+    # gpt-5.4-* rejects "minimal" (400 unsupported_value).
+    assert llm.reasoning_effort == "low"
+
+
+@pytest.mark.unit
+@patch.dict(os.environ, {"OPENAI_API_KEY": "fake-key"})
+def test_provider_never_sends_retired_name():
+    from juddges_search.llm_provider import _build_chat_openai, get_llm_provider
+
+    _build_chat_openai.cache_clear()
+    assert get_llm_provider(model="gpt-5-mini").model_name == "gpt-5.4-mini"

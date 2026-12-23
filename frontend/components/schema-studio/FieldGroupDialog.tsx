@@ -22,7 +22,7 @@ import type { SchemaField } from "@/hooks/schema-editor/types";
 let _groupFieldKeyCounter = 0;
 const newGroupFieldKey = () => `gf-${++_groupFieldKeyCounter}`;
 
-const INPUT_STYLE = "rounded-none border border-rule bg-parchment text-ink focus:border-ink focus-visible:ring-0";
+const INPUT_STYLE = "border border-border bg-card text-foreground focus:border-ring focus-visible:ring-0";
 
 interface GroupField {
  _key: string;
@@ -132,11 +132,11 @@ export function FieldGroupDialog({
 
  return (
  <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] bg-parchment border border-rule">
+      <DialogContent className="max-w-2xl max-h-[90vh] bg-card border border-border">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display">
-            <FolderTree className="h-5 w-5 text-ink" />
-            {selectedField && selectedField.field_type === "object" ? "Edit Field Group" : "Create Field Group"}
+          <DialogTitle className="flex items-center gap-2 font-medium">
+            <FolderTree className="size-4 text-ink-muted" aria-hidden />
+            {selectedField && selectedField.field_type === "object" ? "Edit field group" : "New field group"}
           </DialogTitle>
           <DialogDescription className="text-ink-soft">
             {fieldGroupPhase === 1
@@ -146,31 +146,31 @@ export function FieldGroupDialog({
         </DialogHeader>
 
         {/* Phase indicator */}
-        <div className="flex items-center justify-center gap-4 mb-3 border-b border-rule pb-3 font-mono text-xs uppercase tracking-wider">
+        <div className="flex items-center justify-center gap-4 mb-3 border-b border-border pb-3 text-xs">
           <div className={cn(
             "flex items-center gap-2",
-            fieldGroupPhase === 1 ? "text-ink font-semibold" : "text-ink-soft"
+            fieldGroupPhase === 1 ? "text-foreground font-medium" : "text-ink-soft"
           )}>
             <span className={cn(
               "w-5 h-5 flex items-center justify-center text-xs border",
               fieldGroupPhase === 1
-                ? "border-pwr-red bg-pwr-red text-white"
-                : "border-rule text-ink-soft"
+                ? "border-primary bg-primary text-white"
+                : "border-border text-ink-soft"
             )}>1</span>
-            Group Info
+            Group details
           </div>
           <ChevronRight className="h-3.5 w-3.5 text-ink-soft" />
           <div className={cn(
             "flex items-center gap-2",
-            fieldGroupPhase === 2 ? "text-ink font-semibold" : "text-ink-soft"
+            fieldGroupPhase === 2 ? "text-foreground font-medium" : "text-ink-soft"
           )}>
             <span className={cn(
               "w-5 h-5 flex items-center justify-center text-xs border",
               fieldGroupPhase === 2
-                ? "border-pwr-red bg-pwr-red text-white"
-                : "border-rule text-ink-soft"
+                ? "border-primary bg-primary text-white"
+                : "border-border text-ink-soft"
             )}>2</span>
-            Add Fields
+            Add fields
           </div>
         </div>
 
@@ -180,7 +180,7 @@ export function FieldGroupDialog({
  /* Phase 1: Group Information */
  <>
                 <div className="space-y-2">
-                  <Label htmlFor="field-group-name" className="text-ink text-sm font-semibold">
+                  <Label htmlFor="field-group-name" className="text-foreground text-sm font-medium">
                     Group Name <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -203,42 +203,42 @@ export function FieldGroupDialog({
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="field-group-description" className="text-ink text-sm font-semibold">Description (Optional)</Label>
+                  <Label htmlFor="field-group-description" className="text-foreground text-sm font-medium">Description (Optional)</Label>
                   <Textarea
                     id="field-group-description"
                     value={fieldGroupDescription}
                     onChange={(e) => setFieldGroupDescription(e.target.value)}
-                    placeholder="Describe what this group represents..."
+                    placeholder="Describe what this group represents"
                     rows={2}
                     className={INPUT_STYLE}
                   />
                 </div>
               </>
             ) : (
-              /* Phase 2: Add Fields */
+              /* Phase 2: Add fields */
               <>
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <Label className="text-ink text-sm font-semibold">Add Fields to Group</Label>
+                    <Label className="text-foreground text-sm font-medium">Add fields to the group</Label>
                     <VariantButton
                       intent="secondary"
                       onClick={handleAddGroupField}
                       size="sm"
                       icon={Plus}
                     >
-                      Add Field
+                      Add field
                     </VariantButton>
                   </div>
 
                   {/* Tree view of added fields */}
                   {groupFields.length > 0 && (
-                    <div className="space-y-2 border border-rule p-3 bg-muted/20">
-                      <Label className="font-mono text-xs uppercase tracking-wider text-ink-soft">Added Fields ({groupFields.length})</Label>
+                    <div className="space-y-2 border border-border p-3 bg-muted/20">
+                      <Label className="text-xs text-ink-soft">Added Fields ({groupFields.length})</Label>
                       <div className="space-y-1.5">
                         {groupFields.map((field, index) => (
                           <div
                             key={field._key}
-                            className="flex items-center justify-between p-2 border border-rule bg-parchment text-ink"
+                            className="flex items-center justify-between p-2 border border-border bg-card text-foreground"
                           >
                             <div className="flex items-center gap-2 flex-1 min-w-0">
                               <FolderTree className="h-3.5 w-3.5 text-ink-soft flex-shrink-0" />
@@ -264,13 +264,13 @@ export function FieldGroupDialog({
                     {groupFields.map((field, index) => (
                       <div
                         key={field._key}
-                        className="border border-rule p-3 bg-parchment space-y-2"
+                        className="border border-border p-3 bg-card space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex-1 space-y-2">
                             <div className="flex items-center gap-2">
                               <div className="flex-1">
-                                <Label className="text-xs text-ink">
+                                <Label className="text-xs text-foreground">
                                   Field Name <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
@@ -285,7 +285,7 @@ export function FieldGroupDialog({
                                 />
                               </div>
                               <div className="w-32">
-                                <Label className="text-xs text-ink">Type</Label>
+                                <Label className="text-xs text-foreground">Type</Label>
                                 <DropdownButton
                                   icon={<Type className="h-3.5 w-3.5" />}
                                   label={(() => {
@@ -330,17 +330,17 @@ export function FieldGroupDialog({
                               </div>
                             </div>
                             <div>
-                              <Label className="text-xs text-ink">Description (Optional)</Label>
+                              <Label className="text-xs text-foreground">Description (Optional)</Label>
                               <Input
                                 value={field.description}
                                 onChange={(e) => handleUpdateGroupField(index, { description: e.target.value })}
-                                placeholder="Field description..."
+                                placeholder="Field description"
                                 className={cn("h-8 text-xs", INPUT_STYLE)}
                               />
                             </div>
                             {(field.isChoice || (field.type === "string" && field.enumValues && field.enumValues.trim())) && (
                               <div>
-                                <Label className="text-xs text-ink">Enum Values (Optional, comma-separated)</Label>
+                                <Label className="text-xs text-foreground">Allowed values (optional, comma-separated)</Label>
                                 <Input
                                   value={field.enumValues || ""}
                                   onChange={(e) => handleUpdateGroupField(index, { enumValues: e.target.value })}
@@ -370,7 +370,7 @@ export function FieldGroupDialog({
             )}
           </div>
         </ScrollArea>
-        <div className="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-rule">
+        <div className="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-border">
  {fieldGroupPhase === 1 ? (
  <>
  <VariantButton intent="secondary"
@@ -406,7 +406,7 @@ export function FieldGroupDialog({
  size="sm"
  disabled={!fieldGroupName.trim() || groupFields.some(f => !f.name.trim())}
  >
- {selectedField && selectedField.field_type === "object"? "Save Changes": "Create Group"}
+ {selectedField && selectedField.field_type === "object"? "Save changes": "Create group"}
  </VariantButton>
  </>
  )}

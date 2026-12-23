@@ -1,53 +1,64 @@
 "use client";
 
-import { Activity } from "lucide-react";
 import { useAdminSystemHealth, type ServiceHealth } from "@/lib/api/admin";
 import { ErrorCard } from "@/lib/styles/components";
 import { StatusBadge } from "@/components/editorial";
+import { PageHeader, Panel, PanelNote } from "@/components/charts/layout";
+import { AdminPage, SkeletonLine } from "@/components/admin/admin-ui";
+import { cn } from "@/lib/utils";
 import logger from "@/lib/logger";
 import { useEffect } from "react";
 
 const pageLogger = logger.child("AdminSystemPage");
 
-interface InfoRowProps {
- label: string;
- value: React.ReactNode;
-}
-
-function InfoRow({ label, value }: InfoRowProps) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-3 border-b border-rule last:border-0">
-      <span className="text-sm text-muted-foreground shrink-0">{label}</span>
-      <span className="text-sm text-foreground text-right">{value}</span>
-    </div>
-  );
-}
-
 function ServiceCardSkeleton() {
   return (
-    <div className="rounded-none border border-rule bg-parchment overflow-hidden animate-pulse">
-      <div className="flex items-center gap-3 px-6 py-5 border-b border-rule">
-        <div className="rounded-none bg-parchment-deep size-9" />
-        <div className="flex-1">
-          <div className="h-5 w-32 rounded-none bg-parchment-deep mb-1" />
-          <div className="h-3 w-24 rounded-none bg-parchment-deep" />
-        </div>
-        <div className="h-6 w-20 rounded-none bg-parchment-deep" />
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+      <div className="flex items-center justify-between">
+        <SkeletonLine className="w-32" />
+        <SkeletonLine className="w-20" />
       </div>
-      <div className="px-6 py-2">
-        {Array.from({ length: 2 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex justify-between py-3 border-b border-rule last:border-0"
-          >
-            <div className="h-4 w-24 rounded-none bg-parchment-deep" />
-            <div className="h-4 w-20 rounded-none bg-parchment-deep" />
-          </div>
-        ))}
-      </div>
+      <SkeletonLine className="w-40" />
     </div>
   );
 }
+
+function ServiceCard({ id, svc }: { id: string; svc: ServiceHealth }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-medium capitalize text-foreground">{svc.name ?? id}</h2>
+        <StatusBadge status={svc.status} size="sm" className="font-sans" />
+      </header>
+      <dl className="flex flex-col gap-1 text-sm">
+        {svc.response_time_ms !== null && (
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-ink-soft">Response time</dt>
+            <dd className="tabular-nums text-foreground">{svc.response_time_ms} ms</dd>
+          </div>
+        )}
+        {svc.message && (
+          <div className="flex flex-col gap-0.5">
+            <dt className="sr-only">Message</dt>
+            <dd className="break-words text-ink-soft">{svc.message}</dd>
+          </div>
+        )}
+        {svc.response_time_ms === null && !svc.message && (
+          <div>
+            <dt className="sr-only">Details</dt>
+            <dd className="text-ink-muted">No details reported</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  );
+}
+
+const OVERALL_COPY: Record<string, string> = {
+  healthy: "All services are healthy",
+  degraded: "Some services are degraded",
+  unhealthy: "One or more services are down",
+};
 
 export default function AdminSystemPage() {
   const { data, isLoading, isError, error, refetch } = useAdminSystemHealth();
@@ -60,117 +71,58 @@ export default function AdminSystemPage() {
   const services = data ? Object.entries(data.services) : [];
 
   return (
-    <div className="min-h-screen bg-background px-8 py-10">
-      <div className="max-w-4xl mx-auto">
+    <AdminPage>
+      <PageHeader title="System health" description="Status and response time of each backend service." />
 
-        {/* Page heading */}
-        <div className="mb-8">
-          <h1 className="font-serif text-3xl font-normal text-foreground tracking-tight">System</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Infrastructure status and service health.
-          </p>
-        </div>
-
-      {/* Overall status banner */}
       {!isLoading && data && (
         <div
-          className={[
-            "mb-6 flex items-center gap-3 rounded-none border border-rule bg-parchment px-5 py-3 border-l-2",
-            data.status === "healthy"
-              ? "border-l-ink"
-              : data.status === "degraded"
-                ? "border-l-gold"
-                : "border-l-oxblood",
-          ].join(" ")}
+          role="status"
+          className={cn(
+            "flex items-center gap-3 rounded-lg border border-border bg-card px-5 py-3",
+            data.status !== "healthy" && "border-l-2",
+            data.status === "degraded" && "border-l-gold",
+            data.status !== "healthy" && data.status !== "degraded" && "border-l-destructive",
+          )}
         >
-          <Activity
-            className={[
-              "size-4",
-              data.status === "healthy"
-                ? "text-ink"
-                : data.status === "degraded"
-                  ? "text-gold-text"
-                  : "text-oxblood",
-            ].join(" ")}
+          <span
+            aria-hidden
+            className={cn(
+              "size-2 shrink-0 rounded-full",
+              data.status === "healthy" ? "bg-primary" : data.status === "degraded" ? "bg-gold" : "bg-destructive",
+            )}
           />
-          <span className="text-sm font-medium font-mono capitalize text-ink">
-            Overall status: {data.status}
+          <span className="text-sm font-medium text-foreground">
+            {OVERALL_COPY[data.status] ?? `Overall status: ${data.status}`}
           </span>
         </div>
       )}
 
- {/* Error */}
- {isError && (
- <div role="alert"className="mb-6">
- <ErrorCard
- title="The health check could not be run"
- message="The health endpoint did not respond, so the status of the database, search index and worker services is unknown. Unknown is not the same as down — the check itself failed. Re-run it, and if it keeps failing inspect the backend container logs directly."
- onRetry={() => { void refetch(); }}
- retryLabel="Re-run health check"
- />
- </div>
- )}
+      {isError && (
+        <div role="alert">
+          <ErrorCard
+            title="The health check could not be run"
+            message="The health endpoint did not respond, so the status of the database, search index and worker services is unknown. The check itself failed, which does not mean the services are down. Run it again, and if it keeps failing read the backend container logs."
+            onRetry={() => { void refetch(); }}
+            retryLabel="Re-run health check"
+          />
+        </div>
+      )}
 
- <div className="flex flex-col gap-6">
- {isLoading ? (
- Array.from({ length: 4 }).map((_, i) => (
- <ServiceCardSkeleton key={i} />
- ))
- ) : isError ? null : services.length === 0 ? (
- <div className="rounded-none border border-rule bg-parchment py-16 text-center">
- <p className="text-sm text-muted-foreground">
- The health check ran but reported no services. Confirm the backend is
- running with health reporting enabled, then re-run the check.
- </p>
- </div>
- ) : (
- services.map(([key, svc]) => (
- <div
- key={key}
- className="rounded-none border border-rule bg-parchment overflow-hidden"
- >
- <div className="flex items-center gap-3 px-6 py-5 border-b border-rule">
- <div className="rounded-none border border-rule bg-parchment-deep p-2">
- <Activity className="size-5 text-ink"/>
- </div>
- <div className="flex-1">
- <h2 className="font-serif text-xl text-foreground capitalize">
- {svc.name ?? key}
- </h2>
- </div>
- <StatusBadge status={svc.status} />
- </div>
- <div className="px-6 py-2">
- {svc.response_time_ms !== null && (
- <InfoRow
- label="Response time"
- value={
- <span className="tabular-nums">
- {svc.response_time_ms} ms
- </span>
- }
- />
- )}
- {svc.message && (
- <InfoRow label="Message"value={svc.message} />
- )}
- {svc.response_time_ms === null && !svc.message && (
- <InfoRow
- label="Details"
- value={
- <span className="text-muted-foreground/60 italic">
- No details available
- </span>
- }
- />
- )}
- </div>
- </div>
- ))
- )}
- </div>
-
- </div>
- </div>
- );
+      {isLoading ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+          {Array.from({ length: 4 }).map((_, i) => <ServiceCardSkeleton key={i} />)}
+        </div>
+      ) : isError ? null : services.length === 0 ? (
+        <Panel>
+          <PanelNote className="py-8 text-center">
+            The health check ran but reported no services. Check that the backend is running with health reporting on, then run the check again.
+          </PanelNote>
+        </Panel>
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+          {services.map(([key, svc]) => <ServiceCard key={key} id={key} svc={svc} />)}
+        </div>
+      )}
+    </AdminPage>
+  );
 }

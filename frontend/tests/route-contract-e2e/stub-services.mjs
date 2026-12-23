@@ -20,6 +20,22 @@ const LOGGABLE_QUERY_KEYS = new Set([
   'user_id',
 ]);
 
+const BLOG_POST = {
+  id: 'post-route-contract',
+  slug: 'route-contract-post',
+  title: 'Route contract blog post',
+  excerpt: 'A fixture post for the blog list.',
+  author: { id: null, name: 'Route Contract', avatar: null, title: 'Researcher' },
+  status: 'published',
+  published_at: '2025-01-01T00:00:00Z',
+  created_at: '2025-01-01T00:00:00Z',
+  updated_at: '2025-01-01T00:00:00Z',
+  tags: ['research'],
+  category: 'research',
+  views: 0,
+  likes_count: 0,
+};
+
 const IDS = {
   chat: {
     known: '10000000-0000-4000-8000-000000000001',
@@ -103,6 +119,64 @@ let flowPolls = 0;
 let flowServed = [];
 let mcpKeyRevoked = false;
 let mcpKeyCreated = false;
+let savedSearchRows = [];
+let savedSearchSeq = 0;
+
+/**
+ * `/history` pin toggle (prune plan B9). Two curated history rows, shaped like
+ * backend `GET /api/search/analytics/history`; pins are rows of the
+ * `saved_searches` PostgREST table, kept in memory until the next reset.
+ */
+const HISTORY_ROWS = [
+  {
+    query: 'route contract pin query',
+    hit_count: 3,
+    topic_hits_count: null,
+    processing_ms: 12,
+    filters: '(jurisdiction = "PL")',
+    created_at: '2026-08-06T10:00:00.000Z',
+  },
+  {
+    query: 'route contract other query',
+    hit_count: 10,
+    topic_hits_count: null,
+    processing_ms: 8,
+    filters: null,
+    created_at: '2026-08-06T09:00:00.000Z',
+  },
+];
+
+/** PostgREST answers `.single()` (this Accept header) with an object, else an array. */
+function wantsSingleObject(request) {
+  return (request.headers.accept ?? '').includes('application/vnd.pgrst.object+json');
+}
+
+function savedSearchRow(body) {
+  savedSearchSeq += 1;
+  const now = '2026-08-06T11:00:00.000Z';
+  return {
+    id: `70000000-0000-4000-8000-${String(savedSearchSeq).padStart(12, '0')}`,
+    user_id: body.user_id ?? USER_ID,
+    name: body.name,
+    description: body.description ?? null,
+    folder: body.folder ?? null,
+    query: body.query ?? '',
+    search_config: body.search_config ?? {},
+    document_types: body.document_types ?? [],
+    languages: body.languages ?? [],
+    search_mode: body.search_mode ?? 'thinking',
+    is_shared: body.is_shared ?? false,
+    shared_with: [],
+    last_used_at: null,
+    use_count: 0,
+    created_at: now,
+    updated_at: now,
+  };
+}
+// /status is unavailable (503) by default, which the a11y spec relies on; the
+// public-pages spec flips it on through the control endpoint below.
+let healthStatusAvailable = false;
+const BACKEND_API_KEY = 'route-contract-backend-key';
 
 const MCP_KEY_IDS = {
   listed: '60000000-0000-4000-8000-000000000001',
@@ -661,6 +735,16 @@ const server = createServer((request, response) => {
     flowServed = [];
     mcpKeyRevoked = false;
     mcpKeyCreated = false;
+    savedSearchRows = [];
+    savedSearchSeq = 0;
+    healthStatusAvailable = false;
+    response.writeHead(204);
+    response.end();
+    return;
+  }
+
+  if (request.method === 'POST' && url.pathname === `${CONTROL_PREFIX}health-status`) {
+    healthStatusAvailable = true;
     response.writeHead(204);
     response.end();
     return;
@@ -718,9 +802,43 @@ const server = createServer((request, response) => {
 
   // /status in its error state: the a11y spec asserts the page keeps its h1
   // when the backend status call fails.
+  // /status in its loaded state (#578): like backend/app/health/router.py the
+  // endpoint wants the server-side API key, which only the Next BFF holds, so
+  // a 200 here proves the browser went through `/api/health/status`.
   if (request.method === 'GET' && url.pathname === '/health/status') {
     logRequest(request, url);
-    sendJson(response, 503, { detail: 'route-contract: status unavailable' });
+    if (!healthStatusAvailable) {
+      sendJson(response, 503, { detail: 'route-contract: status unavailable' });
+      return;
+    }
+    if (request.headers['x-api-key'] !== BACKEND_API_KEY) {
+      sendJson(response, 401, { detail: 'Invalid or missing API key' });
+      return;
+    }
+    const checkedAt = '2026-12-18T10:00:00+00:00';
+    sendJson(response, 200, {
+      status: 'healthy',
+      timestamp: checkedAt,
+      version: 'route-contract',
+      environment: 'route-contract',
+      response_time_ms: 12,
+      services: {
+        postgresql: {
+          name: 'postgresql',
+          status: 'healthy',
+          response_time_ms: 4,
+          message: 'route-contract: database reachable',
+          last_checked: checkedAt,
+        },
+        redis: {
+          name: 'redis',
+          status: 'healthy',
+          response_time_ms: 2,
+          message: 'route-contract: cache reachable',
+          last_checked: checkedAt,
+        },
+      },
+    });
     return;
   }
 
@@ -831,6 +949,38 @@ const server = createServer((request, response) => {
     return;
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/search/analytics/history') {
+    logRequest(request, url);
+    sendJson(response, 200, HISTORY_ROWS);
+    return;
+  }
+
+  if (url.pathname === '/rest/v1/saved_searches') {
+    logRequest(request, url);
+    if (request.method === 'GET') {
+      sendJson(response, 200, savedSearchRows);
+      return;
+    }
+    if (request.method === 'POST') {
+      readJsonBody(request).then((body) => {
+        const row = savedSearchRow(body);
+        savedSearchRows = [row, ...savedSearchRows];
+        sendJson(response, 201, wantsSingleObject(request) ? row : [row]);
+      });
+      return;
+    }
+    if (request.method === 'DELETE') {
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+      const userId = url.searchParams.get('user_id')?.replace(/^eq\./, '');
+      savedSearchRows = savedSearchRows.filter(
+        (row) => !(row.id === id && row.user_id === userId),
+      );
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+  }
+
   if (request.method === 'GET' && url.pathname === '/mcp/keys') {
     logRequest(request, url);
     sendJson(
@@ -852,6 +1002,35 @@ const server = createServer((request, response) => {
         // 51 characters: `jdg_mcp_` + token_urlsafe(32), as generate_mcp_key().
         key: 'jdg_mcp_Zq4mW7nRtY2xV8bN5cL1kJ6hG3fD9sA4pQ7zE0uIaBc',
       });
+    });
+    return;
+  }
+
+  // Shape mirrors backend/app/mcp_usage.py (McpUsageResponse).
+  if (request.method === 'GET' && url.pathname === '/mcp/usage') {
+    logRequest(request, url);
+    sendJson(response, 200, {
+      plan: { code: 'free', name: 'Free', daily_call_limit: 100, monthly_call_limit: 1000 },
+      today: { calls: 12, limit: 100, resets_at: '2026-10-15T00:00:00+00:00' },
+      month: { calls: 340, limit: 1000, resets_at: '2026-11-01T00:00:00+00:00' },
+      counter_source: 'redis',
+      window_days: 30,
+      since: '2026-09-15',
+      by_day: [{ day: '2026-10-14', calls: 12, errors: 1 }],
+      by_tool: [{ tool: 'search_judgments', calls: 12, errors: 1 }],
+      by_key: [
+        {
+          key_id: MCP_KEY_IDS.listed,
+          name: 'laptop',
+          prefix: 'jdg_mcp_Ab3xK9pQ',
+          revoked: false,
+          calls: 12,
+          errors: 1,
+        },
+      ],
+      rows: [
+        { day: '2026-10-14', key_id: MCP_KEY_IDS.listed, tool: 'search_judgments', calls: 12, errors: 1 },
+      ],
     });
     return;
   }
@@ -880,23 +1059,16 @@ const server = createServer((request, response) => {
   if (request.method === 'GET' && url.pathname === '/blog/posts') {
     logRequest(request, url);
     sendJson(response, 200, {
-      data: [
-        {
-          id: 'post-route-contract',
-          slug: 'route-contract-post',
-          title: 'Route contract blog post',
-          excerpt: 'A fixture post for the blog list.',
-          author: { name: 'Route Contract' },
-          status: 'published',
-          published_at: '2025-01-01T00:00:00Z',
-          created_at: '2025-01-01T00:00:00Z',
-          updated_at: '2025-01-01T00:00:00Z',
-          tags: ['research'],
-          category: 'research',
-        },
-      ],
+      data: [BLOG_POST],
       pagination: { total: 1, page: 1, limit: 6, total_pages: 1, has_next: false, has_prev: false },
     });
+    return;
+  }
+
+  // Next can prefetch the visible card's detail page on the blog index.
+  if (request.method === 'GET' && url.pathname === `/blog/posts/${BLOG_POST.slug}`) {
+    logRequest(request, url);
+    sendJson(response, 200, { ...BLOG_POST, content: 'A fixture article.', related_posts: [] });
     return;
   }
 

@@ -77,18 +77,18 @@ export function DropdownButton({
           variant="ghost"
           size="sm"
           className={cn(
-            'group relative h-8 text-xs font-mono uppercase tracking-wider gap-2 px-3 rounded-none',
+            'group relative h-8 text-xs font-mono  gap-2 px-3 rounded-md',
             'flex items-center justify-start',
             'transition-colors duration-150',
             'cursor-pointer',
-            'bg-parchment',
-            'border border-rule',
+            'bg-card',
+            'border border-border',
             'text-ink',
             'shadow-none',
-            'hover:bg-parchment-deep',
+            'hover:bg-muted',
             'hover:border-ink',
             'hover:text-ink',
-            isOpen && 'bg-parchment-deep border-ink text-ink',
+            isOpen && 'bg-muted border-ink text-ink',
             className
           )}
         >
@@ -117,8 +117,8 @@ export function DropdownButton({
         align={align}
         sideOffset={4}
         className={cn(
-          'min-w-[200px] rounded-none p-1',
-          'bg-parchment border border-rule shadow-md z-50'
+          'min-w-[200px] rounded-md p-1',
+          'bg-card border border-border shadow-md z-50'
         )}
       >
         {options.map((option) => {
@@ -127,11 +127,11 @@ export function DropdownButton({
             <DropdownMenuItem
               key={option.value}
               className={cn(
-                'group relative text-xs font-mono cursor-pointer rounded-none px-3 py-2 mb-0.5 last:mb-0',
+                'group relative text-xs font-mono cursor-pointer rounded-md px-3 py-2 mb-0.5 last:mb-0',
                 'border-0 outline-none',
                 'overflow-hidden flex items-center justify-between',
-                'text-ink hover:bg-parchment-deep focus:bg-parchment-deep data-[highlighted]:bg-parchment-deep transition-colors',
-                isSelected && 'text-oxblood font-semibold bg-parchment-deep'
+                'text-ink hover:bg-muted focus:bg-muted data-[highlighted]:bg-muted transition-colors',
+                isSelected && 'text-oxblood font-medium bg-muted'
               )}
               onSelect={(e) => {
                 e.preventDefault();

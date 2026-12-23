@@ -83,7 +83,7 @@ describe('AppSidebar signed-in flows', () => {
   it('hides admin-only routes from a non-admin', () => {
     renderSidebar();
     const got = hrefs();
-    for (const h of ['/judge-fingerprint', '/argumentation-analysis', '/saved-searches', '/topic-modeling', '/admin']) {
+    for (const h of ['/judge-fingerprint', '/argumentation-analysis', '/topic-modeling', '/admin']) {
       expect(got).not.toContain(h);
     }
     expect(screen.queryByText('navigation.administration')).not.toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('AppSidebar signed-in flows', () => {
     mockUser = { app_metadata: { is_admin: true } };
     renderSidebar();
     const got = hrefs();
-    for (const h of ['/judge-fingerprint', '/argumentation-analysis', '/saved-searches', '/topic-modeling', '/admin']) {
+    for (const h of ['/judge-fingerprint', '/argumentation-analysis', '/topic-modeling', '/admin']) {
       expect(got).toContain(h);
     }
     const caseGroup = screen.getByText('navigation.flowCase').closest('[data-sidebar="group"]') as HTMLElement;

@@ -22,8 +22,8 @@ export const getFilterToggleBadgeStyle = (
   additionalClasses?: string
 ): string => {
   return cn(
-    "relative text-[10px] px-1.5 py-0.5 h-4 font-semibold flex items-center gap-0.5 rounded-md",
-    "bg-parchment-deep text-ink border border-rule",
+    "relative text-[10px] px-1.5 py-0.5 h-4 font-medium flex items-center gap-0.5 rounded-md",
+    "bg-muted text-ink border border-border",
     additionalClasses
   );
 };

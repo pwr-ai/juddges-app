@@ -4,14 +4,10 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 
-import { Eyebrow, Headline, Rule } from "@/components/editorial";
+import { Headline } from "@/components/editorial";
 import { JudgmentFeedback } from "@/components/feedback/judgment-feedback";
 import { searchV2ErrorMessage } from "@/components/search/v2/SearchV2Panel";
-import {
-  getJudgmentV2,
-  SearchV2Error,
-  type SearchV2Judgment,
-} from "@/lib/api/search-v2";
+import { getJudgmentV2, SearchV2Error, type SearchV2Judgment } from "@/lib/api/search-v2";
 
 const COURT_TYPE_LABELS: Record<string, string> = {
   ordinary_court: "Sąd powszechny",
@@ -25,18 +21,16 @@ const SOURCE_LABELS: Record<string, string> = {
 
 function MetaRow({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="grid grid-cols-1 gap-1 border-t border-[color:var(--rule)] py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
-      <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[color:var(--ink-soft)]">
-        {label}
-      </dt>
-      <dd className="text-sm text-[color:var(--ink)]">{children}</dd>
+    <div className="flex flex-col gap-0.5 border-t border-border py-2.5 first:border-t-0 first:pt-0">
+      <dt className="text-[13px] text-ink-muted">{label}</dt>
+      <dd className="text-sm leading-6 text-foreground">{children}</dd>
     </div>
   );
 }
 
 function MetaList({ items }: { items: string[] }): React.JSX.Element {
   return (
-    <ul className="space-y-1">
+    <ul className="flex flex-col gap-0.5">
       {items.map((item, index) => (
         <li key={`${index}-${item}`}>{item}</li>
       ))}
@@ -50,33 +44,29 @@ function JudgmentBody({ judgment }: { judgment: SearchV2Judgment }): React.JSX.E
   const legalBases = judgment.legal_bases ?? [];
   const references = judgment.references ?? [];
   const courtType = judgment.court_type
-    ? COURT_TYPE_LABELS[judgment.court_type] ?? judgment.court_type
+    ? (COURT_TYPE_LABELS[judgment.court_type] ?? judgment.court_type)
     : null;
-  const source = judgment.source ? SOURCE_LABELS[judgment.source] ?? judgment.source : null;
+  const source = judgment.source ? (SOURCE_LABELS[judgment.source] ?? judgment.source) : null;
 
   return (
-    <article className="space-y-8">
-      <header className="space-y-3">
-        <Eyebrow tone="oxblood">Polski natywny · pełna baza (Weaviate)</Eyebrow>
-        <Headline as="h1" size="sm">
+    <article className="flex flex-col gap-8">
+      <header className="flex flex-col gap-3 border-b border-border pb-6">
+        <Headline as="h1" className="break-words">
           {judgment.signature || judgment.judgment_id}
         </Headline>
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-[color:var(--ink-soft)]">
+        <p className="text-[15px] leading-6 text-ink-soft">
           {[judgment.court_name, judgment.department_name, judgment.decision_date]
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <p
-          role="note"
-          className="border-l-2 border-[color:var(--gold)] bg-[color:var(--parchment-deep)] px-3 py-2 text-sm text-[color:var(--ink)]"
-        >
+        <p role="note" className="max-w-2xl rounded-md bg-muted px-3 py-2 text-sm leading-6 text-foreground">
           Orzeczenie z pełnej bazy (bez ekstrakcji).
           {judgment.supabase_id && (
             <>
               {" "}
               <Link
                 href={`/documents/${judgment.supabase_id}`}
-                className="font-medium text-[color:var(--oxblood)] underline underline-offset-4"
+                className="font-medium text-primary underline underline-offset-4 hover:no-underline"
               >
                 Otwórz w bazie porównawczej
               </Link>
@@ -87,85 +77,88 @@ function JudgmentBody({ judgment }: { judgment: SearchV2Judgment }): React.JSX.E
       </header>
 
       {judgment.thesis && (
-        <section aria-labelledby="full-judgment-thesis" className="space-y-2">
-          <Eyebrow as="p" id="full-judgment-thesis">
+        <section aria-labelledby="full-judgment-thesis" className="flex flex-col gap-2">
+          <h2 id="full-judgment-thesis" className="text-base font-medium text-foreground">
             Teza
-          </Eyebrow>
-          <blockquote className="border-l-2 border-[color:var(--gold)] pl-4 font-serif text-lg leading-relaxed text-[color:var(--ink)]">
+          </h2>
+          <blockquote className="max-w-[68ch] border-l-2 border-primary pl-4 font-display text-[17px] leading-[1.7] text-foreground">
             {judgment.thesis}
           </blockquote>
         </section>
       )}
 
-      <section aria-labelledby="full-judgment-meta">
-        <Eyebrow as="p" id="full-judgment-meta" className="mb-2">
-          Metryka
-        </Eyebrow>
-        <dl>
-          {courtType && <MetaRow label="Rodzaj sądu">{courtType}</MetaRow>}
-          {judgment.judgment_type && <MetaRow label="Rodzaj orzeczenia">{judgment.judgment_type}</MetaRow>}
-          {judgment.presiding_judge && (
-            <MetaRow label="Przewodniczący">{judgment.presiding_judge}</MetaRow>
-          )}
-          {judges.length > 0 && (
-            <MetaRow label="Skład">
-              <MetaList items={judges} />
-            </MetaRow>
-          )}
-          {keywords.length > 0 && (
-            <MetaRow label="Słowa kluczowe">{keywords.join(", ")}</MetaRow>
-          )}
-          {legalBases.length > 0 && (
-            <MetaRow label="Podstawa prawna">
-              <MetaList items={legalBases} />
-            </MetaRow>
-          )}
-          {references.length > 0 && (
-            <MetaRow label="Powołane przepisy">
-              <MetaList items={references} />
-            </MetaRow>
-          )}
-          {source && (
-            <MetaRow label="Źródło">
-              {judgment.source_url ? (
-                <a
-                  href={judgment.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[color:var(--oxblood)] underline underline-offset-4"
-                >
-                  {source}
-                </a>
-              ) : (
-                source
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <section aria-labelledby="full-judgment-meta" className="order-2">
+          <div className="rounded-lg border border-border bg-card p-4 lg:sticky lg:top-20">
+            <h2 id="full-judgment-meta" className="mb-3 text-base font-medium text-foreground">
+              Metryka
+            </h2>
+            <dl>
+              {courtType && <MetaRow label="Rodzaj sądu">{courtType}</MetaRow>}
+              {judgment.judgment_type && (
+                <MetaRow label="Rodzaj orzeczenia">{judgment.judgment_type}</MetaRow>
               )}
-            </MetaRow>
-          )}
-          <MetaRow label="Identyfikator">
-            <span className="font-mono text-xs break-all">{judgment.judgment_id}</span>
-          </MetaRow>
-        </dl>
-      </section>
-
-      <Rule weight="medium" />
-
-      <section aria-labelledby="full-judgment-text" className="space-y-3">
-        <Eyebrow as="p" id="full-judgment-text">
-          Treść orzeczenia
-        </Eyebrow>
-        {judgment.full_text ? (
-          <div className="max-w-prose whitespace-pre-line text-[15px] leading-7 text-[color:var(--ink)]">
-            {judgment.full_text}
+              {judgment.presiding_judge && (
+                <MetaRow label="Przewodniczący">{judgment.presiding_judge}</MetaRow>
+              )}
+              {judges.length > 0 && (
+                <MetaRow label="Skład">
+                  <MetaList items={judges} />
+                </MetaRow>
+              )}
+              {keywords.length > 0 && <MetaRow label="Słowa kluczowe">{keywords.join(", ")}</MetaRow>}
+              {legalBases.length > 0 && (
+                <MetaRow label="Podstawa prawna">
+                  <MetaList items={legalBases} />
+                </MetaRow>
+              )}
+              {references.length > 0 && (
+                <MetaRow label="Powołane przepisy">
+                  <MetaList items={references} />
+                </MetaRow>
+              )}
+              {source && (
+                <MetaRow label="Źródło">
+                  {judgment.source_url ? (
+                    <a
+                      href={judgment.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline underline-offset-4 hover:no-underline"
+                    >
+                      {source}
+                    </a>
+                  ) : (
+                    source
+                  )}
+                </MetaRow>
+              )}
+              <MetaRow label="Identyfikator">
+                <span className="break-all font-mono text-[13px]">{judgment.judgment_id}</span>
+              </MetaRow>
+              <MetaRow label="Zbiór">Pełna baza polskich orzeczeń, bez ekstrakcji</MetaRow>
+            </dl>
           </div>
-        ) : (
-          <p className="text-sm text-[color:var(--ink-soft)]">Brak treści orzeczenia w bazie.</p>
-        )}
-        {judgment.full_text_truncated && (
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[color:var(--ink-soft)]">
-            Treść skrócona — pełny tekst w źródle.
-          </p>
-        )}
-      </section>
+        </section>
+
+        <section aria-labelledby="full-judgment-text" className="order-1 flex min-w-0 flex-col gap-3">
+          <h2 id="full-judgment-text" className="text-base font-medium text-foreground">
+            Treść orzeczenia
+          </h2>
+          {judgment.full_text ? (
+            <div className="max-w-[68ch] whitespace-pre-line break-words font-display text-[17px] leading-[1.7] text-foreground">
+              {judgment.full_text}
+            </div>
+          ) : (
+            <p className="text-sm text-ink-soft">Brak treści orzeczenia w bazie.</p>
+          )}
+          {judgment.full_text_truncated && (
+            <p className="max-w-[68ch] border-t border-border pt-3 text-[13px] text-ink-muted">
+              Tekst jest skrócony. Pełna treść jest dostępna w źródle.
+            </p>
+          )}
+        </section>
+      </div>
     </article>
   );
 }
@@ -180,22 +173,25 @@ export function FullJudgmentView({ judgmentId }: { judgmentId: string }): React.
   });
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <Link
         href="/search?engine=full"
-        className="mb-6 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-[color:var(--ink-soft)] hover:text-[color:var(--oxblood)]"
+        className="-ml-2 mb-4 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-foreground"
       >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        <ArrowLeft className="size-4" aria-hidden />
         Wróć do wyszukiwania
       </Link>
 
       {query.isPending && (
-        <p role="status" className="text-sm text-[color:var(--ink-soft)]">
+        <p role="status" className="text-sm text-ink-soft">
           Wczytuję orzeczenie…
         </p>
       )}
       {query.isError && (
-        <p role="alert" className="text-sm text-[color:var(--oxblood)]">
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
           {query.error instanceof SearchV2Error && query.error.status === 404
             ? "Nie znaleziono orzeczenia w pełnej bazie."
             : searchV2ErrorMessage(query.error)}

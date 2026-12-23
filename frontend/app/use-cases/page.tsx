@@ -1,28 +1,55 @@
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
-import { Header } from "@/lib/styles/components";
-import { BookOpen } from "lucide-react";
+import { ContentPage, PageHeader } from "@/components/landing/content-page";
+import {
+  DATASET_COMPARISON_ANCHOR,
+  DatasetComparisonSection,
+} from "./_components/DatasetComparisonSection";
+
+const useCases = [
+  {
+    href: "/use-cases/uk-judgments",
+    title: "UK judgment analysis",
+    description:
+      "Coverage of England & Wales court judgments in the comparative set, with charts of judgments per court and per year.",
+    meta: "England & Wales",
+  },
+  {
+    href: `#${DATASET_COMPARISON_ANCHOR}`,
+    title: "UK vs Polish dataset comparison",
+    description:
+      "Compare 6,050 UK and 6,050 Polish judgments by year, length, panel size, court, judges and vocabulary.",
+    meta: "Corpus statistics",
+  },
+];
 
 export default function UseCasesPage() {
   return (
-    <div className="container mx-auto px-6 py-8 md:px-8 lg:px-12 max-w-[1600px]">
-      <Header icon={BookOpen} title="Use Cases" size="4xl" className="mb-6" />
+    <ContentPage width="wide">
+      <PageHeader
+        title="Use cases"
+        description="Worked examples of research questions answered with the judgments in JuDDGES."
+      />
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
+        {useCases.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              className="group flex h-full flex-col gap-2 rounded-lg border border-border bg-card p-5 transition-[background-color,border-color,transform] duration-150 ease-out-editorial hover:border-input active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <span className="text-[13px] text-ink-muted">{item.meta}</span>
+              <h2 className="text-base font-medium leading-6 text-foreground">{item.title}</h2>
+              <p className="flex-1 text-sm leading-6 text-ink-soft">{item.description}</p>
+              <span className="mt-2 text-sm font-medium text-primary">
+                Open the analysis <span aria-hidden>→</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-        <Link href="/use-cases/uk-judgments">
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <CardTitle>UK Judgment Analysis</CardTitle>
-              <CardDescription>Analysis of UK court judgments and precedents</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p>Explore and analyze UK court judgments with structured information extraction and trend visualization.</p>
-            </CardContent>
-          </Card>
-        </Link>
-      </div>
-    </div>
+      <DatasetComparisonSection />
+    </ContentPage>
   );
 }

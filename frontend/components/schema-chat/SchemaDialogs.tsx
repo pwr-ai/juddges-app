@@ -76,11 +76,11 @@ export function SchemaDialogs({
  return (
  <>
  <Dialog open={showPreviewDialog} onOpenChange={onPreviewOpenChange}>
- <DialogContent className="max-w-4xl max-h-[90vh] bg-parchment border border-rule">
+ <DialogContent className="max-w-4xl max-h-[90vh] bg-card border border-border">
  <DialogHeader>
- <DialogTitle className="flex items-center gap-2 font-display">
- <Eye className="h-5 w-5 text-ink"/>
- Extraction Result Preview
+ <DialogTitle className="flex items-center gap-2 font-medium">
+ <Eye className="size-4 text-ink-muted" aria-hidden />
+ Extraction preview
  </DialogTitle>
  <DialogDescription className="text-ink-soft">
  Preview how extracted data will be displayed based on your schema
@@ -119,9 +119,9 @@ export function SchemaDialogs({
  }
  }}
  >
- <DialogContent className="sm:max-w-[500px] bg-parchment border border-rule">
+ <DialogContent className="sm:max-w-md">
  <DialogHeader>
- <DialogTitle className="font-display text-ink">Save Schema</DialogTitle>
+ <DialogTitle className="font-medium text-foreground">Save schema</DialogTitle>
  <DialogDescription className="text-ink-soft">
  Enter a name and description for your schema. These values will be preserved when you close the dialog.
  </DialogDescription>
@@ -135,7 +135,7 @@ export function SchemaDialogs({
 
  <div className="space-y-4 py-4">
  <div className="space-y-2">
- <Label htmlFor="save-schema-name"className="text-sm font-semibold">
+ <Label htmlFor="save-schema-name"className="text-sm font-medium">
  Schema Name <span className="text-destructive">*</span>
  </Label>
  <Input
@@ -147,9 +147,9 @@ export function SchemaDialogs({
  onSaveDialogErrorChange(null);
  }
  }}
- placeholder="Enter schema name..."
+ placeholder="Enter schema name"
  className={cn(
- "rounded-none border border-rule bg-parchment text-ink",
+ "border border-border bg-card text-foreground",
  saveDialogError && "border-destructive focus-visible:ring-destructive"
  )}
  onKeyDown={(e) => {
@@ -162,21 +162,21 @@ export function SchemaDialogs({
  </div>
 
  <div className="space-y-2">
- <Label htmlFor="save-schema-description" className="text-sm font-semibold text-ink">
+ <Label htmlFor="save-schema-description" className="text-sm font-medium text-foreground">
  Description
  </Label>
  <Textarea
  id="save-schema-description"
  value={saveSchemaDescription}
  onChange={(e) => onSaveSchemaDescriptionChange(e.target.value)}
- placeholder="Enter schema description (optional)..."
- className="rounded-none border border-rule bg-parchment text-ink min-h-[100px]"
+ placeholder="Enter schema description (optional)"
+ className="border border-border bg-card text-foreground min-h-[100px]"
  rows={4}
  />
  </div>
  </div>
 
- <div className="flex items-center justify-end gap-3 pt-4 border-t border-rule">
+ <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
  <VariantButton intent="secondary" onClick={() => onSaveOpenChange(false)} disabled={isSaving} size="sm">
  Cancel
  </VariantButton>
@@ -185,18 +185,18 @@ export function SchemaDialogs({
  disabled={!saveSchemaName.trim() || isSaving || fieldsCount === 0}
  size="sm"
  isLoading={isSaving}
- loadingText="Saving..."
+ loadingText="Saving"
  >
- Save Schema
+ Save schema
  </VariantButton>
  </div>
  </DialogContent>
  </Dialog>
 
  <AlertDialog open={showNewSchemaDialog} onOpenChange={onNewSchemaOpenChange}>
- <AlertDialogContent className="bg-parchment border border-rule">
+ <AlertDialogContent className="bg-card border border-border">
  <AlertDialogHeader>
- <AlertDialogTitle className="font-display text-ink">Unsaved Changes</AlertDialogTitle>
+ <AlertDialogTitle className="font-medium text-foreground">Unsaved changes</AlertDialogTitle>
  <AlertDialogDescription className="text-ink-soft">
  You have unsaved changes to your current schema. Starting a new schema will discard all unsaved changes. This action cannot be undone.
  <br />
@@ -204,22 +204,22 @@ export function SchemaDialogs({
  Are you sure you want to start a new schema?
  </AlertDialogDescription>
  </AlertDialogHeader>
- <AlertDialogFooter className="border-t border-rule pt-3">
- <AlertDialogCancel className="rounded-none border-rule text-ink hover:bg-muted">Cancel</AlertDialogCancel>
+ <AlertDialogFooter className="border-t border-border pt-3">
+ <AlertDialogCancel className="border-border text-foreground hover:bg-muted">Cancel</AlertDialogCancel>
  <AlertDialogAction
  onClick={onConfirmNewSchema}
- className="rounded-none bg-oxblood hover:bg-oxblood-deep text-white"
+ className="bg-primary hover:bg-primary/90 text-white"
  >
- Start New Schema
+ Start a new schema
  </AlertDialogAction>
  </AlertDialogFooter>
  </AlertDialogContent>
  </AlertDialog>
 
  <AlertDialog open={showLoadSchemaDialog} onOpenChange={onLoadSchemaOpenChange}>
- <AlertDialogContent className="bg-parchment border border-rule">
+ <AlertDialogContent className="bg-card border border-border">
  <AlertDialogHeader>
- <AlertDialogTitle className="font-display text-ink">Unsaved Changes</AlertDialogTitle>
+ <AlertDialogTitle className="font-medium text-foreground">Unsaved changes</AlertDialogTitle>
  <AlertDialogDescription className="text-ink-soft">
  You have unsaved changes to your current schema. {pendingLoadSchemaId === currentSchemaId ? "Reloading this schema": "Loading another schema"} will discard all unsaved changes. This action cannot be undone.
  <br />
@@ -227,22 +227,22 @@ export function SchemaDialogs({
  Are you sure you want to {pendingLoadSchemaId === currentSchemaId ? "reload": "load"} this schema?
  </AlertDialogDescription>
  </AlertDialogHeader>
- <AlertDialogFooter className="border-t border-rule pt-3">
- <AlertDialogCancel onClick={onCancelLoadSchema} className="rounded-none border-rule text-ink hover:bg-muted">Cancel</AlertDialogCancel>
+ <AlertDialogFooter className="border-t border-border pt-3">
+ <AlertDialogCancel onClick={onCancelLoadSchema} className="border-border text-foreground hover:bg-muted">Cancel</AlertDialogCancel>
  <AlertDialogAction
  onClick={onConfirmLoadSchema}
- className="rounded-none bg-oxblood hover:bg-oxblood-deep text-white"
+ className="bg-primary hover:bg-primary/90 text-white"
  >
- {pendingLoadSchemaId === currentSchemaId ? "Reload Schema": "Load Schema"}
+ {pendingLoadSchemaId === currentSchemaId ? "Reload schema": "Load schema"}
  </AlertDialogAction>
  </AlertDialogFooter>
  </AlertDialogContent>
  </AlertDialog>
 
  <AlertDialog open={showNavigationDialog} onOpenChange={onNavigationOpenChange}>
- <AlertDialogContent className="bg-parchment border border-rule">
+ <AlertDialogContent className="bg-card border border-border">
  <AlertDialogHeader>
- <AlertDialogTitle className="font-display text-ink">Unsaved Changes</AlertDialogTitle>
+ <AlertDialogTitle className="font-medium text-foreground">Unsaved changes</AlertDialogTitle>
  <AlertDialogDescription className="text-ink-soft">
  You have unsaved changes to your current schema. Navigating away will discard all unsaved changes. This action cannot be undone.
  <br />
@@ -250,13 +250,13 @@ export function SchemaDialogs({
  Are you sure you want to leave this page?
  </AlertDialogDescription>
  </AlertDialogHeader>
- <AlertDialogFooter className="border-t border-rule pt-3">
- <AlertDialogCancel onClick={onCancelNavigation} className="rounded-none border-rule text-ink hover:bg-muted">Cancel</AlertDialogCancel>
+ <AlertDialogFooter className="border-t border-border pt-3">
+ <AlertDialogCancel onClick={onCancelNavigation} className="border-border text-foreground hover:bg-muted">Cancel</AlertDialogCancel>
  <AlertDialogAction
  onClick={onConfirmNavigation}
- className="rounded-none bg-oxblood hover:bg-oxblood-deep text-white"
+ className="bg-primary hover:bg-primary/90 text-white"
  >
- Leave Page
+ Leave page
  </AlertDialogAction>
  </AlertDialogFooter>
  </AlertDialogContent>

@@ -25,7 +25,9 @@ describe("WelcomeModal", () => {
   it("opens on the first step with the welcome content", () => {
     render(<WelcomeModal open onOpenChange={jest.fn()} />);
 
-    expect(screen.getByText("Welcome to JuDDGES")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Case law from Poland and England & Wales" })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Step 1 of 7/)).toBeInTheDocument();
   });
 
@@ -39,12 +41,12 @@ describe("WelcomeModal", () => {
       "Collections",
       "Schema extraction",
       "Find your way around", // sidebar navigation
-      "Professional Responsibility",
+      "Using AI output in practice",
     ];
 
     for (const title of titlesInOrder) {
       await user.click(screen.getByRole("button", { name: /next/i }));
-      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
   });
 
@@ -53,11 +55,11 @@ describe("WelcomeModal", () => {
     const onComplete = jest.fn();
     render(<WelcomeModal open onOpenChange={jest.fn()} onComplete={onComplete} />);
 
-    // 6 Next clicks reach the last (7th) step, where the button becomes "Get Started".
+    // 6 Next clicks reach the last (7th) step, where the button becomes "Start".
     for (let i = 0; i < 6; i++) {
       await user.click(screen.getByRole("button", { name: /next/i }));
     }
-    await user.click(screen.getByRole("button", { name: /get started/i }));
+    await user.click(screen.getByRole("button", { name: /^start$/i }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
@@ -98,7 +100,7 @@ describe("WelcomeModal", () => {
     const user = userEvent.setup();
     render(<WelcomeModal open onOpenChange={jest.fn()} finishHref="/onboarding" />);
     await goToLastStep(user);
-    await user.click(screen.getByRole("button", { name: /get started/i }));
+    await user.click(screen.getByRole("button", { name: /^start$/i }));
     expect(push).toHaveBeenCalledWith("/onboarding");
   });
 
@@ -107,12 +109,22 @@ describe("WelcomeModal", () => {
     const user = userEvent.setup();
     const { unmount } = render(<WelcomeModal open onOpenChange={jest.fn()} />);
     await goToLastStep(user);
-    await user.click(screen.getByRole("button", { name: /get started/i }));
+    await user.click(screen.getByRole("button", { name: /^start$/i }));
     expect(push).not.toHaveBeenCalled();
     unmount();
 
     render(<WelcomeModal open onOpenChange={jest.fn()} finishHref="/onboarding" />);
     await user.click(screen.getByRole("button", { name: /skip tour/i }));
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("WelcomeModal layout", () => {
+  it("lays every step out in one grid cell so the footer keeps its position", () => {
+    render(<WelcomeModal open onOpenChange={jest.fn()} />);
+
+    const headings = screen.getAllByRole("heading", { hidden: true });
+    expect(headings).toHaveLength(7);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 });

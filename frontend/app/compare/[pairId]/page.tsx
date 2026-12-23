@@ -1,6 +1,6 @@
 import { PairContent } from "../_components/PairContent";
 
-export const metadata = { title: "Compare PL / UK — saved pair" };
+export const metadata = { title: "Saved PL and UK pair" };
 
 /**
  * `/compare/[pairId]` — a saved PL/UK collection pair (issue #684, Task 18).

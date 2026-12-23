@@ -40,15 +40,15 @@ export function TagArrayControl({
 
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-[color:var(--ink)]">{label}</label>
+      <label className="mb-1 block text-[13px] font-medium text-foreground">{label}</label>
       {description && (
-        <div className="mb-1 text-[11px] text-[color:var(--ink-soft)]">{description}</div>
+        <div className="mb-1.5 text-xs leading-5 text-ink-muted">{description}</div>
       )}
-      <div className="flex flex-wrap items-center gap-1 rounded border border-[color:var(--rule)] bg-white px-2 py-1">
+      <div className="flex min-h-9 flex-wrap items-center gap-1 rounded-md border border-input bg-card px-2 py-1 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
         {selected.map((v) => (
           <span
             key={v}
-            className="inline-flex items-center gap-1 rounded bg-[color:var(--gold-soft)] px-1 text-[11px] text-[color:var(--ink)]"
+            className="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-foreground"
           >
             {v}
             <button
@@ -77,20 +77,20 @@ export function TagArrayControl({
               add(input.trim());
             }
           }}
-          className="flex-1 min-w-[6ch] bg-transparent text-xs text-[color:var(--ink)] outline-none"
+          className="min-w-[6ch] flex-1 bg-transparent text-sm text-foreground outline-none"
         />
       </div>
       {suggestions.length > 0 && (
-        <ul className="mt-1 max-h-40 overflow-y-auto rounded border border-[color:var(--rule)] bg-white text-xs shadow-sm">
+        <ul className="mt-1 max-h-40 overflow-y-auto rounded-md border border-border bg-card py-1 text-sm shadow-sm">
           {suggestions.map(([v, n]) => (
             <li key={v}>
               <button
                 type="button"
                 onClick={() => add(v)}
-                className="flex w-full items-center justify-between px-2 py-1 hover:bg-[color:var(--parchment-deep)] text-[color:var(--ink)]"
+                className="flex w-full items-center justify-between px-2.5 py-1.5 text-foreground hover:bg-muted"
               >
                 <span>{v}</span>
-                <span className="text-[10px] text-[color:var(--ink-soft)]">{n}</span>
+                <span className="text-xs tabular-nums text-ink-muted">{n}</span>
               </button>
             </li>
           ))}

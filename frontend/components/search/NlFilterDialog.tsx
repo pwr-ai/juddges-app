@@ -119,9 +119,7 @@ export function NlFilterDialog({ onApply, disabled }: NlFilterDialogProps) {
         <Button
           type="button"
           variant="outline"
-          size="sm"
           disabled={disabled}
-          className="gap-1.5 border-gold text-gold-text hover:text-gold-text"
         >
           Describe your search
         </Button>
@@ -130,8 +128,8 @@ export function NlFilterDialog({ onApply, disabled }: NlFilterDialogProps) {
         <DialogHeader>
           <DialogTitle>Describe your search</DialogTitle>
           <DialogDescription>
-            Write what you are looking for in plain language — it will be
-            turned into the filters below for review.
+            Write what you are looking for in plain language. It is turned
+            into filters you can review before applying.
           </DialogDescription>
         </DialogHeader>
 
@@ -152,7 +150,7 @@ export function NlFilterDialog({ onApply, disabled }: NlFilterDialogProps) {
 
         {preview && (
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-[13px] font-medium text-muted-foreground">
               Translated filters
             </p>
             {hasResult ? (

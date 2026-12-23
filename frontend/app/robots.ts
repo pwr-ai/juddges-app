@@ -24,7 +24,6 @@ export default function robots(): MetadataRoute.Robots {
           "/search/",
           "/chat/",
           "/collections/",
-          "/saved-searches/",
           "/extractions/",
           "/extract/",
           "/documents/",

@@ -177,7 +177,7 @@ export default function ReasoningLineDetailPage() {
   // Loading state
   if (detailQuery.isLoading) {
     return (
-      <PageContainer width="medium" fillViewport>
+      <PageContainer width="standard" fillViewport>
         <LoadingIndicator
           variant="centered"
           size="lg"
@@ -190,7 +190,7 @@ export default function ReasoningLineDetailPage() {
   // Error state
   if (detailQuery.isError) {
     return (
-      <PageContainer width="medium" fillViewport>
+      <PageContainer width="standard" fillViewport>
         <ErrorCard
           title={t('reasoningLines.detailErrorTitle')}
           message={t('reasoningLines.detailErrorMessage')}
@@ -204,7 +204,7 @@ export default function ReasoningLineDetailPage() {
   const line = detailQuery.data;
   if (!line) {
     return (
-      <PageContainer width="medium" fillViewport>
+      <PageContainer width="standard" fillViewport>
         <EmptyState
           title={t('reasoningLines.detailNotFoundTitle')}
           description={t('reasoningLines.detailNotFoundDescription')}
@@ -222,10 +222,10 @@ export default function ReasoningLineDetailPage() {
   const coherencePct = Math.round(line.coherence_score * 100);
   const coherenceTone =
     coherencePct >= 70
-      ? 'text-ink'
+      ? 'text-foreground'
       : coherencePct >= 50
-        ? 'text-gold-text'
-        : 'text-oxblood';
+        ? 'text-ink-soft'
+        : 'text-ink-muted';
 
   const statusLabelMap: Record<string, string> = {
     active: t('reasoningLines.statusActive'),
@@ -234,27 +234,24 @@ export default function ReasoningLineDetailPage() {
   };
 
   return (
-    <PageContainer width="medium" fillViewport>
+    <PageContainer width="standard" fillViewport>
       {/* Back button */}
       <Link
         href="/reasoning-lines"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        className="-ml-2 inline-flex h-8 w-fit items-center gap-1.5 rounded-md px-2 text-sm font-medium text-ink-soft transition-colors hover:bg-muted hover:text-foreground active:bg-muted"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="size-4" aria-hidden />
         {t('reasoningLines.backToList')}
       </Link>
 
       {/* Header card */}
-      <EditorialCard flat className="p-5">
+      <EditorialCard flat className="rounded-lg p-5">
         <div className="space-y-4">
           {/* Title row */}
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3 flex-1 min-w-0">
-              <div className="w-8 h-8 border border-rule bg-parchment-deep flex items-center justify-center flex-shrink-0">
-                <GitBranch className="h-5 w-5 text-oxblood" />
-              </div>
+            <div className="flex flex-1 items-start gap-3 min-w-0">
               <div className="space-y-1 min-w-0">
-                <h1 className="text-xl font-bold font-serif text-ink">
+                <h1 className="font-display text-3xl leading-9 text-foreground">
                   {line.label}
                 </h1>
                 {line.legal_question && (
@@ -267,7 +264,7 @@ export default function ReasoningLineDetailPage() {
             <div className="flex-shrink-0 flex flex-col items-end gap-1.5">
               <StatusBadge status={line.status} label={statusLabelMap[line.status] ?? line.status} />
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-none text-xs font-mono border border-rule tabular-nums ${coherenceTone}`}
+                className={`inline-flex h-6 items-center rounded-sm border border-border px-2 text-xs tabular-nums ${coherenceTone}`}
               >
                 {t('reasoningLines.coherenceValue', { percent: coherencePct })}
               </span>
@@ -277,15 +274,15 @@ export default function ReasoningLineDetailPage() {
           {/* Metadata row */}
           <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
-              <Hash className="h-3 w-3" />
+              <Hash className="size-3.5" />
               {t('reasoningLines.caseCount', { count: line.case_count })}
             </span>
             <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
+              <Calendar className="size-3.5" />
               {formatDate(line.date_range_start)} - {formatDate(line.date_range_end)}
             </span>
             <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
+              <Calendar className="size-3.5" />
               {t('reasoningLines.createdLabel', { date: formatDate(line.created_at) })}
             </span>
           </div>
@@ -297,7 +294,7 @@ export default function ReasoningLineDetailPage() {
                 <Badge
                   key={keyword}
                   variant="outline"
-                  className="text-xs rounded-none font-mono border-rule text-ink-soft bg-transparent"
+                  className="text-xs text-ink-soft"
                 >
                   {keyword}
                 </Badge>
@@ -308,13 +305,13 @@ export default function ReasoningLineDetailPage() {
           {/* Legal bases */}
           {line.legal_bases.length > 0 && (
             <div className="space-y-1">
-              <p className="text-xs font-mono uppercase tracking-wider text-ink-soft flex items-center gap-1">
-                <Scale className="h-3 w-3" />
+              <p className="text-[13px] font-medium text-ink-soft flex items-center gap-1">
+                <Scale className="size-3.5" />
                 {t('reasoningLines.legalBasesLabel')}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {line.legal_bases.map((base) => (
-                  <Badge key={base} variant="outline" className="text-xs rounded-none font-mono border-rule text-ink-soft">
+                  <Badge key={base} variant="outline" className="font-mono text-xs text-ink-soft">
                     {base}
                   </Badge>
                 ))}
@@ -324,20 +321,20 @@ export default function ReasoningLineDetailPage() {
 
           {/* Deleting a global reasoning line is admin-only. */}
           {isAdmin && (
-            <div className="flex items-center gap-3 pt-2 border-t border-rule">
+            <div className="flex items-center gap-3 pt-2 border-t border-border">
               {!showDeleteConfirm ? (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="flex items-center gap-1.5 text-xs text-oxblood border-oxblood/40 hover:bg-oxblood/10 hover:text-oxblood"
+
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="size-4" />
                   {t('reasoningLines.deleteLine')}
                 </Button>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-ink-soft font-mono">
+                  <span className="text-xs text-ink-soft">
                     {t('reasoningLines.deleteConfirmQuestion')}
                   </span>
                   <Button
@@ -345,9 +342,9 @@ export default function ReasoningLineDetailPage() {
                     size="sm"
                     onClick={handleDelete}
                     disabled={deleteMutation.isPending}
-                    className="flex items-center gap-1.5 text-xs rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep"
+                    className="flex items-center gap-1.5 text-xs rounded-md"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="size-4" />
                     {deleteMutation.isPending
                       ? t('reasoningLines.deletePending')
                       : t('reasoningLines.deleteConfirm')}
@@ -356,14 +353,14 @@ export default function ReasoningLineDetailPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setShowDeleteConfirm(false)}
-                    className="text-xs rounded-none border-rule"
+                    className="text-xs rounded-md border-border"
                   >
                     {t('common.cancel')}
                   </Button>
                 </div>
               )}
               {deleteMutation.isError && (
-                <span className="text-xs font-mono text-oxblood">
+                <span role="alert" className="text-sm text-destructive">
                   {t('reasoningLines.deleteError')}
                 </span>
               )}
@@ -374,7 +371,7 @@ export default function ReasoningLineDetailPage() {
 
       {/* Timeline of member judgments (collapsed until requested) */}
       <div className="space-y-4">
-        <h2 className="text-lg font-serif font-semibold text-ink">
+        <h2 className="text-lg font-medium text-foreground">
           <button
             type="button"
             onClick={() => setMembersOpen({ id, open: !membersExpanded })}
@@ -385,14 +382,14 @@ export default function ReasoningLineDetailPage() {
                 ? t('reasoningLines.membersCollapse')
                 : t('reasoningLines.membersExpand')
             }
-            className="flex w-full items-center gap-2 text-left hover:text-oxblood focus-visible:outline focus-visible:outline-2 focus-visible:outline-oxblood"
+            className="flex w-full items-center gap-2 text-left hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <BarChart3 className="h-5 w-5 text-oxblood" />
+            <BarChart3 className="size-4 text-ink-muted" aria-hidden />
             <span>{t('reasoningLines.membersHeading', { count: line.case_count })}</span>
             {membersExpanded ? (
-              <ChevronDown className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+              <ChevronDown className="size-4 text-ink-soft" aria-hidden="true" />
             ) : (
-              <ChevronRight className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+              <ChevronRight className="size-4 text-ink-soft" aria-hidden="true" />
             )}
           </button>
         </h2>
@@ -441,7 +438,7 @@ export default function ReasoningLineDetailPage() {
 
               {sortedMembers.length > visibleCount && (
                 <div className="mt-4 flex flex-col items-center gap-2">
-                  <p className="text-xs font-mono text-ink-soft">
+                  <p className="text-xs text-ink-soft">
                     {t('reasoningLines.membersShowing', {
                       shown: visibleCount,
                       total: sortedMembers.length,
@@ -451,7 +448,7 @@ export default function ReasoningLineDetailPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setRevealed({ id, count: visibleCount + MEMBERS_PAGE_SIZE })}
-                    className="text-xs font-mono rounded-none border-rule"
+
                   >
                     {t('reasoningLines.membersShowMore')}
                   </Button>
@@ -467,8 +464,8 @@ export default function ReasoningLineDetailPage() {
       {/* ----------------------------------------------------------------- */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 className="text-lg font-serif font-semibold text-ink flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-oxblood" />
+          <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
+            <BarChart3 className="size-4 text-ink-muted" aria-hidden />
             {t('reasoningLines.outcomeHeading')}
           </h2>
           {isAdmin && (
@@ -477,9 +474,9 @@ export default function ReasoningLineDetailPage() {
               size="sm"
               onClick={() => classifyMutation.mutate()}
               disabled={classifyMutation.isPending}
-              className="flex items-center gap-1.5 text-xs font-mono rounded-none border-rule"
+              className="sm:min-w-36"
             >
-              <BarChart3 className="h-3.5 w-3.5 text-oxblood" />
+              <BarChart3 aria-hidden />
               {classifyMutation.isPending
                 ? t('reasoningLines.classifyPending')
                 : t('reasoningLines.classify')}
@@ -490,23 +487,23 @@ export default function ReasoningLineDetailPage() {
         {/* Classification result feedback */}
         {classifyMutation.isSuccess && classifyMutation.data && (
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink">
+            <span className="inline-flex h-6 items-center rounded-sm border border-border px-2 text-xs tabular-nums text-ink-soft">
               {t('reasoningLines.classifyClassified', { count: classifyMutation.data.classified })}
             </span>
             {classifyMutation.data.skipped > 0 && (
-              <span className="px-2 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink-soft">
+              <span className="inline-flex h-6 items-center rounded-sm border border-border px-2 text-xs tabular-nums text-ink-soft">
                 {t('reasoningLines.classifySkipped', { count: classifyMutation.data.skipped })}
               </span>
             )}
             {classifyMutation.data.errors > 0 && (
-              <span className="px-2 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-oxblood">
+              <span className="inline-flex h-6 items-center rounded-sm border border-border px-2 text-xs tabular-nums text-ink-soft">
                 {t('reasoningLines.classifyErrors', { count: classifyMutation.data.errors })}
               </span>
             )}
           </div>
         )}
         {classifyMutation.isError && (
-          <span className="text-xs font-mono text-oxblood">
+          <span role="alert" className="text-sm text-destructive">
             {t('reasoningLines.classifyError')}
           </span>
         )}
@@ -560,8 +557,8 @@ export default function ReasoningLineDetailPage() {
       {/* ----------------------------------------------------------------- */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 className="text-lg font-serif font-semibold text-ink flex items-center gap-2">
-            <Activity className="h-5 w-5 text-oxblood" />
+          <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
+            <Activity className="size-4 text-ink-muted" aria-hidden />
             {t('reasoningLines.driftHeading')}
           </h2>
           {isAdmin && (
@@ -570,9 +567,9 @@ export default function ReasoningLineDetailPage() {
               size="sm"
               onClick={() => driftMutation.mutate()}
               disabled={driftMutation.isPending}
-              className="flex items-center gap-1.5 text-xs font-mono rounded-none border-rule"
+              className="sm:min-w-36"
             >
-              <Activity className="h-3.5 w-3.5 text-oxblood" />
+              <Activity aria-hidden />
               {driftMutation.isPending
                 ? t('reasoningLines.driftPending')
                 : t('reasoningLines.driftAnalyze')}
@@ -581,7 +578,7 @@ export default function ReasoningLineDetailPage() {
         </div>
 
         {driftMutation.isError && (
-          <span className="text-xs font-mono text-oxblood">
+          <span role="alert" className="text-sm text-destructive">
             {t('reasoningLines.driftError')}
           </span>
         )}
@@ -607,8 +604,8 @@ export default function ReasoningLineDetailPage() {
       {/* Related Lines section (M6)                                         */}
       {/* ----------------------------------------------------------------- */}
       <div className="space-y-4">
-        <h2 className="text-lg font-serif font-semibold text-ink flex items-center gap-2">
-          <Link2 className="h-5 w-5 text-oxblood" />
+        <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
+          <Link2 className="size-4 text-ink-muted" aria-hidden />
           {t('reasoningLines.relatedHeading')}
         </h2>
 
@@ -633,7 +630,7 @@ export default function ReasoningLineDetailPage() {
         )}
 
         {relatedQuery.data && relatedQuery.data.related.length > 0 && (
-          <EditorialCard flat className="p-4">
+          <EditorialCard flat className="rounded-lg p-4">
             <div className="space-y-3">
               {relatedQuery.data.related.map((related) => (
                 <RelatedLineCard key={related.id} related={related} />
@@ -666,10 +663,10 @@ function TimelineEntry({
   const similarityPct = Math.round(member.similarity_to_centroid * 100);
   const similarityTone =
     similarityPct >= 80
-      ? 'text-ink'
+      ? 'text-foreground'
       : similarityPct >= 60
-        ? 'text-gold-text'
-        : 'text-oxblood';
+        ? 'text-ink-soft'
+        : 'text-ink-muted';
 
   return (
     <Link
@@ -679,8 +676,8 @@ function TimelineEntry({
       <div className="relative flex items-start gap-4 pl-0">
         {/* Timeline dot */}
         <div className="relative z-10 flex-shrink-0 flex items-center justify-center w-[47px]">
-          <div className="w-7 h-7 rounded-none bg-parchment border border-rule group-hover:border-ink flex items-center justify-center transition-colors">
-            <span className="text-[10px] font-mono text-ink tabular-nums">
+          <div className="w-7 h-7 rounded-md bg-card border border-border group-hover:border-rule-strong flex items-center justify-center transition-colors">
+            <span className="text-xs tabular-nums text-foreground">
               {member.position_in_line || index + 1}
             </span>
           </div>
@@ -688,11 +685,11 @@ function TimelineEntry({
 
         {/* Card content */}
         <div className="flex-1 min-w-0 pb-3">
-          <div className="p-3 rounded-none bg-parchment border border-rule hover:-translate-y-px transition-transform">
+          <div className="p-3 rounded-md bg-card border border-border hover:-translate-y-px transition-transform">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1">
                 {/* Signature */}
-                <p className="text-sm font-semibold text-ink group-hover:text-oxblood transition-colors">
+                <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                   {member.signature}
                 </p>
 
@@ -701,7 +698,7 @@ function TimelineEntry({
                   {member.court_name}
                   {member.decision_date && (
                     <span className="inline-flex items-center gap-1 ml-2">
-                      <Calendar className="h-3 w-3" />
+                      <Calendar className="size-3.5" />
                       {formatDate(member.decision_date)}
                     </span>
                   )}
@@ -717,12 +714,12 @@ function TimelineEntry({
                 {/* Extra metadata */}
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {member.reasoning_pattern && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-none border border-rule text-ink bg-transparent">
+                    <span className="rounded-sm border border-border px-1.5 py-0.5 text-xs text-foreground">
                       {member.reasoning_pattern}
                     </span>
                   )}
                   {member.outcome_direction && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-none border border-rule text-ink bg-transparent">
+                    <span className="rounded-sm border border-border px-1.5 py-0.5 text-xs text-foreground">
                       {outcomeLabels?.[member.outcome_direction as OutcomeKey] ??
                         member.outcome_direction}
                     </span>
@@ -732,10 +729,10 @@ function TimelineEntry({
 
               {/* Right side: similarity + link icon */}
               <div className="flex-shrink-0 flex flex-col items-end gap-1">
-                <span className={`text-xs font-mono tabular-nums ${similarityTone}`}>
+                <span className={`text-xs tabular-nums ${similarityTone}`}>
                   {similarityPct}%
                 </span>
-                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ExternalLink className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
             </div>
           </div>
@@ -751,20 +748,20 @@ function RelatedLineCard({ related }: { related: RelatedLine }) {
   const relatednessPct = Math.round(related.relatedness_score * 100);
   const relatednessTone =
     relatednessPct >= 70
-      ? 'text-ink'
+      ? 'text-foreground'
       : relatednessPct >= 50
-        ? 'text-gold-text'
-        : 'text-oxblood';
+        ? 'text-ink-soft'
+        : 'text-ink-muted';
 
   return (
     <Link
       href={`/reasoning-lines/${related.id}`}
       className="block group"
     >
-      <div className="flex items-start justify-between gap-3 p-3 rounded-none bg-parchment border border-rule hover:-translate-y-px transition-transform">
+      <div className="flex items-start justify-between gap-3 p-3 rounded-md bg-card border border-border hover:-translate-y-px transition-transform">
         <div className="min-w-0 flex-1 space-y-2">
           {/* Label */}
-          <p className="text-sm font-semibold text-ink group-hover:text-oxblood transition-colors truncate">
+          <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate">
             {related.label}
           </p>
 
@@ -778,7 +775,7 @@ function RelatedLineCard({ related }: { related: RelatedLine }) {
           {/* Metadata row */}
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
-              <Hash className="h-3 w-3" />
+              <Hash className="size-3.5" />
               {t('reasoningLines.caseCount', { count: related.case_count })}
             </span>
           </div>
@@ -790,7 +787,7 @@ function RelatedLineCard({ related }: { related: RelatedLine }) {
                 <Badge
                   key={base}
                   variant="outline"
-                  className="text-xs font-mono border-rule text-ink bg-transparent"
+                  className="text-xs text-foreground"
                 >
                   {base}
                 </Badge>
@@ -805,7 +802,7 @@ function RelatedLineCard({ related }: { related: RelatedLine }) {
                 <Badge
                   key={kw}
                   variant="outline"
-                  className="text-xs font-mono border-rule text-ink bg-transparent"
+                  className="text-xs text-foreground"
                 >
                   {kw}
                 </Badge>
@@ -817,11 +814,11 @@ function RelatedLineCard({ related }: { related: RelatedLine }) {
         {/* Right side: relatedness score + arrow */}
         <div className="flex-shrink-0 flex flex-col items-end gap-1.5">
           <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-none text-xs font-mono border border-rule tabular-nums ${relatednessTone}`}
+            className={`inline-flex h-6 items-center rounded-sm border border-border px-2 text-xs tabular-nums ${relatednessTone}`}
           >
             {relatednessPct}%
           </span>
-          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+          <ExternalLink className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
       </div>
     </Link>

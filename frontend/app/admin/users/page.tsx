@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAdminUsers } from "@/lib/api/admin";
 import { ErrorCard } from "@/lib/styles/components";
 import { StatusBadge } from "@/components/editorial";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/charts/layout";
+import { AdminPage, SkeletonLine, adminTable } from "@/components/admin/admin-ui";
 import logger from "@/lib/logger";
 import { useEffect } from "react";
 
@@ -13,221 +17,164 @@ const pageLogger = logger.child("AdminUsersPage");
 const PER_PAGE = 20;
 
 function formatDate(iso: string | null): string {
- if (!iso) return"—";
- return new Date(iso).toLocaleDateString(undefined, {
- year: "numeric",
- month: "short",
- day: "numeric",
- });
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 export default function AdminUsersPage() {
- const [page, setPage] = useState(1);
- const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
 
- const { data, isLoading, isError, error, refetch } = useAdminUsers(page, PER_PAGE);
+  const { data, isLoading, isError, error, refetch } = useAdminUsers(page, PER_PAGE);
 
- // The raw exception is for us, not for the admin looking at the screen.
- useEffect(() => {
- if (error) pageLogger.error("Failed to load admin users", error);
- }, [error]);
+  // The raw exception is for us, not for the admin looking at the screen.
+  useEffect(() => {
+    if (error) pageLogger.error("Failed to load admin users", error);
+  }, [error]);
 
- const users = data?.users ?? [];
- const total = data?.total ?? 0;
- const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const users = data?.users ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
 
- // Client-side filter on the current page of results
- const filtered = query
- ? users.filter((u) =>
- u.email.toLowerCase().includes(query.toLowerCase())
- )
- : users;
+  // Client-side filter on the current page of results
+  const filtered = query
+    ? users.filter((u) =>
+        u.email.toLowerCase().includes(query.toLowerCase())
+      )
+    : users;
 
- return (
- <div className="min-h-screen bg-background px-8 py-10">
- <div className="max-w-6xl mx-auto">
+  return (
+    <AdminPage>
+      <PageHeader title="Users" description="Accounts, roles and sign-in dates." />
 
- {/* Page heading */}
- <div className="mb-8">
- <h1 className="font-serif text-3xl font-normal text-foreground tracking-tight">Users</h1>
- <p className="mt-1 text-sm text-muted-foreground">Manage platform accounts and roles.</p>
- </div>
+      <div className="flex flex-col gap-4">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
+          <Input
+            type="search"
+            aria-label="Filter by email"
+            placeholder="Filter by email"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            className="h-9 pl-9"
+          />
+        </div>
 
- {/* Search */}
- <div className="mb-6 relative max-w-sm">
- <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none"/>
- <input
- type="text"
- placeholder="Filter by email…"
- value={query}
- onChange={(e) => {
- setQuery(e.target.value);
- setPage(1);
- }}
- className="w-full rounded-none border border-rule bg-parchment pl-9 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink"
- />
- </div>
+        {isError && (
+          <div role="alert">
+            <ErrorCard
+              title="The user list could not be loaded"
+              message={`The admin users endpoint did not respond, so page ${page} of the account list is unavailable. No accounts were changed. Retry, and if it keeps failing check Admin → System for service health.`}
+              onRetry={() => { void refetch(); }}
+              retryLabel="Reload users"
+            />
+          </div>
+        )}
 
- {/* Error */}
- {isError && (
- <div role="alert" className="mb-6">
- <ErrorCard
- title="The user list could not be loaded"
- message={`The admin users endpoint did not respond, so page ${page} of the account list is unavailable. No accounts were changed. Retry, and if it keeps failing check Admin → System for service health.`}
- onRetry={() => { void refetch(); }}
- retryLabel="Reload users"
- />
- </div>
- )}
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <div className="overflow-x-auto">
+            <table className={adminTable.table}>
+              <thead>
+                <tr className={adminTable.headRow}>
+                  <th className={adminTable.th}>Email</th>
+                  <th className={adminTable.th}>Role</th>
+                  <th className={adminTable.th}>Created</th>
+                  <th className={adminTable.th}>Last sign-in</th>
+                  <th className={adminTable.th}>Email status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading ? (
+                  Array.from({ length: 8 }).map((_, i) => (
+                    <tr key={i} className={adminTable.row}>
+                      <td className={adminTable.td}><SkeletonLine className="w-48" /></td>
+                      <td className={adminTable.td}><SkeletonLine className="w-12" /></td>
+                      <td className={adminTable.td}><SkeletonLine className="w-24" /></td>
+                      <td className={adminTable.td}><SkeletonLine className="w-24" /></td>
+                      <td className={adminTable.td}><SkeletonLine className="w-20" /></td>
+                    </tr>
+                  ))
+                ) : filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className={adminTable.empty}>
+                      {query
+                        ? `No account on this page matches “${query}”. The filter only searches the ${users.length} accounts on page ${page}, so clear it or go to another page to search further.`
+                        : "No accounts yet. Users appear here as soon as they sign up."}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((user) => (
+                    <tr key={user.id} className={adminTable.row}>
+                      <td className={`${adminTable.td} max-w-[20rem] truncate text-foreground`} title={user.email}>
+                        {user.email}
+                      </td>
+                      <td className={adminTable.td}>
+                        {user.is_admin ? (
+                          <StatusBadge status="verified" label="Admin" size="sm" showDot={false} className="font-sans" />
+                        ) : (
+                          <span className="text-sm text-ink-soft">User</span>
+                        )}
+                      </td>
+                      <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-ink-soft`}>
+                        {formatDate(user.created_at)}
+                      </td>
+                      <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-ink-soft`}>
+                        {formatDate(user.last_sign_in_at)}
+                      </td>
+                      <td className={adminTable.td}>
+                        <StatusBadge
+                          status={user.email_confirmed_at ? "verified" : "pending"}
+                          label={user.email_confirmed_at ? "Confirmed" : "Pending"}
+                          size="sm"
+                          className="font-sans"
+                        />
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
 
- {/* Table */}
- <div className="rounded-none border border-rule bg-parchment overflow-hidden">
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
- <tr className="border-b border-rule">
- <th className="px-6 py-3 text-left text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Email
- </th>
- <th className="px-6 py-3 text-left text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Role
- </th>
- <th className="px-6 py-3 text-left text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Created
- </th>
- <th className="px-6 py-3 text-left text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Last Sign In
- </th>
- <th className="px-6 py-3 text-left text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Confirmed
- </th>
- <th className="px-6 py-3 text-right text-xs font-mono text-muted-foreground uppercase tracking-wider">
- Actions
- </th>
- </tr>
- </thead>
- <tbody>
- {isLoading ? (
- Array.from({ length: 8 }).map((_, i) => (
- <tr key={i} className="border-b border-rule animate-pulse">
- <td className="px-6 py-4">
- <div className="h-4 w-48 rounded-none bg-parchment-deep"/>
- </td>
- <td className="px-6 py-4">
- <div className="h-5 w-12 rounded-none bg-parchment-deep"/>
- </td>
- <td className="px-6 py-4">
- <div className="h-4 w-24 rounded-none bg-parchment-deep"/>
- </td>
- <td className="px-6 py-4">
- <div className="h-4 w-24 rounded-none bg-parchment-deep"/>
- </td>
- <td className="px-6 py-4">
- <div className="h-5 w-16 rounded-none bg-parchment-deep"/>
- </td>
- <td className="px-6 py-4 text-right">
- <div className="h-7 w-16 rounded-none bg-parchment-deep ml-auto"/>
- </td>
- </tr>
- ))
- ) : filtered.length === 0 ? (
- <tr>
- <td
- colSpan={6}
- className="px-6 py-10 text-center text-sm text-muted-foreground"
- >
- {query
- ? `No account on this page matches “${query}”. The filter only searches the ${users.length} accounts loaded for page ${page} — clear it or move to another page to widen the search.`
- : "No accounts exist yet. Users appear here as soon as they sign up."}
- </td>
- </tr>
- ) : (
- filtered.map((user) => (
- <tr
- key={user.id}
- className="border-b border-rule last:border-0"
- >
- <td className="px-6 py-4 font-medium text-foreground">
- {user.email}
- </td>
- <td className="px-6 py-4">
- {user.is_admin ? (
- <StatusBadge
- status="verified"
- label="admin"
- size="sm"
- />
- ) : (
- <span className="inline-flex px-2 py-0.5 text-xs font-mono font-medium border border-rule text-ink-soft bg-parchment-deep">
- user
- </span>
- )}
- </td>
- <td className="px-6 py-4 text-muted-foreground tabular-nums">
- {formatDate(user.created_at)}
- </td>
- <td className="px-6 py-4 text-muted-foreground tabular-nums">
- {formatDate(user.last_sign_in_at)}
- </td>
- <td className="px-6 py-4">
- <StatusBadge
- status={user.email_confirmed_at ? "verified" : "pending"}
- label={user.email_confirmed_at ? "confirmed" : "pending"}
- size="sm"
- />
- </td>
- <td className="px-6 py-4 text-right">
- <button
- type="button"
- className="inline-flex items-center gap-1.5 rounded-none border border-rule px-3 py-1.5 text-xs font-medium text-foreground hover:bg-parchment-deep transition-colors"
- >
- <Eye className="size-3.5"/>
- View
- </button>
- </td>
- </tr>
- ))
- )}
- </tbody>
- </table>
- </div>
-
- {/* Footer: count + pagination */}
- <div className="px-6 py-3 border-t border-rule flex items-center justify-between">
- <p className="text-xs text-muted-foreground">
- {isLoading
- ? "Loading…"
- : `Showing ${filtered.length} of ${total} users`}
- </p>
- {totalPages > 1 && (
- <div className="flex items-center gap-2">
- <button
- type="button"
- onClick={() => setPage((p) => Math.max(1, p - 1))}
- disabled={page === 1 || isLoading}
- className="inline-flex items-center gap-1 rounded-none border border-rule px-2 py-1 text-xs font-medium text-foreground hover:bg-parchment-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
- >
- <ChevronLeft className="size-3.5"/>
- Prev
- </button>
- <span className="text-xs font-mono text-muted-foreground">
- {page} / {totalPages}
- </span>
- <button
- type="button"
- onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
- disabled={page === totalPages || isLoading}
- className="inline-flex items-center gap-1 rounded-none border border-rule px-2 py-1 text-xs font-medium text-foreground hover:bg-parchment-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
- >
- Next
- <ChevronRight className="size-3.5"/>
- </button>
- </div>
- )}
- </div>
- </div>
-
- </div>
- </div>
- );
+          <div className="flex min-h-12 items-center justify-between gap-4 border-t border-border px-5 py-2">
+            <p className="text-sm tabular-nums text-ink-muted">
+              {isLoading ? "Loading…" : `${filtered.length} of ${total} users`}
+            </p>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1 || isLoading}
+                >
+                  <ChevronLeft aria-hidden />
+                  Previous
+                </Button>
+                <span className="min-w-12 text-center text-sm tabular-nums text-ink-muted">
+                  {page} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages || isLoading}
+                >
+                  Next
+                  <ChevronRight aria-hidden />
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </AdminPage>
+  );
 }

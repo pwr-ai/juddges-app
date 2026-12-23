@@ -75,7 +75,7 @@ export function SectionHeader({
         {variant === "bar" ? (
           <div className="pwr-bar flex flex-col gap-2 py-4">
             {eyebrow && (
-              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-pwr-sand">
+              <span className="text-xs tracking-[0.18em] text-pwr-sand">
                 {eyebrow}
               </span>
             )}

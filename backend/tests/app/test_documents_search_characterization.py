@@ -31,12 +31,12 @@ from app.services.search import SearchServiceError
 # does, this constant is the ONLY line in this file that may change — every
 # assertion below must still hold, or the move changed behavior.
 SEARCH_MODULE = "app.judgments_pkg.search"
-# The source-module patches below (app.search_cache.*, app.services.search_cache.*,
+# The source-module patches below (app.search_cache.*,
 # app.sentry.capture_exception, app.search_telemetry.record_search,
 # app.services.search.MeiliSearchService) are move-proof ONLY while Task 7 keeps
 # those imports inside the function body. If they are hoisted to module level the
 # real functions would run, and negative assertions such as
-# `not called("set_cached_results")` could then pass vacuously.
+# `not called("set_cached_rows")` could then pass vacuously.
 
 # The 14 helpers the body calls, in the order they are listed in the module.
 HELPERS = (
@@ -191,12 +191,12 @@ def h(monkeypatch: pytest.MonkeyPatch) -> Harness:
 
     # Imported inside the body at call time: patch at the real home.
     monkeypatch.setattr(
-        "app.services.search_cache.get_cached_results",
-        asyn("get_cached_results", lambda: hx.cached_results),
+        "app.search_cache.get_cached_rows",
+        asyn("get_cached_rows", lambda: hx.cached_results),
     )
     monkeypatch.setattr(
-        "app.services.search_cache.set_cached_results",
-        asyn("set_cached_results", None),
+        "app.search_cache.set_cached_rows",
+        asyn("set_cached_rows", None),
     )
 
     async def get_cached_search(*a: Any, **kw: Any) -> Any:
@@ -416,24 +416,17 @@ async def test_happy_path_passes_values_between_helpers(h: Harness) -> None:
     req = make_request(limit_docs=7, offset=3, alpha=0.9, result_view="full")
     resp = await search_documents(req)
 
-    # full-response cache: request-only key, user_id passed as keyword None
+    # response layer: keyed on the request, public audience
     ((a, kw),) = h.args["get_cached_search"]
-    assert a == (req,) and kw == {"user_id": None}
+    assert a == (req,) and kw == {"audience": "public"}
     ((a, kw),) = h.args["set_cached_search"]
     assert len(a) == 2 and a[0] is req and a[1] is resp
-    assert kw == {"user_id": None}
-    # results cache: keyed on the keyword query, effective filters, alpha, paging
-    ((_, kw),) = h.args["get_cached_results"]
-    assert kw == {
-        "query": "keyword q",
-        "filters": EFFECTIVE_FILTERS,
-        "alpha": 0.4,
-        "limit": 7,
-        "offset": 3,
-    }
-    ((_, kw),) = h.args["set_cached_results"]
-    assert kw["filters"] == EFFECTIVE_FILTERS
-    assert kw["limit"] == 7 and kw["offset"] == 3
+    assert kw == {"audience": "public"}
+    # rows layer: keyed on the exact RPC params, public audience
+    ((a, kw),) = h.args["get_cached_rows"]
+    assert a == ({"rpc": "params"},) and kw == {"audience": "public"}
+    ((a, kw),) = h.args["set_cached_rows"]
+    assert a == ({"rpc": "params"}, RAW_RESULTS) and kw == {"audience": "public"}
 
     ((a, _),) = h.args["_prepare_search_queries"]
     assert a == (req, req.query)
@@ -507,7 +500,7 @@ async def test_results_cache_hit_skips_hybrid_search_and_write(h: Harness) -> No
 
     assert not h.called("_run_hybrid_search")
     assert h.helper_calls().count("_get_search_client") == 1  # count client only
-    assert not h.called("set_cached_results")
+    assert not h.called("set_cached_rows")
     ((a, _),) = h.args["_rerank_if_enabled"]
     assert a[1] == [{"id": "from-results-cache"}]
     ((_, kw),) = h.args["_build_search_timing_breakdown"]
@@ -517,10 +510,8 @@ async def test_results_cache_hit_skips_hybrid_search_and_write(h: Harness) -> No
 @pytest.mark.unit
 async def test_fresh_results_are_written_to_results_cache(h: Harness) -> None:
     await search_documents(make_request())
-    ((_, kw),) = h.args["set_cached_results"]
-    assert kw["query"] == "keyword q"
-    assert kw["results"] == RAW_RESULTS
-    assert kw["alpha"] == 0.4
+    ((a, kw),) = h.args["set_cached_rows"]
+    assert a == ({"rpc": "params"}, RAW_RESULTS)
 
 
 # 5 ──────────────────────────────────────────────────────────────────────────
@@ -616,7 +607,8 @@ async def test_zero_results_in_thinking_mode_trigger_fallbacks(h: Harness) -> No
     assert tkw["vector_fallback"] is True
     assert resp.enhanced_query == "fallback query"
     # fallback results are written to the results cache
-    assert h.args["set_cached_results"][0][1]["results"] == FALLBACK_RESULTS
+    # (under the original RPC params, not the fallback's)
+    assert h.args["set_cached_rows"][0][0] == ({"rpc": "params"}, FALLBACK_RESULTS)
 
 
 @pytest.mark.unit
@@ -629,7 +621,7 @@ async def test_zero_results_in_rabbit_mode_do_not_trigger_fallbacks(
     await search_documents(make_request(mode="rabbit"))
 
     assert not h.called("_run_zero_result_fallbacks")
-    assert not h.called("set_cached_results")  # empty results are never cached
+    assert not h.called("set_cached_rows")  # empty results are never cached
     ((a, _),) = h.args["_rerank_if_enabled"]
     assert a[1] == []
 
@@ -668,10 +660,10 @@ RAISE_SITES = (
     "_generate_search_embedding",
     "_detect_search_language",
     "_build_search_rpc_params",
-    "get_cached_results",
+    "get_cached_rows",
     "_get_search_client",
     "_run_hybrid_search",
-    "set_cached_results",
+    "set_cached_rows",
     "_rerank_if_enabled",
     "_build_search_result_payload",
     "_build_search_timing_breakdown",

@@ -122,7 +122,7 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  const columns: LegacyColumnDef<FlatField>[] = [
  {
  accessorKey: "path",
- header: "Field Name",
+ header: "Field",
  cell: ({ row }) => {
  const level = row.original.level;
  const isNested = level > 0;
@@ -132,7 +132,7 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  return (
  <div
  className={cn(
-"flex items-center gap-2 py-1 w-full min-w-[250px] max-w-[500px]",
+"flex w-full min-w-[9rem] max-w-[500px] items-center gap-2 py-1 sm:min-w-[250px]",
         isNested && "border-l-2 border-l-rule-strong pl-3 ml-2 pr-2"
       )}
       style={{ paddingLeft: isNested ? undefined : `${level * 20}px` }}
@@ -169,15 +169,12 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  }}
  autoFocus
  className={cn(
-"h-9 text-sm font-semibold w-full",
-"bg-white",
-"border-2 border-primary/50",
-"ring-2 ring-primary/20",
-"focus:border-primary focus:ring-primary/40"
+"h-9 text-sm font-medium w-full",
+"bg-card"
  )}
  onClick={(e) => e.stopPropagation()}
  onFocus={(e) => e.stopPropagation()}
- placeholder="Enter field name..."
+ placeholder="Field name"
  />
  <div className="flex items-center gap-2 justify-end">
  <button
@@ -185,30 +182,30 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  e.stopPropagation();
  handleCellSave(row.original);
  }}
- className="px-3 py-1.5 text-xs font-medium hover:bg-primary/10 rounded transition-colors flex items-center gap-1.5"
+ className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
  title="Save"
  >
- <Check className="h-3.5 w-3.5 text-primary"/>
- <span className="text-primary">Save</span>
+ <Check className="size-4" aria-hidden/>
+ Save
  </button>
  <button
  onClick={(e) => {
  e.stopPropagation();
  handleCellCancel();
  }}
- className="px-3 py-1.5 text-xs font-medium hover:bg-destructive/10 rounded transition-colors flex items-center gap-1.5"
+ className="flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-ink-soft transition-colors hover:bg-muted active:scale-[0.98]"
  title="Cancel"
  >
- <X className="h-3.5 w-3.5 text-destructive"/>
- <span className="text-destructive">Cancel</span>
+ <X className="size-4" aria-hidden/>
+ Cancel
  </button>
  </div>
  </div>
  ) : (
  <span
  className={cn(
-"font-semibold",
- isNested ? "text-sm text-foreground/90": "text-base text-foreground",
+"text-sm font-medium",
+ isNested ? "text-ink-soft": "text-foreground",
  editable && onFieldUpdate &&"cursor-pointer hover:text-primary transition-colors"
  )}
  onClick={(e) => {
@@ -303,15 +300,12 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  }}
  autoFocus
  className={cn(
-"text-sm min-h-[80px] resize-none w-full",
-"bg-white",
-"border-2 border-primary/50",
-"ring-2 ring-primary/20",
-"focus:border-primary focus:ring-primary/40"
+"text-sm min-h-20 resize-none w-full",
+"bg-card"
  )}
  onClick={(e) => e.stopPropagation()}
  onFocus={(e) => e.stopPropagation()}
- placeholder="Enter field description..."
+ placeholder="What this field holds"
  />
  <div className="flex items-center gap-2 justify-end">
  <button
@@ -319,22 +313,22 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  e.stopPropagation();
  handleCellSave(row.original);
  }}
- className="px-3 py-1.5 text-xs font-medium hover:bg-primary/10 rounded transition-colors flex items-center gap-1.5"
+ className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
  title="Save"
  >
- <Check className="h-3.5 w-3.5 text-primary"/>
- <span className="text-primary">Save</span>
+ <Check className="size-4" aria-hidden/>
+ Save
  </button>
  <button
  onClick={(e) => {
  e.stopPropagation();
  handleCellCancel();
  }}
- className="px-3 py-1.5 text-xs font-medium hover:bg-destructive/10 rounded transition-colors flex items-center gap-1.5"
+ className="flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-ink-soft transition-colors hover:bg-muted active:scale-[0.98]"
  title="Cancel"
  >
- <X className="h-3.5 w-3.5 text-destructive"/>
- <span className="text-destructive">Cancel</span>
+ <X className="size-4" aria-hidden/>
+ Cancel
  </button>
  </div>
  </div>
@@ -347,16 +341,16 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  }
  }}
  className={cn(
- editable && onFieldUpdate &&"cursor-pointer hover:bg-primary/5 rounded p-2 -m-2 transition-colors"
+ editable && onFieldUpdate &&"cursor-pointer hover:bg-muted rounded-md p-2 -m-2 transition-colors"
  )}
  >
  {description ? (
- <p className="text-sm text-foreground/80 leading-relaxed break-words">
+ <p className="text-sm text-ink-soft leading-relaxed break-words">
  {description}
  </p>
  ) : (
- <span className="text-xs text-muted-foreground/60 italic">
- {editable && onFieldUpdate ? "Click to add description": "No description provided"}
+ <span className="text-sm text-ink-muted">
+ {editable && onFieldUpdate ? "Add a description": "No description"}
  </span>
  )}
  </div>
@@ -386,46 +380,48 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  });
 
  return (
- <div className="space-y-6">
+ <div className="flex flex-col gap-4">
  {/* Toolbar */}
- <div className="flex items-center gap-4">
+ <div className="flex flex-wrap items-center gap-3">
  {/* Search */}
- <div className="flex-1 max-w-md relative">
- <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10"/>
+ <div className="relative w-full sm:max-w-sm">
+ <Search className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-ink-muted" aria-hidden/>
  <Input
- placeholder="Search all fields..."
+ placeholder="Search fields"
  value={globalFilter ?? ""}
  onChange={(event) => setGlobalFilter(event.target.value)}
- className="pl-10 h-10 rounded-none border border-rule bg-parchment text-ink focus:border-ink focus-visible:ring-0"
+ className="h-9 bg-card pl-9 text-foreground"
+ aria-label="Search fields"
  />
  </div>
  {/* Stats - next to search input */}
- <div className="text-sm font-mono text-ink-soft rounded-none px-4 py-2 border border-rule bg-parchment">
- Showing <span className="text-ink font-semibold tabular-nums">{table.getFilteredRowModel().rows.length}</span> of{" "}
- <span className="text-ink font-semibold tabular-nums">{fields.length}</span> fields
- </div>
+ {table.getFilteredRowModel().rows.length !== fields.length && (
+ <p className="text-sm tabular-nums text-ink-muted" aria-live="polite">
+ {table.getFilteredRowModel().rows.length} of {fields.length} fields
+ </p>
+ )}
  </div>
 
  {/* Table */}
- <div className="rounded-none border border-rule bg-parchment overflow-hidden">
+ <div className="overflow-hidden rounded-lg border border-border bg-card">
  <Table scrollLabel="Schema fields table">
  <TableHeader>
  {table.getHeaderGroups().map((headerGroup) => (
  <TableRow
  key={headerGroup.id}
- className="bg-parchment-deep border-b border-rule"
+ className="border-b border-border bg-card hover:bg-card"
  >
  {headerGroup.headers.map((header) => {
  return (
  <TableHead
  key={header.id}
- className="whitespace-nowrap font-mono text-xs uppercase tracking-wider text-ink-soft py-3 px-6"
+ className="h-10 whitespace-nowrap px-4 text-sm font-normal text-ink-muted"
  >
  {header.isPlaceholder ? null : (
  <div
  className={
  header.column.getCanSort()
- ? "cursor-pointer select-none flex items-center gap-1.5 hover:text-ink transition-colors"
+ ? "cursor-pointer select-none flex items-center gap-1.5 hover:text-foreground transition-colors"
  : ""
  }
  onClick={header.column.getToggleSortingHandler()}
@@ -448,21 +444,16 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  </TableHeader>
  <TableBody>
  {table.getRowModel().rows?.length ? (
- table.getRowModel().rows.map((row, index) => {
- const isNested = row.original.level > 0;
+ table.getRowModel().rows.map((row) => {
  return (
  <TableRow
  key={row.id}
  data-state={row.getIsSelected() && "selected"}
  className={cn(
  onRowClick && !editingCell && "cursor-pointer transition-colors",
- "border-b border-rule",
- isNested
- ? "bg-muted/20"
- : index % 2 === 0
- ? "bg-parchment"
- : "bg-parchment-deep/30",
- !editingCell && "hover:bg-parchment-deep/60"
+ "border-b border-border",
+ "bg-card",
+ !editingCell && "hover:bg-muted/60"
  )}
  onClick={() => {
  if (!editingCell) {
@@ -473,7 +464,7 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  {row.getVisibleCells().map((cell) => (
  <TableCell
  key={cell.id}
- className="whitespace-normal break-words py-4 px-6 align-top"
+ className="whitespace-normal break-words px-4 py-3 align-top"
  >
  {flexRender(
  cell.column.columnDef.cell,
@@ -488,9 +479,9 @@ export function SchemaFieldsTable({ fields, onRowClick, onFieldUpdate, editable 
  <TableRow>
  <TableCell
  colSpan={columns.length}
- className="h-24 text-center font-mono text-xs text-ink-soft bg-parchment"
+ className="h-24 bg-card text-center text-sm text-ink-muted"
  >
- No fields found.
+ No fields match
  </TableCell>
  </TableRow>
  )}

@@ -1,8 +1,9 @@
 "use client";
 
-import { Database, Languages, type LucideIcon } from "lucide-react";
+import { ArrowRight, Database, Languages, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 
-import { EditorialButton } from "@/components/editorial";
+import { Button } from "@/components/ui/button";
 import { useOptionalTranslation } from "@/contexts/LanguageContext";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { buildSearchHref } from "@/lib/searchHref";
@@ -94,20 +95,19 @@ export function SearchModesOverview({
             key={mode.id}
             aria-labelledby={`search-mode-${mode.id}`}
             className={cn(
-              "flex flex-col border border-rule bg-parchment",
-              mode.id === "full" ? "border-t-4 border-t-oxblood" : "border-t-4 border-t-ink",
+              "flex flex-col rounded-lg border border-border bg-card",
               compact ? "p-5" : "p-6 md:p-8"
             )}
           >
-            <p className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-oxblood">
-              <Icon className="size-3.5" aria-hidden />
+            <p className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
+              <Icon className="size-4 text-ink-muted" aria-hidden />
               {corpus}
             </p>
             <h3
               id={`search-mode-${mode.id}`}
               className={cn(
-                "mt-2 font-serif leading-tight text-ink",
-                compact ? "text-2xl" : "text-3xl"
+                "mt-2 font-medium leading-tight text-foreground",
+                compact ? "text-lg" : "text-xl"
               )}
             >
               <span className="sr-only">{label}</span>
@@ -115,29 +115,22 @@ export function SearchModesOverview({
             </h3>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">{t(mode.descriptionKey)}</p>
             {liveCount && (
-              <p className="mt-1 font-mono text-xs uppercase tracking-[0.12em] text-ink-soft tabular-nums">
+              <p className="mt-1 text-[13px] tabular-nums text-ink-muted">
                 {liveCount} · Poland · England &amp; Wales
               </p>
             )}
-            <ul className="mt-4 flex-1 space-y-1.5 text-sm leading-relaxed text-ink-soft">
+            <ul className="mt-4 flex flex-1 list-disc flex-col gap-1.5 pl-5 text-sm leading-6 text-ink-soft marker:text-ink-muted">
               {mode.points.map((point) => (
-                <li key={point} className="flex gap-2">
-                  <span aria-hidden className="text-gold">
-                    ·
-                  </span>
-                  {point}
-                </li>
+                <li key={point}>{point}</li>
               ))}
             </ul>
             <div className="mt-5">
-              <EditorialButton
-                href={searchModeHref(mode.id)}
-                variant={mode.id === "full" ? "primary" : "secondary"}
-                size={compact ? "sm" : "md"}
-                arrow
-              >
-                {mode.cta}
-              </EditorialButton>
+              <Button asChild variant={mode.id === "full" ? "default" : "outline"} size={compact ? "sm" : "default"}>
+                <Link href={searchModeHref(mode.id)}>
+                  {mode.cta}
+                  <ArrowRight aria-hidden />
+                </Link>
+              </Button>
             </div>
           </section>
         );

@@ -1,7 +1,8 @@
 "use client";
 
-import { SearchX, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useOptionalTranslation } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
 
 interface ActiveFilter {
@@ -26,7 +27,7 @@ interface ZeroResultsEmptyStateProps {
  * A purposeful empty state for zero-result searches.
  *
  * Shows:
- * - A bilingual (Polish + English) message naming the query.
+ * - A message naming the query, in the interface language.
  * - A short-query guard (<3 chars shows a different prompt).
  * - Active filter chips so the user can quickly clear them.
  * - Hard-coded sample queries for discovery.
@@ -43,6 +44,35 @@ const SAMPLE_QUERIES = [
   "breach of contract damages",
 ];
 
+const COPY = {
+  en: {
+    tooShortTitle: "Type at least 3 characters",
+    tooShortBody: "Search needs at least 3 characters to match judgments.",
+    title: "No judgments found",
+    noResultsFor: "Nothing matched",
+    try: "Try shorter or more general words, or switch between Polish and English.",
+    tryFilters: "Active filters narrow the results; clear them below.",
+    activeFilters: "Active filters",
+    removeFilter: "Remove filter",
+    clearAll: "Clear all",
+    samples: "Or try one of these searches",
+    searchFor: "Search for",
+  },
+  pl: {
+    tooShortTitle: "Wpisz co najmniej 3 znaki",
+    tooShortBody: "Wyszukiwanie potrzebuje co najmniej 3 znaków, aby dopasować orzeczenia.",
+    title: "Nie znaleziono orzeczeń",
+    noResultsFor: "Brak wyników dla",
+    try: "Spróbuj krótszych lub ogólniejszych słów albo zmień język wyszukiwania.",
+    tryFilters: "Aktywne filtry zawężają wyniki; możesz je usunąć poniżej.",
+    activeFilters: "Aktywne filtry",
+    removeFilter: "Usuń filtr",
+    clearAll: "Wyczyść wszystkie",
+    samples: "Albo wypróbuj jedno z tych wyszukiwań",
+    searchFor: "Szukaj",
+  },
+} as const;
+
 export function ZeroResultsEmptyState({
   query,
   activeFilters = [],
@@ -50,30 +80,20 @@ export function ZeroResultsEmptyState({
   onSampleQuery,
   className,
 }: ZeroResultsEmptyStateProps): React.JSX.Element {
+  const { locale } = useOptionalTranslation();
+  const c = locale === "pl" ? COPY.pl : COPY.en;
   const trimmed = query.trim();
   const tooShort = trimmed.length > 0 && trimmed.length < 3;
 
   if (tooShort) {
     return (
       <div
-        className={cn(
-          "flex flex-col items-center justify-center py-16 px-6 text-center",
-          className
-        )}
+        className={cn("flex w-full flex-col items-center px-6 py-16 text-center", className)}
         role="status"
         aria-live="polite"
       >
-        <div className="border border-rule bg-card p-3 mb-4 w-10 h-10 flex items-center justify-center">
-          <SearchX className="h-4 w-4 text-ink" aria-hidden="true" />
-        </div>
-        <h3 className="font-serif font-medium text-lg sm:text-xl text-ink mb-2 text-center">
-          Wpisz więcej znaków, aby wyszukać / Type more to search
-        </h3>
-        <p className="text-sm text-ink-soft max-w-sm">
-          Wyszukiwanie wymaga minimum 3 znaków.
-          <br />
-          Search requires at least 3 characters.
-        </p>
+        <h3 className="text-base font-medium text-foreground">{c.tooShortTitle}</h3>
+        <p className="mt-1 max-w-sm text-sm leading-6 text-ink-soft">{c.tooShortBody}</p>
       </div>
     );
   }
@@ -81,99 +101,53 @@ export function ZeroResultsEmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center py-12 px-6 text-center",
+        "flex w-full max-w-xl flex-col items-center gap-6 rounded-lg border border-border bg-card px-6 py-12 text-center sm:px-10",
         className
       )}
       role="status"
       aria-live="polite"
     >
-      {/* Icon */}
-      <div className="border border-rule bg-card p-3 mb-4 w-10 h-10 flex items-center justify-center">
-        <SearchX className="h-4 w-4 text-ink" aria-hidden="true" />
+      <div className="flex flex-col gap-2">
+        <h3 className="text-lg font-medium text-foreground">{c.title}</h3>
+        <p className="text-sm leading-6 text-ink-soft">
+          {c.noResultsFor} <span className="font-medium text-foreground">“{trimmed}”</span>. {c.try}
+          {activeFilters.length > 0 && <> {c.tryFilters}</>}
+        </p>
       </div>
 
-      {/* Bilingual title */}
-      <h3 className="font-serif font-medium text-lg sm:text-xl text-ink mb-2 text-center">
-        Brak wyników / No results
-      </h3>
-
-      {/* Bilingual description with query */}
-      <p className="text-sm text-ink-soft mb-1 max-w-md">
-        Nie znaleziono wyników dla{" "}
-        <span className="font-semibold text-ink">&quot;{trimmed}&quot;</span>.
-        {" "}Spróbuj:
-      </p>
-      <p className="text-sm text-ink-soft mb-6 max-w-md">
-        No results for{" "}
-        <span className="font-semibold text-ink">&quot;{trimmed}&quot;</span>.
-        {" "}Try:
-      </p>
-
-      {/* Suggestions list */}
-      <ul className="text-sm text-ink-soft mb-6 space-y-1 text-left max-w-xs">
-        <li>• Shorter or more general keywords / Krótsze lub ogólniejsze słowa kluczowe</li>
-        <li>• Switch language (PL ↔ EN) / Zmień język</li>
-        {activeFilters.length > 0 && (
-          <li>• Clear active filters below / Usuń aktywne filtry poniżej</li>
-        )}
-      </ul>
-
-      {/* Active filter chips */}
       {activeFilters.length > 0 && (
-        <div className="mb-6 w-full max-w-sm">
-          <p className="font-mono text-xs uppercase tracking-wider text-ink-soft mb-2 text-left">
-            Active filters / Aktywne filtry:
-          </p>
-          <div className="flex flex-wrap gap-2 justify-start">
+        <div className="flex w-full flex-col gap-2">
+          <p className="text-[13px] font-medium text-ink-soft">{c.activeFilters}</p>
+          <div className="flex flex-wrap justify-center gap-2">
             {activeFilters.map((filter) => (
               <button
                 key={filter.label}
                 onClick={filter.onClear}
-                aria-label={`Remove filter: ${filter.label}`}
-                className={cn(
-                  "inline-flex items-center gap-1 px-2.5 py-1 rounded-none",
-                  "font-mono text-xs",
-                  "bg-parchment-deep text-ink border border-rule",
-                  "hover:border-oxblood hover:text-oxblood transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-                )}
+                aria-label={`${c.removeFilter}: ${filter.label}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm text-foreground transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 {filter.label}
-                <X className="h-3 w-3" aria-hidden="true" />
+                <X className="size-4 text-ink-muted" aria-hidden="true" />
               </button>
             ))}
             {onClearAllFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onClearAllFilters}
-                className="font-mono text-xs h-auto py-1 px-2.5 rounded-none text-ink-soft hover:text-oxblood"
-              >
-                Clear all / Wyczyść wszystkie
+              <Button variant="ghost" size="sm" onClick={onClearAllFilters}>
+                {c.clearAll}
               </Button>
             )}
           </div>
         </div>
       )}
 
-      {/* Sample queries */}
-      <div className="w-full max-w-md">
-        <p className="font-mono text-xs uppercase tracking-wider text-ink-soft mb-3">
-          Try a sample query / Spróbuj przykładowego zapytania:
-        </p>
-        <div className="flex flex-wrap gap-2 justify-center">
+      <div className="flex w-full flex-col gap-3 border-t border-border pt-6">
+        <p className="text-[13px] font-medium text-ink-soft">{c.samples}</p>
+        <div className="flex flex-wrap justify-center gap-2">
           {SAMPLE_QUERIES.map((sq) => (
             <button
               key={sq}
               onClick={() => onSampleQuery?.(sq)}
-              aria-label={`Search for: ${sq}`}
-              className={cn(
-                "px-3 py-1.5 rounded-none font-mono text-xs",
-                "bg-parchment-deep border border-rule text-ink",
-                "hover:border-oxblood hover:text-oxblood",
-                "transition-colors duration-150 cursor-pointer",
-                "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-              )}
+              aria-label={`${c.searchFor}: ${sq}`}
+              className="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-sm text-foreground transition-[background-color,border-color,transform] duration-150 hover:border-input hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               {sq}
             </button>

@@ -154,14 +154,14 @@ export function FilterToggleGroup<T = string>({
  ? getActiveButtonStyle(buttonSize)
  : !isOptionDisabled && getInactiveButtonStyle(buttonSize),
  // Minimalist styling - subtle and clean
- !isOptionDisabled && !selected &&"!text-foreground/70 hover:!text-foreground hover:bg-parchment-deep",
+ !isOptionDisabled && !selected &&"!text-ink-soft hover:!text-foreground hover:bg-card",
  // Active state for tactile feedback
  !isOptionDisabled &&"active:scale-[0.98] active:opacity-90",
  // Focus state for accessibility
  !isOptionDisabled &&"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
  // Minimalist border - subtle ring only when selected
- !isOptionDisabled && selected &&"ring-1 ring-primary/20",
- !isOptionDisabled && !selected &&"ring-0 border border-rule"
+ !isOptionDisabled && selected &&"ring-0",
+ !isOptionDisabled && !selected &&"ring-0 border border-transparent"
  )}
  title={!Tooltip && option.tooltip ? option.tooltip : undefined}
  >

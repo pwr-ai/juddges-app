@@ -361,9 +361,13 @@ test.describe.serial('production route status contract', () => {
       const page = await context.newPage();
       const response = await page.goto(routeCase.pagePath);
       expect(response?.status()).toBe(200);
-      await expect(
-        page.getByText(routeCase.marker, { exact: true }),
-      ).toBeVisible();
+      if (routeCase.pagePath.startsWith('/extractions/')) {
+        // The job now shows its schema in both the title and the metadata.
+        await expect(page.getByRole('heading', { level: 1, name: routeCase.marker, exact: true })).toBeVisible();
+        await expect(page.locator('dl').getByText(routeCase.marker, { exact: true })).toBeVisible();
+      } else {
+        await expect(page.getByText(routeCase.marker, { exact: true })).toBeVisible();
+      }
       await page.close();
     }
   });
@@ -391,12 +395,13 @@ test.describe.serial('production route status contract', () => {
     const response = await page.goto('/schemas/base');
     expect(response?.status()).toBe(200);
     await expect(
-      page.getByRole('heading', { name: 'Base Judgment Extraction Schema' }),
+      page.getByRole('heading', { level: 1, name: 'Base schema', exact: true }),
     ).toBeVisible();
     await page.getByRole('tab', { name: 'JSON' }).click();
-    await page.getByRole('button', { name: 'English' }).click();
+    const language = page.getByRole('group', { name: 'Schema language' });
+    await language.getByRole('button', { name: 'English' }).click();
     await expect(page.getByText(/Route contract base schema EN/)).toBeVisible();
-    await page.getByRole('button', { name: 'Polish' }).click();
+    await language.getByRole('button', { name: 'Polish' }).click();
     await expect(page.getByText(/Route contract base schema PL/)).toBeVisible();
     await page.close();
   });

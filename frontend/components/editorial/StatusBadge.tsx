@@ -40,7 +40,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 font-mono border border-rule rounded-full bg-transparent',
+        'inline-flex items-center gap-1.5 normal-case border border-border rounded-full bg-transparent',
         styles.text,
         sizeClasses,
         className

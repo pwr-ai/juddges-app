@@ -1,9 +1,9 @@
-import { Plus, Link as LinkIcon, FolderOpen, FileCode, Globe, AlertCircle, Layers } from "lucide-react";
+import { Plus, Link as LinkIcon, FolderOpen, FileCode, Info, Layers, Loader2 } from "lucide-react";
 import { ExtractionSchema } from "@/types/extraction_schemas";
 import { SchemaPreview } from "@/lib/styles/components/schema-preview";
-import { VariantButton, SearchableDropdownButton, DropdownButton } from "@/lib/styles/components";
-import { EditorialCard } from "@/components/editorial";
-import { cn } from "@/lib/utils";
+import { SearchableDropdownButton } from "@/lib/styles/components";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collection, CollectionDocument, formatName } from "./types";
 import { DocumentSelector } from "./DocumentSelector";
 
@@ -60,176 +60,158 @@ export function ExtractionConfigPanel({
   onExtract,
   onOpenBulkExtraction,
 }: ExtractionConfigPanelProps) {
+  const noDocuments = !!(selectedCollection && collectionDocuments.length === 0);
+  const selectedCount = selectedDocuments.size;
+  const canExtract =
+    !!selectedCollection &&
+    !!selectedSchema &&
+    !isLoading &&
+    !isFetching &&
+    !isLoadingDocuments &&
+    !noDocuments &&
+    selectedCount > 0;
+
   return (
-    <div id="extraction-form-section" className="mb-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Configuration Panel */}
-        <div>
-          <EditorialCard>
-            <h2 className="editorial-display text-lg text-ink mb-6">New Extraction</h2>
-            <div className="space-y-6">
-              {hasUrlPreselection && (
-                <div className="flex items-center gap-2 text-xs text-ink-soft">
-                  <LinkIcon className="h-3.5 w-3.5" />
-                  <span>Pre-selected from URL</span>
-                </div>
-              )}
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Collection</label>
-                <SearchableDropdownButton
-                  icon={<FolderOpen size={16} />}
-                  label={isFetching ? "Loading collections..." : "Select a collection"}
-                  value={selectedCollection}
-                  options={collections.map((collection) => {
-                    const docCount = collection.document_count ?? collection.documents?.length ?? 0;
-                    // Show only the document count number
-                    const badge = String(docCount);
-                    return {
-                      value: collection.id,
-                      label: collection.name,
-                      description: collection.description || undefined,
-                      badge: badge,
-                    };
-                  })}
-                  onChange={onSelectCollection}
-                  disabled={isFetching}
-                  searchPlaceholder="Search collections by name or description..."
-                  maxHeight="max-h-[300px]"
-                />
-              </div>
+    <section
+      id="extraction-form-section"
+      aria-label="New extraction"
+      className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <div className="rounded-lg border border-border bg-card p-6">
+        <div className="flex flex-col gap-6">
+          {hasUrlPreselection && (
+            <p className="flex items-center gap-2 text-sm text-ink-muted">
+              <LinkIcon className="size-4" aria-hidden />
+              Collection and schema taken from the link
+            </p>
+          )}
 
-              {/* Document Preview Section */}
-              {selectedCollection && (
-                <DocumentSelector
-                  collectionDocuments={collectionDocuments}
-                  isLoadingDocuments={isLoadingDocuments}
-                  documentsError={documentsError}
-                  isDocumentsExpanded={isDocumentsExpanded}
-                  onToggleExpanded={onToggleExpanded}
-                  selectedDocuments={selectedDocuments}
-                  onToggleDocument={onToggleDocument}
-                  onSelectAll={onSelectAll}
-                  onNavigateToCollection={onNavigateToCollection}
-                />
-              )}
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-foreground">Collection</span>
+            <SearchableDropdownButton
+              icon={<FolderOpen className="size-4" />}
+              label={isFetching ? "Loading collections" : "Select a collection"}
+              value={selectedCollection}
+              options={collections.map((collection) => {
+                const docCount = collection.document_count ?? collection.documents?.length ?? 0;
+                return {
+                  value: collection.id,
+                  label: collection.name,
+                  description: collection.description || undefined,
+                  badge: String(docCount),
+                };
+              })}
+              onChange={onSelectCollection}
+              disabled={isFetching}
+              searchPlaceholder="Search collections"
+              maxHeight="max-h-[300px]"
+            />
+          </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium">Extraction Schema</label>
-                  <VariantButton intent="secondary"
-                    size="sm"
-                    onClick={onGenerateSchema}
-                    icon={Plus}
-                  >
-                    Generate New
-                  </VariantButton>
-                </div>
-                <SearchableDropdownButton
-                  icon={<FileCode size={16} />}
-                  label={isFetching ? "Loading schemas..." : "Select a schema"}
-                  value={selectedSchema}
-                  options={schemas
-                    .filter((schema) => schema.status === 'published' || schema.status === null) // Only show published schemas in dropdowns (treat null as published for backwards compatibility)
-                    .sort((a, b) => {
-                      // Sort verified schemas first
-                      if (a.is_verified && !b.is_verified) return -1;
-                      if (!a.is_verified && b.is_verified) return 1;
-                      return 0; // Keep original order for schemas with same verification status
-                    })
-                    .map((schema) => ({
-                      value: schema.id,
-                      label: formatName(schema.name),
-                      description: schema.description ?? undefined,
-                      status: schema.status ?? undefined,
-                      isVerified: schema.is_verified,
-                    }))}
-                  onChange={onSelectSchema}
-                  disabled={isFetching || !!(selectedCollection && collectionDocuments.length === 0)}
-                  searchPlaceholder="Search schemas by name or description..."
-                  maxHeight="max-h-[300px]"
-                />
-              </div>
+          {selectedCollection && (
+            <DocumentSelector
+              collectionDocuments={collectionDocuments}
+              isLoadingDocuments={isLoadingDocuments}
+              documentsError={documentsError}
+              isDocumentsExpanded={isDocumentsExpanded}
+              onToggleExpanded={onToggleExpanded}
+              selectedDocuments={selectedDocuments}
+              onToggleDocument={onToggleDocument}
+              onSelectAll={onSelectAll}
+              onNavigateToCollection={onNavigateToCollection}
+            />
+          )}
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Language</label>
-                <DropdownButton
-                  icon={<Globe size={16} />}
-                  label="Select language"
-                  value={selectedLanguage}
-                  options={[
-                    { value: "pl", label: "Polish (Polski)" },
-                    { value: "en", label: "English" },
-                    // { value: "de", label: "German (Deutsch)" },
-                    // { value: "fr", label: "French (Français)" },
-                    // { value: "es", label: "Spanish (Español)" },
-                  ]}
-                  onChange={onSelectLanguage}
-                  disabled={!!(selectedCollection && collectionDocuments.length === 0)}
-                  className="w-full justify-start"
-                />
-              </div>
-
-              {selectedCollection && selectedSchema && collectionDocuments.length > 0 && selectedDocuments.size === 0 && (
-                <div className="p-3 border-l-2 border-l-gold bg-parchment-deep flex items-start gap-2.5 w-full">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-gold" />
-                  <span className="text-sm font-medium text-ink-soft leading-relaxed">
-                    Please select at least one document to start extraction
-                  </span>
-                </div>
-              )}
-
-              <div className="flex gap-2">
-                <VariantButton
-                  intent="primary"
-                  onClick={onExtract}
-                  disabled={
-                    !selectedCollection ||
-                    !selectedSchema ||
-                    isLoading ||
-                    isFetching ||
-                    isLoadingDocuments ||
-                    !!(selectedCollection && collectionDocuments.length === 0) ||
-                    selectedDocuments.size === 0
-                  }
-                  className="flex-1"
-                  isLoading={isLoading}
-                >
-                  {isLoading ? (
-                    <span>Starting Extraction...</span>
-                  ) : (
-                    isLoadingDocuments
-                      ? "Loading Documents..."
-                      : selectedDocuments.size > 0
-                        ? `Start Extraction (${selectedDocuments.size} ${selectedDocuments.size === 1 ? 'document' : 'documents'})`
-                        : "Start Extraction"
-                  )}
-                </VariantButton>
-                <VariantButton intent="secondary"
-                  onClick={onOpenBulkExtraction}
-                  disabled={
-                    !selectedCollection ||
-                    schemas.length < 2 ||
-                    isFetching ||
-                    isLoadingDocuments ||
-                    !!(selectedCollection && collectionDocuments.length === 0) ||
-                    selectedDocuments.size === 0
-                  }
-                >
-                  <Layers className="h-4 w-4" />
-                  Bulk
-                </VariantButton>
-              </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex h-8 items-center justify-between gap-3">
+              <span className="text-sm font-medium text-foreground">Schema</span>
+              <Button variant="ghost" size="sm" onClick={onGenerateSchema} className="-mr-2 text-ink-soft">
+                <Plus aria-hidden />
+                Draft a new schema
+              </Button>
             </div>
-          </EditorialCard>
-        </div>
+            <SearchableDropdownButton
+              icon={<FileCode className="size-4" />}
+              label={isFetching ? "Loading schemas" : "Select a schema"}
+              value={selectedSchema}
+              options={schemas
+                .filter((schema) => schema.status === 'published' || schema.status === null)
+                .sort((a, b) => {
+                  if (a.is_verified && !b.is_verified) return -1;
+                  if (!a.is_verified && b.is_verified) return 1;
+                  return 0;
+                })
+                .map((schema) => ({
+                  value: schema.id,
+                  label: formatName(schema.name),
+                  description: schema.description ?? undefined,
+                  status: schema.status ?? undefined,
+                  isVerified: schema.is_verified,
+                }))}
+              onChange={onSelectSchema}
+              disabled={isFetching || noDocuments}
+              searchPlaceholder="Search schemas"
+              maxHeight="max-h-[300px]"
+            />
+          </div>
 
-        {/* Schema Preview Panel */}
-        <div>
-          <SchemaPreview
-            schema={selectedSchemaObject || null}
-          />
+          <div className="flex flex-col gap-2">
+            <label htmlFor="extraction-language" className="text-sm font-medium text-foreground">
+              Output language
+            </label>
+            <Select value={selectedLanguage} onValueChange={onSelectLanguage} disabled={noDocuments}>
+              <SelectTrigger id="extraction-language" className="h-11 bg-muted">
+                <SelectValue placeholder="Select language" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pl">Polish</SelectItem>
+                <SelectItem value="en">English</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-border pt-6">
+            <p className="flex min-h-5 items-center gap-2 text-sm text-ink-muted" aria-live="polite">
+              {selectedCollection && selectedSchema && collectionDocuments.length > 0 && selectedCount === 0 ? (
+                <>
+                  <Info className="size-4 shrink-0" aria-hidden />
+                  Select at least one judgment to extract from
+                </>
+              ) : selectedCount > 0 ? (
+                <span className="tabular-nums">
+                  {selectedCount} {selectedCount === 1 ? "judgment" : "judgments"} selected
+                </span>
+              ) : (
+                "Nothing selected yet"
+              )}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button size="lg" onClick={onExtract} disabled={!canExtract} className="flex-1">
+                {isLoading ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                {isLoading ? "Starting" : isLoadingDocuments ? "Loading judgments" : "Start extraction"}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={onOpenBulkExtraction}
+                disabled={
+                  !selectedCollection ||
+                  schemas.length < 2 ||
+                  isFetching ||
+                  isLoadingDocuments ||
+                  noDocuments ||
+                  selectedCount === 0
+                }
+              >
+                <Layers aria-hidden />
+                Several schemas
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+
+      <SchemaPreview schema={selectedSchemaObject || null} />
+    </section>
   );
 }

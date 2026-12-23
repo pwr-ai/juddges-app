@@ -1,16 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MapPin, Phone, Globe, HelpCircle, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { MapPin, Globe, HelpCircle, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { GithubIcon } from "@/components/icons/brand";
-import {
-  PageContainer,
-  Header,
-  Badge,
-  LightCard,
-  SecondaryHeader,
-  VariantButton,
-} from "@/lib/styles/components";
+import { ContentPage, LinkRow, PageHeader } from "@/components/landing/content-page";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -86,38 +79,24 @@ export default function ContactPage() {
   }
 
   return (
-    <PageContainer width="standard" className="py-12">
-      {/* Header */}
-      <div className="mb-16 text-center">
-        <Badge variant="outline" className="mb-6 mx-auto">
-          <Mail className="size-3 mr-1.5" />
-          Get in Touch
-        </Badge>
-        <Header
-          title="Contact Us"
-          size="4xl"
-          description="Have questions about JuDDGES? We're here to help. Reach out to our team for support, collaboration opportunities, or research inquiries."
-          className="items-center text-center"
-        />
-      </div>
+    <ContentPage>
+      <PageHeader
+        eyebrow="Contact"
+        title="Contact the team"
+        description="Questions about JuDDGES, research collaboration or a problem with the platform. We reply within 2 to 3 business days."
+      />
 
-      <div className="grid lg:grid-cols-2 gap-10">
-        {/* Contact Form */}
-        <div>
-          <LightCard padding="lg">
-            <SecondaryHeader
-              icon={Send}
-              title="Send a Message"
-              className="mb-6"
-              showBorder={false}
-            />
-
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+        <section aria-labelledby="contact-form-heading" className="rounded-lg border border-border bg-card p-6">
+          <h2 id="contact-form-heading" className="mb-5 text-lg font-medium text-foreground">
+            Send a message
+          </h2>
             {status === "success" ? (
-              <div className="flex flex-col items-center py-8 text-center gap-3">
-                <CheckCircle className="size-10 text-ink" />
-                <p className="font-medium text-base font-display">Message sent!</p>
-                <p className="text-sm text-muted-foreground">
-                  Thank you for reaching out. We&apos;ll get back to you within 2-3 business days.
+              <div role="status" className="flex min-h-96 flex-col items-center justify-center gap-2 text-center">
+                <CheckCircle className="size-5 text-primary" aria-hidden />
+                <p className="mt-2 text-base font-medium text-foreground">Message sent</p>
+                <p className="max-w-sm text-sm text-ink-soft">
+                  Thank you for writing. We reply within 2 to 3 business days.
                 </p>
                 <Button
                   variant="outline"
@@ -128,8 +107,8 @@ export default function ContactPage() {
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
+              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="name">Name</Label>
                   <Input
                     id="name"
@@ -144,7 +123,7 @@ export default function ContactPage() {
                   )}
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="email">Email</Label>
                   <Input
                     id="email"
@@ -160,11 +139,11 @@ export default function ContactPage() {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="company">Company / Organization</Label>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="company">Organisation</Label>
                   <Input
                     id="company"
-                    placeholder="Your company or institution"
+                    placeholder="University, court or firm"
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
                     maxLength={160}
@@ -175,11 +154,11 @@ export default function ContactPage() {
                   )}
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="message">Message</Label>
                   <Textarea
                     id="message"
-                    placeholder="How can we help you? "
+                    placeholder="Your question or message"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     maxLength={5000}
@@ -197,195 +176,94 @@ export default function ContactPage() {
                 </div>
 
                 {serverError && (
-                  <div className="flex items-start gap-2 p-3 rounded-md bg-destructive/10 text-destructive text-sm">
-                    <AlertCircle className="size-4 mt-0.5 shrink-0" />
+                  <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
+                    <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
                     <p>{serverError}</p>
                   </div>
                 )}
 
-                <Button type="submit" className="w-full" disabled={status === "submitting"}>
+                <Button type="submit" size="lg" className="mt-2 w-full" disabled={status === "submitting"}>
                   {status === "submitting" ? (
                     <>
-                      <Loader2 className="size-4 mr-2 animate-spin" />
-                      Sending...
+                      <Loader2 className="size-4 animate-spin" aria-hidden />
+                      Sending…
                     </>
                   ) : (
                     <>
-                      <Send className="size-4 mr-2" />
-                      Send Message
+                      <Send className="size-4" aria-hidden />
+                      Send message
                     </>
                   )}
                 </Button>
               </form>
             )}
-          </LightCard>
-        </div>
+        </section>
 
-        {/* Contact Information */}
-        <div className="space-y-6">
-          {/* Primary Contact */}
-          <LightCard padding="lg">
-            <SecondaryHeader
-              icon={Mail}
-              title="Primary Contact"
-              className="mb-6"
-              showBorder={false}
-            />
-            <div className="space-y-4 text-sm">
-              <div>
-                <p className="font-medium text-base mb-1">Łukasz Augustyniak</p>
-                <p className="text-muted-foreground mb-2">Project Lead</p>
-                <a
-                  href="mailto:lukasz.augustyniak@pwr.edu.pl"
-                  className="text-primary hover:underline transition-colors"
-                >
-                  lukasz.augustyniak@pwr.edu.pl
-                </a>
-              </div>
-            </div>
-          </LightCard>
-
-          {/* University Address */}
-          <LightCard padding="lg">
-            <SecondaryHeader
-              icon={MapPin}
-              title="Address"
-              className="mb-6"
-              showBorder={false}
-            />
-            <div className="space-y-2 text-sm">
-              <p className="font-medium text-base text-foreground">
-                Wrocław University of Science and Technology
-              </p>
-              <p className="text-muted-foreground">Wybrzeże Wyspiańskiego 27</p>
-              <p className="text-muted-foreground">50-370 Wrocław, Poland</p>
-            </div>
-          </LightCard>
-
-          {/* Research Contact */}
-          <LightCard padding="lg">
-            <SecondaryHeader
-              icon={Phone}
-              title="Research Collaboration"
-              className="mb-6"
-              showBorder={false}
-            />
-            <div className="space-y-4 text-sm">
-              <div>
-                <p className="font-medium mb-1">General Inquiries & Research</p>
-                <a
-                  href="mailto:lukasz.augustyniak@pwr.edu.pl"
-                  className="text-primary hover:underline transition-colors"
-                >
-                  lukasz.augustyniak@pwr.edu.pl
-                </a>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                  For all inquiries including technical support, data privacy, and research collaboration,
-                  please contact the project lead directly.
-                </p>
-              </div>
-            </div>
-          </LightCard>
-
-          {/* Social & Links */}
-          <LightCard padding="lg">
-            <SecondaryHeader
-              title="Connect With Us"
-              className="mb-6"
-              showBorder={false}
-            />
-            <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-6">
+          <section aria-labelledby="contact-direct-heading" className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
+            <h2 id="contact-direct-heading" className="text-lg font-medium text-foreground">Write directly</h2>
+            <div className="flex flex-col gap-0.5 text-sm">
+              <p className="font-medium text-foreground">Łukasz Augustyniak</p>
+              <p className="text-ink-soft">Project lead</p>
               <a
-                href="https://github.com/pwr-ai/juddges-app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-4 p-4 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border"
+                href="mailto:lukasz.augustyniak@pwr.edu.pl"
+                className="mt-1 self-start rounded-sm text-primary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <GithubIcon className="size-6 text-muted-foreground" />
-                <div className="flex-1">
-                  <p className="font-medium text-sm mb-1">GitHub Repository</p>
-                  <p className="text-xs text-muted-foreground">
-                    View source code and contribute
-                  </p>
-                </div>
-              </a>
-
-              <a
-                href="https://pwr.edu.pl"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-4 p-4 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border"
-              >
-                <Globe className="size-6 text-muted-foreground" />
-                <div className="flex-1">
-                  <p className="font-medium text-sm mb-1">University Website</p>
-                  <p className="text-xs text-muted-foreground">
-                    Learn more about WUST
-                  </p>
-                </div>
+                lukasz.augustyniak@pwr.edu.pl
               </a>
             </div>
-          </LightCard>
+            <div className="flex gap-3 border-t border-border pt-4 text-sm">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
+              <address className="flex flex-col gap-0.5 not-italic">
+                <span className="font-medium text-foreground">Wrocław University of Science and Technology</span>
+                <span className="text-ink-soft">Wybrzeże Wyspiańskiego 27</span>
+                <span className="text-ink-soft">50-370 Wrocław, Poland</span>
+              </address>
+            </div>
+          </section>
+
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            <li>
+              <LinkRow external href="https://github.com/pwr-ai/juddges-app" icon={<GithubIcon />} title="GitHub repository" detail="Source code, issues and contributions" />
+            </li>
+            <li>
+              <LinkRow external href="https://pwr.edu.pl" icon={<Globe />} title="University website" detail="pwr.edu.pl" />
+            </li>
+            <li>
+              <LinkRow href="/help" icon={<HelpCircle />} title="Help centre" detail="Answers to common questions" />
+            </li>
+          </ul>
         </div>
       </div>
 
-      {/* FAQ Section */}
-      <LightCard padding="lg" className="mt-16 bg-muted/30">
-        <SecondaryHeader
-          title="Frequently Asked Questions"
-          className="mb-8"
-          showBorder={false}
-        />
-        <div className="grid md:grid-cols-2 gap-8">
-          <div>
-            <h3 className="font-medium mb-3 text-base">How quickly will I get a response?</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              We aim to respond to all inquiries within 2-3 business days. For urgent technical issues,
-              please use the support email for faster assistance.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="font-medium mb-3 text-base">Can I collaborate on research?</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Yes! We welcome research collaborations. Please contact Dr. Augustyniak directly with
-              your research proposal and background.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="font-medium mb-3 text-base">Is the platform available for commercial use?</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              JuDDGES is primarily a research platform. For commercial inquiries or licensing,
-              please contact us at lukasz.augustyniak@pwr.edu.pl.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="font-medium mb-3 text-base">How can I report a bug or issue?</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Technical issues can be reported via lukasz.augustyniak@pwr.edu.pl or by opening an issue
-              on our GitHub repository.
-            </p>
-          </div>
-        </div>
-      </LightCard>
-
-      {/* Help Center Link */}
-      <div className="mt-12 text-center">
-        <p className="text-sm text-muted-foreground mb-6">
-          Looking for immediate answers? Check out our comprehensive Help Center.
-        </p>
-        <VariantButton intent="secondary"
-          size="lg"
-          icon={HelpCircle}
-          onClick={() => window.location.href = '/help'}
-        >
-          Visit Help Center
-        </VariantButton>
-      </div>
-    </PageContainer>
+      <section aria-labelledby="contact-faq-heading" className="flex flex-col gap-4">
+        <h2 id="contact-faq-heading" className="text-lg font-medium text-foreground">Common questions</h2>
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
+          {[
+            {
+              q: "How quickly will I get a reply?",
+              a: "We aim to answer every message within 2 to 3 business days.",
+            },
+            {
+              q: "Can I collaborate on research?",
+              a: "Yes. Write to Dr. Augustyniak with your research proposal and background.",
+            },
+            {
+              q: "Can I use the platform commercially?",
+              a: "JuDDGES is a research platform. For commercial use or licensing, write to lukasz.augustyniak@pwr.edu.pl.",
+            },
+            {
+              q: "How do I report a bug?",
+              a: "Email lukasz.augustyniak@pwr.edu.pl or open an issue in the GitHub repository.",
+            },
+          ].map((item) => (
+            <div key={item.q} className="flex flex-col gap-1.5 border-t border-border pt-4">
+              <dt className="text-[15px] font-medium text-foreground">{item.q}</dt>
+              <dd className="text-sm leading-6 text-ink-soft">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </ContentPage>
   );
 }

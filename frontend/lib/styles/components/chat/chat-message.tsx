@@ -123,12 +123,12 @@ export function ChatMessage({
  return {
  // Professional heading styles
  h1: ({ children, ...props }: React.ComponentProps<'h1'>) => (
- <h1 {...props} className="text-xl font-bold mb-4 mt-6 pb-2 border-b border-border text-foreground">
+ <h1 {...props} className="text-xl font-medium mb-4 mt-6 pb-2 border-b border-border text-foreground">
  {children}
  </h1>
  ),
  h2: ({ children, ...props }: React.ComponentProps<'h2'>) => (
- <h2 {...props} className="text-lg font-semibold mb-3 mt-5 text-foreground">
+ <h2 {...props} className="text-lg font-medium mb-3 mt-5 text-foreground">
  {children}
  </h2>
  ),
@@ -145,7 +145,7 @@ export function ChatMessage({
  ),
  // Strong emphasis
  strong: ({ children, ...props }: React.ComponentProps<'strong'>) => (
- <strong {...props} className="font-semibold text-foreground">
+ <strong {...props} className="font-medium text-foreground">
  {children}
  </strong>
  ),
@@ -240,9 +240,9 @@ export function ChatMessage({
  {isEditing ? (
  <textarea
  className={cn(
- 'w-full rounded-none px-3 py-2',
- 'border border-rule',
- 'bg-parchment',
+ 'w-full rounded-md px-3 py-2',
+ 'border border-border',
+ 'bg-card',
  'focus:border-rule-strong focus:ring-1 focus:ring-ink focus:ring-offset-0',
  'placeholder:text-muted-foreground focus:outline-none resize-none',
  'text-ink',
@@ -264,12 +264,12 @@ export function ChatMessage({
  'prose-slate',
  // ErrorMessage wrapper handles all error styling, so keep content neutral
  'prose-headings:text-foreground prose-strong:text-foreground',
- isErrorMessage ? 'prose-a:text-oxblood' : 'prose-a:text-primary',
- 'prose-h1:text-xl prose-h1:font-bold prose-h1:mb-4 prose-h1:mt-6 prose-h1:border-b prose-h1:border-border prose-h1:pb-2',
- 'prose-h2:text-lg prose-h2:font-semibold prose-h2:mb-3 prose-h2:mt-5',
+ isErrorMessage ? 'prose-a:text-destructive' : 'prose-a:text-primary',
+ 'prose-h1:text-xl prose-h1:font-medium prose-h1:mb-4 prose-h1:mt-6 prose-h1:border-b prose-h1:border-border prose-h1:pb-2',
+ 'prose-h2:text-lg prose-h2:font-medium prose-h2:mb-3 prose-h2:mt-5',
  'prose-h3:text-base prose-h3:font-medium prose-h3:mb-2 prose-h3:mt-4',
  'prose-p:text-foreground prose-p:text-sm sm:prose-p:text-base prose-p:leading-relaxed prose-p:mb-3',
- 'prose-strong:font-semibold prose-strong:text-foreground',
+ 'prose-strong:font-medium prose-strong:text-foreground',
  'prose-ul:my-3 prose-ul:space-y-1 prose-ul:text-foreground',
  'prose-ol:my-3 prose-ol:space-y-1 prose-ol:text-foreground',
  'prose-li:mb-1 prose-li:text-sm sm:prose-li:text-base prose-li:text-foreground',
@@ -344,7 +344,7 @@ export function ChatMessage({
  key={button.id}
  onClick={button.onClick}
  className={cn(
- 'text-muted-foreground hover:text-ink transition-colors p-1.5 rounded-none hover:bg-parchment-deep border border-transparent',
+ 'text-muted-foreground hover:text-ink transition-colors p-1.5 rounded-md hover:bg-muted border border-transparent',
  button.className
  )}
  title={button.title}
@@ -388,7 +388,7 @@ export function ChatMessage({
  key={button.id}
  onClick={button.onClick}
  className={cn(
- 'group relative text-muted-foreground hover:text-ink transition-colors p-1.5 rounded-none hover:bg-parchment-deep bg-parchment border border-rule hover:border-rule-strong',
+ 'group relative text-muted-foreground hover:text-ink transition-colors p-1.5 rounded-md hover:bg-muted bg-card border border-border hover:border-rule-strong',
  button.className
  )}
  title={button.title}
@@ -416,7 +416,7 @@ export function ChatMessage({
  setIsEditing(false);
  setEditedContent(content);
  }}
- className="text-muted-foreground hover:text-ink transition-colors p-1.5 rounded-none hover:bg-parchment-deep"
+ className="text-muted-foreground hover:text-ink transition-colors p-1.5 rounded-md hover:bg-muted"
  title="Cancel"
  aria-label="Cancel editing"
  >
@@ -426,7 +426,7 @@ export function ChatMessage({
  onClick={handleSaveEdit}
  disabled={editedContent === content}
  className={cn(
- 'transition-colors p-1.5 rounded-none hover:bg-parchment-deep',
+ 'transition-colors p-1.5 rounded-md hover:bg-muted',
  editedContent === content
  ? 'text-muted-foreground cursor-not-allowed opacity-50'
  : 'text-oxblood hover:text-oxblood-deep'

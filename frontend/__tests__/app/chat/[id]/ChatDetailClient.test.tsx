@@ -54,7 +54,7 @@ describe("ChatDetailClient", () => {
 
     render(<ChatDetailClient chatId={CHAT_ID} />);
 
-    expect(screen.getByText("Loading conversation...")).toBeInTheDocument();
+    expect(screen.getByText("Loading chat")).toBeInTheDocument();
     await waitFor(() => expect(loadExistingChat).toHaveBeenCalledWith(CHAT_ID));
     await waitFor(() => {
       expect(screen.getByText("live chat interface")).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("ChatDetailClient", () => {
     render(<ChatDetailClient chatId={CHAT_ID} />);
 
     await waitFor(() => {
-      expect(screen.getByText("Chat Not Found")).toBeInTheDocument();
+      expect(screen.getByText("Chat not found")).toBeInTheDocument();
     });
   });
 });
