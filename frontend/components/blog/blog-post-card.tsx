@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/lib/styles/components";
 import { StatusBadge, EditorialCard } from "@/components/editorial";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
 	Calendar,
@@ -15,7 +14,6 @@ import {
 	Heart,
 	Edit,
 	Trash2,
-	ArrowRight,
 } from "lucide-react";
 import type { BlogPost } from "@/types/blog";
 
@@ -66,16 +64,16 @@ export function BlogPostCard({
 			className={cn(
 				"group relative overflow-hidden",
 				"flex flex-col h-full",
-				"p-0 border border-rule hover:border-oxblood transition-colors"
+				"p-0 transition-colors hover:border-input"
 			)}
 			onClick={() => router.push(postUrl)}
 		>
 			{/* Image Container - No text overlay */}
-			<Link href={postUrl} className="relative h-64 overflow-hidden rounded-none bg-parchment-deep border-b border-rule">
+			<Link href={postUrl} className="relative block aspect-[16/9] overflow-hidden border-b border-border bg-muted">
 				{isValidImage && post.featured_image ? (
 					<>
 						{imageLoading && (
-							<div className="absolute inset-0 bg-parchment-deep" />
+							<div className="absolute inset-0 bg-muted" />
 						)}
 						<Image
 							src={post.featured_image}
@@ -95,9 +93,7 @@ export function BlogPostCard({
 						/>
 					</>
 				) : (
-					<div className="w-full h-full bg-parchment-deep flex items-center justify-center text-ink-soft text-xs font-mono">
-						No image
-					</div>
+					<div className="size-full bg-muted" />
 				)}
 
 				{/* Status Badge - Floating */}
@@ -107,7 +103,7 @@ export function BlogPostCard({
 
 				{/* Admin Action Buttons - Appear on hover */}
 				{showActions && (
-					<div className="absolute top-3 left-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+					<div className="absolute left-3 top-3 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
 						{onEdit && (
 							<button
 								onClick={(e) => {
@@ -116,9 +112,9 @@ export function BlogPostCard({
 									onEdit(post.id);
 								}}
 								aria-label="Edit post"
-								className="p-1.5 rounded-none bg-parchment border border-rule text-ink-soft hover:text-ink hover:border-oxblood transition-colors"
+								className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-card text-ink-soft transition-[background-color,color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-[0.97] active:bg-muted"
 							>
-								<Edit className="h-4 w-4" />
+								<Edit className="size-4" aria-hidden />
 							</button>
 						)}
 						{onDelete && (
@@ -129,9 +125,9 @@ export function BlogPostCard({
 									onDelete(post.id);
 								}}
 								aria-label="Delete post"
-								className="p-1.5 rounded-none bg-parchment border border-rule text-ink-soft hover:text-oxblood hover:border-oxblood transition-colors"
+								className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-card text-ink-soft transition-[background-color,color,transform] duration-150 hover:bg-muted hover:text-destructive active:scale-[0.97] active:bg-muted"
 							>
-								<Trash2 className="h-4 w-4" />
+								<Trash2 className="size-4" aria-hidden />
 							</button>
 						)}
 					</div>
@@ -139,12 +135,12 @@ export function BlogPostCard({
 			</Link>
 
 			{/* Content Section */}
-			<div className="flex-1 flex flex-col p-6">
+			<div className="flex flex-1 flex-col p-5">
 				{/* Category & Tags */}
 				<div className="flex flex-wrap gap-2 mb-3">
 					<Badge
 						variant="outline"
-						className="px-2 py-0.5 text-xs font-mono font-medium bg-parchment-deep text-ink border-rule rounded-none"
+						className="rounded-sm border-transparent bg-selection px-1.5 py-0.5 text-xs font-medium text-primary"
 					>
 						{post.category}
 					</Badge>
@@ -152,15 +148,15 @@ export function BlogPostCard({
 						<Badge
 							key={index}
 							variant="outline"
-							className="px-2 py-0.5 text-xs font-mono font-medium bg-parchment text-ink-soft border-rule rounded-none"
+							className="rounded-sm border-transparent bg-muted px-1.5 py-0.5 text-xs text-ink-soft"
 						>
-							#{tag}
+							{tag}
 						</Badge>
 					))}
 					{post.tags.length > 2 && (
 						<Badge
 							variant="outline"
-							className="px-2 py-0.5 text-xs font-mono font-medium bg-parchment-deep text-ink-soft border-rule rounded-none"
+							className="rounded-sm border-transparent bg-muted px-1.5 py-0.5 text-xs tabular-nums text-ink-soft"
 						>
 							+{post.tags.length - 2}
 						</Badge>
@@ -171,9 +167,7 @@ export function BlogPostCard({
 				<Link href={postUrl}>
 					<Heading
 						className={cn(
-							"font-serif text-lg font-bold text-ink mb-2",
-							"line-clamp-2 leading-snug",
-							"group-hover:text-oxblood transition-colors"
+							"mb-2 line-clamp-2 text-base font-medium leading-6 text-foreground"
 						)}
 					>
 						{post.title}
@@ -181,38 +175,38 @@ export function BlogPostCard({
 				</Link>
 
 				{/* Excerpt */}
-				<p className="text-ink-soft text-sm mb-4 line-clamp-2 leading-relaxed flex-1">
+				<p className="mb-4 line-clamp-2 flex-1 text-sm leading-6 text-ink-soft">
 					{post.excerpt}
 				</p>
 
 				{/* AI Summary - if available */}
 				{post.ai_summary && (
-					<div className="mb-4 p-3 border border-rule bg-parchment-deep rounded-none">
-						<p className="text-xs font-mono font-medium text-ink mb-1.5">
-							AI Insight
+					<div className="mb-4 rounded-md bg-muted px-3 py-2">
+						<p className="mb-1 text-xs font-medium text-foreground">
+							Summary
 						</p>
-						<p className="text-xs font-mono text-ink-soft line-clamp-2">
+						<p className="line-clamp-2 text-xs leading-5 text-ink-soft">
 							{post.ai_summary}
 						</p>
 					</div>
 				)}
 
 				{/* Meta Footer */}
-				<div className="flex items-center justify-between text-xs font-mono text-ink-soft pt-4 border-t border-rule">
+				<div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-[13px] tabular-nums text-ink-muted">
 					<div className="flex items-center gap-4">
 						<span className="flex items-center gap-1">
-							<Calendar className="size-3.5" />
+							<Calendar className="size-4" aria-hidden />
 							{formatDate(post.published_at || post.created_at)}
 						</span>
 						{post.read_time && (
 							<span className="flex items-center gap-1">
-								<Clock className="size-3.5" />
+								<Clock className="size-4" aria-hidden />
 								{post.read_time} min
 							</span>
 						)}
 					</div>
 					{post.author && (
-						<span className="font-medium text-ink truncate max-w-[120px]">
+						<span className="max-w-32 truncate text-ink-soft">
 							{post.author.name}
 						</span>
 					)}
@@ -220,16 +214,16 @@ export function BlogPostCard({
 
 				{/* Engagement Stats */}
 				{(post.views !== undefined || post.likes !== undefined) && (
-					<div className="flex items-center gap-4 mt-3 pt-3 border-t border-rule text-xs font-mono text-ink-soft">
+					<div className="mt-3 flex items-center gap-4 border-t border-border pt-3 text-[13px] tabular-nums text-ink-muted">
 						{post.views !== undefined && (
 							<span className="flex items-center gap-1">
-								<Eye className="size-3.5" />
+								<Eye className="size-4" aria-hidden />
 								{post.views.toLocaleString()}
 							</span>
 						)}
 						{post.likes !== undefined && (
 							<span className="flex items-center gap-1">
-								<Heart className="size-3.5" />
+								<Heart className="size-4" aria-hidden />
 								{post.likes}
 							</span>
 						)}
@@ -237,22 +231,6 @@ export function BlogPostCard({
 				)}
 			</div>
 
-			{/* Hover CTA */}
-			<div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-				<Button
-					variant="outline"
-					size="sm"
-					className="rounded-none border-rule bg-parchment text-ink hover:bg-parchment-deep hover:border-oxblood hover:text-oxblood font-mono text-xs"
-					onClick={(e) => {
-						e.preventDefault();
-						e.stopPropagation();
-						router.push(postUrl);
-					}}
-				>
-					Read More
-					<ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-				</Button>
-			</div>
 		</EditorialCard>
 	);
 }

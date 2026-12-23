@@ -36,7 +36,7 @@ describe.each(['grid', 'list'] as const)('SchemaCard (%s) accessibility semantic
       (el) => el.querySelector('a[href], button, input, select, textarea, [tabindex]') !== null,
     );
     expect(wrappers).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Start extraction' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run extraction' })).toBeInTheDocument();
   });
 });
 

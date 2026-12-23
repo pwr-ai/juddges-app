@@ -11,7 +11,6 @@ import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import SearchPage from '@/app/search/page';
-import { TypingHeader } from '@/components/search/TypingHeader';
 
 const mockReplace = jest.fn();
 let mockSearchParams = new URLSearchParams();
@@ -154,7 +153,7 @@ function renderPage() {
 }
 
 
-const fullRadio = () => screen.getByRole('radio', { name: /Polish native/ });
+const fullRadio = () => screen.getByRole('radio', { name: /Full Polish corpus/ });
 const curatedRadio = () => screen.getByRole('radio', { name: /Comparative/ });
 
 describe('/search state sync', () => {
@@ -223,60 +222,6 @@ describe('/search state sync', () => {
     expect(curatedRadio()).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(fullRadio());
     expect(fullRadio()).toHaveAttribute('aria-checked', 'true');
-  });
-
-  describe('typing header', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    it('types out its text and does not restart on re-render', async () => {
-      mockSearchParams = new URLSearchParams('engine=curated');
-      const view = renderPage();
-      await waitFor(() => expect(curatedRadio()).toBeInTheDocument());
-      const heading = () => screen.getByRole('heading', { level: 1 });
-      expect(heading().textContent).toBe('');
-      act(() => {
-        jest.advanceTimersByTime(50 * 6);
-      });
-      expect(heading().textContent).toBe('Search');
-      view.rerender(
-        <LanguageProvider initialLocale="en">
-          <QueryClientProvider client={new QueryClient()}>
-            <SearchPage />
-          </QueryClientProvider>
-        </LanguageProvider>
-      );
-      expect(heading().textContent).toBe('Search');
-      act(() => {
-        jest.advanceTimersByTime(50 * 100);
-      });
-      expect(heading().textContent).toBe('Search legal documents with JuDDGES');
-    });
-  });
-
-  describe('TypingHeader text change', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    it('restarts from the start and ends on the new full text', () => {
-      const view = render(<TypingHeader text="First title" speed={50} />);
-      const heading = () => screen.getByRole('heading', { level: 1 });
-      act(() => {
-        jest.advanceTimersByTime(50 * 5);
-      });
-      expect(heading().textContent).toBe('First');
-
-      view.rerender(<TypingHeader text="Second title" speed={50} />);
-      expect(heading().textContent).toBe('');
-      act(() => {
-        jest.advanceTimersByTime(50 * 3);
-      });
-      expect(heading().textContent).toBe('Sec');
-      act(() => {
-        jest.advanceTimersByTime(50 * 50);
-      });
-      expect(heading().textContent).toBe('Second title');
-    });
   });
 
   it('clearing the query after a search resets results and error once', async () => {

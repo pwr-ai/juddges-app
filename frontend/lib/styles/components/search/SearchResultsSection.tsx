@@ -73,7 +73,7 @@ export function SearchResultsSection({
   // Empty state when filters narrow results to zero
   if (filteredCount === 0) {
     return (
-      <div className="rounded-none border border-dashed border-rule bg-parchment p-8 text-center">
+      <div className="rounded-md border border-dashed border-border bg-card p-8 text-center">
         <Filter className="mx-auto h-8 w-8 text-muted-foreground/50 mb-3" />
         <p className="text-sm font-medium">No matching documents</p>
         {activeFilterCount > 0 ? (
@@ -98,8 +98,8 @@ export function SearchResultsSection({
     <div key={filtersKey} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm">
-          Showing <span className="font-semibold">{displayedCount}</span> of{" "}
-          <span className="font-semibold">~{estimatedTotal}</span> documents{" "}
+          Showing <span className="font-medium">{displayedCount}</span> of{" "}
+          <span className="font-medium">~{estimatedTotal}</span> documents{" "}
           {activeFilterCount > 0 ? <span className="text-muted-foreground">(filtered)</span> : null}
         </div>
         <div className="flex items-center gap-2">

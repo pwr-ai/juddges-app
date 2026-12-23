@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { EditorialButton } from "@/components/editorial";
+import { Download, Link2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/contexts/LanguageContext";
 import { downloadCompareCsv } from "@/lib/compare/api";
 import type { CompareRequest } from "@/lib/compare/types";
@@ -48,13 +49,15 @@ export function ExportMenu({
   };
 
   return (
-    <div className="flex flex-wrap gap-3">
-      <EditorialButton variant="secondary" size="sm" onClick={() => void exportCsv()} loading={exporting}>
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" onClick={() => void exportCsv()} disabled={exporting}>
+        {exporting ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
         {t("compare.exportCsv")}
-      </EditorialButton>
-      <EditorialButton variant="secondary" size="sm" onClick={() => void copyLink()}>
+      </Button>
+      <Button variant="outline" onClick={() => void copyLink()}>
+        <Link2 aria-hidden />
         {t("compare.copyLink")}
-      </EditorialButton>
+      </Button>
     </div>
   );
 }

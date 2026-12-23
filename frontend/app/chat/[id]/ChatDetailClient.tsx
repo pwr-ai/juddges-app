@@ -112,19 +112,19 @@ export default function ChatDetailClient({ chatId }: { chatId: string }): React.
  if (chatNotFound && !isLoading && !isLoadingChat) {
  return (
  <motion.div
- initial={{ opacity: 0, y: 20 }}
- animate={{ opacity: 1, y: 0 }}
- exit={{ opacity: 0, y: -10 }}
- transition={{ duration: 0.3 }}
- className="flex flex-col h-full bg-parchment"
+ initial={{ opacity: 0 }}
+ animate={{ opacity: 1 }}
+ exit={{ opacity: 0 }}
+ transition={{ duration: 0.2 }}
+ className="flex flex-col h-full bg-card"
  >
  <div className="flex-1 flex items-center justify-center px-4">
  <EmptyState
  icon={MessageCircleX}
- title="Chat Not Found"
- description="The chat you're looking for doesn't exist or has been deleted."
+ title="Chat not found"
+ description="This chat doesn't exist or was deleted."
  primaryAction={{
- label: "Go to Chats",
+ label: "New chat",
  onClick: () => router.push('/chat'),
  icon: MessageSquare
  }}
@@ -143,14 +143,12 @@ export default function ChatDetailClient({ chatId }: { chatId: string }): React.
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.2 }}
- className="flex flex-col h-full bg-parchment"
+ className="flex flex-col h-full bg-card"
  >
  <div className="flex-1 flex items-center justify-center">
  <div className="text-center space-y-6">
  <LoadingIndicator
- message="Deleting chat..."
- subtitle="Removing chat from your history"
- subtitleIcon={MessageSquare}
+ message="Deleting chat"
  variant="centered"
  size="lg"
  />
@@ -167,14 +165,12 @@ export default function ChatDetailClient({ chatId }: { chatId: string }): React.
  initial={{ opacity: 0, scale: 0.98 }}
  animate={{ opacity: 1, scale: 1 }}
  transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
- className="flex flex-col h-full bg-parchment"
+ className="flex flex-col h-full bg-card"
  >
  <div className="flex-1 flex items-center justify-center">
  <div className="text-center space-y-6">
  <LoadingIndicator
- message="Loading conversation..."
- subtitle="Preparing your chat"
- subtitleIcon={MessageSquare}
+ message="Loading chat"
  variant="centered"
  size="lg"
  />

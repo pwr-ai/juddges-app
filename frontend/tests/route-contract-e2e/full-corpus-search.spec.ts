@@ -54,7 +54,7 @@ test.describe('full-corpus search contract', () => {
   }) => {
     await page.goto('/search');
 
-    await expect(page.getByRole('radio', { name: /Polish native|Polski natywny/ })).toHaveAttribute(
+    await expect(page.getByRole('radio', { name: /Full Polish corpus|Pełna baza polska/ })).toHaveAttribute(
       'aria-checked',
       'true',
     );

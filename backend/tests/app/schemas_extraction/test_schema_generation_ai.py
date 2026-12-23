@@ -7,7 +7,6 @@ Tests cover:
 - Get generation session (GET /api/schemas/generate/{session_id})
 - Cancel generation (DELETE /api/schemas/generate/{session_id})
 - Simple generation (POST /api/schema-generator/simple)
-- Chat generation (POST /api/schema-generator/chat)
 - Test generated schema (POST /api/schema-generator/test)
 """
 
@@ -361,90 +360,6 @@ class TestSimpleGeneration:
         # Check for expected fields
         field_names = [f["name"] for f in schema["fields"]]
         assert len(field_names) >= 2
-
-
-@pytest.mark.integration
-@pytest.mark.skipif(not os.getenv("OPENAI_API_KEY"), reason="OpenAI API key required")
-class TestChatGeneration:
-    """Test chat-based schema generation."""
-
-    @pytest.mark.anyio
-    async def test_chat_generation_initial(
-        self, client: AsyncClient, auth_headers: dict
-    ):
-        """Test initial chat generation request."""
-        request_data = {
-            "message": "I need to extract party names from contracts",
-            "conversation_id": None,
-        }
-
-        response = await client.post(
-            "/api/schema-generator/chat", json=request_data, headers=auth_headers
-        )
-
-        assert response.status_code == 200
-        data = response.json()
-        assert "conversation_id" in data
-        assert "schema" in data or "response" in data
-
-    @pytest.mark.anyio
-    async def test_chat_generation_refinement(
-        self, client: AsyncClient, auth_headers: dict
-    ):
-        """Test chat refinement in conversation."""
-        # Initial request
-        initial_response = await client.post(
-            "/api/schema-generator/chat",
-            json={
-                "message": "Extract party names from contracts",
-                "conversation_id": None,
-            },
-            headers=auth_headers,
-        )
-        conversation_id = initial_response.json()["conversation_id"]
-
-        # Refinement
-        refine_response = await client.post(
-            "/api/schema-generator/chat",
-            json={
-                "message": "Also add contract date extraction",
-                "conversation_id": conversation_id,
-            },
-            headers=auth_headers,
-        )
-
-        assert refine_response.status_code == 200
-        data = refine_response.json()
-        assert data["conversation_id"] == conversation_id
-
-    @pytest.mark.anyio
-    async def test_chat_generation_multiple_turns(
-        self, client: AsyncClient, auth_headers: dict
-    ):
-        """Test multi-turn chat conversation."""
-        # Turn 1
-        response1 = await client.post(
-            "/api/schema-generator/chat",
-            json={"message": "Extract parties", "conversation_id": None},
-            headers=auth_headers,
-        )
-        conv_id = response1.json()["conversation_id"]
-
-        # Turn 2
-        await client.post(
-            "/api/schema-generator/chat",
-            json={"message": "Add dates", "conversation_id": conv_id},
-            headers=auth_headers,
-        )
-
-        # Turn 3
-        response3 = await client.post(
-            "/api/schema-generator/chat",
-            json={"message": "Add amounts", "conversation_id": conv_id},
-            headers=auth_headers,
-        )
-
-        assert response3.status_code == 200
 
 
 @pytest.mark.integration

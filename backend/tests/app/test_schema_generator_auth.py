@@ -2,21 +2,15 @@
 Security tests for app.api.schema_generator Bearer-JWT auth contract.
 
 Covers:
-  (a) all three endpoints (/chat, /test, /simple) reject requests without a
-      valid Bearer token with 401/403.
-  (b) per-user session isolation: a second user cannot resume a session that
-      belongs to a different user because both the in-memory cache key and the
-      LangGraph thread_id are namespaced by user_id.
+  (a) both endpoints (/test, /simple) reject requests without a valid Bearer
+      token with 401/403.
+  (b) per-user isolation on /simple: two users sending the same client
+      session_id each get their own generate_schema call.
 
 Design notes
 ------------
-* We use 404 (not 403) when a user attempts to continue a session they do not
-  own to avoid leaking that the session even exists.  These tests document that
-  contract without asserting the exact response body content.
-* Auth is bypassed via the ``_install_jwt_user_override`` helper from conftest
-  so no real Supabase round-trip happens.
-* The in-memory ``_generation_sessions`` dict is patched for isolation tests
-  to avoid needing a live LangGraph/LLM setup.
+* Auth is bypassed by overriding the JWT dependency so no real Supabase
+  round-trip happens.
 """
 
 from unittest.mock import MagicMock, patch
@@ -92,20 +86,7 @@ def _clear_user() -> None:
 
 
 class TestSchemaGeneratorRequiresAuth:
-    """All three endpoints must return 401/403 when no Bearer token is supplied."""
-
-    async def test_chat_rejects_no_auth(
-        self, client: AsyncClient, api_headers: dict[str, str]
-    ) -> None:
-        response = await client.post(
-            "/schema-generator/chat",
-            json={"message": "extract drug names"},
-            headers=api_headers,
-        )
-        assert response.status_code in (401, 403), (
-            f"/schema-generator/chat accepted unauthenticated request; "
-            f"got {response.status_code}"
-        )
+    """Both endpoints must return 401/403 when no Bearer token is supplied."""
 
     async def test_test_rejects_no_auth(
         self, client: AsyncClient, api_headers: dict[str, str]
@@ -137,10 +118,10 @@ class TestSchemaGeneratorRequiresAuth:
             f"got {response.status_code}"
         )
 
-    async def test_chat_rejects_no_api_key_either(self, client: AsyncClient) -> None:
+    async def test_simple_rejects_no_api_key_either(self, client: AsyncClient) -> None:
         """Even with a (fake) Bearer header, missing X-API-Key returns 401/403."""
         response = await client.post(
-            "/schema-generator/chat",
+            "/schema-generator/simple",
             json={"message": "extract"},
             headers={"Authorization": "Bearer fake-token"},
         )
@@ -155,10 +136,8 @@ class TestSchemaGeneratorRequiresAuth:
 
 class TestSchemaGeneratorSessionIsolation:
     """
-    The in-memory cache key is ``"{user_id}:{session_id}"``.  A second user
-    that submits the same *session_id* gets a fresh agent (not user A's).
-    Both the agent lookup and the LangGraph thread_id are namespaced, so
-    there is no data leakage even for colliding UUIDs.
+    /simple is stateless: a second user that submits the same *session_id*
+    gets their own generate_schema call, never another user's result.
     """
 
     @patch("app.api.schema_generator.generate_schema")
@@ -238,64 +217,3 @@ class TestSchemaGeneratorSessionIsolation:
         assert "field_b" in data["new_fields"]
         # generate_schema was called (not served from user A's cached agent)
         mock_gen.assert_called_once()
-
-    def test_namespaced_key_prevents_collision(
-        self,
-        user_a: AuthenticatedUser,
-        user_b: AuthenticatedUser,
-    ) -> None:
-        """_namespaced_key must produce distinct keys for same session_id, different users."""
-        from app.api.schema_generator import _namespaced_key
-
-        key_a = _namespaced_key(user_a.id, "same-session")
-        key_b = _namespaced_key(user_b.id, "same-session")
-
-        assert key_a != key_b
-        assert user_a.id in key_a
-        assert user_b.id in key_b
-
-    def test_namespaced_key_same_user_same_session_is_stable(
-        self,
-        user_a: AuthenticatedUser,
-    ) -> None:
-        """Same user + same session_id always resolves to the same cache key."""
-        from app.api.schema_generator import _namespaced_key
-
-        assert _namespaced_key(user_a.id, "session-xyz") == _namespaced_key(
-            user_a.id, "session-xyz"
-        )
-
-    def test_get_or_create_agent_uses_namespaced_cache_key(
-        self,
-        user_a: AuthenticatedUser,
-    ) -> None:
-        """get_or_create_agent must store the agent under the namespaced key."""
-        from unittest.mock import MagicMock, patch
-
-        from juddges_search.models import DocumentType
-
-        from app.api.schema_generator import _namespaced_key, get_or_create_agent
-
-        expected_key = _namespaced_key(user_a.id, "my-session")
-        mock_agent = MagicMock()
-        mock_request = MagicMock()
-        mock_request.app.state.checkpointer = MagicMock()
-
-        with (
-            patch("app.api.schema_generator._generation_sessions", {}) as sessions,
-            patch(
-                "app.api.schema_generator.build_schema_generator",
-                return_value=mock_agent,
-            ),
-        ):
-            result = get_or_create_agent(
-                session_id="my-session",
-                user_id=user_a.id,
-                document_type=DocumentType.JUDGMENT,
-                request=mock_request,
-            )
-            # Agent must be stored under the namespaced key
-            assert expected_key in sessions
-            # Bare session_id must NOT be in the store
-            assert "my-session" not in sessions
-            assert result is mock_agent

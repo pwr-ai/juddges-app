@@ -27,32 +27,32 @@ export default function ChatError({ error, reset }: ErrorProps): React.JSX.Eleme
  <div className="min-h-full flex items-center justify-center px-4 py-16">
  <div className="w-full max-w-2xl">
  <ErrorCard
- title="Chat Error"
- message="We encountered an error in the chat interface. Your conversation history should be preserved."
+ title="The chat stopped working"
+ message="Something went wrong in the chat. Your saved conversations are not affected."
  onRetry={reset}
- retryLabel="Reload Chat"
+ retryLabel="Reload chat"
  secondaryAction={{
- label: "Start New Chat",
+ label: "New chat",
  onClick: () => router.push("/chat"),
  icon: MessageSquare,
  }}
  className="p-8 md:p-12"
  >
  {process.env.NODE_ENV === "development"&& (
- <div className="bg-destructive/5 border border-destructive/20 rounded-none p-4 text-left max-w-md mx-auto">
+ <div className="mx-auto max-w-md rounded-md border-l-2 border-l-destructive bg-muted p-4 text-left">
  <p className="text-sm font-mono text-destructive break-all">
  {error.message}
  </p>
  {error.digest && (
- <p className="text-xs font-mono text-ink-soft mt-2">
- Error ID: {error.digest}
+ <p className="mt-2 text-xs text-ink-muted">
+ Error ID <span className="font-mono">{error.digest}</span>
  </p>
  )}
  </div>
  )}
  </ErrorCard>
- <p className="text-xs font-mono text-ink-soft text-center mt-4">
- If this problem persists, try clearing your browser cache or contact support.
+ <p className="mt-4 text-center text-sm text-ink-muted">
+ If it keeps happening, clear the browser cache or contact support.
  </p>
  </div>
  </div>

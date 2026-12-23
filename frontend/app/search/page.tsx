@@ -28,8 +28,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useOptionalAuth } from '@/contexts/AuthContext';
 import { SearchEngineSelector, ENGINE_RESULTS_KEY } from '@/components/search/v2/SearchEngineSelector';
 import { SearchV2Panel } from '@/components/search/v2/SearchV2Panel';
-import { Eyebrow } from '@/components/editorial';
-import { TypingHeader } from '@/components/search/TypingHeader';
+import { Headline } from '@/components/editorial';
 import {
  CURATED_REASON_KEYS,
  ENGINE_PARAM,
@@ -434,7 +433,7 @@ function SearchPageContent(): React.JSX.Element | null {
  <button
  type="button"
  onClick={() => changeEngine(next)}
- className="font-medium text-[color:var(--oxblood)] underline underline-offset-4"
+ className="font-medium text-primary underline underline-offset-4"
  >
  {t(next === 'full' ? 'search.engineSwitchToFull' : 'search.engineSwitchToCurated')}
  </button>
@@ -451,6 +450,13 @@ function SearchPageContent(): React.JSX.Element | null {
  {hintAction('curated')}
  </p>
  ) : undefined;
+
+ const pageHeader = (
+ <header className="flex max-w-2xl flex-col gap-2">
+ <Headline as="h1">{t('search.pageTitle')}</Headline>
+ <p className="text-[15px] leading-6 text-ink-soft">{t('search.pageDescription')}</p>
+ </header>
+ );
 
  const engineSwitch = (
  <SearchEngineSelector
@@ -471,27 +477,17 @@ function SearchPageContent(): React.JSX.Element | null {
  chunks={selectedChunks}
  />
 
- <PageContainer width={showExpanded || useV2 ? 'compact' : 'full'} fillViewport={showExpanded && !useV2} className="py-6 relative z-10">
+ <PageContainer width={showExpanded || useV2 ? 'compact' : 'standard'} fillViewport={showExpanded && !useV2} className="relative z-10">
+ {pageHeader}
  {useV2 ? (
- <div className="w-full space-y-6">
+ <div className="flex w-full flex-col gap-6">
  {engineSwitch}
  <SearchV2Panel initialQuery={query} onSubmitQuery={setQuery} />
  </div>
  ) : showExpanded ? (
  /* Expanded view - IMPROVED LAYOUT */
- <div className="flex flex-col items-center">
- <div className="w-full space-y-8">
- {/* Typing Animation Header */}
- <div className="w-full space-y-2">
- <TypingHeader
- text="Search legal documents with JuDDGES"
- className="text-3xl md:text-4xl font-bold leading-relaxed text-black text-center"
- />
- <p className="text-base md:text-lg text-muted-foreground text-center">
- Judgments and legal decisions in seconds.
- </p>
- </div>
-
+ <div className="flex flex-col">
+ <div className="flex w-full flex-col gap-6">
  {engineSwitch}
 
  {/* PRIMARY ELEMENT: Search Input - Made more prominent */}
@@ -542,9 +538,9 @@ function SearchPageContent(): React.JSX.Element | null {
  </div>
  ) : (
  /* Results view with sidebar */
- <div className="flex flex-col gap-6 w-full"data-search-results>
+ <div className="flex w-full flex-col gap-6" data-search-results>
  {/* Compact search bar at top - PRIMARY element first */}
- <div className="w-full space-y-4">
+ <div className="flex w-full flex-col gap-4">
  {engineSwitch}
  {/* Search form - PRIMARY action */}
  <SearchForm
@@ -592,7 +588,7 @@ function SearchPageContent(): React.JSX.Element | null {
  />
  </div>
 
- <div className="flex flex-col lg:flex-row gap-8 overflow-x-hidden w-full">
+ <div className="flex w-full flex-col gap-8 overflow-x-hidden lg:flex-row">
  <div
  className={cn(
  'flex-1 min-w-0 overflow-hidden',
@@ -606,16 +602,16 @@ function SearchPageContent(): React.JSX.Element | null {
  (error && error !== 'guest_limit_reached')) && (
  <div className="flex items-center justify-between mb-4">
  <VariantButton intent="text" onClick={handleBack} icon={ArrowLeft}>
- Back
+ {t('search.back')}
  </VariantButton>
  {query && <SaveSearchDialog />}
  </div>
  )}
 
  {searchMetadata.length > 0 && (
- <Eyebrow as="p" tone="oxblood" className="mb-3">
+ <p className="mb-3 text-[13px] text-ink-muted">
  {t(ENGINE_RESULTS_KEY.curated)}
- </Eyebrow>
+ </p>
  )}
 
  <GuestLimitBanner allowance={guestAllowance} />
@@ -687,8 +683,8 @@ function SearchPageContent(): React.JSX.Element | null {
 
  {/* Sidebar - facet filters, only when there are results */}
  {searchMetadata.length > 0 && (
- <div className="w-full lg:w-80 xl:w-96 flex-shrink-0">
- <div className="sticky top-4 space-y-4">
+ <div className="w-full shrink-0 lg:w-80">
+ <div className="sticky top-4 flex flex-col gap-4">
  <SearchFilters
  key={filtersKey}
  filters={filters}

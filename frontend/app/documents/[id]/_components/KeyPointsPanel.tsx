@@ -1,11 +1,11 @@
 import React from 'react';
-import { ChevronDown, ChevronUp, Scale, Loader2, MessageSquare, BookOpen } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
-import { EditorialCard, StatusBadge } from '@/components/editorial';
 import { Button } from '@/components/ui/button';
 import { AIDisclaimerBadge, ErrorCard } from '@/lib/styles/components';
 import type { ExtractKeyPointsResponse } from '@/lib/api';
 import { AuthRequiredAIActionsNotice } from './AuthRequiredAIActionsNotice';
+import { AIPanel } from './AIPanel';
 import logger from '@/lib/logger';
 
 const panelLogger = logger.child('KeyPointsPanel');
@@ -19,6 +19,39 @@ interface KeyPointsPanelProps {
   keyPointsError: string | null;
   keyPointsResult: ExtractKeyPointsResponse | null;
   onExtractKeyPoints: () => void;
+}
+
+function Ref({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return <span className="font-mono text-xs text-ink-muted">{children}</span>;
+}
+
+function PointList({
+  title,
+  items,
+}: {
+  title: string;
+  items: { key: number; lead?: string; text: string; refs: React.ReactNode }[];
+}): React.JSX.Element | null {
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="flex items-baseline gap-2 text-sm font-medium text-foreground">
+        {title}
+        <span className="text-xs font-normal tabular-nums text-ink-muted">{items.length}</span>
+      </h3>
+      <ul className="flex flex-col gap-3">
+        {items.map((item) => (
+          <li key={item.key} className="flex flex-col gap-1 text-sm leading-6 text-foreground">
+            <p>
+              {item.lead && <span className="font-medium">{item.lead}: </span>}
+              {item.text}
+            </p>
+            <p className="flex flex-wrap gap-x-3">{item.refs}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export function KeyPointsPanel({
@@ -38,176 +71,69 @@ export function KeyPointsPanel({
   }, [keyPointsError]);
 
   return (
-    <div className="mb-6">
-      <EditorialCard
-        flat
-        className="p-5 border-rule bg-parchment"
-      >
-        <div className="flex items-center justify-between w-full pb-4 border-b border-rule mb-4">
-          <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-oxblood" />
-            <h2 className="font-serif text-lg font-semibold text-ink">Key Points</h2>
-            <StatusBadge status="ai_analysis" label="AI Analysis" tone="gold" />
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onToggle}
-            className="gap-2 rounded-none font-mono text-xs text-ink hover:bg-parchment-deep"
-          >
-            {isKeyPointsPanelOpen ? (
-              <>
-                <ChevronUp className="w-4 h-4" />
-                Collapse
-              </>
-            ) : (
-              <>
-                <ChevronDown className="w-4 h-4" />
-                Expand
-              </>
-            )}
+    <AIPanel
+      title="Key points"
+      description="Arguments, holdings and principles, with paragraph references"
+      open={isKeyPointsPanelOpen}
+      onToggle={onToggle}
+    >
+      {authLoading ? (
+        <p className="text-sm text-ink-soft">Checking whether AI analysis is available for your account…</p>
+      ) : !canUseDocumentAI ? (
+        <AuthRequiredAIActionsNotice message="AI key points are available to signed-in users." />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <Button onClick={onExtractKeyPoints} disabled={isExtractingKeyPoints} className="w-full">
+            {isExtractingKeyPoints && <Loader2 className="animate-spin" aria-hidden />}
+            {isExtractingKeyPoints ? 'Extracting…' : 'Extract key points'}
           </Button>
-        </div>
 
-        <div hidden={!isKeyPointsPanelOpen}>
-          {authLoading ? (
-            <p className="font-mono text-xs text-ink-soft">Checking whether AI analysis is available for your account...</p>
-          ) : !canUseDocumentAI ? (
-            <AuthRequiredAIActionsNotice message="AI key-point extraction is available for signed-in users." />
-          ) : (
-            <>
-              {/* Extract Button */}
-              <div className="mb-4">
-                <Button
-                  onClick={onExtractKeyPoints}
-                  disabled={isExtractingKeyPoints}
-                  className="gap-2 rounded-none bg-oxblood text-parchment hover:bg-oxblood-deep font-mono text-xs"
-                >
-                  {isExtractingKeyPoints ? (
+          {keyPointsError && (
+            <ErrorCard
+              title="Key points could not be extracted"
+              message="The extraction service returned no arguments or holdings for this judgment. Nothing was saved. Long judgments sometimes time out, so try again, or read the judgment text directly."
+              onRetry={onExtractKeyPoints}
+              retryLabel={isExtractingKeyPoints ? 'Extracting…' : 'Try again'}
+            />
+          )}
+
+          {keyPointsResult && (
+            <div className="flex flex-col gap-6 border-t border-border pt-4">
+              <PointList
+                title="Arguments"
+                items={keyPointsResult.arguments.map((arg, idx) => ({
+                  key: idx,
+                  lead: arg.party,
+                  text: arg.text,
+                  refs: <Ref>{arg.source_ref}</Ref>,
+                }))}
+              />
+              <PointList
+                title="Holdings"
+                items={keyPointsResult.holdings.map((holding, idx) => ({
+                  key: idx,
+                  text: holding.text,
+                  refs: <Ref>{holding.source_ref}</Ref>,
+                }))}
+              />
+              <PointList
+                title="Legal principles"
+                items={keyPointsResult.legal_principles.map((principle, idx) => ({
+                  key: idx,
+                  text: principle.text,
+                  refs: (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Extracting...
+                      {principle.legal_basis && <Ref>{principle.legal_basis}</Ref>}
+                      <Ref>{principle.source_ref}</Ref>
                     </>
-                  ) : (
-                    'Extract Key Points'
-                  )}
-                </Button>
-              </div>
-
-              {/* Error */}
-              {keyPointsError && (
-                <ErrorCard
-                  className="mb-4"
-                  title="Key points could not be extracted"
-                  message="The AI extraction service did not return arguments or holdings for this judgment. Nothing was saved and the document itself is untouched. Long judgments occasionally time out — try again, and if it keeps failing read the judgment text below directly."
-                  onRetry={onExtractKeyPoints}
-                  retryLabel={isExtractingKeyPoints ? 'Extracting…' : 'Try again'}
-                />
-              )}
-
-              {/* Key Points Result */}
-              {keyPointsResult && (
-                <div className="space-y-6">
-                  {/* Arguments Section */}
-                  {keyPointsResult.arguments.length > 0 && (
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <MessageSquare className="h-4 w-4 text-oxblood" />
-                        <h3 className="font-serif text-sm font-semibold text-ink">Arguments</h3>
-                        <span className="px-1.5 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink-soft">
-                          {keyPointsResult.arguments.length}
-                        </span>
-                      </div>
-                      <ul className="space-y-3">
-                        {keyPointsResult.arguments.map((arg, idx) => (
-                          <li key={idx} className="flex items-start gap-3 text-sm">
-                            <span className="inline-block mt-1.5 h-1.5 w-1.5 rounded-none bg-oxblood flex-shrink-0" />
-                            <div className="flex-1 min-w-0">
-                              <span className="font-mono text-xs font-semibold text-oxblood">{arg.party}:</span>
-                              <span className="text-ink ml-1.5">{arg.text}</span>
-                              <span className="ml-2 font-mono text-xs text-ink-soft bg-parchment-deep border border-rule px-1.5 py-0.5 rounded-none">
-                                {arg.source_ref}
-                              </span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Holdings Section */}
-                  {keyPointsResult.holdings.length > 0 && (
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <Scale className="h-4 w-4 text-gold" />
-                        <h3 className="font-serif text-sm font-semibold text-ink">Holdings</h3>
-                        <span className="px-1.5 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink-soft">
-                          {keyPointsResult.holdings.length}
-                        </span>
-                      </div>
-                      <ul className="space-y-3">
-                        {keyPointsResult.holdings.map((holding, idx) => (
-                          <li key={idx} className="flex items-start gap-3 text-sm">
-                            <span className="inline-block mt-1.5 h-1.5 w-1.5 rounded-none bg-gold flex-shrink-0" />
-                            <div className="flex-1 min-w-0">
-                              <span className="text-ink">{holding.text}</span>
-                              <span className="ml-2 font-mono text-xs text-ink-soft bg-parchment-deep border border-rule px-1.5 py-0.5 rounded-none">
-                                {holding.source_ref}
-                              </span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Legal Principles Section */}
-                  {keyPointsResult.legal_principles.length > 0 && (
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <BookOpen className="h-4 w-4 text-ink" />
-                        <h3 className="font-serif text-sm font-semibold text-ink">Legal Principles</h3>
-                        <span className="px-1.5 py-0.5 rounded-none font-mono text-xs border border-rule bg-parchment-deep text-ink-soft">
-                          {keyPointsResult.legal_principles.length}
-                        </span>
-                      </div>
-                      <ul className="space-y-3">
-                        {keyPointsResult.legal_principles.map((principle, idx) => (
-                          <li key={idx} className="flex items-start gap-3 text-sm">
-                            <span className="inline-block mt-1.5 h-1.5 w-1.5 rounded-none bg-ink flex-shrink-0" />
-                            <div className="flex-1 min-w-0">
-                              <span className="text-ink">{principle.text}</span>
-                              {principle.legal_basis && (
-                                <span className="ml-2 font-mono text-xs text-oxblood bg-parchment-deep border border-rule px-1.5 py-0.5 rounded-none">
-                                  {principle.legal_basis}
-                                </span>
-                              )}
-                              <span className="ml-2 font-mono text-xs text-ink-soft bg-parchment-deep border border-rule px-1.5 py-0.5 rounded-none">
-                                {principle.source_ref}
-                              </span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  <div className="pt-3 border-t border-rule">
-                    <AIDisclaimerBadge showBorder={false} linkText="See disclaimer" />
-                  </div>
-                </div>
-              )}
-
-              {/* Empty state */}
-              {!keyPointsResult && !keyPointsError && !isExtractingKeyPoints && (
-                <p className="font-mono text-xs text-ink-soft">
-                  Click &quot;Extract Key Points&quot; to identify key arguments, holdings, and legal principles from this document with source paragraph references.
-                </p>
-              )}
-            </>
+                  ),
+                }))}
+              />
+              <AIDisclaimerBadge showBorder={false} linkText="See disclaimer" />
+            </div>
           )}
         </div>
-      </EditorialCard>
-    </div>
+      )}
+    </AIPanel>
   );
 }

@@ -30,6 +30,7 @@ from app.mcp_rate_limit import (
     record_mcp_auth_failure,
 )
 from app.rate_limiter import get_client_ip
+from juddges_mcp.metering import flush_usage_now
 from juddges_mcp.principal import reset_principal, set_principal
 from juddges_mcp.server import build_server
 
@@ -221,6 +222,9 @@ class McpMount:
                 yield
             finally:
                 self._inner = None
+                # Usage counted since the last batch would otherwise die with
+                # the worker. Sync and bounded: one RPC, never raises.
+                flush_usage_now()
 
 
 mcp_mount = McpMount()

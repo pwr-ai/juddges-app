@@ -122,7 +122,7 @@ export function SavePairDialog({ open, onOpenChange, request, defaultName, onSav
         router.push(`/compare/${result.pair_id}`);
       } else {
         log.error("createCollectionPair returned no pair_id", result);
-        setError({ message: "The pair was saved, but its id was missing — check the collections list." });
+        setError({ message: "The pair was saved, but its id was missing. Check the collections list." });
       }
     } catch (e) {
       if (e instanceof CollectionFromFilterError) {
@@ -151,14 +151,14 @@ export function SavePairDialog({ open, onOpenChange, request, defaultName, onSav
             onChange={(e) => setName(e.target.value)}
             disabled={saving}
           />
-          <p className="text-right font-mono text-[11px] text-ink-soft">
+          <p className="text-right text-xs tabular-nums text-ink-muted">
             {name.length}/{NAME_MAX_LENGTH}
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-            {error.title && <p className="font-semibold">{error.title}</p>}
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+            {error.title && <p className="font-medium">{error.title}</p>}
             <p>{error.message}</p>
           </div>
         )}

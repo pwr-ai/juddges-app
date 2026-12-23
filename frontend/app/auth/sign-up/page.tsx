@@ -1,12 +1,11 @@
 import { SignUpForm } from '@/components/sign-up-form'
+import { AuthFrame } from '@/components/layouts/AuthFrame'
 import React from 'react'
 
 export default function Page(): React.ReactElement {
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-md">
-        <SignUpForm />
-      </div>
-    </div>
+    <AuthFrame>
+      <SignUpForm />
+    </AuthFrame>
   )
 }

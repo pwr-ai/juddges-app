@@ -12,7 +12,7 @@ import {
   type TrendingTopic,
 } from "@/lib/api/topics";
 import { PageContainer } from "@/lib/styles/components";
-import { EditorialCard, Eyebrow, Headline, Rule } from "@/components/editorial";
+import { PageHeader, Panel, PanelNote } from "@/components/charts/layout";
 import { cn, pluralizeEn } from "@/lib/utils";
 
 /** Build a /search link that pre-fills the query with a topic label. */
@@ -24,7 +24,7 @@ function formatDateTime(iso: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (isNaN(d.getTime())) return null;
-  return d.toLocaleString();
+  return d.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
 function jurisdictionLabel(value: string | null): string | null {
@@ -32,29 +32,39 @@ function jurisdictionLabel(value: string | null): string | null {
   return value.toUpperCase();
 }
 
+const topicLinkClass =
+  "truncate text-sm font-medium text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm";
+
 function ListSkeleton({ rows = 6 }: { rows?: number }): React.JSX.Element {
   return (
-    <ul className="divide-y divide-[color:var(--rule)]">
+    <ul className="flex flex-col">
       {Array.from({ length: rows }).map((_, i) => (
-        <li key={i} className="flex items-center gap-3 py-3">
-          <div className="h-4 w-4 animate-pulse bg-[color:var(--rule)]/60" />
-          <div className="h-4 flex-1 animate-pulse bg-[color:var(--rule)]/40" />
-          <div className="h-4 w-16 animate-pulse bg-[color:var(--rule)]/60" />
+        <li key={i} className="flex h-14 items-center gap-3 border-b border-border last:border-0">
+          <div className="h-5 w-6 animate-pulse rounded bg-muted" />
+          <div className="h-5 flex-1 animate-pulse rounded bg-muted" />
+          <div className="h-5 w-20 animate-pulse rounded bg-muted" />
         </li>
       ))}
     </ul>
   );
 }
 
-function EmptyNote({ children }: { children: React.ReactNode }): React.JSX.Element {
+function Legend(): React.JSX.Element {
   return (
-    <p className="font-serif text-sm text-[color:var(--ink-soft)]">
-      {children}
-    </p>
+    <span className="flex items-center gap-4 text-xs text-ink-muted">
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2 rounded-full bg-primary" />
+        Poland
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2 rounded-full bg-chart-3" />
+        UK
+      </span>
+    </span>
   );
 }
 
-/** Tiny stacked PL/UK bar visualising the cross-lingual click split. */
+/** Thin stacked PL/UK bar for the cross-lingual click split. */
 function JurisdictionSplitBar({
   topic,
 }: {
@@ -66,22 +76,13 @@ function JurisdictionSplitBar({
   const otherPct = (topic.other_count / total) * 100;
   return (
     <div
-      className="flex h-[3px] w-full overflow-hidden bg-[color:var(--rule)]"
+      className="flex h-1 w-full gap-px overflow-hidden rounded-full bg-muted"
       role="img"
       aria-label={`PL ${topic.pl_count}, UK ${topic.uk_count}, other ${topic.other_count}`}
     >
-      <span
-        className="h-full bg-[color:var(--oxblood)]"
-        style={{ width: `${plPct}%` }}
-      />
-      <span
-        className="h-full bg-[color:var(--gold)]"
-        style={{ width: `${ukPct}%` }}
-      />
-      <span
-        className="h-full bg-[color:var(--rule-strong)]"
-        style={{ width: `${otherPct}%` }}
-      />
+      <span className="h-full bg-primary" style={{ width: `${plPct}%` }} />
+      <span className="h-full bg-chart-3" style={{ width: `${ukPct}%` }} />
+      <span className="h-full bg-rule-strong" style={{ width: `${otherPct}%` }} />
     </div>
   );
 }
@@ -124,211 +125,130 @@ export default function TopicsPage(): React.JSX.Element {
       `${meta.total_concepts.toLocaleString()} ${pluralizeEn(meta.total_concepts, "topic")}`,
     );
     if (meta.jurisdictions.length > 0) {
-      parts.push(meta.jurisdictions.map((j) => j.toUpperCase()).join("+"));
+      parts.push(meta.jurisdictions.map((j) => j.toUpperCase()).join(" and "));
     }
     return parts.join(" · ");
   }, [meta]);
 
   return (
-    <PageContainer width="wide">
-      <header className="flex flex-col gap-3">
-        <Eyebrow tone="oxblood">Topic Trends</Eyebrow>
-        <Headline as="h1" size="md">
-          What the corpus is <em>exploring</em>
-        </Headline>
-        <p className="max-w-2xl text-[15px] leading-[1.65] text-[color:var(--ink-soft)]">
-          Trending legal topics across Polish and UK case-law, drawn from how
-          researchers navigate the corpus. Pick a topic to start a search, or
-          compare two side by side.
-        </p>
-      </header>
+    <PageContainer width="standard">
+      <PageHeader
+        title="Topic trends"
+        description="Legal topics researchers opened most in the last 30 days, split by Polish and UK judgments. Open a topic to search it, or compare two."
+      />
 
-      <Rule weight="ink" />
-
-      {/* Cards below render their titles as h3; this keeps the outline h1 > h2 > h3. */}
-      <h2 className="sr-only">Topic overview</h2>
-
-      {/* Trending topics with PL/UK split */}
-      <EditorialCard
-        eyebrow="Last 30 days"
-        title="Trending topics"
-        action={
-          <span className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-            <span className="flex items-center gap-1">
-              <span
-                aria-hidden
-                className="inline-block h-2 w-3 bg-[color:var(--oxblood)]"
-              />
-              PL
-            </span>
-            <span className="flex items-center gap-1">
-              <span
-                aria-hidden
-                className="inline-block h-2 w-3 bg-[color:var(--gold)]"
-              />
-              UK
-            </span>
-          </span>
-        }
-      >
-        {trendingLoading ? (
-          <ListSkeleton rows={8} />
-        ) : trendingError ? (
-          <EmptyNote>Unable to load trending topics right now.</EmptyNote>
-        ) : !trending || trending.length === 0 ? (
-          <EmptyNote>
-            No topic activity yet. Topic trends appear once researchers start
-            exploring topic chips in search.
-          </EmptyNote>
-        ) : (
-          <ol className="divide-y divide-[color:var(--rule)]">
-            {trending.map((topic, idx) => (
-              <li
-                key={topic.topic_id}
-                className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
-              >
-                <span className="editorial-citation font-mono text-xs tabular-nums text-[color:var(--ink-soft)]">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-                <div className="min-w-0">
-                  <Link
-                    href={topicSearchHref(topic.topic_id)}
-                    prefetch={false}
-                    className="truncate text-sm font-medium text-[color:var(--ink)] underline-offset-4 hover:text-[color:var(--oxblood)] hover:underline"
-                  >
-                    {topic.topic_id}
-                  </Link>
-                  <div className="mt-1.5">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel title="Trending topics" description="Last 30 days, by clicks" action={<Legend />}>
+          {trendingLoading ? (
+            <ListSkeleton rows={8} />
+          ) : trendingError ? (
+            <PanelNote>Trending topics could not be loaded. Try again in a moment.</PanelNote>
+          ) : !trending || trending.length === 0 ? (
+            <PanelNote>
+              No topic activity yet. Trends appear once researchers open topic chips in search.
+            </PanelNote>
+          ) : (
+            <ol className="flex flex-col">
+              {trending.map((topic, idx) => (
+                <li
+                  key={topic.topic_id}
+                  className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-border py-3 first:pt-0 last:border-0 last:pb-0"
+                >
+                  <span className="text-sm tabular-nums text-ink-muted">{idx + 1}</span>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <Link href={topicSearchHref(topic.topic_id)} prefetch={false} className={topicLinkClass}>
+                      {topic.topic_id}
+                    </Link>
                     <JurisdictionSplitBar topic={topic} />
                   </div>
-                </div>
-                <div className="flex items-baseline gap-3 text-right font-mono text-xs tabular-nums text-[color:var(--ink-soft)]">
-                  <span title="Poland clicks">
-                    PL{" "}
-                    <span className="text-[color:var(--oxblood)]">
-                      {topic.pl_count}
+                  <div className="flex items-baseline gap-3 text-right text-xs tabular-nums text-ink-muted">
+                    <span title="Clicks on Polish judgments">
+                      PL <span className="tabular-nums text-ink-soft">{topic.pl_count}</span>
                     </span>
-                  </span>
-                  <span title="UK clicks">
-                    UK{" "}
-                    <span className="text-[color:var(--gold-text)]">
-                      {topic.uk_count}
+                    <span title="Clicks on UK judgments">
+                      UK <span className="tabular-nums text-ink-soft">{topic.uk_count}</span>
                     </span>
-                  </span>
-                  <span
-                    className="text-sm font-semibold text-[color:var(--ink)]"
-                    title="Total clicks"
-                  >
-                    {topic.click_count}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </EditorialCard>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Your topics */}
-        <EditorialCard eyebrow="Your activity" title="Your topics">
-          {!isAuthenticated ? (
-            <EmptyNote>
-              <Link
-                href="/auth/login"
-                className="text-[color:var(--oxblood)] underline underline-offset-4"
-              >
-                Sign in
-              </Link>{" "}
-              to see the topics you&rsquo;ve recently explored.
-            </EmptyNote>
-          ) : myClicksLoading ? (
-            <ListSkeleton rows={5} />
-          ) : myClicksError ? (
-            <EmptyNote>Unable to load your topics right now.</EmptyNote>
-          ) : !myClicks || myClicks.length === 0 ? (
-            <EmptyNote>
-              You haven&rsquo;t explored any topics yet. Click a topic chip in
-              search to start.
-            </EmptyNote>
-          ) : (
-            <ol className="divide-y divide-[color:var(--rule)]">
-              {myClicks.map((click) => {
-                const when = formatDateTime(click.last_clicked);
-                const jur = jurisdictionLabel(click.jurisdiction);
-                return (
-                  <li
-                    key={click.topic_id}
-                    className="flex items-baseline justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0">
-                      <Link
-                        href={topicSearchHref(click.topic_id)}
-                        prefetch={false}
-                        className="truncate text-sm font-medium text-[color:var(--ink)] underline-offset-4 hover:text-[color:var(--oxblood)] hover:underline"
-                      >
-                        {click.topic_id}
-                      </Link>
-                      {when && (
-                        <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-                          {when}
-                          {jur ? ` · ${jur}` : ""}
-                        </p>
-                      )}
-                    </div>
-                    <span className="font-mono text-xs tabular-nums text-[color:var(--ink-soft)]">
-                      {click.click_count}×
+                    <span className="min-w-8 text-right text-sm tabular-nums font-medium text-foreground" title="Total clicks">
+                      {topic.click_count}
                     </span>
-                  </li>
-                );
-              })}
+                  </div>
+                </li>
+              ))}
             </ol>
           )}
-        </EditorialCard>
+        </Panel>
 
-        {/* Compare jurisdictions */}
-        <EditorialCard eyebrow="Cross-lingual" title="Compare jurisdictions">
-          {!trending || trending.length === 0 ? (
-            <EmptyNote>
-              Trending data is needed to compare topics. Check back once the
-              corpus has topic activity.
-            </EmptyNote>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <TopicSelect
-                  label="Topic A"
-                  value={leftTopic}
-                  onChange={setLeftTopic}
-                  options={trending}
-                />
-                <TopicSelect
-                  label="Topic B"
-                  value={rightTopic}
-                  onChange={setRightTopic}
-                  options={trending}
-                />
-              </div>
-
-              {left && right ? (
-                <div className="grid grid-cols-2 gap-4">
-                  <CompareColumn topic={left} />
-                  <CompareColumn topic={right} />
+        <div className="flex flex-col gap-4">
+          <Panel title="Compare two topics" description="Clicks on Polish and UK judgments">
+            {!trending || trending.length === 0 ? (
+              <PanelNote>Comparison needs trending topics. It opens once there is topic activity.</PanelNote>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <TopicSelect label="First topic" value={leftTopic} onChange={setLeftTopic} options={trending} />
+                  <TopicSelect label="Second topic" value={rightTopic} onChange={setRightTopic} options={trending} />
                 </div>
-              ) : (
-                <EmptyNote>
-                  Select two topics above to compare their PL/UK click frequency.
-                </EmptyNote>
-              )}
-            </div>
-          )}
-        </EditorialCard>
+
+                {left && right ? (
+                  <div className="grid grid-cols-2 gap-4">
+                    <CompareColumn topic={left} />
+                    <CompareColumn topic={right} />
+                  </div>
+                ) : (
+                  <PanelNote>Pick two topics to compare their clicks.</PanelNote>
+                )}
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Your topics" description="Topics you opened recently">
+            {!isAuthenticated ? (
+              <PanelNote>
+                <Link href="/auth/login" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Sign in
+                </Link>{" "}
+                to see the topics you opened recently.
+              </PanelNote>
+            ) : myClicksLoading ? (
+              <ListSkeleton rows={5} />
+            ) : myClicksError ? (
+              <PanelNote>Your topics could not be loaded. Try again in a moment.</PanelNote>
+            ) : !myClicks || myClicks.length === 0 ? (
+              <PanelNote>You haven&rsquo;t opened any topics yet. Click a topic chip in search to start.</PanelNote>
+            ) : (
+              <ol className="flex flex-col">
+                {myClicks.map((click) => {
+                  const when = formatDateTime(click.last_clicked);
+                  const jur = jurisdictionLabel(click.jurisdiction);
+                  return (
+                    <li
+                      key={click.topic_id}
+                      className="flex items-center justify-between gap-3 border-b border-border py-3 first:pt-0 last:border-0 last:pb-0"
+                    >
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <Link href={topicSearchHref(click.topic_id)} prefetch={false} className={topicLinkClass}>
+                          {click.topic_id}
+                        </Link>
+                        {when && (
+                          <p className="text-xs text-ink-muted">
+                            {when}
+                            {jur ? ` · ${jur}` : ""}
+                          </p>
+                        )}
+                      </div>
+                      <span className="shrink-0 text-xs tabular-nums text-ink-muted">
+                        <span className="tabular-nums text-ink-soft">{click.click_count}</span> {click.click_count === 1 ? "click" : "clicks"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Panel>
+        </div>
       </div>
 
-      {metaLine && (
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-          {metaLine}
-        </p>
-      )}
+      {metaLine && <p className="text-sm text-ink-muted">{metaLine}</p>}
     </PageContainer>
   );
 }
@@ -345,20 +265,17 @@ function TopicSelect({
   options: TrendingTopic[];
 }): React.JSX.Element {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-        {label}
-      </span>
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-[13px] font-medium text-ink-soft">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "w-full border border-[color:var(--rule-strong)] bg-[color:var(--parchment)]",
-          "px-2 py-1.5 text-sm text-[color:var(--ink)]",
-          "focus:border-[color:var(--ink)] focus:outline-none",
+          "h-9 w-full min-w-0 rounded-md border border-input bg-card px-2.5 text-sm text-foreground",
+          "transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         )}
       >
-        <option value="">Select a topic…</option>
+        <option value="">Choose a topic</option>
         {options.map((t) => (
           <option key={t.topic_id} value={t.topic_id}>
             {t.topic_id}
@@ -371,29 +288,23 @@ function TopicSelect({
 
 function CompareColumn({ topic }: { topic: TrendingTopic }): React.JSX.Element {
   return (
-    <div className="space-y-2 border-t border-[color:var(--ink)] pt-3">
-      <Link
-        href={topicSearchHref(topic.topic_id)}
-        prefetch={false}
-        className="block truncate text-sm font-medium text-[color:var(--ink)] underline-offset-4 hover:text-[color:var(--oxblood)] hover:underline"
-      >
+    <div className="flex min-w-0 flex-col gap-2 border-t border-border pt-3">
+      <Link href={topicSearchHref(topic.topic_id)} prefetch={false} className={cn(topicLinkClass, "block")}>
         {topic.topic_id}
       </Link>
       <JurisdictionSplitBar topic={topic} />
-      <dl className="space-y-1 font-mono text-xs tabular-nums">
+      <dl className="flex flex-col gap-1 text-sm tabular-nums">
         <div className="flex items-baseline justify-between">
-          <dt className="text-[color:var(--ink-soft)]">PL</dt>
-          <dd className="text-[color:var(--oxblood)]">{topic.pl_count}</dd>
+          <dt className="text-ink-soft">Poland</dt>
+          <dd className="tabular-nums text-foreground">{topic.pl_count}</dd>
         </div>
         <div className="flex items-baseline justify-between">
-          <dt className="text-[color:var(--ink-soft)]">UK</dt>
-          <dd className="text-[color:var(--gold-text)]">{topic.uk_count}</dd>
+          <dt className="text-ink-soft">UK</dt>
+          <dd className="tabular-nums text-foreground">{topic.uk_count}</dd>
         </div>
-        <div className="flex items-baseline justify-between border-t border-[color:var(--rule)] pt-1">
-          <dt className="text-[color:var(--ink-soft)]">Total</dt>
-          <dd className="font-semibold text-[color:var(--ink)]">
-            {topic.click_count}
-          </dd>
+        <div className="flex items-baseline justify-between border-t border-border pt-1">
+          <dt className="text-ink-soft">Total</dt>
+          <dd className="tabular-nums font-medium text-foreground">{topic.click_count}</dd>
         </div>
       </dl>
     </div>

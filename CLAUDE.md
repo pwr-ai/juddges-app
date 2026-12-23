@@ -54,17 +54,19 @@ docker compose up -d                                  # prod (local build)
 
 ### Backend sub-packages (`backend/packages/`)
 - `juddges_search` — RAG search (LangChain + Supabase pgvector), chat/QA chains. Imported as `from juddges_search.chains.chat import chat_chain`.
-- `juddges_mcp` — read-only MCP server (`search_judgments`, `get_judgment`, `get_extracted_fields`) over the judgment corpus, served over HTTP at `/mcp` and over stdio for local development.
+- `juddges_mcp` — read-only MCP server (`search_judgments`, `get_judgment_by_case_number`, `find_similar_judgments`, `get_judgment`, `get_extracted_fields`, `get_cited_legislation`) over the curated judgment corpus (Supabase; the Weaviate full corpus has no MCP tool), served over HTTP at `/mcp` and over stdio for local development.
 
 Both are uv workspace members (`[tool.uv.workspace]` in `backend/pyproject.toml`), installed editable into the one backend environment by `uv sync`.
 
-Agentic schema generation (`/schemas/generate*`, `/schema-generator/chat`) is not a workspace package: it uses the PyPI package `schematize` (pinned in `backend/pyproject.toml`) through the adapter `backend/app/schemas_pkg/schematize_agent.py` (interrupt-based graph that ends after data-grounded refinement, Supabase chunk retriever, `SchemaFields` <-> JSON Schema converters).
+Agentic schema generation (backend `/schemas/generate*`; the frontend proxy `/api/schema-generator/chat` forwards there) is not a workspace package: it uses the PyPI package `schematize` (pinned in `backend/pyproject.toml`) through the adapter `backend/app/schemas_pkg/schematize_agent.py` (interrupt-based graph that ends after data-grounded refinement, Supabase chunk retriever, `SchemaFields` <-> JSON Schema converters).
 
 ### MCP server (`juddges_mcp`)
 - The tools in `juddges_mcp/tools/` are transport-agnostic and must stay that way: they read the caller from `juddges_mcp.principal` and never take a credential argument. Authentication belongs to the transport (`juddges_mcp/http.py`, `juddges_mcp/stdio.py`).
 - `/mcp` is a mounted sub-app (`app.mount("/mcp", mcp_mount)`), deliberately **outside** `API_KEY_PROTECTED_ROUTERS`: its credential is a per-user MCP key, not `BACKEND_API_KEY`. Mount it after the router loop, or it swallows `/mcp/keys`.
 - Keys live in `mcp_api_keys` (sha256 hash only; plaintext shown once). Key management (`/mcp/keys`) depends on a Supabase JWT, never on an MCP key, so an MCP key can never mint or revoke keys.
-- Key `scopes` are reserved and **not enforced**: nothing reads `mcp_scopes`. Build enforcement before adding any tool that writes.
+- Key `scopes` **are enforced** per tool call: `juddges_mcp/scopes.py` holds the vocabulary (`KNOWN_SCOPES`, `DEFAULT_KEY_SCOPES`) and the tool -> scope registry (`TOOL_SCOPES`); `server.py` wraps every tool as `instrumented(scoped(metered(tool)))`. A tool missing from `TOOL_SCOPES` is denied to every key (fail closed), so a new tool needs a registry entry, and a tool that writes needs a new scope (not a read scope) that default keys do not get. `POST /mcp/keys` validates an optional `scopes` list against `KNOWN_SCOPES`.
+- Plan quotas and usage metering live in `juddges_mcp/metering.py`, hooked in at the same registration point (`metered` for the quota; `usage.instrumented` calls `record_tool_call` for the `mcp_usage_daily` rollup -- keep it one instrumentation path). Quotas are per **user** (all keys), counted in Redis by one atomic Lua check-and-increment, and **fail open** when Redis or the plan lookup is unavailable (warning logged); `MCP_QUOTAS_ENABLED=false` is the kill switch. Plans (`mcp_plans`, `mcp_user_plans`) are set by hand by the operator; `GET /mcp/usage` depends on a Supabase JWT like `/mcp/keys`. A new user-owned MCP table must also go into `FULL_DELETION_INVENTORY`. See [`docs/how-to/manage-mcp-plans.md`](docs/how-to/manage-mcp-plans.md).
+- Tools are registered only through `TOOLS` in `juddges_mcp/server.py` (`ToolSpec`: title + `ToolAnnotations`, registered with `structured_output=True`, so every tool has an `outputSchema`). `backend/tests/app/test_mcp_conformance.py` drives the server with the SDK's real client over streamable HTTP and stdio and compares `tools/list` with `docs/reference/mcp-tools.md` (names, arguments, annotations, scopes, result fields): change the doc in the same PR as a tool. Checklist: [`docs/how-to/mcp-server.md`](docs/how-to/mcp-server.md#8-add-a-new-tool-developers). Post-deploy check: `uv run poe mcp-smoke <url>/mcp`.
 - `MCP_IP_RATE_LIMIT` is only enforced when `TRUSTED_PROXY=true`, which is a **paired** setting: the leftmost `X-Forwarded-For` entry is the real client only while the proxy overwrites that header. Production sets the flag and pairs it with `header_up X-Forwarded-For {remote_host}` (plus the same for `X-Real-IP`) on the `juddges-api` site in the caddy-local gateway, which lives in the `data_stack` repo (`docker/infra/caddy-local/public-domains.caddyfile`) -- do not remove one half without the other. Caddy v2.9.1 happens to replace a client-supplied `X-Forwarded-For` by default and only appends once `trusted_proxies` is configured, so the `header_up` is belt-and-braces rather than the only thing standing between us and spoofed IPs; [`docs/how-to/mcp-server.md`](docs/how-to/mcp-server.md) has the measurements. See also [`docs/reference/mcp-tools.md`](docs/reference/mcp-tools.md).
 
 ### Search engines and vector search
@@ -72,7 +74,9 @@ Agentic schema generation (`/schemas/generate*`, `/schema-generator/chat`) is no
 - **Full corpus (`full`, default for signed-in users)** — Weaviate v2, ~2.69M Polish judgments (pl-court + NSA), ~30.7M chunks; hybrid on `JudgmentChunks` + MaxP. `backend/app/search_v2/` serves `POST /search/v2` (filters: `court_type`, `date_from`/`date_to`; no `source` — it is not on the chunk collection) and `GET /search/v2/judgments/{judgment_id:path}` (full text; NSA ids contain `/`). Configured by `WEAVIATE_V2_*` (503 when unset), signed-in users only; results without a `judgments` row open `/judgments/full/[judgmentId]` (auth-gated). Its embeddings (`mmlw-retrieval-e5-large`, own TEI) are separate from the pgvector path below. Ops: [`docs/how-to/enable-search-v2.md`](docs/how-to/enable-search-v2.md).
 - **Curated set (`curated`, guests and curated-only features)** — the ~6k PL + ~6k EN judgments with LLM extractions, collections and facets, served by Supabase + Meilisearch as described below.
 
-The curated set uses **Supabase pgvector** (`vector(1024)` columns on `judgments` and `document_chunks`, HNSW index — BGE-M3 dimension; the `document_chunks` index is over `embedding::halfvec(1024)`, so chunk queries must `ORDER BY` that same cast to hit it; `EMBEDDER_DIMENSIONS` in `backend/app/services/meilisearch_embeddings.py` is the single source of truth, guarded by `backend/tests/app/test_embedding_dimension_contract.py`). Query embeddings come from the TEI service at `TEI_EMBEDDING_URL` (`juddges_search.embeddings`).
+The curated set uses **Supabase pgvector** (`vector(1024)` columns on `judgments` and `document_chunks`, HNSW index — BGE-M3 dimension; the `document_chunks` index is over `embedding::halfvec(1024)`, so chunk queries must `ORDER BY` that same cast to hit it; `EMBEDDER_DIMENSIONS` in `backend/app/services/meilisearch_embeddings.py` is the single source of truth, guarded by `backend/tests/app/test_embedding_dimension_contract.py`). Query embeddings come from the TEI service at `TEI_EMBEDDING_URL` (`juddges_search.embeddings`). The model is fixed at deploy time (`EMBEDDING_MODEL_ID`): `/embeddings/*` is read-only and there is deliberately no set-active or test endpoint, because a different query model against the stored BGE-M3 vectors breaks similarity silently. Changing models means re-embedding the corpus.
+
+Curated search caching: query vectors are cached only in `app.embedding_cache` (keyed by model; do not stack a text-only cache on it). Result caches live only in `app.search_cache`: two layers (`response`, `rows`), one key function (`make_key`, which always adds engine, embedding model and `audience`). Search passes `PUBLIC_AUDIENCE` because every row is public-read; anything per-user or role-gated must pass `user:<uid>` / `role:<role>` before it ships. See [`docs/explanation/search-caching.md`](docs/explanation/search-caching.md).
 
 ### FastAPI server (`backend/app/server.py`)
 Router-per-domain (`documents.py`, `collections.py`, `analytics.py`, `feedback.py`, …) registered with URL prefixes. LangServe exposes LangChain chains as HTTP endpoints. Celery handles async work; tasks live in `backend/app/workers.py`.
@@ -82,37 +86,42 @@ Router-per-domain (`documents.py`, `collections.py`, `analytics.py`, `feedback.p
 - React Query (`@tanstack/react-query`) for server state, fetching, caching
 - Radix UI primitives + custom components; TipTap for rich-text annotations
 
-### Frontend design system — *Editorial Jurisprudence*
+### Frontend design system — *Registry*
 
-Full spec: [`docs/reference/DESIGN.md`](docs/reference/DESIGN.md). Use the
-shared primitives in `frontend/components/editorial/` (barrel re-export at
-`@/components/editorial`) for all new surfaces — do not introduce new
-glassmorphism cards, purple gradients, or `bg-{indigo,purple,violet}-100`
-icon-pill motifs.
+Full spec: [`docs/reference/DESIGN.md`](docs/reference/DESIGN.md) (the
+"Registry" section at the top wins; the Editorial Jurisprudence / PWr
+sections below it are archive). Character: exact, sober, archival — a court
+registry and a law library. Colour lives in the judgment text and the charts,
+not in the chrome. Signature: the case number in mono, the same everywhere.
 
-Canonical tokens live in `frontend/app/globals.css` — the PWr identity layer
-(SIW 2025-12); the editorial names are aliases kept for existing utilities:
+Shared primitives (`Headline`, `Citation`, `Eyebrow`, …) live in
+`frontend/components/editorial/` (barrel `@/components/editorial`); reuse
+them for new surfaces. Canonical tokens live in `frontend/app/globals.css`; use the semantic
+utilities:
 
-| Token | Hex | Use | Alias |
-|---|---|---|---|
-| `--pwr-red` | `#9A342D` | Pantone 484 — authority, primary action, bars | `--oxblood` |
-| `--pwr-red-deep` | `#7E2A25` | Hover for red | `--oxblood-deep` |
-| `--pwr-sand` | `#F1D1A2` | Pantone 156 — tinted accents | `--gold-soft` |
-| `--pwr-gold` | `#B49A5E` | Pantone 873 (web approx.) — borders, rules, fills, decorative icons | `--gold` |
-| `--pwr-gold-text` | `#7A6638` | Derived — the only gold allowed as text (5.55:1 on white) | `--gold-text` / `text-gold-text` |
-| `--pwr-black` | `#000000` | Text, strong rules | `--ink` |
-| `--pwr-grey` | `#5A5A5A` | Secondary text | `--ink-soft` |
-| `--pwr-paper` | `#FFFFFF` | Page surface | `--parchment` |
-| `--pwr-panel` | `#EFEFEF` | Grey info panels, `--muted` | `--parchment-deep` |
-| `--pwr-line` | `#D9D9D9` | Hairline borders | `--rule` |
-| `--pwr-line-strong` | `#9A9A9A` | Medium dividers | `--rule-strong` |
+| Role | Utility | Value |
+|---|---|---|
+| Page / card | `bg-background` / `bg-card` | `#F8F8F9` / `#FFFFFF` |
+| Raised (inputs, hover rows) | `bg-muted` | `#F1F1F3` |
+| Hairline / strong divider | `border-border` / `border-input` | `#E4E4E7` / `#C8C8CE` |
+| Text: primary / secondary / muted | `text-foreground` / `text-ink-soft` / `text-ink-muted` | `#18181B` / `#52525B` / `#6B6B74` |
+| Accent (law-library green) | `bg-primary`, `text-primary` | `#2E5A4B` |
+| Accent tint (selection, active nav) | `bg-selection` | `#E7EEEA` |
+| Brass (citation markers only) | `text-gold-text`, `border-gold` | `#765C26`, `#A8874A` |
+| Destructive | `text-destructive` | `#B3261E` |
 
-Gold is never a text colour on paper — use `--pwr-gold-text` (`#B49A5E` is 2.72:1, fails WCAG AA).
+Legacy names (`oxblood`/`pwr-red`, `parchment`, `ink`, `rule`, …) still
+resolve to the new values; do not add new uses — move a line to the semantic
+name when you touch it.
 
-Typography: `Tenor Sans` (display, `--font-display`; `--font-serif` aliases
-it) · `Geist Sans` (body) · `Geist Mono` (citations / eyebrows / tabular
-numerals). The PWr logotype is **not** used (no permission) — palette, type
-and patterns only.
+Rules in brief: graphite neutrals, no beige/cream fills; accent only for the
+primary action, the selection and at most one key figure; `rounded-md`
+controls, `rounded-lg` cards; Geist for UI, Newsreader (`font-display`) only
+for the page `h1` and landing headline, Geist Mono only for case numbers,
+citations, IDs and code; weights 400/500, sentence case, no uppercase
+tracked labels; lucide icons at `size-4`, never coloured; no glassmorphism,
+gradients or coloured icon tiles; copy without em dashes, exclamation marks
+or hype, PL and EN changed together.
 
 ### Database
 PostgreSQL via Supabase. Main schema: `supabase/migrations/20260209000001_create_judgments_table.sql` and follow-on migrations. The `judgments` table has full-text (GIN) and semantic (pgvector HNSW) indexes — combine for hybrid search.

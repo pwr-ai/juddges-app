@@ -366,7 +366,7 @@ function SidebarTrigger({
  icon={iconMode ? LayoutGrid : PanelLeftIcon}
  data-sidebar="trigger"
  data-slot="sidebar-trigger"
- className={cn("size-7 h-9 w-9 rounded-md bg-muted/50 border border-border/30 shadow-sm transition-colors hover:bg-muted", className)}
+ className={cn("size-8 rounded-md text-ink-muted transition-colors hover:bg-muted hover:text-foreground", className)}
  onClick={handleClick}
  // The same button opens the navigation drawer on mobile and switches icon
  // mode on desktop, so its accessible name must follow what it does.
@@ -519,7 +519,7 @@ function SidebarGroupLabel({
  data-sidebar="group-label"
  className={cn(
  // Editorial section headers — uppercase, tight tracking, ink-soft
-"text-[0.6875rem] uppercase tracking-[0.05em] text-ink-soft font-medium",
+"text-xs text-ink-muted font-medium",
 "ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
 "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
  className
@@ -585,7 +585,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">): R
  className={cn(
  // Legal Glass 2.0: Navigation Item Outer Spacing
  // Reduced margins: 0.5rem horizontal (was 0.75rem), 0.25rem vertical
-"group/menu-item relative mx-2 my-1 group-data-[collapsible=icon]:mx-0",
+"group/menu-item relative group-data-[collapsible=icon]:mx-0",
  // Fix disappearing icons: overflow visible and z-index on hover
 "overflow-visible group-data-[collapsible=icon]:overflow-visible",
 "hover:z-10 group-data-[collapsible=icon]:hover:z-10",
@@ -600,7 +600,7 @@ const sidebarMenuButtonVariants = cva(
  // Editorial navigation item
  // Reduced spacing to prevent text wrapping: padding 0.75rem (was 1rem), gap 0.375rem (was 0.5rem)
  // Border space always reserved to prevent layout shift on hover
-"peer/menu-button flex w-full items-center gap-1.5 rounded-md px-3 py-2.5 text-left outline-hidden transition-[color,background-color,border-color] text-[0.875rem] font-[500] bg-transparent text-ink-soft [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:transition-colors [&>svg]:stroke-[1.5] [&>svg]:text-ink-soft [&>svg]:overflow-visible focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-1! group-data-[collapsible=icon]:justify-center [&>span:last-child]:truncate [&>span:last-child]:min-w-0 group-data-[collapsible=icon]:[&>span]:hidden group-data-[collapsible=icon]:[&_span]:hidden group-data-[collapsible=icon]:[&>svg]:block group-data-[collapsible=icon]:[&_svg]:block group-data-[collapsible=icon]:[&>svg]:opacity-100 group-data-[collapsible=icon]:[&_svg]:opacity-100 border border-transparent overflow-visible hover:bg-parchment-deep hover:text-ink hover:[&>svg]:text-ink hover:border-rule hover:font-[600] group-data-[collapsible=icon]:hover:bg-parchment-deep data-[active=true]:bg-oxblood/10 data-[active=true]:text-oxblood data-[active=true]:[&>svg]:text-oxblood data-[active=true]:border-oxblood/25 data-[active=true]:font-[600] data-[active=true]:[&>svg]:stroke-[2.5]",
+"peer/menu-button flex w-full items-center gap-2 rounded-md px-2 text-left outline-hidden transition-colors text-sm font-normal bg-transparent text-ink-soft [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-ink-muted [&>svg]:transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-1! group-data-[collapsible=icon]:justify-center [&>span:last-child]:truncate [&>span:last-child]:min-w-0 group-data-[collapsible=icon]:[&>span]:hidden group-data-[collapsible=icon]:[&_span]:hidden group-data-[collapsible=icon]:[&>svg]:block group-data-[collapsible=icon]:[&_svg]:block hover:bg-muted hover:text-foreground hover:[&>svg]:text-foreground active:bg-accent data-[active=true]:bg-selection data-[active=true]:text-foreground data-[active=true]:[&>svg]:text-primary",
  {
  variants: {
  variant: {
@@ -821,7 +821,7 @@ function SidebarMenuSubButton({
  data-active={isActive}
  className={cn(
 "flex h-7 min-w-0 items-center gap-2 rounded-md px-3 py-2.5 text-left outline-hidden transition-[color,background-color,border-color] font-[500] bg-transparent text-ink-soft [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:transition-colors [&>svg]:stroke-[1.5] [&>svg]:text-ink-soft [&>svg]:overflow-visible focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>span:last-child]:min-w-0 border border-transparent overflow-visible",
-"hover:bg-parchment-deep hover:text-ink hover:[&>svg]:text-ink hover:border-rule hover:font-[600]",
+"hover:bg-muted hover:text-ink hover:[&>svg]:text-ink hover:border-rule hover:font-[600]",
 "data-[active=true]:bg-oxblood/10 data-[active=true]:text-oxblood data-[active=true]:[&>svg]:text-oxblood data-[active=true]:border-oxblood/25 data-[active=true]:font-[600] data-[active=true]:[&>svg]:stroke-[2.5]",
  size === "sm"&&"text-xs",
  size === "md"&&"text-sm",

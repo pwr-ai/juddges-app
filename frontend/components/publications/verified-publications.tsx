@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import type { Publication } from "@/lib/project-content";
 
 const externalLinkProps = {
@@ -6,28 +5,23 @@ const externalLinkProps = {
   rel: "noopener noreferrer",
 } as const;
 
-const textLinkClass =
-  "text-[color:var(--oxblood)] underline underline-offset-4 hover:text-[color:var(--oxblood-deep)]";
-
 /**
  * One verified publication from `lib/project-content.ts`, linking out to its
  * canonical URL. Shared by the landing page and `/publications` (#762).
  */
 export function PublicationItem({ publication }: { publication: Publication }) {
   return (
-    <li className="py-5 border-b border-[color:var(--rule)]">
+    <li className="flex flex-col gap-1 border-b border-border py-4 last:border-b-0">
       <a
         href={publication.url}
-        className={cn("font-serif text-lg", textLinkClass)}
+        className="rounded-sm text-[15px] font-medium leading-6 text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         {...externalLinkProps}
       >
         {publication.title}
       </a>
-      <p className="mt-1 text-[15px] text-[color:var(--ink-soft)]">
-        {publication.authors}
-      </p>
-      <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">
-        {publication.venue} · {publication.year}
+      <p className="text-sm leading-5 text-ink-soft">{publication.authors}</p>
+      <p className="text-[13px] leading-5 text-ink-muted">
+        {publication.venue}, <span className="tabular-nums">{publication.year}</span>
       </p>
     </li>
   );
@@ -39,7 +33,7 @@ export function PublicationList({
   publications: Publication[];
 }) {
   return (
-    <ul>
+    <ul className="flex flex-col">
       {publications.map((publication) => (
         <PublicationItem key={publication.url} publication={publication} />
       ))}

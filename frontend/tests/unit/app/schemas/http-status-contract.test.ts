@@ -34,7 +34,7 @@ const SCHEMAS_CONTRACT_FILE =
 // Rendered copy from app/not-found.tsx — the stable way to tell the not-found
 // page from the schema detail page now that Next 16 no longer leaks module
 // paths into the HTML.
-const NOT_FOUND_MARKER = "Page Not Found";
+const NOT_FOUND_MARKER = "Page not found";
 
 const ids = {
   visible: "00000000-0000-4000-8000-000000000001",
@@ -438,7 +438,7 @@ describe("schemas production HTTP/auth status matrix", () => {
 
       // Page-identity assertion for missing schema (#483):
       // The HTTP 404 status code contract is asserted here on the raw server response.
-      // The rendered client copy ("Page Not Found") is asserted in E2E route-contract tests
+      // The rendered client copy ("Page not found") is asserted in E2E route-contract tests
       // under `tests/route-contract-e2e/route-status.spec.ts`.
       const refreshedMissing = await requestUntilReady(
         `${appUrl}/schemas/${ids.missing}`,

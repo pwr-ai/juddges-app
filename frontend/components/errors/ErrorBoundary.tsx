@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { ErrorDetails, ErrorPanel } from './ErrorPanel';
 import { Button } from '@/components/ui/button';
 import { logger } from "@/lib/logger";
 import { track } from '@/lib/analytics/track';
@@ -111,47 +112,23 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
  */
 function DefaultErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <div className="max-w-md w-full bg-parchment rounded-none border border-rule border-l-2 border-l-oxblood p-6 shadow-sm">
-        <div className="flex items-start gap-4">
-          <div className="flex-shrink-0">
-            <div className="w-10 h-10 rounded-none border border-rule bg-parchment-deep flex items-center justify-center">
-              <AlertTriangle className="w-5 h-5 text-oxblood" />
-            </div>
-          </div>
-
-          <div className="flex-1">
-            <h2 className="font-serif text-lg text-ink mb-2">
-              Something went wrong
-            </h2>
-            <p className="text-sm text-ink-soft mb-4">
-              {error.message || 'An unexpected error occurred'}
-            </p>
-
-            {process.env.NODE_ENV === 'development' && (
-              <details className="mb-4">
-                <summary className="text-xs font-mono text-ink-soft cursor-pointer hover:text-ink">
-                  Error details
-                </summary>
-                <pre className="mt-2 text-xs font-mono bg-parchment-deep border border-rule p-2 rounded-none overflow-auto max-h-40 text-ink-soft">
-                  {error.stack}
-                </pre>
-              </details>
-            )}
-
-            <div className="flex gap-3">
-              <Button onClick={reset} size="sm">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Try again
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => window.location.href = '/'}>
-                <Home className="w-4 h-4 mr-2" />
-                Go home
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ErrorPanel
+      as="h2"
+      title="Something went wrong"
+      message={error.message || 'An unexpected error stopped this view from rendering.'}
+      actions={
+        <>
+          <Button onClick={reset}>
+            <RefreshCw aria-hidden />
+            Try again
+          </Button>
+          <Button variant="outline" onClick={() => window.location.href = '/'}>
+            Go home
+          </Button>
+        </>
+      }
+    >
+      {process.env.NODE_ENV === 'development' && <ErrorDetails error={error} />}
+    </ErrorPanel>
   );
 }

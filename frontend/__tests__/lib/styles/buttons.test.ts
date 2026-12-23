@@ -16,11 +16,10 @@ const BANNED =
   /bg-gradient-to-|backdrop-blur|hover:scale-|shadow-(xl|2xl)\b|transition-all|rounded-(xl|2xl|3xl)\b|\b(bg|text|border|from|to|via|ring)-(slate|indigo|blue|gray|red|yellow)-\d/;
 
 describe('getActiveButtonStyle', () => {
-  it('renders the selected state as ink on a grey panel', () => {
+  it('renders the selected state as primary text on the selection tint', () => {
     const cls = getActiveButtonStyle();
-    expect(cls).toContain('bg-parchment-deep');
-    expect(cls).toContain('text-ink');
-    expect(cls).toContain('border-ink');
+    expect(cls).toContain('bg-selection');
+    expect(cls).toContain('text-foreground');
   });
 
   it('keeps the caller size and extra classes', () => {
@@ -35,11 +34,11 @@ describe('getActiveButtonStyle', () => {
 });
 
 describe('getInactiveButtonStyle', () => {
-  it('renders the unselected state as a hairline outline on parchment', () => {
+  it('renders the unselected state as a hairline outline on the card surface', () => {
     const cls = getInactiveButtonStyle();
-    expect(cls).toContain('bg-parchment');
+    expect(cls).toContain('bg-card');
     expect(cls).toContain('text-ink-soft');
-    expect(cls).toContain('border-rule');
+    expect(cls).toContain('border-border');
   });
 
   it('uses no important modifiers to beat the ghost variant', () => {

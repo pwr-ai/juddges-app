@@ -38,8 +38,8 @@ export default function CollectionsError({ error, reset }: ErrorProps) {
         }}
       >
         {process.env.NODE_ENV === "development" && (
-          <div className="rounded-none border border-rule bg-parchment-deep p-4 text-left">
-            <p className="text-xs font-mono text-oxblood break-all">
+          <div className="rounded-md border border-border bg-muted p-4 text-left">
+            <p className="break-all font-mono text-xs text-destructive">
               {error.message}
             </p>
             {error.digest && (

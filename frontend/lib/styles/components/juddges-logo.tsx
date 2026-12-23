@@ -51,7 +51,7 @@ export function JuddgesLogo({
         </svg>
       </div>
       {showText && (
-        <h1 className={cn("font-serif font-normal text-ink relative", textSize)}>
+        <h1 className={cn("font-normal text-ink relative", textSize)}>
           JuDDGES
         </h1>
       )}

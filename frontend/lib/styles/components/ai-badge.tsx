@@ -37,7 +37,7 @@ export function AIBadge({
     <span
       data-ai-badge
       className={cn(
-        "inline-flex items-center gap-1 font-mono text-[10px] font-medium tracking-wider uppercase text-ink-soft select-none",
+        "inline-flex items-center gap-1 font-mono text-[10px] font-medium  text-ink-soft select-none",
         className
       )}
     >

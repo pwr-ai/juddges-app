@@ -103,7 +103,7 @@ describe("HomePage dashboard", () => {
     expect(useDashboardResearchActivity).toHaveBeenCalledWith("user-1");
     expect(
       screen.getByRole("heading", {
-        name: "Move from a legal question to structured, reviewable evidence.",
+        name: "Move from a legal question to structured, reviewable evidence",
         level: 2,
       }),
     ).toBeInTheDocument();
@@ -116,9 +116,9 @@ describe("HomePage dashboard", () => {
     expect(
       screen.getByRole("heading", { name: "Continue your research" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("01 · Plan")).toBeInTheDocument();
-    expect(screen.getByText("02 · Search")).toBeInTheDocument();
-    expect(screen.getByText("03 · Analyze")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 · Plan")).toBeInTheDocument();
+    expect(screen.getByText("Step 2 · Search")).toBeInTheDocument();
+    expect(screen.getByText("Step 3 · Analyze")).toBeInTheDocument();
 
     const searchLinks = screen.getAllByRole("link", { name: /search judgments/i });
     expect(searchLinks[0]).toHaveAttribute("href", "/search?engine=full");

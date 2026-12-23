@@ -15,12 +15,18 @@ import { useSystemStatus } from "@/hooks/useSystemStatus";
 import { getDetailedStatus } from "@/lib/api/health";
 
 describe("current user hooks", () => {
-  it("derive name and avatar from the email on the first render", () => {
+  it("derive the name from the email and leave the avatar empty on the first render", () => {
     mockUseAuth.mockReturnValue({ user: { email: "a@b.pl" } });
     expect(renderHook(() => useCurrentUserName()).result.current).toBe("a@b.pl");
-    expect(renderHook(() => useCurrentUserImage()).result.current).toBe(
-      "https://api.dicebear.com/7.x/identicon/svg?seed=a%40b.pl",
-    );
+    // No generated identicon: without a profile picture the avatar shows initials.
+    expect(renderHook(() => useCurrentUserImage()).result.current).toBeNull();
+  });
+
+  it("uses the provider profile picture when there is one", () => {
+    mockUseAuth.mockReturnValue({
+      user: { email: "a@b.pl", user_metadata: { avatar_url: "https://img.test/a.png" } },
+    });
+    expect(renderHook(() => useCurrentUserImage()).result.current).toBe("https://img.test/a.png");
   });
 
   it("return null without a user", () => {

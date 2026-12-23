@@ -34,9 +34,9 @@ export function ScopeFilters({ filters, onChange, disabled }: ScopeFiltersProps)
   return (
     <div
       data-testid="scope-filters"
-      className="rounded-md border border-[color:var(--rule)] bg-[color:var(--parchment)] p-3"
+      className="rounded-lg border border-border bg-card p-4"
     >
-      <span className="font-mono text-[11px] uppercase tracking-wider text-[color:var(--ink-soft)]">
+      <span className="text-[13px] font-medium text-ink-soft">
         Scope
       </span>
       <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">

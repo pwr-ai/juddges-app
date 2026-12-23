@@ -59,7 +59,7 @@ export function SecondaryHeader({
  return (
  <div
  className={cn(
- showBorder &&"pt-3 border-t border-rule",
+ showBorder &&"pt-3 border-t border-border",
  className
  )}
  style={style}
@@ -70,7 +70,7 @@ export function SecondaryHeader({
  <Icon className="h-4 w-4 text-oxblood"/>
  </div>
  )}
- <h2 className="text-xl font-serif font-medium leading-tight text-ink">
+ <h2 className="text-xl font-medium leading-tight text-ink">
  {title}
  </h2>
  </div>

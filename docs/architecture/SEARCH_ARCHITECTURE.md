@@ -97,7 +97,7 @@ The endpoint handles two modes:
 2. **Classify** query type (case_number, statute_reference, exact_phrase, conceptual, mixed)
 3. **Route alpha** based on query type (override user-specified alpha when `auto`)
 4. **Detect language** from query, jurisdiction, or diacritics
-5. **Generate embedding** via configured provider (OpenAI, Cohere, or local)
+5. **Generate embedding** of the query with BGE-M3 via TEI
 6. **Execute** Supabase RPC `search_judgments_hybrid` with all parameters
 7. **Rerank** top results with Cohere cross-encoder (if `COHERE_API_KEY` set)
 8. **Build** response with chunks, documents, pagination, and timing breakdown
@@ -321,13 +321,13 @@ CREATE TABLE judgments (
 
 **File:** `backend/app/embedding_providers.py`
 
-### Supported Providers
+### Model
 
 | Provider | Model | Dimensions | Config |
 |----------|-------|------------|--------|
-| OpenAI | `text-embedding-3-small` | 768 | `EMBEDDING_MODEL_ID`, `OPENAI_API_KEY` |
-| Cohere | `embed-multilingual-v3.0` | 768 | `COHERE_API_KEY` |
 | TEI (self-hosted) | `BAAI/bge-m3` | 1024 | `TEI_EMBEDDING_URL` (legacy fallback: `TRANSFORMERS_INFERENCE_URL`) |
+
+BGE-M3 over TEI is the only model. The stored `judgments.embedding` and `document_chunks.embedding` columns are `vector(1024)` BGE-M3 vectors, so the query model must match them. The model is fixed at deploy time by `EMBEDDING_MODEL_ID`; there is no runtime switch. `/embeddings/models` and `/embeddings/models/active` are read-only, and the former `POST /embeddings/models/active` (set active) and `POST /embeddings/test` endpoints were removed. Changing the model means re-embedding the corpus first.
 
 ### Ingestion Pipeline
 
@@ -451,7 +451,7 @@ HuggingFace Datasets
 - **HNSW index:** Sublinear ANN search — scales well to millions of documents
 - **BM25:** GIN indexes provide fast full-text lookup
 - **Connection pooling:** `AsyncConnectionPool` with configurable min/max
-- **Embedding cache:** LLM cache backed by PostgreSQL
+- **Caches:** query embeddings in `app.embedding_cache` (Redis, keyed by model); result caches in `app.search_cache` (see [search caching](../explanation/search-caching.md))
 - **Meilisearch:** Separate service handles autocomplete load independently
 
 ---
@@ -490,7 +490,7 @@ HuggingFace Datasets
 | `backend/app/documents.py` | Main search endpoint (1300+ lines) |
 | `backend/app/query_analysis.py` | Query classification and alpha routing |
 | `backend/app/reranker.py` | Cohere cross-encoder reranking |
-| `backend/app/embedding_providers.py` | Multi-provider embedding support |
+| `backend/app/embedding_providers.py` | BGE-M3 TEI embedding client (async) |
 | `backend/app/models/search.py` | SearchChunksRequest/Response schemas |
 | `backend/app/api/search.py` | Autocomplete endpoint |
 | `backend/app/services/search.py` | Meilisearch service layer |

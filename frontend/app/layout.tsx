@@ -1,7 +1,7 @@
 import React from "react";
 import "@/app/globals.css";
 import localFont from "next/font/local";
-import { Tenor_Sans } from "next/font/google";
+import { Newsreader } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -30,13 +30,13 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "100 900",
 });
-// Display face: Tenor Sans is the open substitute for Zapf Humanist / Optima,
-// the PWr identity typeface (SIW 2025-12). Single weight, no italic.
-const tenorSans = Tenor_Sans({
+// Display face for page titles only: a text serif in the register of a
+// printed law report. latin-ext covers Polish diacritics.
+const newsreader = Newsreader({
   subsets: ["latin", "latin-ext"],
-  weight: "400",
+  weight: ["400", "500"],
   display: "swap", // Avoid invisible text (FOIT) while the display face loads
-  variable: "--font-tenor-sans",
+  variable: "--font-newsreader",
 });
 
 // Get brand configuration at build/render time
@@ -141,7 +141,7 @@ export default function RootLayout({
 
   return (
     // The next/font `.variable` classes must sit on <html>, not <body>. They are
-    // what declares --font-geist-sans / --font-geist-mono / --font-tenor-sans,
+    // what declares --font-geist-sans / --font-geist-mono / --font-newsreader,
     // and the design tokens in globals.css (--font-sans, --font-display,
     // --font-serif, --font-mono) are declared on :root and reference them. A
     // custom property that references an undefined variable is invalid at
@@ -154,7 +154,7 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       data-brand={currentBrand}
-      className={`${geistSans.variable} ${geistMono.variable} ${tenorSans.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable}`}
     >
       <head>
         {/*

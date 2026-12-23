@@ -73,7 +73,7 @@ describe("AdminGuard", () => {
       </AdminGuard>,
     );
 
-    expect(screen.getByRole("heading", { name: "Access Denied" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Access denied" })).toBeInTheDocument();
     expect(screen.queryByText("Protected data")).not.toBeInTheDocument();
     expect(mockDataRequest).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
