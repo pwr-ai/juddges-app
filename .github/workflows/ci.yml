@@ -105,7 +105,7 @@ jobs:
 
       # Restores the uv cache only; cache-warm.yml is the one workflow that saves
       # it. Inputs must match there exactly, or the cache key differs.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.1"
           enable-cache: true
@@ -161,7 +161,7 @@ jobs:
 
       # Restores the uv cache only; cache-warm.yml is the one workflow that saves
       # it. Inputs must match there exactly, or the cache key differs.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.1"
           enable-cache: true
@@ -201,7 +201,7 @@ jobs:
 
       # Restores the uv cache only; cache-warm.yml is the one workflow that saves
       # it. Inputs must match there exactly, or the cache key differs.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.1"
           enable-cache: true
@@ -280,7 +280,7 @@ jobs:
 
       # Restores the uv cache only; cache-warm.yml is the one workflow that saves
       # it. Inputs must match there exactly, or the cache key differs.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.1"
           enable-cache: true
@@ -726,7 +726,7 @@ jobs:
         run: pip install pip-audit
 
       # Only `uv export` is needed here, so no dependency cache.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.1"
           enable-cache: false
@@ -867,7 +867,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.1"
           enable-cache: false
