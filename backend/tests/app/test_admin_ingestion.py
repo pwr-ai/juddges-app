@@ -3,7 +3,8 @@
 Auth and the Celery task are mocked so no broker is required.
 """
 
-from unittest.mock import MagicMock, patch
+import asyncio
+from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -126,3 +127,62 @@ class TestIngestionStatus:
         body = resp.json()
         assert body["state"] == "FAILURE"
         assert "boom" in body["error"]
+
+
+def _on_event_loop() -> bool:
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    return True
+
+
+class TestIngestionOffLoop:
+    """#145: broker and result-backend I/O must not run on the event loop.
+
+    The fakes call ``asyncio.get_running_loop()``, which succeeds only on the
+    event-loop thread, so each recorded flag says where the call ran.
+    """
+
+    @patch("app.tasks.ingestion.ingest_judgments_task")
+    async def test_start_submits_off_loop(self, mock_task, admin_app):
+        calls: list[bool] = []
+
+        def delay(**kwargs):
+            calls.append(_on_event_loop())
+            return MagicMock(id="task-off")
+
+        mock_task.delay.side_effect = delay
+        async with await _client(admin_app) as client:
+            resp = await client.post("/api/admin/ingestion/start", json={"polish": 10})
+        assert resp.status_code == 200
+        assert resp.json()["task_id"] == "task-off"
+        assert calls == [False]
+
+    @patch("app.workers.celery_app")
+    @patch("celery.result.AsyncResult")
+    async def test_status_reads_backend_off_loop(
+        self, mock_async_result, _app, admin_app
+    ):
+        calls: list[tuple[str, bool]] = []
+
+        def reader(label, value):
+            def _get():
+                calls.append((label, _on_event_loop()))
+                return value
+
+            return PropertyMock(side_effect=_get)
+
+        result_cls = type("FakeResult", (), {})
+        result_cls.state = reader("state", "SUCCESS")
+        result_cls.info = reader("info", {"total_ingested": 3})
+        mock_async_result.return_value = result_cls()
+
+        async with await _client(admin_app) as client:
+            resp = await client.get(
+                "/api/admin/ingestion/status", params={"task_id": "t1"}
+            )
+        assert resp.status_code == 200
+        assert resp.json()["result"]["total_ingested"] == 3
+        assert {label for label, _ in calls} == {"state", "info"}
+        assert not [label for label, on_loop in calls if on_loop], calls
