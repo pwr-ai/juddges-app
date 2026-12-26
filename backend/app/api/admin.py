@@ -783,7 +783,9 @@ async def start_ingestion(
     from app.tasks.ingestion import ingest_judgments_task
 
     try:
-        task = ingest_judgments_task.delay(
+        # Publishing to the broker is blocking network I/O: keep it off the loop.
+        task = await asyncio.to_thread(
+            ingest_judgments_task.delay,
             polish=payload.polish,
             uk=payload.uk,
             skip_polish=payload.skip_polish,
@@ -826,14 +828,17 @@ async def get_ingestion_status(
 
     from app.workers import celery_app
 
-    result = AsyncResult(id=task_id, app=celery_app)
-    state = result.state
+    def _read_result() -> tuple[str, Any]:
+        # `state` and `info` each query the result backend (blocking I/O).
+        result = AsyncResult(id=task_id, app=celery_app)
+        return result.state, result.info
+
+    state, info = await asyncio.to_thread(_read_result)
 
     progress: dict[str, Any] | None = None
     final_result: dict[str, Any] | None = None
     error: str | None = None
 
-    info = result.info
     if state == "PROGRESS" and isinstance(info, dict):
         progress = info
     elif state == "SUCCESS":
