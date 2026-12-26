@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import UTC, datetime
 from typing import Literal
@@ -707,7 +708,9 @@ async def create_extraction_job(
             extraction_request.document_ids, extraction_request.collection_id
         )
         _validate_collection_id(extraction_request.collection_id)
-        task_id = _submit_extraction_task(extraction_request, user_id=user.id)
+        task_id = await asyncio.to_thread(
+            _submit_extraction_task, extraction_request, user_id=user.id
+        )
         _audit_extraction_job(
             background_tasks,
             user_id=user.id,
@@ -839,7 +842,9 @@ async def create_extraction_job_db(
             )
 
         # Submit and return
-        task_id = _submit_extraction_task(extraction_request, user_id=user.id)
+        task_id = await asyncio.to_thread(
+            _submit_extraction_task, extraction_request, user_id=user.id
+        )
         _audit_extraction_job(
             background_tasks,
             user_id=user.id,
@@ -935,7 +940,9 @@ async def create_bulk_extraction(
                 )
 
                 # Submit to Celery
-                task_id = _submit_extraction_task(extraction_request, user_id=user.id)
+                task_id = await asyncio.to_thread(
+                    _submit_extraction_task, extraction_request, user_id=user.id
+                )
                 _audit_extraction_job(
                     background_tasks,
                     user_id=user.id,
@@ -1012,46 +1019,24 @@ async def create_bulk_extraction(
         )
 
 
-@router.get(
-    "/{job_id}",
-    response_model=ExtractionJobDetailResponse,
-    summary="Get extraction job status and results",
-    description="Retrieve the status and results of an extraction job by its ID.",
-)
-async def get_extraction_job(
-    job_id: str = Path(..., description="Extraction job ID (task ID)"),
-    include_results: bool = Query(
-        True, description="Include per-document extraction results"
-    ),
-    user: AuthenticatedUser = Depends(get_current_user),
+def _get_extraction_job_sync(
+    job_id: str, include_results: bool, user_id: str
 ) -> ExtractionJobDetailResponse:
-    """
-    Get extraction job status and results.
-
-    Returns the current status of the extraction job and results if completed.
-
-    Simplified statuses:
-    - **QUEUED**: Job is queued but not yet captured by worker
-    - **IN_PROGRESS**: Job is running (captured by worker)
-    - **COMPLETED**: Job completed (all documents succeeded)
-    - **PARTIALLY_COMPLETED**: Job completed but some documents failed
-    - **FAILED**: Job failed completely (all documents failed)
-    - **CANCELLED**: Job was cancelled
-    """
+    """Synchronous body of `get_extraction_job`, run in a worker thread (#145)."""
     try:
         if not is_uuid(job_id):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Extraction job not found",
             )
-        job_record = _load_owned_job_record(job_id, user.id)
+        job_record = _load_owned_job_record(job_id, user_id)
         task_result = AsyncResult(id=job_id, app=celery_app)
         task_state = _safe_get_task_state(task_result, job_id)
         if task_state is None:
             return _with_job_progress(
                 _with_optional_results(
                     _resolve_pending_job(
-                        job_id, user.id, job_record, include_results=include_results
+                        job_id, user_id, job_record, include_results=include_results
                     ),
                     include_results,
                 ),
@@ -1062,7 +1047,7 @@ async def get_extraction_job(
             return _with_job_progress(
                 _with_optional_results(
                     _resolve_pending_job(
-                        job_id, user.id, job_record, include_results=include_results
+                        job_id, user_id, job_record, include_results=include_results
                     ),
                     include_results,
                 ),
@@ -1187,6 +1172,38 @@ async def get_extraction_job(
                 "error_type": error_type,
             },
         )
+
+
+@router.get(
+    "/{job_id}",
+    response_model=ExtractionJobDetailResponse,
+    summary="Get extraction job status and results",
+    description="Retrieve the status and results of an extraction job by its ID.",
+)
+async def get_extraction_job(
+    job_id: str = Path(..., description="Extraction job ID (task ID)"),
+    include_results: bool = Query(
+        True, description="Include per-document extraction results"
+    ),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> ExtractionJobDetailResponse:
+    """
+    Get extraction job status and results.
+
+    Returns the current status of the extraction job and results if completed.
+
+    Simplified statuses:
+    - **QUEUED**: Job is queued but not yet captured by worker
+    - **IN_PROGRESS**: Job is running (captured by worker)
+    - **COMPLETED**: Job completed (all documents succeeded)
+    - **PARTIALLY_COMPLETED**: Job completed but some documents failed
+    - **FAILED**: Job failed completely (all documents failed)
+    - **CANCELLED**: Job was cancelled
+    """
+    # Every Celery result read and Supabase call below is blocking I/O.
+    return await asyncio.to_thread(
+        _get_extraction_job_sync, job_id, include_results, user.id
+    )
 
 
 # Map the simplified, user-facing status filter values to every raw value the
@@ -1425,42 +1442,9 @@ async def list_extraction_jobs(
         )
 
 
-@router.delete(
-    "/{job_id}",
-    response_model=CancelJobResponse,
-    summary="Cancel or delete extraction job",
-    description="Cancel a running extraction job or delete a completed job. Only the job owner can cancel/delete it.",
-)
-async def cancel_or_delete_extraction_job(
-    background_tasks: BackgroundTasks,
-    job_id: str = Path(..., description="Extraction job ID to cancel"),
-    user: AuthenticatedUser = Depends(get_current_user),
-) -> CancelJobResponse:
-    """
-    Cancel a running extraction job.
-
-    This endpoint attempts to cancel an extraction job by revoking the Celery task.
-
-    **Path Parameters:**
-    - **job_id**: The ID of the extraction job to cancel
-
-    **Authorization:**
-    - Requires Authorization: Bearer <JWT>
-    - Only the job owner can cancel (verified through collection ownership)
-
-    **Response:**
-    - **status**: "cancelled", "already_completed", "not_found", or "failed"
-    - **message**: Human-readable status message
-
-    **Error Codes:**
-    - 404: Job not found
-    - 403: Job belongs to another user
-    - 400: Job already completed
-
-    **Note:** This implementation uses Celery's revoke() method with terminate=True.
-    The task will be terminated if it's currently running.
-    """
-    user_id = user.id
+def _cancel_extraction_job_sync(job_id: str, user_id: str) -> CancelJobResponse:
+    """Synchronous body of `cancel_or_delete_extraction_job`, run in a worker
+    thread (#145): result-backend reads, the cancel flag and the revoke."""
     try:
         logger.info(f"User {user_id} requesting cancellation of job {job_id}")
 
@@ -1508,13 +1492,6 @@ async def cancel_or_delete_extraction_job(
 
         logger.info(f"Successfully revoked job {job_id} for user {user_id}")
 
-        _audit_extraction_job(
-            background_tasks,
-            user_id=user_id,
-            action_type="extraction_job_cancelled",
-            job_id=job_id,
-        )
-
         return CancelJobResponse(
             task_id=job_id,
             status="cancelled",
@@ -1533,6 +1510,55 @@ async def cancel_or_delete_extraction_job(
         # broker/connection exceptions.
         logger.exception("Error cancelling job {}: {}", job_id, str(e))
         raise HTTPException(status_code=500, detail=f"Error cancelling job: {e!s}")
+
+
+@router.delete(
+    "/{job_id}",
+    response_model=CancelJobResponse,
+    summary="Cancel or delete extraction job",
+    description="Cancel a running extraction job or delete a completed job. Only the job owner can cancel/delete it.",
+)
+async def cancel_or_delete_extraction_job(
+    background_tasks: BackgroundTasks,
+    job_id: str = Path(..., description="Extraction job ID to cancel"),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> CancelJobResponse:
+    """
+    Cancel a running extraction job.
+
+    This endpoint attempts to cancel an extraction job by revoking the Celery task.
+
+    **Path Parameters:**
+    - **job_id**: The ID of the extraction job to cancel
+
+    **Authorization:**
+    - Requires Authorization: Bearer <JWT>
+    - Only the job owner can cancel (verified through collection ownership)
+
+    **Response:**
+    - **status**: "cancelled", "already_completed", "not_found", or "failed"
+    - **message**: Human-readable status message
+
+    **Error Codes:**
+    - 404: Job not found
+    - 403: Job belongs to another user
+    - 400: Job already completed
+
+    **Note:** This implementation uses Celery's revoke() method with terminate=True.
+    The task will be terminated if it's currently running.
+    """
+    user_id = user.id
+    # Result-backend reads, the cancel flag write and the broker revoke are all
+    # blocking I/O; the audit entry is queued on the loop once revoke succeeded.
+    result = await asyncio.to_thread(_cancel_extraction_job_sync, job_id, user_id)
+    if result.status == "cancelled":
+        _audit_extraction_job(
+            background_tasks,
+            user_id=user_id,
+            action_type="extraction_job_cancelled",
+            job_id=job_id,
+        )
+    return result
 
 
 @router.delete(
