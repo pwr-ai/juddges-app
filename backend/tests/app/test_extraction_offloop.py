@@ -300,3 +300,40 @@ class TestSubmitOffLoop:
             )
         assert response.status_code == 202, response.text
         rec.assert_off_loop("submit")
+
+
+class TestCancelAudit:
+    """The audit entry moved out of the threaded body; it must still be
+    queued only after a successful revoke."""
+
+    @pytest.mark.parametrize(
+        ("state", "info", "ready", "expected_status", "audits"),
+        [
+            ("STARTED", {"some": "info"}, False, "cancelled", 1),
+            ("PENDING", None, False, "not_found", 0),
+            ("SUCCESS", [], True, "already_completed", 0),
+        ],
+    )
+    async def test_audit_only_on_cancelled(
+        self, client, valid_api_headers, state, info, ready, expected_status, audits
+    ):
+        _install_jwt_user_override(_USER_001)
+        result = _fake_result(Recorder(), state=state, info=info, ready=ready)
+        with (
+            patch("app.extraction_domain.jobs_router.AsyncResult", return_value=result),
+            patch("app.extraction_domain.jobs_router.celery_app", MagicMock()),
+            patch("app.extraction_domain.jobs_router._audit_extraction_job") as audit,
+        ):
+            response = await client.delete(
+                "/extractions/job-789",
+                headers={**valid_api_headers, **_BEARER_HEADERS},
+            )
+        assert response.status_code == 200
+        assert response.json()["status"] == expected_status
+        assert audit.call_count == audits
+        if audits:
+            assert audit.call_args.kwargs == {
+                "user_id": _USER_001,
+                "action_type": "extraction_job_cancelled",
+                "job_id": "job-789",
+            }
