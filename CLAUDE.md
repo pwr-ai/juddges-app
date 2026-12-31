@@ -61,17 +61,15 @@ Both are uv workspace members (`[tool.uv.workspace]` in `backend/pyproject.toml`
 Agentic schema generation (backend `/schemas/generate*`; the frontend proxy `/api/schema-generator/chat` forwards there) is not a workspace package: it uses the PyPI package `schematize` (pinned in `backend/pyproject.toml`) through the adapter `backend/app/schemas_pkg/schematize_agent.py` (interrupt-based graph that ends after data-grounded refinement, Supabase chunk retriever, `SchemaFields` <-> JSON Schema converters).
 
 ### MCP server (`juddges_mcp`)
-- The tools in `juddges_mcp/tools/` are transport-agnostic and must stay that way: they read the caller from `juddges_mcp.principal` and never take a credential argument. Authentication belongs to the transport (`juddges_mcp/http.py`, `juddges_mcp/stdio.py`).
-- `/mcp` is a mounted sub-app (`app.mount("/mcp", mcp_mount)`), deliberately **outside** `API_KEY_PROTECTED_ROUTERS`: its credential is a per-user MCP key, not `BACKEND_API_KEY`. Mount it after the router loop, or it swallows `/mcp/keys`.
-- Keys live in `mcp_api_keys` (sha256 hash only; plaintext shown once). Key management (`/mcp/keys`) depends on a Supabase JWT, never on an MCP key, so an MCP key can never mint or revoke keys.
-- Key `scopes` **are enforced** per tool call: `juddges_mcp/scopes.py` holds the vocabulary (`KNOWN_SCOPES`, `DEFAULT_KEY_SCOPES`) and the tool -> scope registry (`TOOL_SCOPES`); `server.py` wraps every tool as `instrumented(scoped(metered(tool)))`. A tool missing from `TOOL_SCOPES` is denied to every key (fail closed), so a new tool needs a registry entry, and a tool that writes needs a new scope (not a read scope) that default keys do not get. `POST /mcp/keys` validates an optional `scopes` list against `KNOWN_SCOPES`.
-- Plan quotas and usage metering live in `juddges_mcp/metering.py`, hooked in at the same registration point (`metered` for the quota; `usage.instrumented` calls `record_tool_call` for the `mcp_usage_daily` rollup -- keep it one instrumentation path). Quotas are per **user** (all keys), counted in Redis by one atomic Lua check-and-increment, and **fail open** when Redis or the plan lookup is unavailable (warning logged); `MCP_QUOTAS_ENABLED=false` is the kill switch. Plans (`mcp_plans`, `mcp_user_plans`) are set by hand by the operator; `GET /mcp/usage` depends on a Supabase JWT like `/mcp/keys`. A new user-owned MCP table must also go into `FULL_DELETION_INVENTORY`. See [`docs/how-to/manage-mcp-plans.md`](docs/how-to/manage-mcp-plans.md).
-- Tools are registered only through `TOOLS` in `juddges_mcp/server.py` (`ToolSpec`: title + `ToolAnnotations`, registered with `structured_output=True`, so every tool has an `outputSchema`). `backend/tests/app/test_mcp_conformance.py` drives the server with the SDK's real client over streamable HTTP and stdio and compares `tools/list` with `docs/reference/mcp-tools.md` (names, arguments, annotations, scopes, result fields): change the doc in the same PR as a tool. Checklist: [`docs/how-to/mcp-server.md`](docs/how-to/mcp-server.md#8-add-a-new-tool-developers). Post-deploy check: `uv run poe mcp-smoke <url>/mcp`.
-- `MCP_IP_RATE_LIMIT` is only enforced when `TRUSTED_PROXY=true`, which is a **paired** setting: the leftmost `X-Forwarded-For` entry is the real client only while the proxy overwrites that header. Production sets the flag and pairs it with `header_up X-Forwarded-For {remote_host}` (plus the same for `X-Real-IP`) on the `juddges-api` site in the caddy-local gateway, which lives in the `data_stack` repo (`docker/infra/caddy-local/public-domains.caddyfile`) -- do not remove one half without the other. Caddy v2.9.1 happens to replace a client-supplied `X-Forwarded-For` by default and only appends once `trusted_proxies` is configured, so the `header_up` is belt-and-braces rather than the only thing standing between us and spoofed IPs; [`docs/how-to/mcp-server.md`](docs/how-to/mcp-server.md) has the measurements. See also [`docs/reference/mcp-tools.md`](docs/reference/mcp-tools.md).
+Read [`backend/packages/juddges_mcp/AGENTS.md`](backend/packages/juddges_mcp/AGENTS.md) before changing the MCP server, its keys, scopes, quotas or proxy settings, including from files outside that directory (`server.py`, tests, migrations). The rules that break silently:
+- `/mcp` is mounted after the router loop and outside `API_KEY_PROTECTED_ROUTERS`; its credential is a per-user MCP key.
+- Every tool needs an entry in `TOOL_SCOPES` (missing means denied) and a matching change in `docs/reference/mcp-tools.md` in the same PR.
+- A new user-owned MCP table must go into `FULL_DELETION_INVENTORY`.
+- `TRUSTED_PROXY=true` is paired with the `header_up` lines in the `data_stack` repo; never remove one half alone.
 
 ### Search engines and vector search
 `/search` has two engines, picked by the switch above the query input and kept in `?engine=full|curated` ("Polish native" / "Comparative" in the UI; rule and rationale: [`docs/explanation/search-engines.md`](docs/explanation/search-engines.md)):
-- **Full corpus (`full`, default for signed-in users)** — Weaviate v2, ~2.69M Polish judgments (pl-court + NSA), ~30.7M chunks; hybrid on `JudgmentChunks` + MaxP. `backend/app/search_v2/` serves `POST /search/v2` (filters: `court_type`, `date_from`/`date_to`; no `source` — it is not on the chunk collection) and `GET /search/v2/judgments/{judgment_id:path}` (full text; NSA ids contain `/`). Configured by `WEAVIATE_V2_*` (503 when unset), signed-in users only; results without a `judgments` row open `/judgments/full/[judgmentId]` (auth-gated). Its embeddings (`mmlw-retrieval-e5-large`, own TEI) are separate from the pgvector path below. Ops: [`docs/how-to/enable-search-v2.md`](docs/how-to/enable-search-v2.md).
+- **Full corpus (`full`, default for signed-in users)** — Weaviate v2, Polish judgments only, signed-in users only; served by `backend/app/search_v2/`. Its embeddings (`mmlw-retrieval-e5-large`, own TEI) are separate from the pgvector path below. Read [`backend/app/search_v2/AGENTS.md`](backend/app/search_v2/AGENTS.md) before changing it.
 - **Curated set (`curated`, guests and curated-only features)** — the ~6k PL + ~6k EN judgments with LLM extractions, collections and facets, served by Supabase + Meilisearch as described below.
 
 The curated set uses **Supabase pgvector** (`vector(1024)` columns on `judgments` and `document_chunks`, HNSW index — BGE-M3 dimension; the `document_chunks` index is over `embedding::halfvec(1024)`, so chunk queries must `ORDER BY` that same cast to hit it; `EMBEDDER_DIMENSIONS` in `backend/app/services/meilisearch_embeddings.py` is the single source of truth, guarded by `backend/tests/app/test_embedding_dimension_contract.py`). Query embeddings come from the TEI service at `TEI_EMBEDDING_URL` (`juddges_search.embeddings`). The model is fixed at deploy time (`EMBEDDING_MODEL_ID`): `/embeddings/*` is read-only and there is deliberately no set-active or test endpoint, because a different query model against the stored BGE-M3 vectors breaks similarity silently. Changing models means re-embedding the corpus.
@@ -188,59 +186,9 @@ the **frontend-verify** skill (`bash scripts/verify-frontend-evidence.sh
 edit under `frontend/` re-arms the gate. `SKIP_FRONTEND_VERIFY=1` disables the
 check for sessions that cannot run the suite — say so in the reply when used.
 
-## Agent browser verification (MCP)
+## Browser verification and Playwright agents
 
-`.mcp.json` registers a project-scoped `playwright` MCP server
-(`@playwright/mcp`, pinned; `--headless --isolated`). It runs locally next to
-the dev server, so an agent can drive the real UI before claiming a
-frontend change is done. The Claude-in-Chrome extension is **not** a
-substitute: it runs on a remote machine and cannot reach `localhost`.
-
-- **When:** any change under `frontend/` that alters what a user sees or
-  clicks. Start the dev server (`cd frontend && npm run dev`, `:3026`) and
-  drive the changed flow via the `playwright` tools (`browser_navigate`,
-  `browser_snapshot`, `browser_click`, …). The default mode reads the
-  accessibility tree, not screenshots — assert on roles and names, the same
-  locators the specs use.
-- **Not a gate:** a manual pass through MCP is evidence for the PR
-  description; it does not replace a route-contract spec
-  (`frontend/tests/route-contract-e2e/`) for a flow that must stay green on
-  every PR — that is what the Stop hook above checks. Turn a repeated
-  exploration into a spec.
-- **Why `--isolated`:** the profile lives in memory, so cookies and
-  localStorage from one run never leak into the next and nothing is written
-  to disk. Two sessions in two worktrees can run it concurrently (verified
-  with two servers in parallel).
-- **Signed-in flows:** pass `--storage-state=<file>` (see `STORAGE_STATE` in
-  `frontend/tests/e2e/auth.setup.ts`) when the flow is behind the login wall
-  on the dev server. The route-contract stub's synthetic session is only for
-  the `:3006` standalone build, not for `:3026`.
-- **Origins:** `--allowed-origins` is deliberately not set. The browser
-  Supabase client calls the project's Supabase origin directly, so a
-  localhost-only allowlist would break every signed-in flow. Do not follow
-  external links during verification; the dev server is the target.
-
-## Playwright test agents (planner / generator / healer)
-
-`.mcp.json` also registers `playwright-test`
-(`npx playwright run-test-mcp-server --config
-frontend/playwright.route-contract.config.ts`), a second, distinct MCP
-server from the `playwright` browser-verification one above — it drives the
-test runner, not a bare browser, and is pinned to the route-contract config
-so exploration targets the deterministic stub app on `:3006`, not the live
-suite behind real Supabase creds (#575). `.claude/agents/playwright-test-{planner,generator,healer}.md`
-were generated by `npx playwright init-agents --loop=claude` (see
-`frontend/specs/README.md` for planner output, `frontend/tests/route-contract-e2e/seed.spec.ts`
-for the generator's seed). Invoke them as subagents to turn an exploration
-into a spec under `frontend/tests/route-contract-e2e/`, or to attempt a fix
-on a failing one.
-
-**Hard rule, no exceptions:** every spec the generator writes and every
-patch the healer produces goes through review — a human or a second agent
-reading the diff — before it merges; neither is ever auto-merged. A healer
-patch that changes a locator, wait, or assertion without explaining *why the
-UI changed* is rejected outright — a passing patch with no explanation can
-be hiding a real regression instead of a stale selector.
+Any change under `frontend/` that alters what a user sees or clicks must be driven in the real UI through the `playwright` MCP server (dev server on `:3026`). Specs and patches from the Playwright generator and healer agents are always reviewed before merge, never auto-merged. Full rules: [`frontend/AGENTS.md`](frontend/AGENTS.md).
 
 ## Code Quality
 
